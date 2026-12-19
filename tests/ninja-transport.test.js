@@ -16,6 +16,7 @@ class FakeSDK extends EventTarget {
     super();
     this.options = options;
     this.state = {};
+    this.connections = new Map();
     this.calls = [];
     this.sendResult = true;
   }

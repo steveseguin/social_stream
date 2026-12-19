@@ -73,7 +73,7 @@
         root.querySelector("[data-nc-overlay]").onclick = function () {
             var existing = document.getElementById("flowactionslink");
             var url;
-            try { url = new URL(existing && existing.href); } catch (_) {}
+            try { url = new URL(existing && (window.SSNLinkPrivacy && SSNLinkPrivacy.url(existing) || existing.href)); } catch (_) {}
             if (!url || url.origin !== "https://socialstream.ninja" || url.pathname !== "/actions.html" || !url.searchParams.get("session")) {
                 feedback.textContent = tr("overlay-unavailable", "Start SSN first, then open the Actions overlay.");
                 return;

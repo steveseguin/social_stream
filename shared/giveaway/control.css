@@ -5,6 +5,7 @@ body{margin:0;background:#e7e7e7;color:var(--default-text-color);font:16px/1.5 s
 
 @media (max-width: 480px) {
     main { padding: 10px; overflow-wrap: anywhere; }
+    #recover { box-sizing: border-box; max-width: 100%; }
     h1 { margin: 0 0 6px; font-size: 1.25rem; }
     main > p { margin: 6px 0; }
     main button { box-sizing: border-box; max-width: calc(100% - 6px); white-space: normal; overflow-wrap: anywhere; }

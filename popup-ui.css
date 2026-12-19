@@ -9,6 +9,8 @@
 .link > .preset-selector { max-height:none; overflow:visible; }
 #featured-preset-select { max-width:100%; }
 .popup-style-preview:not([hidden]) { display:block; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+#hype-style-preview:not([hidden]) { width:100%; max-width:520px; height:84px; border:0; pointer-events:none; }
+#hype-style-preview.tall:not([hidden]) { height:136px; }
 #chat-preset-actions { display:flex !important; flex-basis:auto; margin:5px 0; }
 body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
 #chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
@@ -240,7 +242,8 @@ body .popup-settings-panel .textInputContainer .textInputUploadButton { grid-are
 
 /* Text fields and selectors use the same palette in old and new sections. */
 body input[type="text"], body input[type="password"], body input[type="url"],
-body input[type="email"], body input[type="number"], body textarea, body select {
+body input[type="email"], body input[type="number"], body textarea, body select,
+body .popup-user-list input[type="search"] {
     box-sizing:border-box; max-width:100%; border:1px solid var(--settings-control-border);
     border-radius:4px; background:var(--color-accent-subtle); color:var(--default-text-color);
     font:inherit; padding:6px 8px;
@@ -260,6 +263,9 @@ body .textInputContainer .textInput::placeholder { opacity:1; }
 body .textInputContainer .textInput + label { position:static; grid-area:1 / 1 / 2 / 3; max-width:100%; padding:0; font-size:1em; color:var(--default-text-color); white-space:normal; }
 body .textInputContainer .textInput + label::before { display:none; }
 body .textInputContainer .textInputUploadButton { grid-area:2 / 2; position:static; }
+.popup-field-row { display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:8px; }
+body .popup-field-row > .textInputContainer { flex:1 1 7em; min-width:0; width:auto; margin:6px 0; }
+body .popup-field-row .textInput { min-width:0; }
 /* Align swatches with the field below its label, including wrapped labels. */
 .colorInputRow { display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:8px; row-gap:0; }
 body .textInputContainer.popup-css-field { width:95%; }
@@ -367,6 +373,36 @@ body .popup-settings-panel .giveaway-actions button.giveaway-current {
 /* Older translations include inline link colors; retain readable colors in either theme. */
 body #chathistory, body #privatechatbotlink { color:var(--color-accent) !important; }
 body .add-username-container { flex-wrap:wrap; gap:6px; }
+/* Username, source and action stay together above each saved list. */
+.popup-user-list .popup-user-label { font-weight:600; cursor:pointer; }
+.popup-user-list .add-username-container {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%) auto;
+    box-sizing:border-box; width:100%; margin:6px 0 0; padding:0;
+}
+.popup-user-list.popup-toggle-row .add-username-container { margin:0; }
+.popup-user-list .add-username-container > input,
+.popup-user-list .add-username-container > select { width:100%; min-width:0; max-width:none; margin:0; }
+.popup-user-list .add-username-container > button { grid-area:1 / 3; margin:0; }
+.popup-user-list .add-username-container > select + input { grid-column:1 / -1; }
+#addUserDisplayAliasContainer { grid-template-columns:1fr 1fr auto; }
+#newUserDisplayAliasDisplayName { grid-column:2 / -1; }
+#newUserDisplayAliasType { grid-column:1 / 3; }
+#addUserDisplayAliasContainer > button { grid-area:2 / 3; }
+.popup-user-list input[type="search"] { width:100%; margin:0; }
+.popup-user-count, .popup-user-source { color:var(--text-secondary); font-size:.92em; }
+.popup-user-count { font-variant-numeric:tabular-nums; }
+.popup-user-list .username-list-container:not(:empty) {
+    width:100%; box-sizing:border-box; max-height:152px; display:block;
+    font:inherit; padding:0 4px; margin:4px 0 0;
+}
+.popup-user-list.popup-toggle-row .username-list-container:not(:empty) { margin:0; }
+.popup-user-row:not([hidden]) {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto; gap:6px;
+    align-items:center; padding:4px 0; overflow-wrap:anywhere;
+}
+.popup-user-row > button { margin:0; }
+.popup-user-source .icon { margin:0 4px 0 0; }
+
 #censorTestText { width:100%; }
 body #ttscommandcustom { min-width:8ch; }
 

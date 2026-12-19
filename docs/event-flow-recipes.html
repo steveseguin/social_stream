@@ -9,7 +9,7 @@
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/event-flow-recipes.html">
     <meta property="og:title" content="Event Flow Recipes - Social Stream Ninja">
-    <meta property="og:description" content="Practical Event Flow recipes for Social Stream Ninja: sounds, media, rewards, OBS actions, webhooks, and safe testing.">
+    <meta property="og:description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="1024">
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/event-flow-recipes.html">
     <meta name="twitter:title" content="Event Flow Recipes - Social Stream Ninja">
-    <meta name="twitter:description" content="Practical Event Flow recipes for Social Stream Ninja: sounds, media, rewards, OBS actions, webhooks, and safe testing.">
+    <meta name="twitter:description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
     <script>
@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/guides.css">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
-    <meta name="description" content="Practical Event Flow recipes for Social Stream Ninja: sounds, media, rewards, OBS actions, webhooks, and safe testing.">
+    <meta name="description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js"></script>
 <link rel="stylesheet" href="css/visual-guides.css">
@@ -47,7 +47,7 @@
 
     <main class="guide-section">
         <div class="container">
-            <nav class="guide-jump-links" aria-label="On this page"><a href="#read-section-1">What Event Flow Is For</a><a href="#read-section-2">Before Any Recipe</a><a href="#read-section-3">Recipe Ideas</a><a href="#read-section-4">Kick Reward Media Example</a><a href="#read-section-5">Common Fixes</a></nav>
+            <nav class="guide-jump-links" aria-label="On this page"><a href="#read-section-1">What Event Flow Is For</a><a href="#read-section-2">Testing a Flow</a><a href="#read-section-3">Recipe Ideas</a><a href="#read-section-4">Kick Reward Media Example</a><a href="#read-section-5">Common Fixes</a></nav>
 <div class="guide-card">
                 <h2 id="read-section-1">What Event Flow Is For</h2>
                 <p>Start with an event, choose which messages qualify, then connect the action you want. You can also <a href="streamdeck-event-flow.html">start a flow from Stream Deck or the API</a>.</p>
@@ -58,12 +58,12 @@
             </div>
 
             <div class="guide-card">
-                <h2 id="read-section-2">Before Any Recipe</h2>
+                <h2 id="read-section-2">Testing a Flow</h2>
                 <ol class="guide-steps">
-                    <li>Use one test platform and one Social Stream session.</li>
-                    <li>Open the dock and confirm chat arrives.</li>
-                    <li>Open <code>actions.html?session=YOUR_SESSION</code> if the recipe plays audio, media, or controls OBS.</li>
-                    <li>Use <strong>Test Flow</strong> with a sample message. Check the actions first. Tests can post to chat and control OBS.</li>
+                    <li>Use one Social Stream session for the editor and your overlays.</li>
+                    <li>For chat triggers, check that messages arrive in the Dock. Use <strong>Test Flow</strong> to try a sample message. Tests can post to chat and control OBS.</li>
+                    <li>For sounds or media, open the <a href="../actions/getting-started.html#overlay">Flow Actions overlay</a>.</li>
+                    <li>For OBS triggers, add Flow Actions as a Browser Source and trigger the event in OBS. Sample chat won't trigger it.</li>
                     <li>Export a working flow before making a large edit.</li>
                 </ol>
             </div>
@@ -78,6 +78,8 @@
                         <tr><td data-label="Recipe">Kick reward media</td><td data-label="Trigger">Reward/channel point event</td><td data-label="Action">Show an image, video, or sound.</td></tr>
                         <tr><td data-label="Recipe"><a href="../actions/getting-started.html#welcome">First-time chatter</a></td><td data-label="Trigger">Message Properties Filter</td><td data-label="Action">Feature the message or show a welcome overlay.</td></tr>
                         <tr><td data-label="Recipe"><a href="../actions/getting-started.html#tips">Donation milestone</a></td><td data-label="Trigger">Donation / Tip and Counter</td><td data-label="Action">Show a thank-you after every third tip.</td></tr>
+                        <tr><td data-label="Recipe"><a href="mix-it-up.html#chime">Mix It Up sound</a></td><td data-label="Trigger">Message Equals <code>!chime</code></td><td data-label="Action">Run a Mix It Up command with Call Webhook.</td></tr>
+                        <tr><td data-label="Recipe"><a href="../actions/getting-started.html#obs-go-live">Discord go-live alert</a></td><td data-label="Trigger">OBS Stream Started</td><td data-label="Action">Call Webhook posts your viewing links in one message. <a href="../actions/getting-started.html#obs-go-live-test">Test before going live</a>.</td></tr>
                         <tr><td data-label="Recipe">Webhook relay</td><td data-label="Trigger">Platform/type filter</td><td data-label="Action">POST a selected payload to your service.</td></tr>
                         <tr><td data-label="Recipe"><a href="../actions/getting-started.html#random">Random sound pick</a></td><td data-label="Trigger">Message Equals <code>!sound</code></td><td data-label="Action">Play Audio Clip with a random set.</td></tr>
                     </tbody>
@@ -101,9 +103,9 @@
             <div class="guide-card">
                 <h2 id="read-section-5">Common Fixes</h2>
                 <ul class="guide-list">
-                    <li><strong>Nothing happens:</strong> confirm the source event arrives in the dock first.</li>
+                    <li><strong>Nothing happens?</strong> Check that the flow is active and saved. For chat triggers, check the Dock for the message.</li>
                     <li><strong>Audio or media does not play:</strong> keep <code>actions.html</code> open with the same session, then check the <a href="media-hosting-event-flow.html">Event Flow media hosting guide</a>.</li>
-                    <li><strong>OBS action fails:</strong> check OBS WebSocket v5, port <code>4455</code>, password, and permissions.</li>
+                    <li><strong>OBS action fails?</strong> Check the <a href="../actions/obs-control-guide.html#connection-modes">connection and permissions</a> for the action.</li>
                     <li><strong>Flow fires too often:</strong> add a stricter platform, event, keyword, or user filter.</li>
                 </ul>
                 <p>Full reference: <a href="../actions/event-flow-guide.html">Event Flow Editor Guide</a>.</p>

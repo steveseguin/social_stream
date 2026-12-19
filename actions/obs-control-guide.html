@@ -172,6 +172,7 @@
         <main>
             <section id="setup">
                 <h2>1. Connect Flow Actions to OBS</h2>
+                <p>For a <a href="getting-started.html#obs-go-live">Discord go-live alert</a>, add Flow Actions as an OBS Browser Source. The default page permissions let it detect stream and recording starts. You can skip the WebSocket setup below.</p>
                 <p class="lead">OBS WebSocket v5 is built into OBS 28 and newer. Social Stream Ninja uses it for full OBS control and media events.</p>
                 <ol>
                     <li>In OBS, open <strong>Tools → WebSocket Server Settings</strong>.</li>
@@ -202,13 +203,13 @@ Flow Actions page (actions.html)
         ▼
 OBS Studio</div>
 
-                <h3>Two OBS connection modes</h3>
+                <h3 id="connection-modes">Two OBS connection modes</h3>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>Mode</th><th>What it supports</th><th>Requirement</th></tr></thead>
                         <tbody>
                             <tr><td><strong>OBS WebSocket v5</strong></td><td>Every trigger and action in this guide.</td><td>OBS 28+, WebSocket server enabled, Flow Actions page open.</td></tr>
-                            <tr><td><strong>OBS Browser Source API</strong></td><td>Fallback for scene changes, start/stop streaming, start/stop recording, and saving replay buffer.</td><td>Flow Actions loaded inside OBS with Advanced Access Level. Source, filter, text, volume, media, refresh, and media-ended features still require WebSocket.</td></tr>
+                            <tr><td><strong>OBS Browser Source API</strong></td><td>Detect stream and recording starts and stops. Some controls can also use this connection if WebSocket is unavailable.</td><td>Load Flow Actions inside OBS. Keep the default page permissions for these events. For controls, <a href="https://github.com/obsproject/obs-browser/blob/master/README.md#control-obs">OBS requires</a> Basic access to save a replay, Advanced to switch scenes and All to start or stop streaming or recording. Source, filter, text, volume, media, refresh and media-ended features still require WebSocket.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -238,7 +239,7 @@ OBS Studio</div>
                     <table>
                         <thead><tr><th>Trigger</th><th>When it fires</th><th>Useful data</th></tr></thead>
                         <tbody>
-                            <tr><td><strong>OBS Stream Started</strong></td><td>Streaming reaches the started state.</td><td><code>meta.outputState</code>, <code>meta.outputActive</code></td></tr>
+                            <tr><td><strong>OBS Stream Started</strong></td><td>The main OBS stream starts.</td><td><code>meta.outputState</code>, <code>meta.outputActive</code></td></tr>
                             <tr><td><strong>OBS Stream Stopped</strong></td><td>Streaming reaches the stopped state.</td><td><code>meta.outputState</code>, <code>meta.outputActive</code></td></tr>
                             <tr><td><strong>OBS Recording Started</strong></td><td>Recording starts.</td><td><code>meta.outputState</code></td></tr>
                             <tr><td><strong>OBS Recording Stopped</strong></td><td>Recording stops.</td><td><code>meta.outputState</code></td></tr>

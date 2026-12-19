@@ -132,6 +132,7 @@
   "vdoninja": {"name": "VDO.Ninja", "group": "meetings", "kind": "popout", "example": "https://vdo.ninja/popout.html?...", "hint": "Pop out the room chat and copy the full address of that window."},
   "velora": {"name": "Velora.tv", "kind": "username", "example": "https://velora.tv/USERNAME"},
   "verticalpixelzone": {"name": "Vertical Pixel Zone", "icon": "generic.png", "kind": "stream", "example": "https://verticalpixelzone.com/..."},
+  "vidstur": {"name": "Vidstur", "kind": "stream", "example": "https://vidstur.com/live/USERNAME", "hint": "Open the live stream and copy its address. It includes /live/."},
   "vimeo": {"name": "Vimeo", "kind": "event", "example": "https://vimeo.com/event/123456", "hint": "Open the live event or its chat and copy the address."},
   "vklive": {"name": "VK Live", "kind": "stream", "example": "https://vk.com/..."},
   "vkvideo": {"name": "VK Video Live", "aliases": "VK Play Live vkplay", "kind": "username"},

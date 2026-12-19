@@ -52,27 +52,54 @@ GET /api/v1/operations/OPERATION_ID
 
 Status includes app version, session, headless/visibility state, local-media server state, pending app-dialog count, and normalized sources. `app.mainWindowVisible` reports the actual show/hide state; SSApp 0.4.7 and newer track it explicitly so a window hidden to the tray is not incorrectly reported as visible on Linux. As of API 1.1.3, normalized sources deliberately omit the stored `url` because it may contain credentials; use the numeric `tabId` to address an active source window. Embedded HTTP(S) URLs in normalized source errors are reduced to their origin, except for the strict public TikTok `/@handle/live` route.
 
-The events endpoint is a Server-Sent Events stream. It emits bounded, resumable status, operation, and captured-source events and accepts the standard `Last-Event-ID` header. Mutation responses include an operation ID that can be inspected independently.
+The events endpoint is a Server-Sent Events stream. It emits bounded, resumable status, operation, and captured-source events and accepts the standard `Last-Event-ID` header. Match `operation.started` with `operation.completed` or `operation.failed` by operation ID. If you missed the outcome, use the operation ID from the response to look it up.
 
 ## Commands
+
+### Event Flow
+
+Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
+
+With API 1.10.0 and compatible assets, check `eligible` and review `actions`. Only webhook, text display, clear layer, play or stop audio clips, and delay actions qualify. Use `triggerWorkflow` or `ssapp_trigger_workflow` with the exact `flowId`, `trigger`, `revision` and `confirm: true`. Optional `data` accepts up to 16 fields with letters, digits or underscores in the name and text up to 500 characters, numbers or booleans as values. A remote controller needs that revision in its `workflowRevisions` list. On `WORKFLOW_CHANGED`, inspect the saved flow again. Check the receiver after acceptance or a lost reply. Never automatically repeat an external effect.
+
+### Live show controls
+
+For SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0, inspect the command schemas and the client's tool list. Read `assets.manifestVersion` and `assets.channel` in capabilities. For X Live, use `target: "x"` with a broadcaster `username` and `connectionMode: "websocket"` only if advertised by `platforms.x`. Keep the source inactive during setup and leave sign-in to the operator.
+
+| API actions | MCP tools | Scope |
+| --- | --- | --- |
+| `getLiveControls`, `controlLiveDisplay` | `ssapp_get_live_controls`, `ssapp_control_live_display` | Select an advertised `operation` for a timer, saved poll, Breaks, Credits, Dock, Viewer Triggers or products. Supply `seconds` for `settimer` or `pollId` for `loadpoll`. Dock requires one default peer. Giveaway counts are read-only. |
+| `getChromeChat`, `stopChromeChatTab` | `ssapp_get_chrome_chat`, `ssapp_stop_chrome_chat_tab` | Pass the approved tab's negative `id` as `tabId` with its exact `host`. Refresh the list on `TAB_CHANGED`. |
+| `getDesktopMusic`, `controlDesktopMusic` | `ssapp_get_desktop_music`, `ssapp_control_desktop_music` | Check `ready`. Open Music if needed. Choose `play` with optional `playlistId`, `pause`, `skip`, `volume` with 0 to 100, or `mute` with `muted`. Check playback afterward. |
+| `getOverlayPresets`, `applyOverlayPreset` | `ssapp_get_overlay_presets`, `ssapp_apply_overlay_preset` | Read `target` chat, follow, like, sub, dono or bits. Apply the same target, one built-in `presetId` and the current `revision`. To restore, apply the previous ID using a new revision. Refresh on `PRESET_CHANGED`. |
+| `getSpeechStatus` | `ssapp_get_speech_status` | Inspect caption routing counts, failures, browser speech, WebGPU and local CPU worker state. No microphone, synthesis or posting action. |
+
+Changes require `confirm: true`. Remote controllers need `allowLiveControls: true` and an app lease. On `TARGET_UNAVAILABLE`, check the loaded host, peer or player. Read status after acceptance before repeating an action. Use the [paired preset protocol](../../../remote-control-protocol.md#paired-multistream-presets) only from a privately configured controller. Keep signing keys out of prompts. Use the private publishing tools for AI control.
 
 ### Multistream video
 
 Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
 
+One saved destination can publish to several channels. For `Meshcast`, `Cloudflare Stream` and `Self-hosted SSN`, confirm the intended channels before starting the relay. Avoid selecting both a relay and its individual channels. The local upload status describes the connection to the relay. Check [connected Meshcast channels](#meshcast-channels) separately and verify playback at each destination. An `SRT` destination connects to a remote listener, while an SRT input receives video. Keep provider tokens, passphrases and stream keys in the desktop app.
+
 | API action | MCP tool | Use |
 | --- | --- | --- |
 | `getRestreamStatus` | `ssapp_get_restream_status` | Read FFmpeg availability, RTMP receiver state, active inputs, YouTube player diagnostics, destinations and recent activity. `logLimit` accepts 0 to 100 and defaults to 10. |
+| `waitForRestreamEvents` | `ssapp_wait_for_restream_events` | Pass the latest `cursor`, optional `destinationId`, exact event `type` and `timeoutMs` (0 to 20000, default 15000). Requires API 1.8.0 and MCP 1.7.0. |
 | `listRestreamInputs` | `ssapp_list_restream_inputs` | List saved sources with `watch` or `local` availability, YouTube browser sessions and the current Multistream panel selection. A saved entry can be offline. |
 | `setRestreamInput` | `ssapp_set_restream_input` | With `confirm: true`, open a preview using `mode: "source"` or `"local"` with a listed `sourceId`, `"url"` with a YouTube, Twitch or Kick `url`, or a receiver using `"rtmp"`, `"whip"`, `"srt"`, `"srtla"` or `"udp"`. |
 
-For a requested monitoring interval, sample status about every five seconds with `logLimit: 0`. Match each input's `destinationIds` to the destination `id` values. Rates use kb/s over up to five complete seconds. A null rate means no measurement. Check changes in bytes and media seconds before diagnosing a stall.
+For requested monitoring, start with status and `logLimit: 0`. On API 1.8.0 or newer use `diagnostics: false` for lightweight reads. Pass the status cursor to the wait tool, then use the returned cursor even when `events` is empty. On `resetRequired`, get a new snapshot. Older builds can sample status about every five seconds. Match each input's `destinationIds` to destination `id` values. Rates use kb/s over up to five complete seconds. A null rate means no measurement.
+
+Event `type` uses the `restream.` prefix with `connecting`, `waiting`, `streaming`, `stalled`, `standby`, `retrying`, `stopping`, `stopped`, `failed`, `queueGrowing`, `queueDrained`, `delayWarning`, `delayCritical` or `delayRecovered`. Check `data.destinationId`, `runId`, `attempt`, `state` and `incidentId`. One run may reconnect. A queue warning alone does not establish failure.
+
+For YouTube uploads compare `receivedKbps`, `encodedKbps`, `outgoingKbps`, `uploadLagMs` and `queueLimitBytes`. Lag excludes viewer latency. Warning and critical alerts require 10 seconds at or above 15 and 45 seconds respectively. Recovery requires 15 seconds below 5 seconds. Compare saved `encoder` with `activeEncoder` (null for passthrough) and `encoderFallback`. Check `retryReason` and `retryIn` (seconds) before intervening. Read `lastRun` after a stop for totals and measured peaks.
 
 - If all outputs stop, check the input's `msSinceInput`, recovery state and YouTube player. Compare `bufferSeconds`, `droppedFrames` and `totalFrames` between samples. An ad or a signed-out player alone does not establish a playback failure.
 - For YouTube, RTMP and WHIP, check each destination's `continuity.standby` and `reason`. A still image and muted audio can keep output bytes and frames rising. Check `msSinceVideo` for the age of the last incoming picture, `standbyMs` for the current interruption and `gaps` for the count. The recovery buffer (`bufferMs`, `bufferBytes`) holds incoming media. `queuedBytes` measures upload backlog separately.
 - For Chunkcast, compare `chunkcast.signedChunksSent` across samples. Check `viewerCount`, `meshOpenPeers`, `meshBytesSent`, `relayIngestBytesSent` and `relayIngestQueuedBytes` inside that object. Upload can be idle in an empty room. Viewer count updates periodically. Signing progress alone cannot confirm playback. Use **Open viewer** in Multistream to check reception.
 - If the input continues and one destination's `queuedBytes` and `msSinceOutput` rise, inspect its message and recent activity. After an upload falls behind, `backlog` records queued bytes, the limit crossed and the time since output. This snapshot survives automatic retries until the next manual start.
-- Compare the saved `quality.mode` with the current or last `output.mode`. Auto copies compatible video and can reconnect just that destination with lower `height` and `kbps` limits. Check the measured rate separately.
+- Compare the saved `quality.mode` with the current or last `output.mode`. Auto copies compatible video and can reconnect just that destination with lower `height` and `kbps` limits. For Transcode, `quality.fps` and `output.fps`, when present, are frame rate limits (30 or 60). Use changes in `frames` and `seconds` to estimate the actual frame rate.
 - For WHIP compare the input's `layers` with each output's active `inputFormat`. Rising `sequenceGaps` on a layer indicate gaps in its incoming video packet sequence. A saved `sourceHeight` of 0 selects Auto source. A smaller incoming layer can keep `output.mode` at `passthrough`. Check `audioMode` separately for copy, AAC or Opus.
 - For LAN listeners, RTSP cameras and SRT caller URLs, use the app for setup. Monitor them with the same status tool. Check `enabled` and `message` before assuming an input is receiving media.
 - For SRTLA, `activeLinks` counts recently active sender links. For WHIP outputs, check `whip.state` and the `audio` and `video` packet counters. Receiver feedback can include `packetsLost`, `lossPercent` and `roundTripMs`. Missing feedback means unknown.
@@ -80,6 +107,35 @@ For a requested monitoring interval, sample status about every five seconds with
 For a YouTube watch input, optional `youtubeHeight` selects the preferred playback resolution for all its destinations. Use 0 for Auto, or 360, 480, 720 or 1080. Check the input's actual `format` once streaming. A different resolution cannot be requested while the input is streaming.
 
 For YouTube browser playback, use a listed `customSession` with `source` or `url`. WebSocket authorization alone does not sign in the player. Read the selection again to check `playbackReady`. For an existing local feed, use `local`. For OBS, supply a `port` from 1024 to 65535 only when authorized to enable the local receiver. Omitting it leaves the receiver unchanged. Let the operator copy keys in SSApp and start each destination. A preview does not publish video or edit chat settings.
+
+For RTMP, check `rtmp.enabled`, `rtmp.startOnLaunch` and `rtmp.startupError` in status. If startup failed, resolve the port or storage error on the host. The operator can choose **RTMP input settings > Enable on launch**. Disabling the receiver also clears that choice.
+
+Before connecting an encoder, check `destinations[].rtmpAutoStart`. Selected outputs go live when a new RTMP publisher supplies valid video and audio, including after reconnects. Recheck active runs before planning a manual start. Stopping an output leaves its next-connection setting in place. Only the operator can change that setting in SSApp.
+
+### Meshcast channels
+
+Requires SSApp 0.4.73 with API 1.11.0 and MCP 1.10.0. In `getRestreamStatus`, find a saved destination with a `meshcast` permissions object. Pass its `id` as `destinationId` to `ssapp_get_meshcast_status` (`getMeshcastStatus`). Check permissions, broadcast phase and `channels.outputs`. A fresh forwarding report confirms delivery from Meshcast. Verify playback separately. Read `outputBps` in bits per second. Ignore expired reports and honor `retryAt`. Both `expiresAt` and `retryAt` use Unix milliseconds.
+
+1. For a local start, review the server, enabled channels in `meshcast.outputs` and any blocked rows. Ask for approval of the exact channels. Stopping the local upload can leave a protected broadcast live.
+2. For a cloud action, omit `inputId` and `all` and send exactly one saved ID in `destinationIds` to `ssapp_plan_restream`. For one numeric `channelId`, use `operation` of `start` with `meshcastAction` of `enable` or `retry`, or use `stop` with `disable`.
+3. Only for an explicit request to end the whole broadcast, use `stop` with `endBroadcast` and omit `channelId`. This can also end a broadcast from another publisher.
+4. Use the [publishing approval steps](#publishing-saved-destinations) for the matching plan. Confirm changes with a new status read. A stop request can return before the broadcast ends.
+
+Use `restream.meshcastChannel` with the event cursor or signed webhooks. The first report and subsequent changes include `destinationId`, `channelId`, the channel state and the enabled flag. Reports come from channel reads and from polling during a subscribed upload.
+
+### Multistream notifications
+
+Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. On a shared socket, check that every host lists the action in `host.selectedHostOnly`, then send `selectedHostOnly: true` and `value.hostInstanceId`. If any host lacks support, use the selected WebRTC peer. Rediscover hosts after a timeout. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+
+### Publishing saved destinations
+
+Requires the desktop flag `--ssapp-restream-control` alongside local automation. A local MCP adapter also needs `SSAPP_MCP_PUBLISHING=1`. Ninja MCP needs a controller with `allowPublishing: true` and an app lease. Check both live capabilities and the tool list. Keep credentials in SSApp.
+
+1. Use `ssapp_plan_restream` (`planRestream`) with a ready `inputId`, `operation` of `start` or `stop` and either `destinationIds` or `all: true`. Review blocked rows and identify the eligible destinations to the operator.
+2. After approval use `ssapp_start_restream` or `ssapp_stop_restream` (`startRestream`, `stopRestream`) with the matching `planId`, a unique `idempotencyKey` and `confirm: true`. Plans expire in 60 seconds. Recheck stale plans before asking for renewed approval.
+3. If a WHIP encoder reconnects before confirmation, discard the old start plan even if the input ID is unchanged. Check the new feed and get approval again.
+4. Monitor each accepted run until streaming or stopped. On an ambiguous result use `ssapp_get_restream_operation` (`getRestreamOperation`) with the original key and read current status. Never automatically replay a start. Lost history requires reconciliation.
+5. Use `ssapp_update_restream_output` (`updateRestreamOutput`) with `destinationId`, current `revision` and confirmation only while stopped. Supply mode, plus height, kbps, fps and encoder for Transcode. Change a WHIP layer separately with `sourceHeight`. Use `ssapp_disable_restream_input` (`disableRestreamInput`) with `inputId` and confirmation only after all dependent outputs stop.
 
 ### Settings export
 

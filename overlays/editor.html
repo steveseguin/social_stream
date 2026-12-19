@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta name="ssn-studio-viewer" content="1b9867644844d279581585115d0f74808be8ada89d40d413a2de02f83b68b96c">
+	<meta name="ssn-studio-viewer" content="1b7962af15b07fc16cddbde2dd2c79a1c59c1acb20eeccde2db6960ff8042002">
     <meta charset="utf-8">
     <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
          Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
@@ -21,14 +21,14 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
-	<link rel="stylesheet" href="studio.css?v=aca2e274ce">
+	<link rel="stylesheet" href="studio.css?v=97015d8a9b">
 </head>
 <body class="site-header-offset studio-editor">
 	<a class="studio-skip" href="#form">Skip to settings</a>
 	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 	<nav class="studio-breadcrumb" aria-label="Overlay navigation"><a href="index.html">← Overlay Studio</a><span aria-current="page">Customize overlay</span></nav>
 	<script src="../docs/js/gallery-autofill.js?v=811d105478"></script>
-	<script src="editor.js?v=55eaeafc02"></script>
+	<script src="editor.js?v=98317d288e"></script>
 	<div class="ed">
 		<aside class="ed-side">
 			<select class="tpl" id="tpl" aria-label="Overlay type"></select>
@@ -91,6 +91,7 @@
 				<div class="row">
 					<input id="url" readonly aria-label="Overlay link">
 					<button class="btn primary" id="copy" type="button">Copy link</button>
+					<button class="btn" id="downloadOverlay" type="button" title="Save one HTML file for an OBS Browser Source with Local file checked" hidden>Download overlay</button>
 					<a class="btn" id="open" target="_blank" rel="noopener">Open</a>
 				</div>
 				<div class="hint" id="hint"></div>
@@ -100,54 +101,56 @@
 	</div>
 	<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-	<script src="../shared/overlay-audio.js?v=c0e33a58f4"></script>
-	<script src="core.js?v=e777aba656"></script>
+	<script src="../shared/overlay-audio.js?v=bc3a8801e0"></script>
+	<script src="../shared/overlay-mic.js?v=e9dc7829a6"></script>
+	<script src="core.js?v=5bf7ea1c01"></script>
+	<script src="microphone.js?v=7328b4c2ea"></script>
 	<script src="templates/countries.js?v=1c64964c8e"></script>
 	<script src="templates/engines.js?v=7fc3dff229"></script>
 	<script src="templates/socials.js?v=59a9ccaa73"></script>
-	<script src="templates/time.js?v=0933639d59"></script>
+	<script data-download="clock worldclocks countdown stopwatch" src="templates/time.js?v=0933639d59"></script>
 	<script src="templates/clock-art.js?v=fd466a3118"></script>
 	<script src="templates/scenes.js?v=b4916f5ae0"></script>
 	<script src="templates/photo-room-motion.js?v=e1c09ff549"></script>
 	<script src="templates/photos.js?v=8ade943760"></script>
 	<script src="templates/maps.js?v=2b9b7be16f"></script>
 	<script src="templates/fun.js?v=b8ac3acf46"></script>
-	<script src="templates/text.js?v=1a21841c81"></script>
+	<script data-download="title terminal note infocard schedule manualgoal" src="templates/text.js?v=1a21841c81"></script>
 	<script src="templates/gaming.js?v=3714a92458"></script>
-	<script src="templates/obs.js?v=2611e26a28"></script>
+	<script data-download="livetimer status scenename growth ambient scenetimer rundown recap" src="templates/obs.js?v=2611e26a28"></script>
 	<script src="../games/petrig.js?v=b0a20eb576"></script>
-	<script src="templates/pets.js?v=4f172779f2"></script>
+	<script src="templates/pets.js?v=b232ae95e9"></script>
 	<script src="templates/extra.js?v=14c260ed3b"></script>
 	<script src="templates/themes.js?v=3763ff18af"></script>
-	<script src="templates/music.js?v=0e0bc052d0"></script>
+	<script src="templates/music.js?v=6821ac7b90"></script>
 	<script src="templates/promo.js?v=099753ff70"></script>
 	<script src="templates/live.js?v=8e1c98252d"></script>
 	<script src="templates/games.js?v=757ee52e24"></script>
 	<script src="templates/reef.js?v=1266dc126a"></script>
 	<script src="templates/kaiju.js?v=62316bba27"></script>
-	<script src="templates/party.js?v=23d4f424dd"></script>
+	<script src="templates/party.js?v=84b314fe55"></script>
 	<script src="templates/cozy.js?v=401b351d58"></script>
 	<script src="templates/themebar.js?v=dbff7b09cb"></script>
 	<script src="templates/winter.js?v=cd98e8f21f"></script>
 	<script src="templates/winterstrip.js?v=653c015850"></script>
 	<script src="templates/winterscenes.js?v=7be7327dc4"></script>
-	<script src="templates/winterfx.js?v=89b6bf5832"></script>
-	<script src="templates/facecam-art.js?v=891063ab28"></script>
+	<script src="templates/winterfx.js?v=a26eba06a5"></script>
+	<script src="templates/facecam-art.js?v=1709a6427a"></script>
 	<script src="templates/broadcast-frames.js?v=0ac665839c"></script>
 	<script src="templates/look-frames.js?v=221781f324"></script>
-	<script src="templates/frames2.js?v=4b5b646ab1"></script>
+	<script src="templates/frames2.js?v=cca95f4143"></script>
 	<script src="templates/lowerfx.js?v=46a20fc859"></script>
 	<script src="templates/seasons.js?v=b1b32c7eb1"></script>
 	<script src="templates/seasondecor.js?v=ac359f2fef"></script>
 	<script src="templates/splat.js?v=95126cb749"></script>
-	<script src="templates/three3d.js?v=eb718bb6f8"></script>
-	<script src="templates/portrait.js?v=74f377594b"></script>
-	<script src="templates/celebrate.js?v=17ac24b011"></script>
-	<script src="templates/moments.js?v=667d77ecb8"></script>
+	<script src="templates/three3d.js?v=23be9190c2"></script>
+	<script src="templates/portrait.js?v=f96a3a6fc0"></script>
+	<script src="templates/celebrate.js?v=da4093bd60"></script>
+	<script src="templates/moments.js?v=4fc90dcf58"></script>
 	<script src="templates/random.js?v=36e4c77472"></script>
 	<script src="templates/countscreen.js?v=e590e2c34a"></script>
 	<script src="templates/channelart.js?v=c5fa21092a"></script>
-	<script src="templates/fxkit.js?v=a411fb0e40"></script>
+	<script src="templates/fxkit.js?v=b1bc9dd2f1"></script>
 	<script src="templates/midnight-scenes.js?v=f36e2d5ae9"></script>
 	<script src="templates/midnight.js?v=a894058453"></script>
 	<script src="templates/crossing.js?v=37cf99e0f4"></script>
@@ -197,15 +200,15 @@
 	<script src="templates/corners-crystal.js?v=abf6b9cb53"></script>
 	<script src="templates/corners-haunt.js?v=c86681c133"></script>
 	<script src="templates/corners-lights.js?v=475e58f12b"></script>
-	<script src="templates/corners.js?v=7b25e9c86d"></script>
-	<script src="templates/seasonal-visitors.js?v=9e3b1d6380"></script>
+	<script data-download="corners" src="templates/corners.js?v=7b25e9c86d"></script>
+	<script src="templates/seasonal-visitors.js?v=7ccc7ea029"></script>
 	<script src="templates/mazes.js?v=bf60925420"></script>
 	<script src="templates/broadcast-companions.js?v=f0dd657aa4"></script>
 	<script src="templates/looks.js?v=bfff52472b"></script>
-	<script src="templates/pixelkit.js?v=f40b4dee3c"></script>
+	<script src="templates/pixelkit.js?v=74f28e20b7"></script>
 	<script src="templates/pixelart.js?v=91371b5c36"></script>
 	<script src="templates/pixelscenes.js?v=7d499d7fe4"></script>
-	<script src="templates/listening.js?v=2de1facf73"></script>
+	<script src="templates/listening.js?v=82bfde680c"></script>
 	<script src="templates/seasontags.js?v=a98e78de60"></script>
 </body>
 </html>

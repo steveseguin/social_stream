@@ -757,6 +757,7 @@
 		if (w) { delete WAIT[def.id]; for (i = 0; i < w.length; i++) { if (w[i].ok) { w[i].ok(def); } } }
 	};
 	PX.scenes = SCENES;
+	// The kit's version also refreshes scene scripts, including the radio and CRT audio meters.
 	// Calls back with the scene's definition, fetching templates/pixelscenes/<id>.js the first time. fail() is called
 	// instead if the file cannot be had. Returns a function that withdraws the request (the callbacks are let go).
 	PX.need = function (id, cb, fail) {

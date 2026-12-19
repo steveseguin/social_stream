@@ -5,9 +5,10 @@
 
     root.SSNHostedAssetURL = function (path, base) {
         var url = new URL(path, base || root.location.href);
-        return root.location.origin === beta && url.origin === beta
-            ? mirror + url.pathname + url.search + url.hash
-            : url.href;
+        if (root.location.origin !== beta || url.origin !== beta) return url.href;
+        // Speech runtime files are served by the beta asset route, outside the Pages mirror.
+        if (/^\/thirdparty\/(?:neural-tts|piper)\//.test(url.pathname)) return url.href;
+        return mirror + url.pathname + url.search + url.hash;
     };
 
     if (typeof document === 'undefined') return;

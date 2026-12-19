@@ -337,9 +337,19 @@
 
     async sendToLabel(data, label) {
       if (!this.isReady()) throw new Error('NinjaBridge not ready');
-      const targets = Object.keys(this.labelsByUUID).filter(
+      let targets = Object.keys(this.labelsByUUID).filter(
         (uuid) => this.labelsByUUID[uuid] === label
       );
+      // A closed Actions window can keep its label. Its failed send would replay
+      // speech on a newly opened window even after the live one received it.
+      if (label === 'actions' && targets.length > 1 &&
+          ['tts', 'speak', 'toggleTTS', 'clearTTS', 'skipTTS', 'setTTSVolume'].includes(data?.overlayNinja?.actionType || data?.actionType)) {
+        targets = targets.filter(uuid => {
+          const peer = this.vdo.connections.get(uuid);
+          return peer?.publisher?.dataChannel?.readyState !== 'closed' || peer.viewer;
+        });
+        if (!targets.length) return false;
+      }
       const payload = { overlayNinja: data };
       let ok = true;
       for (const uuid of targets) {

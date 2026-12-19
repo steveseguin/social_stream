@@ -151,6 +151,69 @@
 				forward({ message: data });
 			}
 		}
+		const desktopSignIn = window.ninjafy && window.ninjafy.xLiveSignIn;
+		let login;
+		function endLogin() {
+			if (login) {
+				clearTimeout(login.timer);
+				if (desktopSignIn) desktopSignIn("cancel").catch(function () {});
+				login = null;
+			}
+			get("authorize").hidden = get("pair").hidden = true;
+			get("authorize").removeAttribute("href");
+			get("code").value = "";
+			if (get("cancel")) get("cancel").hidden = true;
+			if (get("manual")) get("manual").hidden = true;
+		}
+		function retryLogin(message) {
+			endLogin();
+			get("login").hidden = false;
+			status(message, "signin_required");
+		}
+		async function startLogin(manual) {
+			if (login || account) return;
+			get("login").hidden = true;
+			const attempt = login = {};
+			status("Opening X sign-in...", "ready");
+			if (get("cancel")) get("cancel").hidden = false;
+			attempt.timer = setTimeout(function () {
+				retryLogin("X sign-in expired. Link your account again.");
+			}, 300000);
+			if (desktopSignIn && !manual) {
+				try { attempt.port = await desktopSignIn("listen"); } catch (_) {}
+			}
+			if (login !== attempt) return;
+			if (!write({ op: "login", channel: channel, returnPort: attempt.port, notifyCode: true })) endLogin();
+		}
+		function pair(code) {
+			endLogin();
+			status("Connecting to X...", "ready");
+			write({ op: "pair", code: code });
+		}
+		async function authorize(message) {
+			const attempt = login;
+			if (!attempt) return;
+			const url = new URL(message.authorize);
+			if (url.origin !== "https://x.com" || url.pathname !== "/i/oauth2/authorize") return;
+			if (attempt.port && message.returnPort === attempt.port) {
+				status("Approve the connection on X in your browser.", "ready");
+				if (get("manual")) get("manual").hidden = false;
+				let code;
+				try { code = await desktopSignIn("open", url.href); } catch (_) {}
+				if (login !== attempt) return;
+				if (code) pair(code);
+				else retryLogin("Could not finish X sign-in. Try linking again.");
+				return;
+			}
+			// Earlier relays, older desktops and the extension use the browser code.
+			if (attempt.port) desktopSignIn("cancel").catch(function () {});
+			get("authorize").href = url.href;
+			get("authorize").hidden = false;
+			get("pair").hidden = !!message.notifyCode;
+			status(message.notifyCode ? "Approve the connection on X in your browser." :
+				"Approve on X, then paste the code shown in your browser.", "ready");
+			if (params.has("ssapp")) get("authorize").click();
+		}
 		function connect() {
 			socket = new WebSocket(relay.href);
 			socket.onopen = function () {
@@ -163,18 +226,20 @@
 				var m = JSON.parse(e.data);
 				if (m.ticket) { ticket = m.ticket; try { localStorage.setItem(storageKey, ticket); } catch (_) {} }
 				if (m.sourceName) { sourceName = m.sourceName; sourceImg = m.sourceImg || ""; }
-				if (m.authorize) {
-					var url = new URL(m.authorize);
-					if (url.origin !== "https://x.com" || url.pathname !== "/i/oauth2/authorize") return;
-					get("authorize").href = url.href;
-					get("authorize").hidden = get("pair").hidden = false;
-					status("Continue to X, then enter the sign-in code here.", "ready");
+				if (m.authorize) authorize(m);
+				if (m.codeReady && login) {
+					clearTimeout(login.timer);
+					login.timer = setTimeout(function () { retryLogin("Code expired. Link your account again."); }, 120000);
+					get("authorize").hidden = true;
+					get("pair").hidden = false;
+					status("Paste the code from your browser within two minutes.", "ready");
+					get("code").focus();
 				}
 				if (m.account) {
 					account = m.account;
 					delay = 1000;
-					get("authorize").hidden = get("pair").hidden = get("login").hidden = true;
-					get("code").value = "";
+					endLogin();
+					get("login").hidden = true;
 				}
 				if ("broadcast" in m && m.broadcast !== broadcast) { clearViewers(); broadcast = m.broadcast; }
 				if (wantsViewers() && broadcast && m.viewerBroadcast === broadcast && Number.isSafeInteger(m.viewerCount) && m.viewerCount >= 0) {
@@ -184,7 +249,10 @@
 				if ("stream" in m) streaming = m.stream;
 				if (m.account || "broadcast" in m || "stream" in m) update();
 				if (m.warning) {
-					if (m.signIn) get("login").hidden = false;
+					if (m.signIn || (login && !account)) {
+						endLogin();
+						get("login").hidden = false;
+					}
 					if (m.retryMs > delay) delay = m.retryMs;
 					status(m.warning, m.signIn ? "signin_required" : "warn");
 				}
@@ -195,15 +263,18 @@
 			socket.onclose = function () {
 				clearViewers();
 				account = broadcast = ""; streaming = false; update();
-				get("login").hidden = get("authorize").hidden = get("pair").hidden = true;
+				endLogin();
+				get("login").hidden = true;
 				pending.forEach(function (done) { done(false); });
 				if (closing) return;
 				status("X relay disconnected. Reconnecting...", "warn");
 				retry = setTimeout(connect, delay); delay = Math.min(delay * 2, 30000);
 			};
 		}
-		get("login").onclick = function () { write({ op: "login", channel: channel }); };
-		get("pair").onsubmit = function (e) { e.preventDefault(); write({ op: "pair", code: get("code").value.trim() }); };
+		get("login").onclick = function () { startLogin(false); };
+		if (get("cancel")) get("cancel").onclick = function () { retryLogin("Link @" + channel + " to receive live chat."); };
+		if (get("manual")) get("manual").onclick = function () { endLogin(); startLogin(true); };
+		get("pair").onsubmit = function (e) { e.preventDefault(); pair(get("code").value.trim()); };
 		get("compose").onsubmit = function (e) {
 			e.preventDefault(); var input = get("message"), text = input.value;
 			chat(text).then(function (ok) { if (ok && input.value === text) input.value = ""; });

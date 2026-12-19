@@ -48,8 +48,7 @@
       const locationBase = trimTrailingSlash(scriptUrl
         ? new URL('../../', scriptUrl).href
         : new URL('.', window.location.href).href);
-      this.baseUrl = locationBase === 'https://beta.socialstream.ninja'
-        ? 'https://cache.socialstream.ninja/beta' : locationBase;
+      this.baseUrl = locationBase;
       this.extensionBaseUrl = extensionBase && extensionBase !== locationBase ? extensionBase : null;
       this.remoteBaseUrl = ProperPiperTTS.getRemoteBaseUrl();
       this.localPiperBase = this.baseUrl + '/thirdparty/piper';
@@ -124,8 +123,7 @@
 
         // Load ONNX model
         console.log('Loading ONNX model...');
-        const modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer');
-        const modelBuffer = modelResult.data;
+        let modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer');
         this.voiceModelPath = modelResult.url;
         console.log('Using Piper voice model from:', this.voiceModelPath);
         
@@ -162,7 +160,24 @@
             }
             ort.env.wasm.wasmPaths = wasmPaths;
           }
-          this.session = await ort.InferenceSession.create(modelBuffer, sessionOptions);
+          try {
+            this.session = await ort.InferenceSession.create(modelResult.data, sessionOptions);
+          } catch (error) {
+            if (!modelResult.cached) throw error;
+            // Retry a damaged local copy once using the normal download order.
+            await modelResult.cache.delete(modelResult.url).catch(() => {});
+            modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer', true);
+            this.voiceModelPath = modelResult.url;
+            this.session = await ort.InferenceSession.create(modelResult.data, sessionOptions);
+          }
+          // Only persist a model after ONNX accepted it. Storage is optional.
+          for (const file of [modelResult, configResult]) {
+            if (!file.cache || file.cached) continue;
+            try {
+              const body = file === modelResult ? file.data : JSON.stringify(file.data);
+              await file.cache.put(file.url, new Response(body));
+            } catch (_) {}
+          }
         } finally {
           if (wasmObjectUrls.length) {
             ort.env.wasm.wasmPaths = wasmRoot;
@@ -659,9 +674,11 @@
         const modelBasePath = voicePath.replace(/\.onnx$/i, '');
         bases.push(`${trimmed}/${prefix}${modelBasePath}`);
       };
-      // Fetch new language packs directly when the built-in host has no copy.
-      if (/^(ar_JO|da_DK|fi_FI|is_IS|no_NO|sv_SE)-/.test(voiceId) && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE) {
-        addMappedBase(HUGGING_FACE_PIPER_BASE.replace(/main$/, '5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7'));
+      // These packs live on the SSN model host. Keep packaged voices and custom roots first.
+      const hostedPack = PIPER_VOICE_PATHS[voiceId] && !voiceId.startsWith('en_');
+      if (hostedPack && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE &&
+          /^https:\/\/(?:cache\.|beta\.)?socialstream\.ninja(?:\/beta)?$/.test(this.baseUrl)) {
+        addBase(DEFAULT_REMOTE_PIPER_BASE);
       }
       addBase(this.localPiperBase);
       addBase(this.extensionPiperBase);
@@ -671,11 +688,22 @@
       addMappedBase(this.extensionPiperBase, 'piper-voices/');
       addMappedBase(this.remoteBaseUrl);
       if (this.remoteBaseUrl !== DEFAULT_REMOTE_PIPER_BASE) addMappedBase(DEFAULT_REMOTE_PIPER_BASE);
+      if (/^(ar_JO|da_DK|fi_FI|is_IS|no_NO|sv_SE)-/.test(voiceId) && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE) {
+        addMappedBase(HUGGING_FACE_PIPER_BASE.replace(/main$/, '5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7'));
+      }
       addMappedBase(HUGGING_FACE_PIPER_BASE);
       return bases;
     }
 
-    async fetchWithFallback(urls, responseType) {
+    // Without the pronunciation language, the phonemizer silently uses English.
+    // This check is only for SSN's published non-English packs.
+    validPackConfig(data) {
+      return data && data.espeak && typeof data.espeak.voice === 'string' && data.espeak.voice.trim() &&
+        data.phoneme_id_map && Array.isArray(data.phoneme_id_map['_']) &&
+        (!data.language || !data.language.code || data.language.code === this.voiceId.split('-')[0]);
+    }
+
+    async fetchWithFallback(urls, responseType, bypassCache = false) {
       if (!Array.isArray(urls) || urls.length === 0) {
         throw new Error('No URLs provided for fetchWithFallback');
       }
@@ -683,6 +711,24 @@
       for (const url of urls) {
         if (!url) continue;
         try {
+          // Keep packaged voices, custom roots and upstream fallbacks in their
+          // original order. Only the published SSN packs have stable cache keys.
+          let cache;
+          const pack = DEFAULT_REMOTE_PIPER_BASE + '/piper-voices/' + this.voiceId + '.onnx';
+          const hosted = this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE && PIPER_VOICE_PATHS[this.voiceId] &&
+              !this.voiceId.startsWith('en_') && (url === pack || url === pack + '.json');
+          if (hosted) {
+            try {
+              cache = await caches.open('ssn-piper-v1');
+              const saved = !bypassCache && await cache.match(url);
+              if (saved) {
+                const data = responseType === 'json' ? await saved.json() : await saved.arrayBuffer();
+                if (responseType === 'json' ? this.validPackConfig(data) : data.byteLength) {
+                  return { data, url, cache, cached: true };
+                }
+              }
+            } catch (_) {}
+          }
           const fetchOptions = { cache: 'no-store' };
           try {
             const parsed = new URL(url, window.location.href);
@@ -706,6 +752,7 @@
               throw new Error(`Unexpected content-type for JSON fetch: ${contentType}`);
             }
             data = await response.json();
+            if (hosted && !this.validPackConfig(data)) throw new Error('Invalid Piper voice download');
           } else if (responseType === 'arrayBuffer') {
             if (contentType && contentType.includes('text/html')) {
               throw new Error(`Unexpected HTML response when expecting binary: ${contentType}`);
@@ -716,7 +763,7 @@
           } else {
             data = await response.blob();
           }
-          return { data, url };
+          return { data, url, cache };
         } catch (error) {
           lastError = error;
           console.warn('Piper asset fetch failed, trying next candidate:', url, error);
