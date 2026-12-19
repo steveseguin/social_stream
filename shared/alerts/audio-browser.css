@@ -55,7 +55,7 @@ select { width:100%; padding:5px 8px; }
 #timeline { display:flex; gap:8px; align-items:center; margin-top:4px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 #seek { flex:1; min-width:45px; max-width:340px; margin:0; cursor:pointer; }
 @media(min-width:720px) {
-    .browsing-music .browser-tools { display:grid; grid-template-columns:3fr 2fr; gap:12px; }
+    .browsing-music .browser-tools { display:grid; grid-template-columns:minmax(0,3fr) minmax(348px,2fr); gap:12px; }
     .browsing-music .filters { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:0; }
     .browsing-music select { flex:1; }
 }
@@ -63,6 +63,7 @@ select { width:100%; padding:5px 8px; }
     .browsing-music .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:365px) {
+    .browsing-music .filters { grid-template-columns:1fr; }
     .playing-track main { padding-bottom:184px; }
 }
 input[type=range] { accent-color:var(--accent); max-width:190px; }

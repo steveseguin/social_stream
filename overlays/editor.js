@@ -175,9 +175,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		var trigger = SSO.alertFor(def, cfg);
 		if (field.group === "Microphone" && ((def.id === "moment" && cfg.kind !== "hype") || (trigger && (cfg.session || "").trim()))) return false;
 		if (def.micBurst && cfg.ssnmic && !(trigger && (cfg.session || "").trim()) && (def.id !== "moment" || cfg.kind === "hype")) {
-			if (["onload","onshow","every","replay","when","interval"].indexOf(field.key) >= 0) return false;
+			if (["onload","onshow","every","replay","when","interval","gap"].indexOf(field.key) >= 0) return false;
 			if (def.id !== "moment" && (field.live || field.key === "caption" || field.key === "label")) return false;
 			if ((def.id === "skyfall" || def.id === "fireworks") && field.key === "mode") return false;
+			if (def.id === "coins3d" && field.key === "length") return true;
+			if (def.id === "fireworks" && field.show && field.show.mode) return field.show.mode === "show";
 		}
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
 		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
@@ -618,6 +620,14 @@ document.addEventListener("DOMContentLoaded", function () {
 			var help = document.createElement("div");
 			help.className = "help";
 			help.textContent = field.help;
+			if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
+				var setup = document.createElement("a");
+				setup.href = "../docs/animated-stream-backgrounds.html#obs-microphone";
+				setup.target = "_blank"; setup.rel = "noopener";
+				setup.textContent = "OBS setup";
+				help.appendChild(document.createTextNode(" "));
+				help.appendChild(setup);
+			}
 			wrap.appendChild(help);
 		}
 		if (field.listen || field.listenClip) {
@@ -804,6 +814,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {
 			settings = Object.assign({}, cfg, { image: "" });
 		}
+		if (settings.ssnmic && !visible({group:"Microphone"})) {
+			settings = Object.assign({}, settings, { ssnmic:"" });
+		}
 		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
 		var preset = $("sizePreset");
@@ -850,7 +863,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			(settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
 			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
@@ -1032,18 +1045,30 @@ document.addEventListener("DOMContentLoaded", function () {
 			!settings.ssnmic && !settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
 			settings.picture !== "custom" && settings.style !== "peelclub";
 	}
-	var failedDownloadLink = "", activeDownload = null;
+	var failedResources = new Set(), failedDownloadLink = "", activeDownload = null;
 	var downloadLabel = downloadButton && downloadButton.textContent;
-	async function resource(attempt, url, font, integrity) {
-		var response = await fetch(url, {
-			mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer",
-			redirect: "error", integrity: integrity || "", cache: attempt.cache, signal: attempt.controller.signal
-		});
-		if (!response.ok) { throw new Error("Could not load " + url); }
-		return response;
+	// Editing the overlay changes its link, but the same cached file may still need replacing.
+	async function resource(attempt, url, read, font, integrity) {
+		var key = integrity ? url.split("?")[0] : url;
+		try {
+			var response = await fetch(url, {
+				mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer",
+				redirect: "error", integrity: integrity || "", signal: attempt.controller.signal,
+				cache: attempt.reload || failedResources.has(key) || url === attempt.refreshViewer ? "reload" : "default"
+			});
+			if (!response.ok) { throw new Error("Could not load " + url); }
+			var result = await read(response);
+			if (activeDownload === attempt) { failedResources.delete(key); }
+			return result;
+		} catch (error) {
+			if (!attempt.controller.signal.aborted) { failedResources.add(error.scriptFile || key); }
+			throw error;
+		}
 	}
-	async function dataURL(attempt, url, font) {
-		var response = await resource(attempt, url, font);
+	function dataURL(attempt, url, font) {
+		return resource(attempt, url, function (response) { return readAsset(response, font); }, font);
+	}
+	async function readAsset(response, font) {
 		var blob = await response.blob();
 		if (!blob.size) { throw new Error("Missing asset"); }
 		// The preview can decode valid assets served as text. Check the bytes before saving them.
@@ -1080,8 +1105,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		return false;
 	}
-	async function fontCSS(attempt, name, needsDigits) {
-		var css = await resource(attempt, SSO.fontURL(name), true);
+	async function fontCSS(attempt, css, name, needsDigits) {
 		var text = await css.text();
 		// CSS parsing silently closes unfinished rules. A partial sheet can omit the letters or digits we need.
 		var range = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(css.headers.get("Content-Range"));
@@ -1117,7 +1141,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (settings.font) { fonts.add(settings.font); }
 		var needsDigits = (def.id === "clock" && ["analog", "dial", "led", "lcd"].indexOf(settings.style) === -1) ||
 			def.id === "worldclocks" || def.id === "countdown" || def.id === "stopwatch";
-		var css = await Promise.all(Array.from(fonts, function (name) { return fontCSS(attempt, name, needsDigits); }));
+		var css = await Promise.all(Array.from(fonts, function (name) {
+			return resource(attempt, SSO.fontURL(name), function (sheet) { return fontCSS(attempt, sheet, name, needsDigits); }, true);
+		}));
 		var style = doc.createElement("style");
 		style.id = "sso-embedded-font";
 		style.textContent = css.join("\n").replace(/</g, "\\3c ");
@@ -1126,40 +1152,22 @@ document.addEventListener("DOMContentLoaded", function () {
 	async function embedScript(attempt, script) {
 		var src = script.getAttribute("src");
 		// Fetch checks the stamped bytes even on HTTP pages without crypto.subtle.
-		var integrity = script.dataset.downloadHash;
-		if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)) { throw new Error("Missing script version: " + src); }
-		var file = await resource(attempt, src, false, integrity);
-		var code = await file.text();
-		if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
+		var code = await resource(attempt, src, async function (file) {
+			var text = await file.text();
+			if (!text || /^\s*</.test(text)) { throw new Error("Missing script"); }
+			return text;
+		}, false, script.dataset.downloadHash);
 		script.removeAttribute("src");
 		script.removeAttribute("data-download-hash");
 		script.textContent = code.replace(/<\/script/gi, "<\\/script");
 	}
-	async function overlayFile(attempt) {
-		var query = new URL(attempt.link).search;
-		var settings = SSO.readConfig(def, query);
-		// Start from the matching viewer, not the preview DOM with sample data and running animations.
-		var viewer = await resource(attempt, "view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content);
-		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
-		var root = doc.getElementById("sso-root");
-		root.dataset.settings = query;
-		doc.querySelector('link[rel="icon"]').href = "data:,";
-		// Only the viewer runtime and the selected template scripts belong in a silent local file.
-		doc.querySelectorAll("script").forEach(function (script) {
-			if (!/^(frame-governor|core|view)\.js(\?|$)/.test(script.getAttribute("src"))) { script.remove(); }
-		});
-		var template = doc.getElementById("overlay-packs");
-		var main = downloadPack.getAttribute("src");
-		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
-		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main.split("?")[0], "view.js"];
+	function requiredScripts(settings) {
+		var main = downloadPack.getAttribute("src").split("?")[0];
+		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main, "view.js"];
 		// These styles extend the goal and scorecard menus after text.js registers them.
 		if ((def.id === "manualgoal" && /^lk-/.test(settings.style)) || (def.id === "infocard" && /^lk-/.test(settings.layout))) {
-			var looks = template.content.querySelector('script[src^="templates/looks.js?"]');
-			if (looks) { packs.push(looks); }
 			required.push("templates/looks.js");
 		}
-		packs.forEach(function (pack) { template.before(pack); });
-		template.remove();
 		// A missing editor script cannot tell us which files the download needs.
 		if (def.id === "clock" && ["cat", "cottage", "space", "arcade", "railway"].indexOf(settings.style) !== -1) {
 			required.push("templates/clock-art.js");
@@ -1169,18 +1177,58 @@ document.addEventListener("DOMContentLoaded", function () {
 				required.push(script.getAttribute("src").split("?")[0]);
 			});
 		}
+		return required;
+	}
+	function scriptError(file) {
+		var error = new Error("Missing or mismatched viewer script: " + file);
+		error.scriptFile = file.split("?")[0];
+		return error;
+	}
+	async function readViewer(viewer, query, required) {
+		// Start from the matching viewer, not the preview DOM with sample data and running animations.
+		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
+		var root = doc.getElementById("sso-root");
+		root.dataset.settings = query;
+		doc.querySelector('link[rel="icon"]').href = "data:,";
+		// Only the viewer runtime and the selected template scripts belong in a silent local file.
+		doc.querySelectorAll("script").forEach(function (script) {
+			if (!/^(frame-governor|core|view)\.js(\?|$)/.test(script.getAttribute("src"))) { script.remove(); }
+		});
+		var template = doc.getElementById("overlay-packs");
+		var packs = SSO.viewerPacks(template, new URLSearchParams(query), downloadPack.getAttribute("src"));
+		if (required.indexOf("templates/looks.js") !== -1) {
+			var looks = template.content.querySelector('script[src^="templates/looks.js?"]');
+			if (looks) { packs.push(looks); }
+		}
+		packs.forEach(function (pack) { template.before(pack); });
+		template.remove();
 		required.forEach(function (file) {
 			var selector = 'script[src^="' + file + '?"]';
 			var embedded = doc.querySelector(selector);
 			var local = document.querySelector(selector);
 			if (!embedded || (local && local.getAttribute("src") !== embedded.getAttribute("src"))) {
-				throw new Error("Missing or mismatched viewer script: " + file);
+				throw scriptError(file);
 			}
 		});
+		doc.querySelectorAll("script[src]").forEach(function (script) {
+			if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(script.dataset.downloadHash)) {
+				throw scriptError(script.getAttribute("src"));
+			}
+		});
+		return doc;
+	}
+	async function overlayFile(attempt) {
+		var query = new URL(attempt.link).search;
+		var settings = SSO.readConfig(def, query);
+		var required = requiredScripts(settings);
+		var url = "view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content;
+		// The viewer supplies script versions. Refresh it if we still need a script that failed.
+		if (required.some(function (file) { return failedResources.has(file); })) { attempt.refreshViewer = url; }
+		var doc = await resource(attempt, url, function (viewer) { return readViewer(viewer, query, required); });
 		var pending = Array.from(doc.querySelectorAll("script[src]"), function (script) { return embedScript(attempt, script); });
 		pending.push(embedFonts(attempt, doc, settings));
 		if (settings.picture && settings.strength) {
-			pending.push(dataURL(attempt, "photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
+			pending.push(dataURL(attempt, "photos/" + settings.picture + ".webp").then(function (data) { doc.getElementById("sso-root").dataset.picture = data; }));
 		}
 		await Promise.all(pending);
 		return new Blob(["<!DOCTYPE html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
@@ -1194,7 +1242,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		var attempt = {
 			link: liveLink, controller: new AbortController(),
-			cache: failedDownloadLink === liveLink ? "reload" : "default"
+			reload: failedDownloadLink === liveLink
 		};
 		activeDownload = attempt;
 		downloadButton.textContent = downloadLabel;

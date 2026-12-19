@@ -296,10 +296,25 @@
     updateLinks();
   });
   password.addEventListener('input', updateLinks);
+  function hasSoundReaction(card) {
+    var path = card.dataset.path.split('?')[0];
+    var settings = new URLSearchParams(card.dataset.path.split('?')[1]);
+    var style = settings.get('style') || settings.get('followstyle');
+    switch (path) {
+    case 'themes/compact-clean.html': return /^(music|art-music|scene-(aurora|solar|abyss|basalt|horizon|crystal))$/.test(style);
+    case 'themes/compact-glass.html': return /^studio-(ferro|chladni|caustic)$/.test(style);
+    case 'themes/featured-styles/featured-modern.html': return /^(neon|music|art-music|riff-riot)$/.test(style);
+    case 'themes/featured-styles/featured-retro.html': return style === 'vhs';
+    case 'themes/featured-styles/featured-dynamic.html': return style === 'elastic';
+    case 'multi-alerts.html': return /^(music|art-music|riff-riot)$/.test(style);
+    default: return ['themes/overlay-particles.html','themes/overlay-bubbles.html','themes/overlay-neon-cyberpunk.html','spotify-overlay.html'].indexOf(path) >= 0;
+    }
+  }
   cards.forEach(function (card) {
-    if (window.SSNMic && /^(?:Studio Sessions|Midnight Mixtape(?: Chat| Alerts)?|Riff Riot|Chladni Plate|Ferrofluid|Caustic Pool|Aurora Sound|Solar Limb|Basalt Flow|Photon Ring|Polar Facets|Midnight Drifters|Particle System|Bubble Chat|Neon Cyberpunk|Neon Glow|Retro Synthwave|Dynamic Physics|Now Playing)$/.test(card.querySelector('h2').textContent.trim())) {
+    if (window.SSNMic && hasSoundReaction(card)) {
       var details = document.createElement('details');
       var summary = document.createElement('summary');
+      details.className = 'gallery-mic';
       summary.textContent = 'Microphone';
       details.appendChild(summary);
       card.micFields = [];

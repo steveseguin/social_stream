@@ -579,6 +579,7 @@
 				src.forEach(function (s, si) {
 					if (c.sparks && Math.random() < dt * 3 * s.s) { sparks.push({ x: s.x, y: s.y - base * 0.5 * s.s, vx: (Math.random() - 0.5) * base, vy: -base * (2 + Math.random() * 2) * s.s, life: 1.5 + Math.random() }); }
 					var h = base * 2.4 * s.s, w = base * 1.3 * s.s;
+					if (SSO.mic) h *= .75 + .7 * SSO.mic.level;
 					var tongues = c.style === "candles" ? [[0, 1, 1]] : [[-0.32, 0.62, 0.55], [0.3, 0.7, 0.6], [-0.12, 0.85, 0.75], [0.12, 0.8, 0.7], [0, 1, 1]];
 					var layers = [[pal[2], 1, 0.75], [pal[1], 0.72, 0.85], [pal[0], 0.42, 0.95]];
 					layers.forEach(function (ly, li) {

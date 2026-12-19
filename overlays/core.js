@@ -225,6 +225,7 @@
 		var parts = ["t=" + encodeURIComponent(def.id)];
 		def.fields.forEach(function (field) {
 			if (!(field.key in cfg)) { return; }
+			if (field.group === "Microphone" && (!cfg.ssnmic || (field.key === "ssncooldown" && cfg.ssnmic !== "peak"))) return;
 			var value = cfg[field.key];
 			// Keep a renamed field explicit so a legacy URL key can be used independently.
 			if (!field.legacyKey && encodeValue(field, value) === encodeValue(field, fieldDefault(field))) { return; }

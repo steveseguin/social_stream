@@ -77,11 +77,11 @@
                 <h2 id="event"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 6-2.5 8h17C20.5 15 18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0M12 2v1"/></svg>Choose when to get an alert</h2>
                 <div class="guide-step-layout">
                     <div>
-                        <p>Turn on Social Stream and <a href="video-restreaming.html#destinations">save your destinations</a> in Multistream.</p>
+                        <p>Turn on Social Stream and <a href="video-restreaming.html#destinations">save your destinations</a> in Multistream. For one announcement when OBS starts, use the <a href="../actions/getting-started.html#obs-go-live">Discord go-live alert</a> instead.</p>
                         <ol>
                             <li>Open <strong>Event Flow Editor</strong>. Click <strong>Create New Flow</strong> and give it a name.</li>
                             <li>Under <strong>Triggers</strong>, open <strong>Stream Deck &amp; API</strong>. Drag <strong>Multistream (desktop)</strong> onto the canvas.</li>
-                            <li>Click the blue box. Under <strong>Change</strong>, choose <strong>Upload delay</strong> when sharing a YouTube broadcast. For OBS, choose <strong>Retrying</strong> to catch reconnects.</li>
+                            <li>Click the blue box. Under <strong>Change</strong>, choose <strong>Streaming</strong> for a go-live alert, <strong>Upload delay</strong> when sharing a YouTube broadcast or <strong>Retrying</strong> to catch reconnects from OBS.</li>
                             <li>Enter the exact saved destination name, such as <strong>Twitch</strong>. Leave it blank to watch all destinations.</li>
                         </ol>
                         <details class="guide-extra">
@@ -107,9 +107,9 @@
                     <div>
                         <p>A webhook is a link another app gives you to receive updates. Choose an app that accepts incoming JSON messages.</p>
                         <ol>
-                            <li>In the receiving app, create an incoming webhook and copy its URL. Keep the link private.</li>
+                            <li>Create an incoming webhook in the receiving app or <a href="../actions/getting-started.html#obs-go-live-webhook">your Discord channel</a>. Copy the webhook URL and keep it private.</li>
                             <li>Back in the editor, find <strong>Actions &gt; Integrations</strong>. Drag <strong>Call Webhook</strong> below the blue box.</li>
-                            <li>Click the green box. Paste the link into <strong>URL</strong>, keep <strong>POST</strong> selected and leave <strong>Include full message object as JSON body</strong> checked.</li>
+                            <li>Click the green box. Paste the link into <strong>URL</strong>, keep <strong>POST</strong> selected and leave <strong>Include full message object as JSON body</strong> checked for apps that accept the full event. For Discord, uncheck it and paste a <a href="../actions/getting-started.html#obs-go-live-message">custom message</a>.</li>
                             <li>Drag from the bottom dot on <strong>Multistream</strong> to the top dot on <strong>Call Webhook</strong>.</li>
                             <li>Turn on <strong>Active</strong> and click <strong>Save Flow</strong>.</li>
                         </ol>
@@ -127,7 +127,7 @@
                         <p>Use your next planned stream to test the link without waiting for a problem.</p>
                         <ol>
                             <li>Before going live, temporarily set <strong>Change</strong> to <strong>Streaming</strong> and save the flow.</li>
-                            <li>Start the selected destination as usual. Check the receiving app for an event named <code>restream.streaming</code>.</li>
+                            <li>Start the selected destination as usual. Look for <code>restream.streaming</code> in the receiving app or your custom message in Discord.</li>
                             <li>Switch back to your original alert and click <strong>Save Flow</strong> again.</li>
                         </ol>
                         <p><strong>Nothing arrived?</strong> Check that the flow is active, both dots are connected and the destination name matches, including capital letters. Check the receiving app's request history for errors.</p>

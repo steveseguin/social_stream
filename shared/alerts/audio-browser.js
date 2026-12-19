@@ -217,7 +217,7 @@
             if (sound.loop) {
                 card.appendChild(button('Copy OBS link', 'Copy OBS Browser Source link for ' + sound.name, function () {
                     var config = {}, profile = {}, key = 'ssn' + sound.loop;
-                    profile[sound.loop] = sound.id.slice(sound.loop.length + 1);
+                    profile[sound.loop] = sound.track;
                     config[key] = true;
                     config[key + 'vol'] = Number(volume.value);
                     var url = window.SSNSound.audioLink(profile, config);
@@ -323,7 +323,38 @@
     }
     var originalPlaceholder = document.getElementById('search').placeholder;
     if (tracks.length) {
-        tracks.forEach(function (track) { track.loop = track.id.indexOf('ambience-') === 0 ? 'ambience' : 'music'; });
+        // Find either half of a mix by the name shown in Listening scenes.
+        var rooms = {
+          afterhours: 'Spin cycle (Lo-fi beats)', sundial: 'Lemon terrace (Bossa nova)', redline: 'Redline (Synthwave)',
+          hearth: 'First snow (Acoustic folk)', jelly: 'Jellyfish lullaby (Dream pop)', wavelength: 'Island sound (Dub)',
+          express: 'Coast express (City pop)', bluehour: 'Blue hour (Jazz)', fieldwork: 'Daisy chain (Indie folk)',
+          zenith: 'Rings of dawn (Space ambient)', fern: 'Rain garden (Piano)', cosmos: 'Painted desert (Post-rock)',
+          tokyo: 'Extra credit (Chiptune)', paper: 'Between chapters (Classical)', mango: 'Side B (R&B)',
+          alpine: 'First lift (Melodic house)', koi: 'Lotus lantern (Meditation)', vinyl: 'Water tower (Hip-hop)',
+          tide: 'Moon tide (Sleep)', solstice: 'Polar lights (Orchestral)', maple: 'Maple tea (Acoustic guitar)',
+          sketch: 'Paris in pencil (Chamber pop)', workshop: 'First take (Future soul)', gym: 'Morning miles (Dance)',
+          novel: 'The herbarium (Chamber folk)', feed: 'One more post (Chillhop)', sleeper: 'Night train (Sleep)',
+          fireside: 'Ember blanket (Soft piano)'
+        };
+        var sources = {
+          'music-open':['Starting soon / BRB / ending'], 'music-stages':['8-bit backgrounds'], 'music-cabinet':['Musical chairs'],
+          'music-frost':['Winter village strip'], 'music-sunroom':['Seasonal island'], 'ambience-projector':['The Starlight Projectionist'],
+          'ambience-glasshouse':['The Rainhouse Botanist'], 'ambience-rail':['Pixel Crossing'], 'ambience-festival':['Disco ball'],
+          'music-nightline':['Pixel Crossing'], 'music-marigold':['Disco ball'], 'music-windows':['The Rainhouse Botanist']
+        };
+        Object.keys(rooms).forEach(function (id) {
+          var profile = window.SSNSound.scene('listening', { scene:id });
+          ['music', 'ambience'].forEach(function (kind) {
+            var key = kind + '-' + profile[kind];
+            if (!sources[key]) sources[key] = [];
+            sources[key].push(rooms[id]);
+          });
+        });
+        tracks.forEach(function (track) {
+          if (!sources[track.id]) return;
+          track.tags = track.tags.concat(sources[track.id]);
+          track.description = sources[track.id].slice(0, 2).join(' · ');
+        });
         var intro = document.getElementById('intro');
         intro.textContent = 'Sound effects, voices, ';
         var link = make('a', 'music and ambience');

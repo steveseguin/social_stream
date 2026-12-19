@@ -419,7 +419,9 @@ summary {
 	font-size: 13px;
 }
 .manualChoice { grid-column:2; padding-block:4px; }
+.fields input.rewardPrice { width:9em; }
 .fields input.quantity { width:12em; max-width:100%; }
+.fields input.rewardPrice:invalid, .fields input.quantity:invalid { border-color:var(--bad); }
 .fields .inline {
 	display: flex;
 	align-items: center;

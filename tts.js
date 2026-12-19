@@ -160,6 +160,7 @@ TTS.normalizeSpeakOptions = function(options) {
 
     var normalized = {};
     if (options.chatLine === true) normalized.chatLine = true;
+    if (options.automaticFlow === true) normalized.automaticFlow = true;
     if (options.pronounced === true) normalized.pronounced = true;
     if (typeof options.voice === "string" && options.voice.trim()) {
         normalized.voice = options.voice.trim();
@@ -601,7 +602,8 @@ TTS.finishedAudio = function(e) {
 TTS.queuePremiumTTS = function(text, allow, options) {
     // A length limit or a pronunciation can leave only punctuation. Such a
     // line would be rejected on dequeue, with no end event for the next line.
-    if ((TTS.ttsQuick || TTS.pronunciations) && ["system", "piper", "espeak", "kokoro"].includes(TTS.TTSProvider)) {
+    if ((TTS.ttsQuick || TTS.pronunciations) &&
+        (TTS.edgeRequest || TTS.neuralActive || ["system", "piper", "espeak", "kokoro"].includes(TTS.TTSProvider))) {
         const queuedText = TTS.cleanPunctuation(text);
         if (!queuedText || queuedText.startsWith("!")) return;
     }
@@ -1909,7 +1911,7 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
 };
 
 // speechSynthesis.cancel() discards the entire browser queue. Give it one
-// Dock line at a time so Skip can keep the following lines in SSN's queue.
+// line at a time in the Dock and Flow Actions so Skip preserves the next line.
 TTS.cancelDockUtterance = function() {
     if (!TTS.dockUtterance) return;
     TTS.dockUtterance = null;
@@ -1920,11 +1922,12 @@ TTS.cancelDockUtterance = function() {
 
 TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
     const button = TTS.dockAudioButton();
+    const queued = button || TTS.queueSystemSpeech;
     let premiumFinished = false;
     const finishPremium = function() {
         if (!finishPremiumQueue || premiumFinished) return;
         premiumFinished = true;
-        if (button) TTS.dockUtterance = null;
+        if (queued) TTS.dockUtterance = null;
         TTS.finishedAudio();
     };
     if (TTS.needsSystemFallback(options)) {
@@ -1968,7 +1971,7 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
     speechInput.pitch = TTS.pitch;
     speechInput.text = text;
 
-    if (button) {
+    if (queued) {
         TTS.dockUtterance = speechInput;
         TTS.premiumQueueActive = true;
         finishPremiumQueue = true;
@@ -1979,7 +1982,7 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
         window.speechSynthesis.speak(speechInput);
     }
     function complete(event) {
-        if (button && TTS.dockUtterance !== speechInput) return;
+        if (queued && TTS.dockUtterance !== speechInput) return;
         if (button && event.error === "not-allowed" && !TTS.paused && !retried) {
             retried = true;
             TTS.waitForGesture(button, play);

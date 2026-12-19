@@ -119,6 +119,7 @@
 	};
 	drawings.waveform = function (p) {
 		p.fill("M0 0H132L118 9H87L74 16H9L0 23Z", p.ink);
+		if (SSO.mic) return;
 		for (var i = 0; i < 23; i++) {
 			var h = 4 + Math.abs(Math.sin(i * 0.43) * Math.cos(i * 0.22)) * 27;
 			p.box(4 + i * 4.7, 3, 3, h, i < 12 ? p.a : p.b);
@@ -700,6 +701,7 @@
 						p.dot(x, 14, 1.6, p.ink);
 					});
 			} else if (id === "waveform") {
+				if (SSO.mic) return;
 				for (var k = 0; k < 98; k++) {
 					var amp = 3 + Math.pow(Math.abs(Math.sin(k * 0.12) * Math.cos(k * 0.28)), 1.6) * 16;
 					p.box(k * 6 + 1, 2, 3, amp, k % 7 < 4 ? p.a : p.b);
@@ -818,7 +820,7 @@
 			} else {
 				for (var u = 0; u < 28; u++) p.box(102 + u * 4.2, 4, 1.4, u % 5 ? 4 : 8, p.hi);
 				p.fill("M158 12L162 7L166 12Z", p.a);
-				for (var n = 0; n < 14; n++) p.box(377 + n * 7, 5, 4, 6, n < 8 ? p.b : p.mid);
+				for (var n = 0; n < 14; n++) p.box(377 + n * 7, 5, 4, 6, n < 8 && !(SSO.mic && (id === "mixer" || id === "shortwave")) ? p.b : p.mid);
 			}
 		}
 	}
@@ -887,7 +889,7 @@
 			g.scale(straight / (600 * s), 1);
 			if (id === "waveform") {
 				for (var i = 0; i < 98; i++) {
-					var level = SSO.mic ? 1 + SSO.mic.band(i,98) * 19 : 3 + Math.abs(Math.sin(i * 0.12 + t * 2.7) * Math.cos(i * 0.28 - t * 1.8)) * 17;
+					var level = SSO.mic ? 1 + SSO.mic.band(i, 98) * 24 : 3 + Math.abs(Math.sin(i * 0.12 + t * 2.7) * Math.cos(i * 0.28 - t * 1.8)) * 17;
 					g.fillStyle = i % 7 < 4 ? G.col : G.col2;
 					g.fillRect(i * 6 + 1, 2, 3, level);
 				}

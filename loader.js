@@ -84,7 +84,7 @@ async function loadScriptsInOrder() {
         './shared/aiEventOverlay/core.js',
         './shared/aiEventOverlay/relay.js',
         './shared/aiEventOverlay/background.js',
-        './points.js?v=5e9d3e9de1c6',
+        './points.js?v=53bc3b1b808b',
         './shared/giveaway/service.js?v=2d39187a9dd9',
         './shared/giveaway/games-host.js',
         './shared/giveaway/arrivals.js',
@@ -94,7 +94,7 @@ async function loadScriptsInOrder() {
         './shared/stickers/rewards.js',
         './shared/stickers/background.js',
         './shared/commands/core.js?v=f1d3a320b517',
-        './shared/commands/background.js?v=9e5aa780ebb4',
+        './shared/commands/background.js?v=2c9c33ba2a9f',
 
         './shared/monetization/ebay-service.js',
         './shared/monetization/ninja-service.js',

@@ -97,8 +97,8 @@
 	// page sends {ssoPlay: {name: ..., amount: ...}, ssoId: n}; {ssoStop: true} clears it early. It answers with
 	// {ssoReady, ssoLength} once loaded, {ssoPlaying: seconds, ssoId} when a play starts and {ssoDone: true, ssoId} when it ends.
 	var ctx = { params: params, preview: params.has("preview"), hosted: params.has("hosted") && window.parent !== window, playNow: false };
-	// Track template timers so a replay doesn't leave old loops running.
 	if (SSO.enableMic) SSO.enableMic(def, root, cfg, ctx);
+	// Track template timers so a replay doesn't leave old loops running.
 	var timers = [];
 	var nativeInterval = window.setInterval;
 	// Heart games dispose their own scene timers. Their relay keeps polling totals across scene changes.

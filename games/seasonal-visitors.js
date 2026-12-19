@@ -217,9 +217,9 @@
 	if (!kind) return;
 	var K = window.SSNArcade;
 	var visitor = mount(document.body, { kind: kind, side: K.align.indexOf('right') >= 0 ? 'right':'left',
-		size: K.scale, interval: K.num('interval', K.demo ? 9 : 75, 0, 900) });
+		size: K.scale, interval: window.ssnMicInput ? 0 : K.num('interval', K.demo ? 9 : 75, 0, 900) });
 	if (!K.demo) {
-		document.addEventListener("DOMContentLoaded",function () { if (window.ssnMicInput) window.ssnMicInput.visit = visitor.visit; });
+		if (window.ssnMicInput) window.ssnMicInput.visit = visitor.visit;
 		K.onChat(function (msg) { if (!msg.private && !msg.event && msg.lower === '!visit') visitor.visit(); });
 		// The arcade loop drains queued chat bursts. Standalone decorations can sleep between visits.
 		if (['session','room','s','id'].some(function (key) { return K.params.get(key); })) { K.loop(function () {}); K.start(); }

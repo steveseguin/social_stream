@@ -77,7 +77,7 @@
 		music[id] = category + " · " + name;
 		tempos[id] = bpm;
 		soundtracks.push({
-			id:"music-" + id, name:name, category:category, bpm:bpm, duration:duration, art:art,
+			id:"music-" + id, loop:"music", track:id, name:name, category:category, bpm:bpm, duration:duration, art:art,
 			description:description, tags:["stream music", "instrumental", "loop", bpm + " bpm", tags],
 			url:file("music", id)
 		});
@@ -128,11 +128,11 @@
 		var title = id.replace(/^listen-/, "");
 		if (!durations[title]) return;
 		if (!music[id]) music[id] = title.charAt(0).toUpperCase() + title.slice(1);
-		soundtracks.push({ id:"music-"+id, name:music[id], category:"Scene music", bpm:tempos[id], duration:durations[title],
+		soundtracks.push({ id:"music-"+id, loop:"music", track:id, name:music[id], category:"Scene music", bpm:tempos[id], duration:durations[title],
 			art:14, tags:["scene", "music", "loop", id], description:"Instrumental loop from Overlay Studio.", url:file("music",id) });
 	});
 	Object.keys(ambience).forEach(function (id) {
-		soundtracks.push({ id:"ambience-"+id, name:ambience[id], category:"Ambience", art:41,
+		soundtracks.push({ id:"ambience-"+id, loop:"ambience", track:id, name:ambience[id], category:"Ambience", art:41,
 			duration:/^(brook|forest|glasshouse|hearth|night|rain|surf)$/.test(id) ? 39 : 31,
 			tags:["scene", "ambience", "background", "loop", id], description:"Looping background sound.", url:file("ambience",id) });
 	});

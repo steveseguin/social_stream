@@ -5179,7 +5179,7 @@ class EventFlowSystem {
             case 'ttsClear':
                 if (this.sendTargetP2P) {
                     this.sendTargetP2P({
-                        overlayNinja: { actionType: 'clearTTS' }
+                        overlayNinja: { actionType: 'clearTTS', pendingOnly: true }
                     }, 'actions');
                 }
                 break;
@@ -5189,7 +5189,8 @@ class EventFlowSystem {
                     this.sendTargetP2P({
                         overlayNinja: {
                             actionType: 'setTTSVolume',
-                            volume: config.volume
+                            // The slider uses 0-100 in steps of five. Older flows can already use 0-1.
+                            volume: config.volume > 1 ? config.volume / 100 : config.volume
                         }
                     }, 'actions');
                 }

@@ -491,13 +491,18 @@ class PointsSystem {
 
     async recoverPendingRedemptions() {
         const pending=await this.pendingRedemptions();
-        let next=Infinity;
-        for(const receipt of pending){
-            if(receipt.expiresAt<=Date.now())await this.pointRedemption(receipt.username,receipt.type,receipt.amount,receipt.id.slice(11),'refund',undefined,receipt.manual);
-            else next=Math.min(next,receipt.expiresAt);
+        // Schedule before awaiting any refunds. A new hold can start its own scan during a refund.
+        const now = Date.now();
+        let next = Infinity;
+        for (const receipt of pending) {
+            if (receipt.expiresAt > now) next = Math.min(next, receipt.expiresAt);
         }
-        if(this.redemptionRecoveryTimer)clearTimeout(this.redemptionRecoveryTimer);
-        if(Number.isFinite(next))this.redemptionRecoveryTimer=setTimeout(()=>this.recoverPendingRedemptions().catch(error=>console.warn('Redemption recovery failed',error)),Math.max(100,next-Date.now()+100));
+        clearTimeout(this.redemptionRecoveryTimer);
+        if (Number.isFinite(next)) this.redemptionRecoveryTimer = setTimeout(() => this.recoverPendingRedemptions()
+            .catch(error => console.warn('Redemption recovery failed', error)), Math.max(100, next - now + 100));
+        for (const receipt of pending) {
+            if (receipt.expiresAt <= now) await this.pointRedemption(receipt.username, receipt.type, receipt.amount, receipt.id.slice(11), 'refund', undefined, receipt.manual);
+        }
     }
 
     async getLeaderboard(limit = 10, type = null) {
@@ -567,6 +572,21 @@ class PointsSystem {
         });
     }
 
+    // A second backup can be made after the wallet committed but before the commands were saved.
+    // Include any groups still waiting for recovery, even in files made by an earlier host.
+    includePendingRewards(data) {
+        const marker = data.economyRecords.find(record => record && record.id === 'migration');
+        if (!Array.isArray(marker?.rewardGroups)) return;
+        const groups = data.rewardGroups === undefined ? [] : data.rewardGroups;
+        if (!Array.isArray(groups)) return;
+        const saved = new Set(groups.map(group => group?.id));
+        for (const group of marker.rewardGroups) {
+            if (!saved.has(group?.id)) groups.push(group);
+        }
+        if (groups.length) data.rewardGroups = groups;
+        delete marker.rewardGroups;
+    }
+
     // Export all points data to JSON for backup
     async exportAllPoints() {
         const db = await this.ensureDB();
@@ -591,6 +611,7 @@ class PointsSystem {
                     economyRecords: (recordsRequest.result || []).filter(record => !(record && typeof record.id === 'string' && (record.id.indexOf('operation:["source",') === 0 && !record.route || record.id.indexOf('operation:["arrived",') === 0)))
                 };
                 if (rewards.length) exportData.rewardGroups = rewards;
+                this.includePendingRewards(exportData);
                 resolve(JSON.stringify(exportData, null, 2));
             };
 
@@ -686,6 +707,7 @@ class PointsSystem {
     async recoverEconomyBackup(jsonString) {
         const data = JSON.parse(jsonString);
         if (!data || data.version !== 2 || !Array.isArray(data.users) || !Array.isArray(data.economyRecords)) throw new Error('Choose a complete version 2 backup.');
+        this.includePendingRewards(data);
         const users = new Map(), records = new Set(), reserved = new Map();
         for (const user of data.users) {
             if (!user || typeof user.username !== 'string' || !user.username || typeof user.type !== 'string' ||

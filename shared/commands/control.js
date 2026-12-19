@@ -635,7 +635,14 @@
     }
     function numberField(g, key, max, unit, title) {
         var input = el('input', { type: 'number', min: '0', max: String(max), value: String(g[key]), title: title || '', 'aria-label': title || key });
-        input.addEventListener('change', function () { var patch = {}; patch[key] = input.value; saveGroup(g, patch); });
+        var rewardPrice = key === 'cost' && g.prices;
+        if (rewardPrice) input.className = 'rewardPrice';
+        input.addEventListener('change', function () {
+            if (rewardPrice && !input.reportValidity()) return;
+            var patch = {};
+            patch[key] = input.value;
+            saveGroup(g, patch);
+        });
         return el('span', { class: 'inline' }, [input, unit ? el('span', { class: 'hint', text: unit }) : null]);
     }
     function switchField(checked, text, title, change, id) {
@@ -886,9 +893,13 @@
             saveCommand(g, c, { image: url });
         });
         var cost = el('input', { type: 'number', min: '0', max: '1000000', value: c.cost === null || c.cost === undefined ? '' : String(c.cost), placeholder: String(g.cost), id: 'cost-' + c.id, title: t('vt-group-price', 'Leave empty to use the group price') });
+        if (c.manual) cost.className = 'rewardPrice';
         var replyText = el('input', { type: 'text', id: 'reply-' + c.id, maxlength: '500', value: c.reply || '', placeholder: 'Text to post in chat' });
         replyText.addEventListener('change', function () { saveCommand(g, c, { reply: replyText.value }); });
-        cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
+        cost.addEventListener('change', function () {
+            if (c.manual && !cost.reportValidity()) return;
+            saveCommand(g, c, { cost: cost.value === '' ? null : cost.value });
+        });
         var quantity;
         if (c.manual && view.state.canLimitRewards) {
             quantity = el('input', { type: 'number', min: '0', max: Number.MAX_SAFE_INTEGER, step: '1', value: c.quantity == null ? '' : c.quantity,

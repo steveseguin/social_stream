@@ -9470,6 +9470,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     const paramNum = paramType.match(/\d+$/) ? paramType.match(/\d+$/)[0] : '';
     const preEleSelector = `[data-param${paramNum}='${paramValue}']`;
     const preEle = document.querySelector(preEleSelector);
+    let refreshVoice = false;
     
     if (ele.value && (!preEle || preEle.checked)) {
         // Remove any conflicting parameters first
@@ -9499,9 +9500,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
             } else if (paramNum === '' || paramNum === '1') {
                 handleTTSProviderVisibility(ele.value);
             }
-            // Supertonic options are generated dynamically. Refresh them after the provider
-            // is present in the link so provider cleanup keeps the language and device.
-            if (ele.value !== 'supertonic') refreshTtsProviderParamControls(paramNum || '1', ele.value);
+            // A refresh before ttsprovider is in the link removes the selected voice as inactive.
+            refreshVoice = !!window.SSNCompactVoices?.[ele.value] ||
+                ['supertonic', 'piper', 'espeak', 'kokoro', 'kitten', 'edge'].includes(ele.value);
+            if (!refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
         // Check if this is a select element with language/voice options
@@ -9546,8 +9548,8 @@ function handleOptionParam(ele, targetId, paramType, sync) {
         }
     }
     
+    if (refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
     if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
-        refreshTtsProviderParamControls(paramNum || '1', ele.value);
         const suffix = paramNum === '1' ? '' : paramNum;
         for (const key of ['Adaptive', 'Expressive']) {
             const toggle = document.getElementById('tts' + key + suffix);

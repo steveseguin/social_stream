@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PAGES = ['view.html', 'editor.html', 'index.html'];
+const PAGES = ['view.html', 'editor.html', 'index.html', 'audio.html'];
 const TAGGED = /((?:src|href)=")([^"?:]+\.(?:js|css))\?v=([0-9a-f]+)"( data-download-hash="[^"]*")?/g;
 
 function viewerVersion(studio) {

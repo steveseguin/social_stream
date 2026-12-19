@@ -16,10 +16,11 @@
 		var gain = c.ssngain, gate = Math.pow(10, c.ssngate / 20);
 		var mode = c.ssnmic, cooldown = c.ssncooldown * 1000;
 		var state = { level:0, talking:false, live:false, bins:null, rate:0, history:new Float32Array(160) };
+		var visible = true, active = true;
 		var current, raf, last = 0, lastPeak = -Infinity, quietSince = 0, armed = true;
 		var panel = document.createElement("div"), button = document.createElement("button");
 		var timer, password, picker = document.createElement("select");
-		var label = obs ? "Connect OBS mixer" : share ? "Share audio" : "Start microphone";
+		var label = obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
 		panel.style.cssText = "position:fixed;left:6px;bottom:6px;max-width:calc(100% - 12px);z-index:2147483647;opacity:0;pointer-events:none;display:flex;align-items:center;gap:4px";
 		button.type = "button"; button.textContent = label;
 		button.style.cssText = picker.style.cssText = "min-width:0;max-width:100%;padding:5px 8px;border:1px solid #fff9;border-radius:5px;background:#14131d;color:white;font:600 13px system-ui;cursor:pointer;pointer-events:inherit";
@@ -28,9 +29,11 @@
 		if (obs) {
 			password = document.createElement("input");
 			password.type = "password"; password.autocomplete = "off";
-			password.placeholder = "OBS WebSocket password";
-			password.setAttribute("aria-label",password.placeholder);
+			password.placeholder = "OBS password";
+			password.title = "OBS WebSocket password";
+			password.setAttribute("aria-label",password.title);
 			password.style.cssText = button.style.cssText;
+			password.style.width = "132px";
 			panel.appendChild(password);
 		}
 		panel.appendChild(button); panel.appendChild(picker);
@@ -48,6 +51,7 @@
 			current = null;
 			cancelAnimationFrame(raf);
 			if (input) {
+				input.password = "";
 				if (input.stream) input.stream.getTracks().forEach(function (track) { track.stop(); });
 				if (input.context) input.context.close().catch(function () {});
 				if (input.client) input.client.disconnect().catch(function () {});
@@ -71,6 +75,16 @@
 			for (var j = first; j < end && j < state.bins.length; j++) max = Math.max(max, state.bins[j]);
 			return Math.min(1, Math.sqrt(state.level) * (0.08 + 1.35 * max / 255));
 		};
+		// Use the live time-domain samples for oscilloscope lines.
+		state.wave = function (fraction, layer) {
+			if (!state.level) return 0;
+			if (!current.samples) {
+				return Math.sin(fraction * (14 + 5 * layer)) * state.band(Math.floor(fraction * 159),160);
+			}
+			var samples = current.samples;
+			var sample = samples[Math.floor((samples.length - 1) * (.15 * layer + .65 * fraction))];
+			return Math.max(-1,Math.min(1,sample * gain)) * Math.sqrt(state.level);
+		};
 		function frame(now) {
 			var input = current;
 			if (!input) return;
@@ -89,7 +103,7 @@
 			}
 			var target = Math.min(1, Math.max(0,amplitude - gate) * gain);
 			var peak = false;
-			if (target > (mode === "peak" ? .4 : 0)) {
+			if (target > (mode === "peak" ? .4 : mode === "talk" ? .04 : 0)) {
 				quietSince = 0;
 				state.talking = true;
 				if (armed && target >= 0.75) {
@@ -106,9 +120,9 @@
 			if (state.level < .003) state.level = 0;
 			state.history.copyWithin(1,0,159);
 			state.history[0] = state.level;
-			update(state, peak);
+			update(state, peak && visible && active && !document.hidden);
 		}
-		function ready(input) {
+		function ready() {
 			state.live = true;
 			button.textContent = obs ? "Disconnect" : share ? "Stop sharing" : "Stop microphone";
 			reveal();
@@ -142,17 +156,22 @@
 				});
 			});
 			client.on("ConnectionClosed",function () { if (current === input) stop("OBS disconnected. Retry"); });
-			await client.connect("ws://127.0.0.1:4455",password.value || undefined,{eventSubscriptions:65536});
-			password.value = ""; password.style.display = "none";
+			await client.connect("ws://127.0.0.1:4455",input.password,{eventSubscriptions:65536});
+			input.password = "";
 			if (current !== input) { client.disconnect().catch(function () {}); return; }
 			picker.style.display = "";
-			ready(input);
+			ready();
 		}
 		async function open(device) {
 			var input = current = {};
 			button.textContent = "Cancel";
 			try {
-				if (obs) { password.style.display = "none"; await mixer(input); return; }
+				if (obs) {
+					input.password = password.value || undefined;
+					password.value = ""; password.style.display = "none";
+					await mixer(input);
+					return;
+				}
 				var devices = navigator.mediaDevices, Audio = window.AudioContext || window.webkitAudioContext;
 				if (!Audio || !devices || !(share ? devices.getDisplayMedia : devices.getUserMedia)) {
 					stop("Audio unavailable here"); return;
@@ -179,7 +198,7 @@
 				state.rate = input.context.sampleRate / node.fftSize;
 				input.source = input.context.createMediaStreamSource(stream);
 				input.source.connect(node);
-				ready(input);
+				ready();
 				if (!share && devices.enumerateDevices) devices.enumerateDevices().then(function (list) {
 					if (current !== input) return;
 					list.forEach(function (d) { if (d.kind === "audioinput") option(d.label || "Microphone",d.deviceId); });
@@ -203,6 +222,8 @@
 			if (current) { stop(); return; }
 			open();
 		};
+		window.addEventListener("obsSourceVisibleChanged",function (e) { visible = !e.detail || e.detail.visible !== false; });
+		window.addEventListener("obsSourceActiveChanged",function (e) { active = !e.detail || e.detail.active !== false; });
 		window.addEventListener("pointermove",reveal);
 		window.addEventListener("pointerdown",reveal);
 		panel.onfocusin = panel.onfocusout = reveal;
@@ -221,6 +242,7 @@
 	function controls(parent, fields, burst) {
 		function select(key, name, values) {
 			var row = document.createElement("label"), field = document.createElement("select");
+			row.className = "mic-option";
 			row.textContent = name + " ";
 			field.name = key;
 			values.forEach(function (item) { field.add(new Option(item[1],item[0])); });
@@ -232,12 +254,23 @@
 		var mode = select("ssnmic","React to sound",burst ? [modes[0],modes[3]] : modes);
 		var source = select("ssninput","Input",inputs);
 		var gain = select("ssngain","Sensitivity",[["","Normal"],["4","Low"],["25","High"]]);
+		var gate = select("ssngate","Noise gate",[["","Normal"],["-60","Quiet room"],["-32","Noisy room"]]);
+		var delay = select("ssncooldown","Cooldown",[["","3 seconds"],["1","1 second"],["10","10 seconds"],["30","30 seconds"]]);
 		var hint = document.createElement("small");
-		hint.textContent = "Use OBS Interact and move the pointer to start audio.";
+		hint.textContent = "Use OBS Interact to start audio. ";
+		var guide = document.createElement("a");
+		guide.href = "animated-stream-backgrounds.html#obs-microphone";
+		guide.target = "_blank"; guide.rel = "noopener";
+		guide.textContent = "OBS mic setup";
+		guide.style.textDecoration = "underline";
+		hint.appendChild(guide);
 		parent.appendChild(hint);
 		function toggle() {
-			source.disabled = gain.disabled = !mode.value;
-			source.parentNode.hidden = gain.parentNode.hidden = hint.hidden = !mode.value;
+			hint.hidden = !mode.value;
+			[source,gain,gate].forEach(function (field) {
+				field.parentNode.hidden = field.disabled = !mode.value;
+			});
+			delay.parentNode.hidden = delay.disabled = mode.value !== "peak";
 		}
 		mode.onchange = mode.oninput = toggle;
 		toggle();
@@ -245,9 +278,9 @@
 	window.SSNMic = { controls:controls, start:start, modes:modes, inputs:inputs, games:games };
 
 	// Standalone displays keep chat, game state and alert scheduling independent of the artwork.
-	var id = script.dataset.reaction;
+	var id = script && script.dataset && script.dataset.reaction;
 	if (!id || window.parent !== window || params.has("preview") || params.has("demo") || params.has("staticart") ||
-		! /^(1|talk|peak)$/.test(params.get("ssnmic") || "")) return;
+		!/^(1|talk|peak)$/.test(params.get("ssnmic") || "")) return;
 	var config = settings();
 	if (id === "confetti" || id === "christmasmouse" || id === "cranberryturkey") config.ssnmic = "peak";
 	var target = {
@@ -262,17 +295,18 @@
 	}[id] || "body canvas";
 	var style = document.createElement("style");
 	var glow = target.split(",").map(function (s) { return "html.ssn-reacting "+s; }).join(",");
-	style.textContent = glow+"{filter:brightness(calc(1 + var(--ssn-level)*.35)) saturate(calc(1 + var(--ssn-level)*.4))}" +
+	style.textContent = glow+"{filter:brightness(calc(1 + var(--ssn-level)*.16)) saturate(calc(1 + var(--ssn-level)*.24))}" +
 		"html.ssn-reacting .style-music .message:after,html.ssn-reacting .theme-music .alert-shell:after{height:calc(4px + 12px*var(--ssn-level));opacity:.85}";
 	document.head.appendChild(style);
 	var prev = -1;
 	window.ssnMicInput = start(config,function (mic,peak) {
-		if (peak && !document.hidden) {
+		if (peak) {
 			if (id === "confetti" && typeof window.createConfetti === "function") window.createConfetti(80);
 			if (mic.visit) mic.visit();
 		}
 		var level = Math.round(mic.level*100)/100;
 		if (prev === level) return;
+		if (level && prev <= 0 && mic.wake) mic.wake();
 		prev = level;
 		document.documentElement.classList.toggle("ssn-reacting",level > 0);
 		document.documentElement.style.setProperty("--ssn-level",level);

@@ -51,6 +51,10 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-category { font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--primary-color); }
 .gallery-description { color: var(--text-secondary); font-size: 14px; margin: 0 0 14px; flex: 1; }
 .gallery-tier { color: var(--text-secondary); }
+.gallery-mic { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; }
+.gallery-mic summary { cursor: pointer; font-weight: 650; }
+.gallery-mic label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
+.gallery-page .gallery-mic select { width: 55%; min-width: min(100%, 162px); padding: 6px; }
 .gallery-variant { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 650; }
 .gallery-page .gallery-variant select { width: auto; flex: 1; padding: 7px 10px; font-size: 13px; }
 .gallery-card-actions { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: 650; }

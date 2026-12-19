@@ -9908,9 +9908,8 @@
 						if (wasReading && !TTS.speech && TTS.premiumQueueActive) {
 							const provider = TTS.TTSProvider;
 							const local = TTS.localPlaybackSerial === TTS.premiumSerial;
-							if (TTS.dockUtterance ||
+							if (TTS.dockUtterance || TTS.edgeRequest || TTS.neuralActive ||
 								(local && (provider === "system" || provider === "piper" || provider === "espeak")) ||
-								(TTS.neuralActive && (provider === "kokoro" || provider === "piper")) ||
 								(provider === "kokoro" && local && ((!window.ninjafy && !window.electronApi) ||
 									(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro)))) {
 								TTS.clearQueue();

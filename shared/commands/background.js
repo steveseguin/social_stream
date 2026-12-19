@@ -392,28 +392,31 @@
         if (!hit) { sawUnlisted(parsed.word, type); return null; }
         if (!hit.group.on || !hit.command.on || !core.listens(hit.group, type)) return null;
         return { group: hit.group.id, command: hit.command.id, manual: hit.command.manual, word: parsed.word,
+            price: hit.command.manual ? core.price(hit.group, hit.command) : null,
             reply: hit.command.manual ? '' : hit.command.reply, replyWord: !hit.command.manual && hit.command.reply ? parsed.word : '',
             sourceTabId: tab && tab.id, rest: parsed.rest, tabUrl: tab && tab.url || '',
             sendTo: hit.group.sendTo.filter(function (target) { return target !== type; }), at: now };
     }
+    // Two platforms can supply the same message ID while both commands are waiting on a flow.
+    function claimKey(message) { return JSON.stringify([message.type, message.id]); }
     function claim(message, tab) {
         var entry = decide(message, tab);
         if (!entry || entry.hide) return entry;
         if (message.id === undefined || message.id === null) return null;
         if (claims.size > 500) claims.forEach(function (item, key) { if (Date.now() - item.at > 60000) claims.delete(key); });
-        claims.set(message.id, entry);
+        claims.set(claimKey(message), entry);
         return entry;
     }
     // The flow sees the message between claim and run. Keep its charge and skip the new manual reward.
     function markSpent(message) {
-        var entry = message && claims.get(message.id);
+        var entry = message && claims.get(claimKey(message));
         if (entry && entry.manual) entry.spent = true;
     }
     function run(message) {
-        if (!message || message.id === undefined || message.id === null) return;
-        var entry = claims.get(message.id);
+        if (!claims.size || !message || message.id === undefined || message.id === null) return;
+        var key = claimKey(message), entry = claims.get(key);
         if (!entry) return;
-        claims.delete(message.id);
+        claims.delete(key);
         execute(entry, message).catch(function (error) { console.warn('Chat command failed:', error); });
     }
     // "Hide chat commands" drops the message before anything else sees it. A listed command
@@ -781,6 +784,14 @@
                     }
                 }
                 if (operationId.length > 600) operationId = await receiptKey(operationId);
+                if (manual) {
+                    // An Event Flow can delay a message while the operator edits its reward.
+                    var current = lookup.get(entry.word);
+                    if (!current || current.command !== c || current.group !== g || !core.listens(g, type) || cost > entry.price) {
+                        hold.cancel();
+                        return;
+                    }
+                }
                 // Media waits for its display. Text may need to try each destination in turn before one confirms.
                 var holdMs = wantsMedia ? 120000 : 45000 * Math.max(1, targets.length);
                 var debit = c.manual ? await system.pointRedemption(message.chatname, message.type, cost, operationId, 'reserve', MANUAL_HOLD, manual)

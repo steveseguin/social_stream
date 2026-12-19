@@ -131,9 +131,15 @@
 				g.globalAlpha = 1 - layer * 0.25;
 				g.beginPath();
 				for (var x = 0; x <= W; x += 4) {
-					var f = x / W, bi = Math.min(n - 1, Math.floor(f * n));
-					var amp = Math.min(1, spec.vals[bi] * 1.5) * H * 0.42;
-					var y = H / 2 + Math.sin(f * (14 + layer * 5) + Date.now() / (300 + layer * 140)) * amp * Math.sin(f * Math.PI);
+					var f = x / W, y;
+					if (SSO.mic) {
+						var sample = SSO.mic.wave(f, layer) * o.energy;
+						y = H / 2 + Math.max(-1, Math.min(1, sample)) * H * (.42 - .06 * layer) * Math.sin(f * Math.PI);
+					} else {
+						var bi = Math.min(n - 1, Math.floor(f * n));
+						var amp = Math.min(1, spec.vals[bi] * 1.5) * H * 0.42;
+						y = H / 2 + Math.sin(f * (14 + layer * 5) + Date.now() / (300 + layer * 140)) * amp * Math.sin(f * Math.PI);
+					}
 					if (x === 0) { g.moveTo(x, y); } else { g.lineTo(x, y); }
 				}
 				g.stroke();
@@ -185,7 +191,7 @@
 		id: "visualizer",
 		name: "Beat visualizer",
 		category: "music",
-		description: "Music visualizer bars, mirrored bars, a radial ring around your logo, a waveform, or an LED equalizer — pumping in time to the BPM you set.",
+		description: "Choose bars, mirrored bars, a radial ring around your logo, waveform lines or an LED equalizer. Set a BPM or react to your microphone.",
 		size: [1280, 300],
 		sizeFor: function (c, thumb) { return c.style === "radial" ? [600, 600] : thumb ? [900, 260] : [1280, 300]; },
 		fields: [
