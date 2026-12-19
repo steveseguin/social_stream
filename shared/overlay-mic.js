@@ -113,6 +113,7 @@
 			cancelAnimationFrame(raf);
 			if (input) {
 				input.password = "";
+				if (input.startTimer) clearTimeout(input.startTimer);
 				if (input.disconnect) input.disconnect();
 				if (input.stream) input.stream.getTracks().forEach(function (track) { track.stop(); });
 				if (input.context) input.context.close().catch(function () {});
@@ -274,8 +275,18 @@
 				var track = stream.getAudioTracks()[0];
 				if (!track || track.readyState === "ended") { stop("Include audio and retry"); return; }
 				track.onended = function () { if (current === input) stop(); };
+				// Only the editor test has a deadline, and only after the user grants capture.
+				if (inline) {
+					input.startTimer = setTimeout(function () {
+						if (current === input) stop("Audio did not start. Retry");
+					}, 6000);
+				}
 				if (!(await resumed)) throw Error("Audio unavailable");
 				if (current !== input) return;
+				if (input.startTimer) {
+					clearTimeout(input.startTimer);
+					input.startTimer = null;
+				}
 				var node = input.node = input.context.createAnalyser();
 				node.fftSize = 2048; node.smoothingTimeConstant = .35;
 				node.minDecibels = -90; node.maxDecibels = -12;
@@ -309,7 +320,7 @@
 			else if (current) { current.amplitude = 0; current.time = -Infinity; }
 		};
 		button.onclick = function () {
-			button.blur();
+			if (!inline) button.blur();
 			if (current) { stop(); return; }
 			open(!share && !obs && saved || undefined);
 		};

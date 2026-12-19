@@ -1777,7 +1777,7 @@
 				}, waitMs - elapsed);
 			}
 
-			function queueCohostOverlaySay(text, final = false) {
+			function queueCohostOverlaySay(text, final = false, overlayTts = true) {
 				const value = String(text || "").trim();
 				if (!value) return;
 				const controllerAudio = document.getElementById("responseType")?.value === "audio";
@@ -1786,7 +1786,7 @@
 					text: value,
 					emotion: window.avatar?.currentEmotion || "happy",
 					talking: !final && !!window.avatar?.isTalking,
-					tts: !!final,
+					tts: !!final && overlayTts,
 					controllerAudio,
 					final: !!final
 				}, final ? 0 : 350);
@@ -3403,8 +3403,334 @@
 					protocols: apiKey => ["realtime", "xai-client-secret." + apiKey]
 				}
 			};
-			class LocalBrowserPublisher {
+			class BrowserSpeechPublisher {
+				shouldUseBrowserTts() {
+					return !cohostOutputMuted && COHOST_TTS_AVAILABLE && document.getElementById("responseType")?.value === "audio";
+				}
+				getBrowserTtsEventPrefix() {
+					return (this.providerLabel || "cohost")
+						.toLowerCase()
+						.replace(/[^a-z0-9]+/g, ".")
+						.replace(/^\.+|\.+$/g, "");
+				}
+				clearActiveTtsRequest() {
+					this.ttsUtterance = null;
+					this.ttsResolve = null;
+					this.ttsReject = null;
+				}
+				cancelBrowserTts(errorMessage = "") {
+					const playback = this.browserSpeechPlayback;
+					this.browserSpeechPlayback = null;
+					if (this.cancelTtsPlayback) this.cancelTtsPlayback();
+					const complete = errorMessage ? this.ttsReject : this.ttsResolve;
+					if (complete) {
+						if (errorMessage) {
+							complete(new Error(errorMessage));
+						} else {
+							complete();
+						}
+					} else {
+						this.clearActiveTtsRequest();
+					}
+					if (BROWSER_TTS_AVAILABLE) {
+						try {
+							window.speechSynthesis.cancel();
+						} catch (_error) {}
+					}
+					if (window.TTS) {
+						try {
+							window.TTS.clearQueue();
+							window.TTS.premiumSerial++;
+							if (typeof window.TTS.resolveCurrentAudioPlayback === "function") window.TTS.resolveCurrentAudioPlayback(false);
+						} catch (_error) {}
+						try {
+							if (window.TTS.audio) {
+								window.TTS.audio.pause();
+							}
+						} catch (_error) {}
+						window.TTS.premiumQueueActive = false;
+					}
+					this.ttsActive = false;
+					// Cancellation owns cleanup now; late completion belongs to the stopped playback.
+					if (playback && playback.paused) {
+						if (playback.restoreProvider) playback.restoreProvider();
+						avatar.setEmotion("happy", false);
+						this.resumeRecognitionAfterTts();
+					}
+				}
+				pauseRecognitionForSpeech() {
+					this.resumeRecognitionAfterSpeech = !micMuted && !!this.recognition;
+					this.ttsActive = true;
+					clearTimeout(this.recognitionTimeout);
+					if (this.recognition) {
+						try {
+							this.recognition.stop();
+						} catch (_error) {}
+					}
+					this.isRecognizing = false;
+				}
+				resumeRecognitionAfterTts() {
+					const shouldResume = this.resumeRecognitionAfterSpeech;
+					this.resumeRecognitionAfterSpeech = false;
+					this.ttsActive = false;
+					if (shouldResume && !this.stopped && !micMuted) {
+						this.restartRecognition();
+					}
+				}
+				buildSpeechChunks(text) {
+					const normalized = String(text || "")
+						.replace(/\s+/g, " ")
+						.trim();
+					if (!normalized) return [];
+					const maxChunkLength = 220;
+					const sentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
+					const chunks = [];
+					let current = "";
+					const pushChunk = value => {
+						const chunk = String(value || "").trim();
+						if (chunk) chunks.push(chunk);
+					};
+					for (const sentence of sentences) {
+						const part = sentence.trim();
+						if (!part) continue;
+						const nextValue = current ? `${current} ${part}` : part;
+						if (nextValue.length <= maxChunkLength) {
+							current = nextValue;
+							continue;
+						}
+						pushChunk(current);
+						if (part.length <= maxChunkLength) {
+							current = part;
+							continue;
+						}
+						const words = part.split(/\s+/);
+						let wordChunk = "";
+						for (const word of words) {
+							const nextWordChunk = wordChunk ? `${wordChunk} ${word}` : word;
+							if (nextWordChunk.length <= maxChunkLength) {
+								wordChunk = nextWordChunk;
+								continue;
+							}
+							pushChunk(wordChunk);
+							wordChunk = word;
+						}
+						current = wordChunk;
+					}
+					pushChunk(current);
+					return chunks;
+				}
+				shouldUseTtsLibrary() {
+					return typeof window.TTS !== "undefined" && typeof window.TTS.speak === "function";
+				}
+				waitForTtsLibraryIdle(text) {
+					return new Promise(resolve => {
+						const startedAt = Date.now();
+						const minWaitMs = 500;
+						const maxWaitMs = Math.min(180000, Math.max(12000, String(text || "").length * 140));
+						const checkIdle = () => {
+							if (this.stopped) {
+								resolve();
+								return;
+							}
+							const systemBusy = !!(window.speechSynthesis && (window.speechSynthesis.pending || window.speechSynthesis.speaking));
+							const premiumBusy = !!(window.TTS && (window.TTS.premiumQueueActive || (window.TTS.premiumQueueTTS && window.TTS.premiumQueueTTS.length)));
+							const waited = Date.now() - startedAt;
+							if (waited >= minWaitMs && !systemBusy && !premiumBusy) {
+								resolve();
+								return;
+							}
+							if (waited >= maxWaitMs) {
+								resolve();
+								return;
+							}
+							setTimeout(checkIdle, 250);
+						};
+						setTimeout(checkIdle, 250);
+					});
+				}
+				async speakTextWithTtsLibrary(text, emotionHint, playback, ownsPlayback) {
+					if (!this.shouldUseTtsLibrary() || !text) return false;
+					const selectedProvider = getStoredCohostTtsProvider();
+					playback.restoreProvider = () => applyCohostTtsProvider(selectedProvider);
+					playback.paused = true;
+					this.pauseRecognitionForSpeech();
+					updateDiagnostics({
+						state: "responding",
+						connected: "yes",
+						lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.prepare`,
+						lastError: "-"
+					});
+					updateVoiceTelemetry({
+						outputState: getCohostTtsProviderLabel() + " queued",
+						outputPreview: text
+					});
+					try {
+						avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
+						updateVoiceTelemetry({
+							outputState: getCohostTtsProviderLabel() + " speaking",
+							outputPreview: text
+						});
+						const spoke = await runCohostTts(text, selectedProvider, this);
+						if (!ownsPlayback() || spoke === null) return true; // Cancelled; do not start a fallback.
+						if (!spoke && selectedProvider !== "system") {
+							updateVoiceTelemetry({
+								outputState: getCohostTtsProviderLabel() + " failed; retrying System TTS",
+								outputPreview: text
+							});
+							const fallback = await runCohostTts(text, "system", this);
+							if (!ownsPlayback() || fallback === null) return true;
+							applyCohostTtsProvider(selectedProvider);
+						}
+						updateDiagnostics({
+							state: "connected",
+							connected: "yes",
+							lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.done`,
+							lastError: "-"
+						});
+						updateVoiceTelemetry({
+							outputState: getCohostTtsProviderLabel() + " done",
+							outputPreview: text
+						});
+						return true;
+					} finally {
+						if (ownsPlayback()) {
+							playback.paused = false;
+							avatar.setEmotion("happy", false);
+							playback.restoreProvider();
+							this.resumeRecognitionAfterTts();
+						}
+					}
+				}
+				speakTextChunk(text, emotionHint, ownsPlayback) {
+					return new Promise((resolve, reject) => {
+						if (!BROWSER_TTS_AVAILABLE || !text) {
+							resolve();
+							return;
+						}
+						let settled = false;
+						const finishResolve = () => {
+							if (settled) return;
+							settled = true;
+							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
+								this.clearActiveTtsRequest();
+							}
+							resolve();
+						};
+						const finishReject = error => {
+							if (settled) return;
+							settled = true;
+							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
+								this.clearActiveTtsRequest();
+							}
+							reject(error instanceof Error ? error : new Error(String(error || "Browser speech synthesis failed.")));
+						};
+						const utterance = new SpeechSynthesisUtterance(text);
+						utterance.rate = 1.02;
+						utterance.pitch = 1;
+						utterance.volume = cohostOutputVolume;
+						utterance.onstart = () => {
+							if (settled || !ownsPlayback()) return;
+							this.ttsActive = true;
+							avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
+							updateDiagnostics({
+								state: "responding",
+								connected: "yes",
+								lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.start`,
+								lastError: "-"
+							});
+						};
+						utterance.onend = () => finishResolve();
+						utterance.onerror = event => {
+							finishReject(new Error(event?.error || "Browser speech synthesis failed."));
+						};
+						this.ttsUtterance = utterance;
+						this.ttsResolve = finishResolve;
+						this.ttsReject = finishReject;
+						try {
+							window.speechSynthesis.speak(utterance);
+						} catch (error) {
+							finishReject(error);
+						}
+					});
+				}
+				async speakTextResponse(text) {
+					if (!this.shouldUseBrowserTts() || this.stopped) return;
+					const playback = { paused: false };
+					this.browserSpeechPlayback = playback;
+					const ownsPlayback = () => this.browserSpeechPlayback === playback && !this.stopped;
+					try {
+						await this.playBrowserSpeech(text, playback, ownsPlayback);
+					} catch (error) {
+						if (ownsPlayback()) throw error;
+					} finally {
+						if (this.browserSpeechPlayback === playback) this.browserSpeechPlayback = null;
+					}
+				}
+				async playBrowserSpeech(text, playback, ownsPlayback) {
+					const speechEmotion = inferAvatarEmotionFromText(text);
+					const speechText = sanitizeTextForSpeech(text);
+					const spoke = await this.speakTextWithTtsLibrary(speechText, speechEmotion, playback, ownsPlayback);
+					if (!ownsPlayback() || spoke) {
+						return;
+					}
+					const chunks = this.buildSpeechChunks(speechText);
+					if (!chunks.length) {
+						if (speechEmotion) {
+							avatar.pulseEmotion(speechEmotion, 1400, false);
+						}
+						updateVoiceTelemetry({
+							outputState: speechEmotion ? "Avatar emote only" : "Browser TTS skipped",
+							outputPreview: speechEmotion ? `[avatar:${speechEmotion}]` : "-"
+						});
+						return;
+					}
+					playback.paused = true;
+					this.pauseRecognitionForSpeech();
+					updateDiagnostics({
+						state: "responding",
+						connected: "yes",
+						lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.prepare`,
+						lastError: "-"
+					});
+					updateVoiceTelemetry({
+						outputState: "Browser TTS queued",
+						outputPreview: speechText
+					});
+					try {
+						window.speechSynthesis.cancel();
+						for (const chunk of chunks) {
+							if (!ownsPlayback()) return;
+							updateVoiceTelemetry({
+								outputState: "Browser TTS speaking",
+								outputPreview: chunk
+							});
+							await this.speakTextChunk(chunk, speechEmotion, ownsPlayback);
+						}
+						if (!ownsPlayback()) return;
+						updateDiagnostics({
+							state: "connected",
+							connected: "yes",
+							lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.done`,
+							lastError: "-"
+						});
+						updateVoiceTelemetry({
+							outputState: "Browser TTS done",
+							outputPreview: speechText
+						});
+					} finally {
+						if (ownsPlayback()) {
+							playback.paused = false;
+							this.clearActiveTtsRequest();
+							avatar.setEmotion("happy", false);
+							this.resumeRecognitionAfterTts();
+						}
+					}
+				}
+			}
+
+			class LocalBrowserPublisher extends BrowserSpeechPublisher {
 				constructor(stream, providerKey = "localqwen", modelOverride = "") {
+					super();
 					this.stream = stream;
 					this.providerKey = providerKey || "localqwen";
 					this.providerConfig = getLocalBrowserProviderConfig(this.providerKey);
@@ -3707,307 +4033,16 @@
 						return;
 					}
 				}
-				shouldUseBrowserTts() {
-					return !cohostOutputMuted && COHOST_TTS_AVAILABLE && document.getElementById("responseType")?.value === "audio";
-				}
-				clearActiveTtsRequest() {
-					this.ttsUtterance = null;
-					this.ttsResolve = null;
-					this.ttsReject = null;
-				}
-				cancelBrowserTts(errorMessage = "") {
-					if (this.cancelTtsPlayback) this.cancelTtsPlayback();
-					const complete = errorMessage ? this.ttsReject : this.ttsResolve;
-					if (complete) {
-						if (errorMessage) {
-							complete(new Error(errorMessage));
-						} else {
-							complete();
-						}
-					} else {
-						this.clearActiveTtsRequest();
-					}
-					if (BROWSER_TTS_AVAILABLE) {
-						try {
-							window.speechSynthesis.cancel();
-						} catch (_error) {}
-					}
-					if (window.TTS) {
-						try {
-							window.TTS.clearQueue();
-							window.TTS.premiumSerial++;
-							if (typeof window.TTS.resolveCurrentAudioPlayback === "function") window.TTS.resolveCurrentAudioPlayback(false);
-						} catch (_error) {}
-						try {
-							if (window.TTS.audio) {
-								window.TTS.audio.pause();
-							}
-						} catch (_error) {}
-						window.TTS.premiumQueueActive = false;
-					}
-					this.ttsActive = false;
+				getBrowserTtsEventPrefix() {
+					return "localbrowser." + this.providerKey;
 				}
 				pauseRecognitionForSpeech() {
-					this.resumeRecognitionAfterSpeech = !micMuted && !!this.recognition;
-					this.ttsActive = true;
-					clearTimeout(this.recognitionTimeout);
 					if (this.recognitionRestartTimer) {
 						clearTimeout(this.recognitionRestartTimer);
 						this.recognitionRestartTimer = null;
 					}
 					this.recognitionStartPending = false;
-					if (this.recognition) {
-						try {
-							this.recognition.stop();
-						} catch (_error) {}
-					}
-					this.isRecognizing = false;
-				}
-				resumeRecognitionAfterTts() {
-					const shouldResume = this.resumeRecognitionAfterSpeech;
-					this.resumeRecognitionAfterSpeech = false;
-					this.ttsActive = false;
-					if (shouldResume && !this.stopped && !micMuted) {
-						this.restartRecognition();
-					}
-				}
-				buildSpeechChunks(text) {
-					const normalized = String(text || "")
-						.replace(/\s+/g, " ")
-						.trim();
-					if (!normalized) {
-						return [];
-					}
-					const maxChunkLength = 220;
-					const sentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
-					const chunks = [];
-					let current = "";
-					const pushChunk = value => {
-						const chunk = String(value || "").trim();
-						if (chunk) {
-							chunks.push(chunk);
-						}
-					};
-					for (const sentence of sentences) {
-						const part = sentence.trim();
-						if (!part) {
-							continue;
-						}
-						const nextValue = current ? `${current} ${part}` : part;
-						if (nextValue.length <= maxChunkLength) {
-							current = nextValue;
-							continue;
-						}
-						pushChunk(current);
-						if (part.length <= maxChunkLength) {
-							current = part;
-							continue;
-						}
-						const words = part.split(/\s+/);
-						let wordChunk = "";
-						for (const word of words) {
-							const nextWordChunk = wordChunk ? `${wordChunk} ${word}` : word;
-							if (nextWordChunk.length <= maxChunkLength) {
-								wordChunk = nextWordChunk;
-								continue;
-							}
-							pushChunk(wordChunk);
-							wordChunk = word;
-						}
-						current = wordChunk;
-					}
-					pushChunk(current);
-					return chunks;
-				}
-				shouldUseTtsLibrary() {
-					return typeof window.TTS !== "undefined" && typeof window.TTS.speak === "function";
-				}
-				waitForTtsLibraryIdle(text) {
-					return new Promise(resolve => {
-						const startedAt = Date.now();
-						const minWaitMs = 500;
-						const maxWaitMs = Math.min(180000, Math.max(12000, String(text || "").length * 140));
-						const checkIdle = () => {
-							if (this.stopped) {
-								resolve();
-								return;
-							}
-							const systemBusy = !!(window.speechSynthesis && (window.speechSynthesis.pending || window.speechSynthesis.speaking));
-							const premiumBusy = !!(window.TTS && (window.TTS.premiumQueueActive || (window.TTS.premiumQueueTTS && window.TTS.premiumQueueTTS.length)));
-							const waited = Date.now() - startedAt;
-							if (waited >= minWaitMs && !systemBusy && !premiumBusy) {
-								resolve();
-								return;
-							}
-							if (waited >= maxWaitMs) {
-								resolve();
-								return;
-							}
-							setTimeout(checkIdle, 250);
-						};
-						setTimeout(checkIdle, 250);
-					});
-				}
-				async speakTextWithTtsLibrary(text, emotionHint = "") {
-					if (!this.shouldUseTtsLibrary() || !text) return false;
-					const selectedProvider = getStoredCohostTtsProvider();
-					this.pauseRecognitionForSpeech();
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: `localbrowser.${this.providerKey}.tts.prepare`,
-						lastError: "-"
-					});
-					updateVoiceTelemetry({
-						outputState: getCohostTtsProviderLabel() + " queued",
-						outputPreview: text
-					});
-					try {
-						avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
-						updateVoiceTelemetry({
-							outputState: getCohostTtsProviderLabel() + " speaking",
-							outputPreview: text
-						});
-						const spoke = await runCohostTts(text, selectedProvider, this);
-						if (spoke === null) return true; // Speech was cancelled; do not start a fallback.
-						if (!spoke && selectedProvider !== "system") {
-							updateVoiceTelemetry({
-								outputState: getCohostTtsProviderLabel() + " failed; retrying System TTS",
-								outputPreview: text
-							});
-							if (await runCohostTts(text, "system", this) === null) return true;
-							applyCohostTtsProvider(selectedProvider);
-						}
-						updateDiagnostics({
-							state: "connected",
-							connected: "yes",
-							lastEvent: `localbrowser.${this.providerKey}.tts.done`,
-							lastError: "-"
-						});
-						updateVoiceTelemetry({
-							outputState: getCohostTtsProviderLabel() + " done",
-							outputPreview: text
-						});
-						return true;
-					} finally {
-						avatar.setEmotion("happy", false);
-						applyCohostTtsProvider(selectedProvider);
-						this.resumeRecognitionAfterTts();
-					}
-				}
-				speakTextChunk(text, emotionHint = "") {
-					return new Promise((resolve, reject) => {
-						if (!BROWSER_TTS_AVAILABLE || !text) {
-							resolve();
-							return;
-						}
-						let settled = false;
-						const finishResolve = () => {
-							if (settled) {
-								return;
-							}
-							settled = true;
-							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
-								this.clearActiveTtsRequest();
-							}
-							resolve();
-						};
-						const finishReject = error => {
-							if (settled) {
-								return;
-							}
-							settled = true;
-							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
-								this.clearActiveTtsRequest();
-							}
-							reject(error instanceof Error ? error : new Error(String(error || "Browser speech synthesis failed.")));
-						};
-						const utterance = new SpeechSynthesisUtterance(text);
-						utterance.rate = 1.02;
-						utterance.pitch = 1;
-						utterance.volume = cohostOutputVolume;
-						utterance.onstart = () => {
-							this.ttsActive = true;
-							avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
-							updateDiagnostics({
-								state: "responding",
-								connected: "yes",
-								lastEvent: `localbrowser.${this.providerKey}.tts.start`,
-								lastError: "-"
-							});
-						};
-						utterance.onend = () => finishResolve();
-						utterance.onerror = event => {
-							finishReject(new Error(event?.error || "Browser speech synthesis failed."));
-						};
-						this.ttsUtterance = utterance;
-						this.ttsResolve = finishResolve;
-						this.ttsReject = finishReject;
-						try {
-							window.speechSynthesis.speak(utterance);
-						} catch (error) {
-							finishReject(error);
-						}
-					});
-				}
-				async speakTextResponse(text) {
-					if (!this.shouldUseBrowserTts()) {
-						return;
-					}
-					const speechEmotion = inferAvatarEmotionFromText(text);
-					const speechText = sanitizeTextForSpeech(text);
-					if (await this.speakTextWithTtsLibrary(speechText, speechEmotion)) {
-						return;
-					}
-					const chunks = this.buildSpeechChunks(speechText);
-					if (!chunks.length) {
-						if (speechEmotion) {
-							avatar.pulseEmotion(speechEmotion, 1400, false);
-						}
-						updateVoiceTelemetry({
-							outputState: speechEmotion ? "Avatar emote only" : "Browser TTS skipped",
-							outputPreview: speechEmotion ? `[avatar:${speechEmotion}]` : "-"
-						});
-						return;
-					}
-					this.pauseRecognitionForSpeech();
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: `localbrowser.${this.providerKey}.tts.prepare`,
-						lastError: "-"
-					});
-					updateVoiceTelemetry({
-						outputState: "Browser TTS queued",
-						outputPreview: speechText
-					});
-					try {
-						window.speechSynthesis.cancel();
-						for (const chunk of chunks) {
-							if (this.stopped) {
-								return;
-							}
-							updateVoiceTelemetry({
-								outputState: "Browser TTS speaking",
-								outputPreview: chunk
-							});
-							await this.speakTextChunk(chunk, speechEmotion);
-						}
-						updateDiagnostics({
-							state: "connected",
-							connected: "yes",
-							lastEvent: `localbrowser.${this.providerKey}.tts.done`,
-							lastError: "-"
-						});
-						updateVoiceTelemetry({
-							outputState: "Browser TTS done",
-							outputPreview: speechText
-						});
-					} finally {
-						this.clearActiveTtsRequest();
-						avatar.setEmotion("happy", false);
-						this.resumeRecognitionAfterTts();
-					}
+					super.pauseRecognitionForSpeech();
 				}
 				async setupSpeechRecognition() {
 					if (this.stopped) return;
@@ -5525,8 +5560,9 @@
 					});
 				};
 			}
-			class OpenAICompatiblePublisher {
+			class OpenAICompatiblePublisher extends BrowserSpeechPublisher {
 				constructor(stream, apiKey, modelOverride = "", endpointOverride = "") {
+					super();
 					this.stream = stream;
 					this.apiKey = (apiKey || "").trim();
 					this.model = (modelOverride || "").trim();
@@ -5692,333 +5728,11 @@
 						})
 					);
 				}
-				finalizeResponse() {
+				finalizeResponse({ overlayTts = true } = {}) {
 					this.responseActive = false;
 					this.currentResponseText = "";
 					if (messageFormatter && !messageFormatter.messageComplete) {
-						messageFormatter.finalizeMessage();
-					}
-				}
-				shouldUseBrowserTts() {
-					return !cohostOutputMuted && COHOST_TTS_AVAILABLE && document.getElementById("responseType")?.value === "audio";
-				}
-				getBrowserTtsEventPrefix() {
-					return (this.providerLabel || "cohost")
-						.toLowerCase()
-						.replace(/[^a-z0-9]+/g, ".")
-						.replace(/^\.+|\.+$/g, "");
-				}
-				clearActiveTtsRequest() {
-					this.ttsUtterance = null;
-					this.ttsResolve = null;
-					this.ttsReject = null;
-				}
-				cancelBrowserTts(errorMessage = "") {
-					const playback = this.browserSpeechPlayback;
-					this.browserSpeechPlayback = null;
-					if (this.cancelTtsPlayback) this.cancelTtsPlayback();
-					const complete = errorMessage ? this.ttsReject : this.ttsResolve;
-					if (complete) {
-						if (errorMessage) {
-							complete(new Error(errorMessage));
-						} else {
-							complete();
-						}
-					} else {
-						this.clearActiveTtsRequest();
-					}
-					if (BROWSER_TTS_AVAILABLE) {
-						try {
-							window.speechSynthesis.cancel();
-						} catch (_error) {}
-					}
-					if (window.TTS) {
-						try {
-							window.TTS.clearQueue();
-							window.TTS.premiumSerial++;
-							if (typeof window.TTS.resolveCurrentAudioPlayback === "function") window.TTS.resolveCurrentAudioPlayback(false);
-						} catch (_error) {}
-						try {
-							if (window.TTS.audio) {
-								window.TTS.audio.pause();
-							}
-						} catch (_error) {}
-						window.TTS.premiumQueueActive = false;
-					}
-					this.ttsActive = false;
-					// Cancellation owns cleanup now; late completion belongs to the stopped playback.
-					if (playback && playback.paused) {
-						if (playback.restoreProvider) playback.restoreProvider();
-						avatar.setEmotion("happy", false);
-						this.resumeRecognitionAfterTts();
-					}
-				}
-				pauseRecognitionForSpeech() {
-					this.resumeRecognitionAfterSpeech = !micMuted && !!this.recognition;
-					this.ttsActive = true;
-					clearTimeout(this.recognitionTimeout);
-					if (this.recognition) {
-						try {
-							this.recognition.stop();
-						} catch (_error) {}
-					}
-					this.isRecognizing = false;
-				}
-				resumeRecognitionAfterTts() {
-					const shouldResume = this.resumeRecognitionAfterSpeech;
-					this.resumeRecognitionAfterSpeech = false;
-					this.ttsActive = false;
-					if (shouldResume && !this.stopped && !micMuted) {
-						this.restartRecognition();
-					}
-				}
-				buildSpeechChunks(text) {
-					const normalized = String(text || "")
-						.replace(/\s+/g, " ")
-						.trim();
-					if (!normalized) return [];
-					const maxChunkLength = 220;
-					const sentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
-					const chunks = [];
-					let current = "";
-					const pushChunk = value => {
-						const chunk = String(value || "").trim();
-						if (chunk) chunks.push(chunk);
-					};
-					for (const sentence of sentences) {
-						const part = sentence.trim();
-						if (!part) continue;
-						const nextValue = current ? `${current} ${part}` : part;
-						if (nextValue.length <= maxChunkLength) {
-							current = nextValue;
-							continue;
-						}
-						pushChunk(current);
-						if (part.length <= maxChunkLength) {
-							current = part;
-							continue;
-						}
-						const words = part.split(/\s+/);
-						let wordChunk = "";
-						for (const word of words) {
-							const nextWordChunk = wordChunk ? `${wordChunk} ${word}` : word;
-							if (nextWordChunk.length <= maxChunkLength) {
-								wordChunk = nextWordChunk;
-								continue;
-							}
-							pushChunk(wordChunk);
-							wordChunk = word;
-						}
-						current = wordChunk;
-					}
-					pushChunk(current);
-					return chunks;
-				}
-				shouldUseTtsLibrary() {
-					return typeof window.TTS !== "undefined" && typeof window.TTS.speak === "function";
-				}
-				waitForTtsLibraryIdle(text) {
-					return new Promise(resolve => {
-						const startedAt = Date.now();
-						const minWaitMs = 500;
-						const maxWaitMs = Math.min(180000, Math.max(12000, String(text || "").length * 140));
-						const checkIdle = () => {
-							if (this.stopped) {
-								resolve();
-								return;
-							}
-							const systemBusy = !!(window.speechSynthesis && (window.speechSynthesis.pending || window.speechSynthesis.speaking));
-							const premiumBusy = !!(window.TTS && (window.TTS.premiumQueueActive || (window.TTS.premiumQueueTTS && window.TTS.premiumQueueTTS.length)));
-							const waited = Date.now() - startedAt;
-							if (waited >= minWaitMs && !systemBusy && !premiumBusy) {
-								resolve();
-								return;
-							}
-							if (waited >= maxWaitMs) {
-								resolve();
-								return;
-							}
-							setTimeout(checkIdle, 250);
-						};
-						setTimeout(checkIdle, 250);
-					});
-				}
-				async speakTextWithTtsLibrary(text, emotionHint, playback, ownsPlayback) {
-					if (!this.shouldUseTtsLibrary() || !text) return false;
-					const selectedProvider = getStoredCohostTtsProvider();
-					playback.restoreProvider = () => applyCohostTtsProvider(selectedProvider);
-					playback.paused = true;
-					this.pauseRecognitionForSpeech();
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.prepare`,
-						lastError: "-"
-					});
-					updateVoiceTelemetry({
-						outputState: getCohostTtsProviderLabel() + " queued",
-						outputPreview: text
-					});
-					try {
-						avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
-						updateVoiceTelemetry({
-							outputState: getCohostTtsProviderLabel() + " speaking",
-							outputPreview: text
-						});
-						const spoke = await runCohostTts(text, selectedProvider, this);
-						if (!ownsPlayback() || spoke === null) return true; // Cancelled; do not start a fallback.
-						if (!spoke && selectedProvider !== "system") {
-							updateVoiceTelemetry({
-								outputState: getCohostTtsProviderLabel() + " failed; retrying System TTS",
-								outputPreview: text
-							});
-							const fallback = await runCohostTts(text, "system", this);
-							if (!ownsPlayback() || fallback === null) return true;
-							applyCohostTtsProvider(selectedProvider);
-						}
-						updateDiagnostics({
-							state: "connected",
-							connected: "yes",
-							lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.done`,
-							lastError: "-"
-						});
-						updateVoiceTelemetry({
-							outputState: getCohostTtsProviderLabel() + " done",
-							outputPreview: text
-						});
-						return true;
-					} finally {
-						if (ownsPlayback()) {
-							playback.paused = false;
-							avatar.setEmotion("happy", false);
-							playback.restoreProvider();
-							this.resumeRecognitionAfterTts();
-						}
-					}
-				}
-				speakTextChunk(text, emotionHint, ownsPlayback) {
-					return new Promise((resolve, reject) => {
-						if (!BROWSER_TTS_AVAILABLE || !text) {
-							resolve();
-							return;
-						}
-						let settled = false;
-						const finishResolve = () => {
-							if (settled) return;
-							settled = true;
-							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
-								this.clearActiveTtsRequest();
-							}
-							resolve();
-						};
-						const finishReject = error => {
-							if (settled) return;
-							settled = true;
-							if (this.ttsResolve === finishResolve || this.ttsReject === finishReject) {
-								this.clearActiveTtsRequest();
-							}
-							reject(error instanceof Error ? error : new Error(String(error || "Browser speech synthesis failed.")));
-						};
-						const utterance = new SpeechSynthesisUtterance(text);
-						utterance.rate = 1.02;
-						utterance.pitch = 1;
-						utterance.volume = cohostOutputVolume;
-						utterance.onstart = () => {
-							if (settled || !ownsPlayback()) return;
-							this.ttsActive = true;
-							avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
-							updateDiagnostics({
-								state: "responding",
-								connected: "yes",
-								lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.start`,
-								lastError: "-"
-							});
-						};
-						utterance.onend = () => finishResolve();
-						utterance.onerror = event => {
-							finishReject(new Error(event?.error || "Browser speech synthesis failed."));
-						};
-						this.ttsUtterance = utterance;
-						this.ttsResolve = finishResolve;
-						this.ttsReject = finishReject;
-						try {
-							window.speechSynthesis.speak(utterance);
-						} catch (error) {
-							finishReject(error);
-						}
-					});
-				}
-				async speakTextResponse(text) {
-					if (!this.shouldUseBrowserTts() || this.stopped) return;
-					const playback = { paused: false };
-					this.browserSpeechPlayback = playback;
-					const ownsPlayback = () => this.browserSpeechPlayback === playback && !this.stopped;
-					try {
-						await this.playBrowserSpeech(text, playback, ownsPlayback);
-					} catch (error) {
-						if (ownsPlayback()) throw error;
-					} finally {
-						if (this.browserSpeechPlayback === playback) this.browserSpeechPlayback = null;
-					}
-				}
-				async playBrowserSpeech(text, playback, ownsPlayback) {
-					const speechEmotion = inferAvatarEmotionFromText(text);
-					const speechText = sanitizeTextForSpeech(text);
-					const spoke = await this.speakTextWithTtsLibrary(speechText, speechEmotion, playback, ownsPlayback);
-					if (!ownsPlayback() || spoke) {
-						return;
-					}
-					const chunks = this.buildSpeechChunks(speechText);
-					if (!chunks.length) {
-						if (speechEmotion) {
-							avatar.pulseEmotion(speechEmotion, 1400, false);
-						}
-						updateVoiceTelemetry({
-							outputState: speechEmotion ? "Avatar emote only" : "Browser TTS skipped",
-							outputPreview: speechEmotion ? `[avatar:${speechEmotion}]` : "-"
-						});
-						return;
-					}
-					playback.paused = true;
-					this.pauseRecognitionForSpeech();
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.prepare`,
-						lastError: "-"
-					});
-					updateVoiceTelemetry({
-						outputState: "Browser TTS queued",
-						outputPreview: speechText
-					});
-					try {
-						window.speechSynthesis.cancel();
-						for (const chunk of chunks) {
-							if (!ownsPlayback()) return;
-							updateVoiceTelemetry({
-								outputState: "Browser TTS speaking",
-								outputPreview: chunk
-							});
-							await this.speakTextChunk(chunk, speechEmotion, ownsPlayback);
-						}
-						if (!ownsPlayback()) return;
-						updateDiagnostics({
-							state: "connected",
-							connected: "yes",
-							lastEvent: `${this.getBrowserTtsEventPrefix()}.tts.done`,
-							lastError: "-"
-						});
-						updateVoiceTelemetry({
-							outputState: "Browser TTS done",
-							outputPreview: speechText
-						});
-					} finally {
-						if (ownsPlayback()) {
-							playback.paused = false;
-							this.clearActiveTtsRequest();
-							avatar.setEmotion("happy", false);
-							this.resumeRecognitionAfterTts();
-						}
+						messageFormatter.finalizeMessage({ overlayTts });
 					}
 				}
 				async setupSpeechRecognition() {
@@ -6190,17 +5904,26 @@
 					if (!this.isConnected()) {
 						throw new Error("Custom endpoint is not connected.");
 					}
-					this.responseActive = true;
-					this.currentResponseText = "";
-					this.lastActivityTime = Date.now();
 					const systemPromptValue = (document.getElementById("systemPrompt")?.value || "").trim();
 					const videoSourceValue = document.getElementById("videoSource")?.value || "none";
 					const hasLiveVideo = videoSourceValue !== "none" && this.stream.getVideoTracks().some(track => track.readyState === "live" && track.enabled);
 					const imageDataUrl = hasLiveVideo ? this.captureFrameDataUrl() : "";
 					const messages = this.buildMessages(systemPromptValue, prompt, imageDataUrl);
-					if (this.requestController) this.requestController.abort();
+					// A replacement prompt ends the old turn without replaying its text on the overlay.
+					const previousController = this.requestController;
 					const controller = new AbortController();
 					this.requestController = controller;
+					if (previousController) {
+						previousController.abort();
+						if (this.requestController !== controller || this.stopped) return;
+						if (this.browserSpeechPlayback) this.cancelBrowserTts();
+						if (this.requestController !== controller || this.stopped) return;
+						if (this.currentResponseText) this.finalizeResponse({ overlayTts: false });
+					}
+					if (this.requestController !== controller || this.stopped) return;
+					this.responseActive = true;
+					this.currentResponseText = "";
+					this.lastActivityTime = Date.now();
 					const timeout = setTimeout(() => controller.abort(), 180000);
 					try {
 						const response = await fetch(this.buildCompletionsUrl(), {
@@ -6239,7 +5962,9 @@
 						this.conversation.push({ role: "assistant", content: responseText });
 						this.trimConversation();
 						this.appendModelText(responseText);
+						if (this.requestController !== controller || this.stopped) return;
 						await this.speakTextResponse(responseText).catch(error => {
+							if (this.requestController !== controller || this.stopped) return;
 							console.warn("TTS failed:", error);
 							updateVoiceTelemetry({
 								outputState: "TTS failed",
@@ -6465,7 +6190,23 @@
 						if (shouldCohostGreetOnConnect()) this.sendPrompt("Hi, introduce yourself in a sentence for me. Be friendly to me.", "greeting").catch(() => {});
 					}
 				}
-				async sendPrompt(text, source = "streamer_text") {
+				sendPrompt(text, source = "streamer_text") {
+					const generation = this.stopGeneration;
+					const start = async () => {
+						if (this.stopped || generation !== this.stopGeneration) return;
+						return this.sendConfiguredPrompt(text, source);
+					};
+					// A voice prompt can finish debouncing while the previous answer is still speaking.
+					const previous = this.configuredPromptTail;
+					const turn = previous ? previous.then(start, start) : start();
+					this.configuredPromptTail = turn;
+					const clear = () => {
+						if (this.configuredPromptTail === turn) this.configuredPromptTail = null;
+					};
+					turn.then(clear, clear);
+					return turn;
+				}
+				async sendConfiguredPrompt(text, source) {
 					const prompt = (text || "").trim();
 					if (!prompt) return;
 					if (!this.isConnected()) {
@@ -6561,6 +6302,7 @@
 					return true;
 				}
 				stop() {
+					this.configuredPromptTail = null;
 					super.stop();
 					resetVoiceTelemetry({
 						inputMode: getCohostVoiceInputMode(true),
@@ -9795,7 +9537,7 @@
 					queueCohostOverlaySay(this.messageBuffer, false);
 					this.scrollToBottom();
 				}
-				finalizeMessage() {
+				finalizeMessage({ overlayTts = true } = {}) {
 					const completedText = this.messageBuffer.trim();
 					this.messageBuffer = "";
 					this.currentMessageElement = null;
@@ -9804,7 +9546,7 @@
 					if (completedText) {
 						cohostLiveChatLastResponseAt = Date.now();
 						window.avatar?.reactToText(completedText, "assistant");
-						queueCohostOverlaySay(completedText, true);
+						queueCohostOverlaySay(completedText, true, overlayTts);
 						const announcement = document.getElementById("finalResponseAnnouncement");
 						const responseTypeValue = document.getElementById("responseType")?.value || "text";
 						if (announcement && (responseTypeValue === "text" || cohostOutputMuted)) {

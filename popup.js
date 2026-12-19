@@ -4381,6 +4381,9 @@ function createTabsFromSettings(response) {
 
 var streamID = false;
 var lastResponse = false;
+// The Spotify command rows are filled from every settings response the background sends.
+var applySpotifyCommandSettings = null;
+var spotifyCommandSettingsSnapshot = null;
 var cohostAccessCapability = "";
 
 function getPopupVersionParam() {
@@ -6245,6 +6248,8 @@ function update(response, sync = true) {
 		if (response.cohostCapability) cohostAccessCapability = response.cohostCapability;
         if (response.settings) {
             popupPanelVisibility = (response.settings.popupPanelVisibility || {}).object || {};
+            spotifyCommandSettingsSnapshot = response.settings;
+            if (applySpotifyCommandSettings) applySpotifyCommandSettings(response.settings);
         }
         applyPopupBeginnerMode(getPopupBeginnerMode(response));
 
@@ -16778,16 +16783,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	// Spotify Command Permissions
+	let spotifyCommandSettingsLoaded = false;
 	function initSpotifyCommandSettings() {
 		const commandRows = document.querySelectorAll('.spotify-command-row');
 		if (!commandRows.length) return;
 
-		// Load saved settings
-		chrome.storage.local.get(['settings'], function(result) {
+		// Show the saved settings. They come from the background: the desktop app menu has no settings storage of its own.
+		applySpotifyCommandSettings = function(settings) {
 			// Settings stored as { json: string, object: parsed } - access .object
-			const permissions = result.settings?.spotifyCommandPermissions?.object || {};
-			const disabledCommands = result.settings?.spotifyDisabledCommands?.object || [];
-			const customTriggers = result.settings?.spotifyCommandTriggers?.object || {};
+			const permissions = settings?.spotifyCommandPermissions?.object || {};
+			const disabledCommands = Array.isArray(settings?.spotifyDisabledCommands?.object) ? settings.spotifyDisabledCommands.object : [];
+			const customTriggers = settings?.spotifyCommandTriggers?.object || {};
 
 			commandRows.forEach(row => {
 				const command = row.dataset.command;
@@ -16808,13 +16814,14 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					cb.checked = rolesToApply.includes(cb.value);
 				});
 
-				// Apply custom triggers (fallback to default command)
-				if (triggerInput) {
-					triggerInput.value = customTriggers[command] || triggerInput.value || command;
+				// Apply custom triggers (fallback to default command), leaving a name that is being typed alone
+				if (triggerInput && triggerInput !== document.activeElement) {
+					triggerInput.value = customTriggers[command] || command;
 				}
 			});
-
-		});
+			spotifyCommandSettingsLoaded = true;
+		};
+		if (spotifyCommandSettingsSnapshot) applySpotifyCommandSettings(spotifyCommandSettingsSnapshot);
 
 		// Save on change
 		commandRows.forEach(row => {
@@ -16853,6 +16860,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function saveSpotifyCommandSettings() {
+		// Until the saved values are shown the rows still hold defaults, and saving those would erase the real ones.
+		if (!spotifyCommandSettingsLoaded) return;
 		const commandRows = document.querySelectorAll('.spotify-command-row');
 		const permissions = {};
 		const disabledCommands = [];
