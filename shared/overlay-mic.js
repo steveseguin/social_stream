@@ -7,6 +7,7 @@
 	"use strict";
 	var script = document.currentScript;
 	var params = new URLSearchParams(location.search);
+	var audioStartTimeoutMs = 6000;
 	var inputs = [["mic","Microphone"],["share","Tab or system audio"],["app","SSApp microphone"],["obs","OBS mixer level"]];
 	var modes = [["","Off"],["1","Follow volume"],["talk","While speaking"],["peak","On loud sound"]];
 	var games = "rhythmpulse colorsymphony creaturechoir dancingparade chatcrowd pixelpals bitbunch botsquad monstermob moonwalkers petparade pixelheroes frontrow encore christmasmouse cranberryturkey chatcampfire aquarium kiteparade emojirain seismograph quakecity chatvolcano".split(" ");
@@ -113,6 +114,7 @@
 			cancelAnimationFrame(raf);
 			if (input) {
 				input.password = "";
+				if (input.finishAudioStart) input.finishAudioStart(false);
 				if (input.disconnect) input.disconnect();
 				if (input.stream) input.stream.getTracks().forEach(function (track) { track.stop(); });
 				if (input.context) input.context.close().catch(function () {});
@@ -274,8 +276,21 @@
 				var track = stream.getAudioTracks()[0];
 				if (!track || track.readyState === "ended") { stop("Include audio and retry"); return; }
 				track.onended = function () { if (current === input) stop(); };
-				if (!(await resumed)) throw Error("Audio unavailable");
+				// Wait only after capture is granted. Don't put a deadline on the permission picker.
+				var result = await new Promise(function (resolve) {
+					var deadline;
+					var finish = input.finishAudioStart = function (result) {
+						if (input.finishAudioStart !== finish) return;
+						input.finishAudioStart = null;
+						clearTimeout(deadline);
+						resolve(result);
+					};
+					deadline = setTimeout(function () { finish("timeout"); }, audioStartTimeoutMs);
+					resumed.then(finish);
+				});
 				if (current !== input) return;
+				if (result === "timeout") { stop("Audio did not start. Retry"); return; }
+				if (!result) throw Error("Audio unavailable");
 				var node = input.node = input.context.createAnalyser();
 				node.fftSize = 2048; node.smoothingTimeConstant = .35;
 				node.minDecibels = -90; node.maxDecibels = -12;
@@ -309,7 +324,7 @@
 			else if (current) { current.amplitude = 0; current.time = -Infinity; }
 		};
 		button.onclick = function () {
-			button.blur();
+			if (!inline) button.blur();
 			if (current) { stop(); return; }
 			open(!share && !obs && saved || undefined);
 		};
