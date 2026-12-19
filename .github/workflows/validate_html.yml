@@ -41,6 +41,10 @@ jobs:
       timeout-minutes: 1
       run: node --test tests/piper-voice-selection.test.cjs
 
+    - name: Test configured co-host Stop
+      timeout-minutes: 1
+      run: node --test tests/cohost-configured-stop.test.cjs
+
     - name: Validate Python scripts
       run: python3 -m compileall -q scripts docs/skills/control-social-stream/scripts
 

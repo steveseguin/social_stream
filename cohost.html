@@ -4637,6 +4637,7 @@
 				}
 			}
 			function requestConfiguredLLM(prompt, options = {}) {
+				const signal = options.signal;
 				return probeConfiguredLLMBridge({
 					timeoutMs: options.probeTimeoutMs || 18000,
 					retryMs: options.probeRetryMs || 2500,
@@ -4644,21 +4645,33 @@
 				}).then(
 					() =>
 						new Promise((resolve, reject) => {
+							// A shared probe can finish after the user has already stopped this reply.
+							if (signal?.aborted) {
+								resolve(null);
+								return;
+							}
 							const target = makeConfiguredLLMRequestId();
+							const finish = (callback, value) => {
+								signal?.removeEventListener("abort", abort);
+								clearTimeout(timeoutId);
+								configuredLLMBridgePending.delete(target);
+								callback(value);
+							};
+							const abort = () => finish(resolve, null);
 							const timeoutId = setTimeout(() => {
 								const pending = configuredLLMBridgePending.get(target);
-								configuredLLMBridgePending.delete(target);
 								const chunkNote = pending && pending.chunks ? " Partial response chunks arrived, but no final response was received." : "";
-								reject(new Error('Configured LLM request timed out. Check that SSN is on and this page uses the same session as the popup. In the SSN popup, open Chat Bots and AI services > Chat Bot - Private Interface, then enable "Enable private chat bot option".' + chunkNote));
+								finish(reject, new Error('Configured LLM request timed out. Check that SSN is on and this page uses the same session as the popup. In the SSN popup, open Chat Bots and AI services > Chat Bot - Private Interface, then enable "Enable private chat bot option".' + chunkNote));
 							}, options.timeoutMs || 180000);
 							configuredLLMBridgePending.set(target, {
-								resolve,
-								reject,
+								resolve: result => finish(resolve, result),
+								reject: error => finish(reject, error),
 								timeoutId,
 								text: "",
 								chunks: 0,
 								onChunk: typeof options.onChunk === "function" ? options.onChunk : null
 							});
+							signal?.addEventListener("abort", abort, { once: true });
 							const payload = {
 								action: "chatbot",
 								value: prompt,
@@ -4673,9 +4686,7 @@
 									options.onSend({ target, parts: sentParts });
 								}
 							} catch (error) {
-								clearTimeout(timeoutId);
-								configuredLLMBridgePending.delete(target);
-								reject(error);
+								finish(reject, error);
 							}
 						})
 				);
@@ -6354,14 +6365,14 @@
 				promptMentionsSpotify(prompt) {
 					return /\b(spotify|music|song|track|playlist|artist|album|play|pause|stop|resume|next|skip|previous|back|volume|queue|shuffle|repeat|now playing)\b/i.test(prompt || "");
 				}
-				async buildToolAwarePromptText(systemPrompt, prompt, allowTools) {
+				async buildToolAwarePromptText(systemPrompt, prompt, allowTools, active) {
 					const basePrompt = this.buildPromptText(systemPrompt, prompt);
 					if (!allowTools || !this.promptMentionsSpotify(prompt)) {
 						return basePrompt;
 					}
 					try {
 						const status = await requestCohostToolStatus({
-							onProbe: attempt => setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
+							onProbe: attempt => active() && setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
 						});
 						if (!isCohostToolAvailable(status, "spotify")) {
 							return basePrompt;
@@ -6480,27 +6491,37 @@
 					const hasLiveVideo = videoSourceValue !== "none" && this.stream.getVideoTracks().some(track => track.readyState === "live" && track.enabled);
 					const imageDataUrl = hasLiveVideo && configuredLLMImageSupport !== "unsupported" ? this.captureFrameDataUrl() : "";
 					const allowTools = source === "streamer_voice" || source === "streamer_text";
-					const promptText = await this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools);
-					if (generation !== this.stopGeneration) return;
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: imageDataUrl ? "configuredllm.generate.start.image" : "configuredllm.generate.start",
-						lastError: "-"
-					});
+					const reply = new AbortController();
+					const signal = reply.signal;
+					const pending = this.configuredPendingReplies ||= new Set();
+					pending.add(reply);
+					const active = () => !signal.aborted && generation === this.stopGeneration;
+					const stopped = new Promise(resolve => signal.addEventListener("abort", () => resolve(null), { once: true }));
 					try {
-						const result = await requestConfiguredLLM(promptText, {
-							model: this.model || "",
-							images: imageDataUrl ? [imageDataUrl] : [],
-							timeoutMs: 180000,
-							onProbe: attempt => generation === this.stopGeneration && setConfiguredLLMInfo("Checking SSN background bridge (attempt " + attempt + ")...", false),
-							onSend: () => generation === this.stopGeneration && setConfiguredLLMInfo("Background bridge is ready; waiting for the configured LLM...", false),
-							onChunk: chunk => {
-								if (generation !== this.stopGeneration) return;
-								setConfiguredLLMInfo("Receiving configured LLM response...", false);
-							}
-						});
-						if (generation !== this.stopGeneration) return;
+						const result = await Promise.race([stopped, (async () => {
+							const promptText = await this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools, active);
+							if (!active()) return null;
+							updateDiagnostics({
+								state: "responding",
+								connected: "yes",
+								lastEvent: imageDataUrl ? "configuredllm.generate.start.image" : "configuredllm.generate.start",
+								lastError: "-"
+							});
+							return requestConfiguredLLM(promptText, {
+								model: this.model || "",
+								images: imageDataUrl ? [imageDataUrl] : [],
+								timeoutMs: 180000,
+								signal,
+								onProbe: attempt => active() && setConfiguredLLMInfo("Checking SSN background bridge (attempt " + attempt + ")...", false),
+								onSend: () => active() && setConfiguredLLMInfo("Background bridge is ready; waiting for the configured LLM...", false),
+								onChunk: () => {
+									if (active()) setConfiguredLLMInfo("Receiving configured LLM response...", false);
+								}
+							});
+						})()]);
+						pending.delete(reply);
+						if (!active()) return;
+						setConfiguredLLMInfo("Receiving configured LLM response...", false);
 						const parsedResponse = this.extractCohostToolCommands(result.text || "");
 						const responseText = parsedResponse.text;
 						if (responseText) {
@@ -6536,7 +6557,7 @@
 						});
 						setConfiguredLLMInfo("Configured LLM response received.", false);
 					} catch (error) {
-						if (generation !== this.stopGeneration) return;
+						if (!active()) return;
 						this.finalizeResponse();
 						updateDiagnostics({
 							state: "error",
@@ -6546,7 +6567,19 @@
 						});
 						setConfiguredLLMInfo(error.message || "Configured LLM generation failed", true);
 						throw error;
+					} finally {
+						pending.delete(reply);
 					}
+				}
+				stopSpeaking() {
+					const pending = this.configuredPendingReplies;
+					if (!pending?.size) return;
+					// Only retire replies that have not reached playback. The shared handler stops audio.
+					for (const reply of pending) reply.abort();
+					pending.clear();
+					this.responseActive = false;
+					updateDiagnostics({ state: "connected", connected: "yes", lastEvent: "configuredllm.generate.stopped", lastError: "-" });
+					setConfiguredLLMInfo("Response stopped.", false);
 				}
 				async reconnect() {
 					this.stop();
