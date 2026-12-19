@@ -93,9 +93,11 @@ function toDataURL(url, callback) {
 		
 		var nameColor = "";
 		
+		var author = ele.querySelector(".bull-author-with-role-module__name") ||
+			ele.querySelector(".bull-message-module__authorName, .bull-author-module__name");
 		var name="";
 		try {
-			name = message ? message.user.name : ele.querySelector(".bull-message-module__authorName, .bull-author-module__name").textContent.trim();
+			name = message ? message.user.name : (author ? author.textContent.trim() : "");
 		} catch(e){
 		//	console.warn(e);
 		}
@@ -103,8 +105,8 @@ function toDataURL(url, callback) {
 		
 		var msg="";
 		try {
-			var author = ele.querySelector(".bull-message-module__authorName, .bull-author-module__name");
-			var content = ele.querySelector(".bull-message-module__textMsg") || (author && author.nextElementSibling);
+			var content = ele.querySelector(".bull-message-module__textMsg") ||
+				ele.querySelector(".bull-message-module__text") || (author && author.nextElementSibling);
 			msg = message && settings.textonlymode ? message.text : getAllContentNodes(content);
 		} catch(e){
 		//	console.warn(e);
