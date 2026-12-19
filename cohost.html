@@ -6365,14 +6365,14 @@
 				promptMentionsSpotify(prompt) {
 					return /\b(spotify|music|song|track|playlist|artist|album|play|pause|stop|resume|next|skip|previous|back|volume|queue|shuffle|repeat|now playing)\b/i.test(prompt || "");
 				}
-				async buildToolAwarePromptText(systemPrompt, prompt, allowTools) {
+				async buildToolAwarePromptText(systemPrompt, prompt, allowTools, active) {
 					const basePrompt = this.buildPromptText(systemPrompt, prompt);
 					if (!allowTools || !this.promptMentionsSpotify(prompt)) {
 						return basePrompt;
 					}
 					try {
 						const status = await requestCohostToolStatus({
-							onProbe: attempt => setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
+							onProbe: attempt => active() && setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
 						});
 						if (!isCohostToolAvailable(status, "spotify")) {
 							return basePrompt;
@@ -6499,7 +6499,7 @@
 					const stopped = new Promise(resolve => signal.addEventListener("abort", () => resolve(null), { once: true }));
 					try {
 						const result = await Promise.race([stopped, (async () => {
-							const promptText = await this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools);
+							const promptText = await this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools, active);
 							if (!active()) return null;
 							updateDiagnostics({
 								state: "responding",
