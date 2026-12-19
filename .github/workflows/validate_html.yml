@@ -13,6 +13,9 @@ jobs:
   validate:
     if: "!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip pages]') && !contains(github.event.head_commit.message, '[auto-enhanced]') && github.actor != 'github-pages[bot]'"
     runs-on: ubuntu-latest
+    concurrency:
+      group: html-and-documentation-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
     - name: Checkout repository

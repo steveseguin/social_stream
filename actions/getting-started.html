@@ -148,8 +148,8 @@
 
     <section id="overlay">
         <h2>Examples that use the Flow Actions overlay</h2>
-        <p>The flow decides when to run an action. The <a href="event-flow-guide.html#flow-actions-overlay">Flow Actions overlay</a> is the page that plays the sound, shows the text or sends the command to OBS.</p>
-        <p>Open <strong>Alerts &rarr; Flow actions</strong> in the same Social Stream Ninja session. Keep the overlay link open in a browser or add it as a Browser Source in OBS. Check the result there. The test message itself can stay unchanged.</p>
+        <p>The <a href="event-flow-guide.html#flow-actions-overlay">Flow Actions overlay</a> plays sounds, shows text and connects Event Flow to OBS.</p>
+        <p>Open <strong>Alerts &rarr; Flow actions</strong> in the same Social Stream Ninja session. For sounds and text, open the link in a browser or add it as a Browser Source in OBS. For the <a href="#obs-go-live">Discord go-live alert</a>, add it inside OBS so it can detect the start of your stream.</p>
 
         <article id="sound" class="recipe">
             <h3>Play a sound for !hype</h3>
@@ -196,14 +196,80 @@
         </article>
 
         <article id="obs-go-live" class="recipe">
-            <h3>Announce a stream on Discord</h3>
-            <p><strong>OBS Stream Started</strong> triggers one announcement when OBS starts streaming, even if you stream to several platforms.</p>
+            <h3>Announce a stream on Discord when OBS goes live</h3>
+            <p>Send one Discord post with all your viewing links when OBS Studio starts streaming. You can stream to Twitch, YouTube, Kick or several destinations at once. The alert follows the main OBS stream. Going live directly on a platform won't trigger it.</p>
+            <p>Use the <a href="https://socialstream.ninja/docs/download.html">Social Stream Ninja desktop app or Chrome extension</a> with <a href="https://obsproject.com/download">OBS Studio</a> on Windows, macOS or Linux. The built-in <a href="https://obsproject.com/kb/browser-source">Browser Source</a> is enough. You don't need a chat source, Discord bot, Python script or OBS WebSocket setup.</p>
+
+            <h4>1. Add Flow Actions to OBS</h4>
             <ol>
-                <li>Under <strong>Alerts &rarr; Flow actions</strong>, copy the OBS browser source link. Add it as a Browser Source in OBS and leave <strong>Shutdown source when not visible</strong> off.</li>
-                <li>In <strong>Call Webhook</strong>, paste your Discord channel's webhook URL. In <strong>Custom Body (JSON)</strong>, edit <code>We're live!</code> to include your stream links. Keep the double quotes around the message.</li>
-                <li>Check <strong>Active</strong> and click <strong>Save Flow</strong>. Make sure Social Stream Ninja is on before you start streaming.</li>
+                <li>In the desktop app, open <strong>Sources and Settings</strong> and look on the right. In Chrome, open the Social Stream Ninja extension. Turn on the switch at the top. If you see <strong>Switch to full mode</strong>, click it.</li>
+                <li>Choose <strong>Alerts</strong>, scroll to <strong>Flow actions</strong> and click <strong>Copy OBS browser source link</strong>.
+                    <figure><a href="img/go-live-flow-actions.png"><img src="img/go-live-flow-actions.png" width="520" height="79" loading="lazy" alt="Copy OBS browser source link under Flow actions, beside Edit link. Open full size."></a></figure>
+                </li>
+                <li>In OBS, select your <a href="https://obsproject.com/kb/quick-start-guide">starting scene</a>. Under <strong>Sources</strong>, click <strong>+ &rarr; Browser</strong>. Choose <strong>Create new</strong>, name it <strong>Flow Actions</strong> and click <strong>OK</strong>. If you already have this source, open its properties instead.</li>
+                <li>Paste the <strong>Flow Actions link</strong> into the OBS <strong>URL</strong> field, replacing the entire address. Leave <strong>Local file</strong> and <strong>Shutdown source when not visible</strong> unchecked. Click <strong>OK</strong>. A blank source is normal while it waits for events.</li>
             </ol>
-            <a href="examples/obs-go-live.json" download>Download the Discord go-live alert</a>
+
+            <div class="intro">
+                <div>
+                    <h4>2. Load the template in Social Stream Ninja</h4>
+                    <p>In the desktop app, click <strong>Event Flow Editor</strong> at the top. In the extension, expand <strong>Alerts &rarr; Flow actions</strong> and click <strong>Open Event Flow Editor</strong>.</p>
+                    <p>On the left, under <strong>Start with a template</strong>, open <strong>Load Template</strong>. Choose <strong>Discord go-live alert</strong> in the <strong>Alerts (Flow Actions overlay)</strong> group.</p>
+                    <p><strong>Missing template?</strong> <a href="examples/obs-go-live.json" download>Download the Discord go-live alert</a>, click <strong>Import</strong>, select the JSON file and open it under <strong>Flows</strong>.</p>
+                    <p>You should see two connected blocks. Leave <strong>Active</strong> off for now.</p>
+                </div>
+                <figure>
+                    <img src="img/go-live-nodes.png" width="310" height="379" loading="lazy" alt="Blue OBS Stream Started trigger connected to the green Call Webhook action below it.">
+                </figure>
+            </div>
+
+            <h4>3. Create a Discord webhook</h4>
+            <p>A webhook gives Social Stream Ninja a private address for posting to one Discord channel. Use a regular text channel. Choose a private one if you want to <a href="#obs-go-live-test">test before going live</a>.</p>
+            <ol>
+                <li>Open your server in Discord on desktop or the web. To add a channel, click <strong>+</strong> beside a category and create a text channel such as <code>#live-alerts</code>.</li>
+                <li>Click the server name and open <strong>Server Settings &rarr; Integrations &rarr; Webhooks</strong>. Choose <strong>Create Webhook</strong> or <strong>New Webhook</strong>. If you can't create one, ask an admin for <a href="https://support.discord.com/hc/en-us/articles/10543994968087-Channel-Permissions-Settings-101">Manage Webhooks</a> permission in that channel.</li>
+                <li>Open the webhook, give it a name like <strong>Stream Alerts</strong>, choose the channel and save your changes. Click <strong>Copy Webhook URL</strong>. <a href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks">See Discord's setup screenshots</a>.</li>
+            </ol>
+            <p>Webhooks can't send direct messages. Forum and media channels require a <a href="https://docs.discord.com/developers/resources/webhook#execute-webhook">thread ID or thread name</a> in addition to the message.</p>
+            <p class="hint">Keep the webhook URL private. Anyone with it can post to the channel. Exported flows include the URL, so share the blank template instead.</p>
+
+            <div class="intro">
+                <div>
+                    <h4>4. Set the Discord message</h4>
+                    <ol>
+                        <li>Back in Event Flow Editor, click the green <strong>Call Webhook</strong> block. Paste the <strong>Discord webhook URL</strong> into the <strong>URL</strong> field on the right.</li>
+                        <li>Keep <strong>Method</strong> set to <strong>POST</strong>. Leave <strong>Include full message object as JSON body</strong> unchecked to see <strong>Custom Body (JSON)</strong>.</li>
+                        <li>The default posts <strong>We're live!</strong> To add links, replace the whole body with the example below. Use your public viewing links and remove any you don't need.</li>
+                    </ol>
+                    <p><code class="example-body" translate="no">{"content":"We're live!\n<wbr>https://twitch.tv/YOUR_CHANNEL\n<wbr>https://youtube.com/@YOUR_HANDLE/live"}</code></p>
+                    <p>Keep <code translate="no">content</code> and the double quotes. Each <code translate="no">\n</code> puts the next link on a new line in Discord.</p>
+                </div>
+                <figure>
+                    <img src="img/go-live-webhook.png" width="399" height="463" loading="lazy" alt="Call Webhook settings with a masked URL, POST selected and the default message in Custom Body (JSON).">
+                </figure>
+            </div>
+
+            <h4>5. Enable and save the flow</h4>
+            <p>Turn on <strong>Active</strong> and click <strong>Save Flow</strong>. Keep Social Stream Ninja running. If you use the extension, leave its background tab open.</p>
+            <figure><a href="img/go-live-save.png"><img src="img/go-live-save.png" width="858" height="83" loading="lazy" alt="Discord go-live alert with Active on at the right and Save Flow in the middle. Open full size."></a></figure>
+
+            <h4 id="obs-go-live-test">Optional test before going live</h4>
+            <p><strong>This sends a real post.</strong> Use a private channel. The editor's <strong>Test Flow</strong> sends sample chat, so use a short OBS recording to check the connection.</p>
+            <ol>
+                <li>Click the blue <strong>OBS Stream Started</strong> block. Change <strong>Type</strong> to <strong>OBS Recording Started</strong> and click <strong>Save Flow</strong>.</li>
+                <li>In OBS, click <strong>Start Recording</strong>. Look for one message in the private channel, then click <strong>Stop Recording</strong>.</li>
+                <li><strong>Change Type back to OBS Stream Started and save the flow</strong> before switching to your public channel.</li>
+                <li>In Discord, edit the webhook, select the channel your viewers can see and save. If you use a different webhook for that channel, paste its URL into <strong>Call Webhook</strong> and save the flow again.</li>
+            </ol>
+
+            <h4>Go live</h4>
+            <p>Give Flow Actions a few seconds to connect, then click <strong>Start Streaming</strong> in OBS. Check Discord for one post with your links. The alert doesn't wait for each platform to confirm you're live.</p>
+            <ul>
+                <li><strong>No post?</strong> Check that the saved flow is active and the OBS source uses the current Flow Actions link from the same session. Verify the webhook's channel and try the original body <code translate="no">{"content": "We're live!"}</code>. Save and repeat the private recording test. Earlier starts won't replay.</li>
+                <li><strong>Two posts?</strong> Under <strong>Flows</strong>, leave only one copy of the alert active. If you used both the template and Import, turn off the extra copy and save it.</li>
+                <li><strong>Post arrived without a notification?</strong> The default message doesn't mention anyone. Viewers can unmute the server, right-click the channel and choose all messages under <a href="https://support.discord.com/hc/en-us/articles/215253258-Notifications-Settings-101">Notification Settings</a>.</li>
+            </ul>
+            <p><strong>Need one alert per destination?</strong> If the desktop app handles your multistream, use the <a href="https://socialstream.ninja/docs/multistream-alerts.html">Multistream trigger</a> with <strong>Change</strong> set to <strong>Streaming</strong>. Enter a destination name to follow just that output.</p>
         </article>
     </section>
 

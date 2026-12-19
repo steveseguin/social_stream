@@ -341,7 +341,7 @@
                 <div class="panel">
                     <strong>OBS control modes:</strong>
                     <ul>
-                        <li><strong>Browser Source API:</strong> available only when <code>actions.html</code> is running inside OBS Browser Source with <em>Advanced Access Level</em>. Scene switching works here, and recording / streaming / replay buffer actions can fall back to it.</li>
+                        <li><strong>OBS Browser Source</strong> can detect stream and recording starts with default page permissions. To send commands back to OBS, check the <a href="obs-control-guide.html#connection-modes">permissions for each action</a>.</li>
                         <li><strong>OBS WebSocket:</strong> recommended for consistent control. Social Stream Ninja Flow Actions use the OBS WebSocket v5 API from OBS 28+ and expect the modern request set on port <code>4455</code>.</li>
                         <li><strong>Password:</strong> optional. Only append <code>&amp;obspw=...</code> to the Flow Actions URL if your OBS server is configured to require authentication.</li>
                         <li><strong>Overlay diagnostics:</strong> append <code>&amp;obsdebug=1</code> to the URL for <code>actions.html</code> if you want a small live OBS connection badge on the overlay while troubleshooting.</li>

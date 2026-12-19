@@ -48,9 +48,7 @@ async function loadKokoroTokenizer() {
 
 async function loadKokoroVoice(voice, progress) {
     const url = kokoroAssets.getVoiceUrl(voice, null, new URL('../../thirdparty/neural-tts/', import.meta.url));
-    const bytes = await asset(url, progress, null, kokoroBase + 'voices/' + voice + '.bin');
-    if (bytes.byteLength !== 522240) throw new Error('Invalid Kokoro voice data');
-    return bytes;
+    return asset(url, progress, null, kokoroBase + 'voices/' + voice + '.bin', 522240);
 }
 
 async function runtime(file) {
@@ -68,7 +66,7 @@ async function runtime(file) {
     return response.arrayBuffer();
 }
 
-async function asset(url, progress, loading, previousUrl) {
+async function asset(url, progress, loading, previousUrl, expectedBytes) {
     // A proxy can return an error page with HTTP 200. Older caches may
     // already contain one, including entries saved without response headers.
     function usable(bytes) {
@@ -89,10 +87,14 @@ async function asset(url, progress, loading, previousUrl) {
     let cache;
     try {
         cache = await caches.open('ssn-neural-tts-v1');
-        const stored = await cache.match(url) || (previousUrl && await cache.match(previousUrl));
-        if (stored) {
+        for (const key of [url, previousUrl]) {
+            if (!key) continue;
+            const stored = await cache.match(key);
+            if (!stored) continue;
             const bytes = await read(stored);
-            if (usable(bytes)) return bytes;
+            if ((!expectedBytes || bytes.byteLength === expectedBytes) && usable(bytes)) return bytes;
+            if (!expectedBytes) break;
+            await cache.delete(key);
         }
     } catch (error) {
         if (loading?.signal.aborted) throw error;
@@ -101,7 +103,7 @@ async function asset(url, progress, loading, previousUrl) {
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            response = await fetch(url, loading && { signal: loading.signal });
+            response = await fetch(url, expectedBytes ? { cache: 'no-store' } : loading && { signal: loading.signal });
             if (response.ok || response.status < 500) break;
         } catch (error) {
             if (loading?.signal.aborted) throw error;
@@ -114,13 +116,17 @@ async function asset(url, progress, loading, previousUrl) {
     // Elsewhere keep writing concurrently with the inference reader.
     const buffered = String(url).startsWith('https://') &&
         (self.location.protocol === 'file:' || /\bOBS\//i.test(self.navigator?.userAgent));
-    const saving = cache && !buffered && cache.put(url, response.clone()).catch(() => {});
+    const saving = cache && !expectedBytes && !buffered && cache.put(url, response.clone()).catch(() => {});
     const bytes = await read(response);
+    // Check small voice files before saving. Keep streaming large models as before.
+    if (expectedBytes && bytes.byteLength !== expectedBytes) throw new Error('Invalid Kokoro voice data');
     if (!usable(bytes)) {
         if (saving) await saving.then(() => cache.delete(url)).catch(() => {});
         throw new Error('Speech download was empty or returned a web page. Check the connection and try again.');
     }
-    if (cache && buffered) cache.put(url, new Response(bytes)).catch(() => {});
+    if (cache && (buffered || (expectedBytes && /^https?:/.test(url)))) {
+        cache.put(url, new Response(bytes)).catch(() => {});
+    }
     return bytes;
 }
 

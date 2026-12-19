@@ -12672,7 +12672,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 { url: resolveBase + "tokenizer.json", cacheName: "transformers-cache", label: "tokenizer.json" },
                 { url: resolveBase + "tokenizer_config.json", cacheName: "transformers-cache", label: "tokenizer_config.json" },
                 { url: modelUrl, cacheName: "transformers-cache", label: modelFile },
-                { url: voiceUrl, cacheName: "kokoro-voices", label: voice + ".bin" }
+                // Extension and desktop packages already contain their local voices.
+                ...(/^https?:/.test(voiceUrl) ? [{ url: voiceUrl, cacheName: "kokoro-voices", label: voice + ".bin", bytes: 522240 }] : [])
             ]
         };
     },
@@ -12737,7 +12738,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             let cached = 0;
             for (const file of assetSet.files) {
                 const cache = await caches.open(file.cacheName);
-                if (await cache.match(file.url)) {
+                if (await this.hasKokoroAsset(cache, file)) {
                     cached++;
                 }
             }
@@ -12790,13 +12791,21 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         return bytes + " B";
     },
 
+    async hasKokoroAsset(cache, file) {
+        const stored = await cache.match(file.url);
+        if (!stored) return false;
+        if (!file.bytes || (await stored.arrayBuffer()).byteLength === file.bytes) return true;
+        await cache.delete(file.url);
+        return false;
+    },
+
     async fetchAndCacheKokoroAsset(file, signal, onProgress) {
         const cache = await caches.open(file.cacheName);
-        if (await cache.match(file.url)) {
+        if (await this.hasKokoroAsset(cache, file)) {
             return { skipped: true, loaded: 0, total: 0 };
         }
 
-        const response = await fetch(file.url, { signal });
+        const response = await fetch(file.url, file.bytes ? { signal, cache: "no-store" } : { signal });
         if (!response.ok) {
             throw new Error(`Download failed for ${file.label} (${response.status})`);
         }
@@ -12826,6 +12835,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             throw new DOMException("Download cancelled", "AbortError");
         }
 
+        if (file.bytes && blob.size !== file.bytes) throw new Error("Invalid Kokoro voice data");
         await cache.put(file.url, new Response(blob, {
             status: response.status,
             statusText: response.statusText,
@@ -13146,6 +13156,13 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }
         if (provider === 'system') populateSystemVoiceDropdowns();
         const settings = this.getSettings(section);
+        const voiceSelect = document.getElementById(provider + "VoiceSelect" + section);
+        const filter = document.getElementById(provider + "VoiceSelect" + section + "Language");
+        if (filter?.value && voiceSelect && localTtsVoiceLanguage(voiceSelect, voiceSelect.value) !== filter.value) {
+            this.showFeedback("Select a voice for " + filter.options[filter.selectedIndex].text + " first.", "warning", section);
+            voiceSelect.focus();
+            return;
+        }
         const testPhrase = getLocalTtsSample(provider,
             provider === 'system' ? settings.system.lang :
                 document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
@@ -18327,6 +18344,10 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
     if (/^et(?:$|[_-])/i.test((provider === 'google' ? googleVoice : voice) || '')) return 'Tere! Aitäh, et liitusid vestlusega. Mida me täna mängime?';
     return 'The quick brown fox jumps over the lazy dog';
 }
+function localTtsVoiceLanguage(voices, id) {
+    const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
+    return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
+}
 function setupLocalTtsLanguageFilters() {
     document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"], select[id^="paradeeVoiceSelect"], select[id^="kittenminiVoiceSelect"], select[id^="sanoVoiceSelect"]').forEach(function(voices) {
         if (document.getElementById(voices.id + 'Language')) return;
@@ -18334,10 +18355,7 @@ function setupLocalTtsLanguageFilters() {
         filter.id = voices.id + 'Language';
         filter.setAttribute('aria-label', 'Filter voices by language');
         filter.style.cssText = 'display:block;max-width:100%;margin:6px 0';
-        const languageOf = function(id) {
-            const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
-            return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
-        };
+        const languageOf = id => localTtsVoiceLanguage(voices, id);
         const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish',
             cs: 'Czech', id: 'Indonesian', ko: 'Korean', zh: 'Mandarin Chinese', ne: 'Nepali', nl: 'Dutch',
             ro: 'Romanian', sw: 'Swahili', tr: 'Turkish', vi: 'Vietnamese' };

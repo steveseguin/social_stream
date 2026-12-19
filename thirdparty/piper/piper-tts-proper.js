@@ -123,8 +123,7 @@
 
         // Load ONNX model
         console.log('Loading ONNX model...');
-        const modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer');
-        const modelBuffer = modelResult.data;
+        let modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer');
         this.voiceModelPath = modelResult.url;
         console.log('Using Piper voice model from:', this.voiceModelPath);
         
@@ -161,7 +160,24 @@
             }
             ort.env.wasm.wasmPaths = wasmPaths;
           }
-          this.session = await ort.InferenceSession.create(modelBuffer, sessionOptions);
+          try {
+            this.session = await ort.InferenceSession.create(modelResult.data, sessionOptions);
+          } catch (error) {
+            if (!modelResult.cached) throw error;
+            // Retry a damaged local copy once using the normal download order.
+            await modelResult.cache.delete(modelResult.url).catch(() => {});
+            modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer', true);
+            this.voiceModelPath = modelResult.url;
+            this.session = await ort.InferenceSession.create(modelResult.data, sessionOptions);
+          }
+          // Only persist a model after ONNX accepted it. Storage is optional.
+          for (const file of [modelResult, configResult]) {
+            if (!file.cache || file.cached) continue;
+            try {
+              const body = file === modelResult ? file.data : JSON.stringify(file.data);
+              await file.cache.put(file.url, new Response(body));
+            } catch (_) {}
+          }
         } finally {
           if (wasmObjectUrls.length) {
             ort.env.wasm.wasmPaths = wasmRoot;
@@ -679,7 +695,7 @@
       return bases;
     }
 
-    async fetchWithFallback(urls, responseType) {
+    async fetchWithFallback(urls, responseType, bypassCache = false) {
       if (!Array.isArray(urls) || urls.length === 0) {
         throw new Error('No URLs provided for fetchWithFallback');
       }
@@ -687,6 +703,23 @@
       for (const url of urls) {
         if (!url) continue;
         try {
+          // Keep packaged voices, custom roots and upstream fallbacks in their
+          // original order. Only the published SSN packs have stable cache keys.
+          let cache;
+          const pack = DEFAULT_REMOTE_PIPER_BASE + '/piper-voices/' + this.voiceId + '.onnx';
+          if (this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE && PIPER_VOICE_PATHS[this.voiceId] &&
+              !this.voiceId.startsWith('en_') && (url === pack || url === pack + '.json')) {
+            try {
+              cache = await caches.open('ssn-piper-v1');
+              const saved = !bypassCache && await cache.match(url);
+              if (saved) {
+                const data = responseType === 'json' ? await saved.json() : await saved.arrayBuffer();
+                if (responseType === 'json' ? data && data.phoneme_id_map : data.byteLength) {
+                  return { data, url, cache, cached: true };
+                }
+              }
+            } catch (_) {}
+          }
           const fetchOptions = { cache: 'no-store' };
           try {
             const parsed = new URL(url, window.location.href);
@@ -720,7 +753,7 @@
           } else {
             data = await response.blob();
           }
-          return { data, url };
+          return { data, url, cache };
         } catch (error) {
           lastError = error;
           console.warn('Piper asset fetch failed, trying next candidate:', url, error);

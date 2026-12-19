@@ -1911,6 +1911,14 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
     TTS.webSystemTTS(text, options);
 };
 
+// Web Speech can reject a line before the first interaction even when a
+// system voice exists. Keep the rejected utterances in order until enabled.
+TTS.cancelBlockedSystemSpeech = function() {
+    if (!TTS.blockedSystemSpeech) return;
+    TTS.blockedSystemSpeech = null;
+    if (TTS.cancelAudioWait) TTS.cancelAudioWait();
+};
+
 TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
     let premiumFinished = false;
     const finishPremium = function() {
@@ -1959,11 +1967,11 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
     speechInput.pitch = TTS.pitch;
     speechInput.text = text;
 
-    if (window.speechSynthesis) {
-        window.speechSynthesis.speak(speechInput);
+    const serial = TTS.premiumSerial;
+    function play() {
         TTS.updateButtonState('speaking');
+        window.speechSynthesis.speak(speechInput);
     }
-
     try {
         speechInput.addEventListener("end", function (e) {
             finishPremium();
@@ -1975,20 +1983,42 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
                 TTS.updateButtonState('on');
             }
         });
-        if (finishPremiumQueue) {
-            speechInput.addEventListener("error", function () {
+        let retried = false;
+        speechInput.addEventListener("error", function (event) {
+            const button = event.error === "not-allowed" && TTS.dockAudioButton();
+            if (!button || TTS.paused || serial !== TTS.premiumSerial || retried) {
+                if (button && retried) TTS.reportSpeechError("Audio playback failed");
                 finishPremium();
-            }, { once: true });
-        }
+                return;
+            }
+            retried = true;
+            if (TTS.blockedSystemSpeech) {
+                TTS.blockedSystemSpeech.push(play);
+                return;
+            }
+            const pending = TTS.blockedSystemSpeech = [play];
+            TTS.waitForGesture(button, function() {
+                if (pending !== TTS.blockedSystemSpeech) return;
+                TTS.blockedSystemSpeech = null;
+                pending.forEach(function(speak) { speak(); });
+            });
+        });
     } catch (e) {
         console.error(e);
     }
+    if (TTS.blockedSystemSpeech) TTS.blockedSystemSpeech.push(play);
+    else if (window.speechSynthesis) play();
 };
 
 /**
  * Clear the TTS queue without stopping
  */
 TTS.clearQueue = function() {
+    if (TTS.blockedSystemSpeech) {
+        TTS.cancelBlockedSystemSpeech();
+        TTS.premiumQueueTTS = [];
+        TTS.premiumQueueActive = false;
+    }
     if (TTS.cancelOpenAIRequest()) {
         TTS.premiumQueueTTS = [];
         TTS.premiumQueueActive = false;
@@ -2037,6 +2067,14 @@ TTS.clearQueue = function() {
  * Skip the currently playing TTS message and play the next one in queue
  */
 TTS.skipCurrent = function() {
+    if (TTS.blockedSystemSpeech) {
+        TTS.blockedSystemSpeech.shift();
+        if (!TTS.blockedSystemSpeech.length) {
+            TTS.cancelBlockedSystemSpeech();
+            if (TTS.premiumQueueActive) TTS.finishedAudio();
+        }
+        return;
+    }
     if (TTS.cancelOpenAIRequest()) {
         TTS.finishedAudio();
         return;
@@ -2109,6 +2147,7 @@ TTS.togglePause = function() {
  * Toggle TTS on/off
  */
 TTS.toggle = function() {
+    TTS.cancelBlockedSystemSpeech();
     if (TTS.cancelOpenAIRequest() || TTS.neuralActive) {
         TTS.speech = false;
         TTS.premiumQueueTTS = [];

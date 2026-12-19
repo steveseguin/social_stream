@@ -27682,14 +27682,18 @@ async function np(x) {
     }
     const k = globalThis.SSNKokoroAssets.getVoiceUrl(d, null, new URL("./neural-tts/", import.meta.url));
     let P;
-    try {
+    if (/^https?:/.test(k)) try {
       P = await caches.open("kokoro-voices");
       const R = await P.match(k);
-      if (R) return await R.arrayBuffer();
+      if (R) {
+        const cached = await R.arrayBuffer();
+        if (cached.byteLength === 522240) return cached;
+        await P.delete(k);
+      }
     } catch (R) {
       console.warn("Unable to open cache", R);
     }
-    const j = await fetch(k);
+    const j = await fetch(k, { cache: "no-store" });
     if (!j.ok) throw new Error(`Kokoro voice download failed: ${j.status}`);
     const O = await j.arrayBuffer();
     if (O.byteLength !== 522240) throw new Error("Invalid Kokoro voice data");

@@ -594,21 +594,31 @@
 		["#e8e2d0", "#222222", "Playfair Display"], ["#d7261e", "#ffffff", "Oswald"], ["#ffffff", "#d7261e", "Black Ops One"],
 		["#f7d6e0", "#111111", "Rock Salt"], ["#cfe8ff", "#0b2a6b", "Roboto Mono"], ["#111111", "#f2e600", "Metal Mania"]
 	];
+	// Use the same seeded picks for offline files and the onscreen cutouts.
+	SSO.ransomFonts = function (lines) {
+		var fonts = new Set();
+		lines.forEach(function (line) { ransomHTML(line, fonts); });
+		return fonts;
+	};
 	// Inner HTML for text with an effect; ransom builds seeded per-letter cutouts.
 	SSO.fxHTML = function (text, fx) {
 		if (fx !== "ransom") { return SSO.esc(text); }
 		SSO.addStyle(FX_CSS, "sso-fx-css");
 		RANSOM.forEach(function (r) { SSO.loadFont(r[2]); });
+		return ransomHTML(text);
+	};
+	function ransomHTML(text, fonts) {
 		var rnd = SSO.seeded(text);
 		// Array.from keeps emoji (surrogate pairs) in one piece.
 		return '<span class="fx-ransom">' + Array.from(String(text)).map(function (ch) {
 			if (/\s/.test(ch)) { return '<span class="rs"></span>'; }
 			if (ch.length > 1) { return '<span class="rl" style="box-shadow:none;background:none">' + ch + "</span>"; }
 			var r = RANSOM[Math.floor(rnd() * RANSOM.length)];
+			if (fonts) { fonts.add(r[2]); }
 			return '<span class="rl" style="background:' + r[0] + ";color:" + r[1] + ";font-family:'" + r[2] + "',sans-serif;transform:rotate(" + ((rnd() - 0.5) * 12).toFixed(1) +
 				"deg) translateY(" + ((rnd() - 0.5) * 0.12).toFixed(2) + "em);font-size:" + (0.85 + rnd() * 0.35).toFixed(2) + 'em">' + SSO.esc(ch) + "</span>";
 		}).join("") + "</span>";
-	};
+	}
 	// Adds effect classes/colours to el. Call after el has its text.
 	SSO.applyFX = function (el, fx, c1, c2, c3) {
 		SSO.addStyle(FX_CSS, "sso-fx-css");

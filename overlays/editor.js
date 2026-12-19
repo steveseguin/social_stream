@@ -806,8 +806,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
 		$("open").href = link;
-		if (downloadPack) {
+		if (downloadButton) {
 			downloadButton.hidden = !canDownload(settings);
+			// Older Studio styles give every .btn a display value, even when hidden.
+			downloadButton.classList.toggle("btn", !downloadButton.hidden);
 			downloadButton.parentNode.classList.toggle("downloadable", !downloadButton.hidden);
 		}
 		var liveAlert = trigger && (cfg.session || "").trim();
@@ -1008,32 +1010,38 @@ document.addEventListener("DOMContentLoaded", function () {
 			!settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
 			settings.picture !== "custom" && settings.style !== "peelclub";
 	}
+	var failedDownloadLink = "", downloadCache = "default";
 	async function resource(url, font, integrity) {
-		var response = await fetch(url, { mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", integrity: integrity || "" });
+		var response = await fetch(url, {
+			mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer",
+			redirect: "error", integrity: integrity || "", cache: downloadCache
+		});
 		if (!response.ok) { throw new Error("Could not load " + url); }
 		return response;
 	}
 	async function dataURL(url, font) {
 		var response = await resource(url, font);
 		var blob = await response.blob();
-		if (!blob.size || /text\/html/.test(blob.type)) { throw new Error("Missing asset"); }
+		if (!blob.size) { throw new Error("Missing asset"); }
+		// The preview can decode valid assets served as text. Check the bytes before saving them.
+		if (/^text\//.test(blob.type)) {
+			blob = new Blob([blob], { type: font ? "application/octet-stream" : "image/webp" });
+		}
+		if (font) { await new FontFace("StudioDownload", await blob.arrayBuffer()).load(); }
 		var data = await new Promise(function (resolve, reject) {
 			var reader = new FileReader();
 			reader.onload = function () { resolve(reader.result); };
 			reader.onerror = reject;
 			reader.readAsDataURL(blob);
 		});
-		// A successful response can still contain a truncated font or picture.
-		if (font) {
-			await new FontFace("StudioDownload", await blob.arrayBuffer()).load();
-		} else {
+		if (!font) {
 			var image = new Image();
 			image.src = data;
 			await image.decode();
 		}
 		return data;
 	}
-	async function embedFont(doc, name) {
+	async function fontCSS(name) {
 		var css = await resource(SSO.fontURL(name), true);
 		var sheet = new CSSStyleSheet();
 		sheet.replaceSync(await css.text());
@@ -1048,9 +1056,18 @@ document.addEventListener("DOMContentLoaded", function () {
 			return rule.cssText;
 		}));
 		if (!faces.length) { throw new Error("Missing font"); }
+		return faces.join("\n");
+	}
+	async function embedFonts(doc, settings) {
+		// Titles and recap cards use separate fonts for the cutout letters, even with the system font selected.
+		var cutouts = settings.fx === "ransom" && (def.id === "title" || def.id === "recap");
+		if (!settings.font && !cutouts) { return; }
+		var fonts = cutouts ? SSO.ransomFonts(def.id === "title" ? SSO.lines(settings.text) : [settings.title]) : new Set();
+		if (settings.font) { fonts.add(settings.font); }
+		var css = await Promise.all(Array.from(fonts, fontCSS));
 		var style = doc.createElement("style");
 		style.id = "sso-embedded-font";
-		style.textContent = faces.join("\n").replace(/</g, "\\3c ");
+		style.textContent = css.join("\n").replace(/</g, "\\3c ");
 		doc.head.appendChild(style);
 	}
 	async function embedScript(script) {
@@ -1082,16 +1099,26 @@ document.addEventListener("DOMContentLoaded", function () {
 		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
 		packs.forEach(function (pack) { template.before(pack); });
 		template.remove();
-		// Check against the editor's own scripts. A missing entry in view.html never reaches fetch.
-		var required = 'script[src^="core.js?"], script[src^="templates/engines.js?"], script[src^="templates/fxkit.js?"], script[src="' + main + '"]';
-		if (def.id === "corners") { required += ', script[src^="templates/corner"]'; }
-		if (def.id === "clock" && SSO.clockArt && SSO.clockArt(settings.style)) { required += ', script[src^="templates/clock-art.js?"]'; }
-		if (!doc.querySelector('script[src^="frame-governor.js?"]') || !doc.querySelector('script[src^="view.js?"]')) { throw new Error("Missing viewer script"); }
-		document.querySelectorAll(required).forEach(function (script) {
-			if (!doc.querySelector('script[src="' + script.getAttribute("src") + '"]')) { throw new Error("Viewer version changed"); }
+		// A missing editor script cannot tell us which files the download needs.
+		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main.split("?")[0], "view.js"];
+		if (def.id === "clock" && ["cat", "cottage", "space", "arcade", "railway"].indexOf(settings.style) !== -1) {
+			required.push("templates/clock-art.js");
+		}
+		if (def.id === "corners") {
+			document.querySelectorAll('script[src^="templates/corner"]').forEach(function (script) {
+				required.push(script.getAttribute("src").split("?")[0]);
+			});
+		}
+		required.forEach(function (file) {
+			var selector = 'script[src^="' + file + '?"]';
+			var embedded = doc.querySelector(selector);
+			var local = document.querySelector(selector);
+			if (!embedded || (local && local.getAttribute("src") !== embedded.getAttribute("src"))) {
+				throw new Error("Missing or mismatched viewer script: " + file);
+			}
 		});
 		var pending = Array.from(doc.querySelectorAll("script[src]")).map(embedScript);
-		if (settings.font) { pending.push(embedFont(doc, settings.font)); }
+		pending.push(embedFonts(doc, settings));
 		if (settings.picture && settings.strength) {
 			pending.push(dataURL("photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
 		}
@@ -1100,13 +1127,17 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 	async function downloadOverlay() {
 		if (!canDownload(cfg) || downloadButton.disabled) { return; }
-		var size = currentSize();
+		var size = currentSize(), link = liveLink;
+		// Refresh a failed export for the entire retry, even if the user edits the design while it loads.
+		downloadCache = failedDownloadLink === link ? "reload" : "default";
 		downloadButton.disabled = true;
 		try {
-			var blob = await overlayFile(new URL(liveLink).search);
+			var blob = await overlayFile(new URL(link).search);
+			failedDownloadLink = "";
 			saveBlob(blob, "ssn-" + def.id + "-" + size.join("x") + ".html");
 			toast("In OBS, check Local file and select the downloaded HTML.");
 		} catch (error) {
+			failedDownloadLink = link;
 			console.warn("Overlay download failed", error);
 			toast("Could not download the overlay. Try again or use Copy link.");
 		} finally {
