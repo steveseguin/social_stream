@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
 // Let Chromium deliver real media events. Distinct durations identify the lines
@@ -22,6 +23,51 @@ function silentWav(ms) {
   wav.write("data", 36);
   wav.writeUInt32LE(bytes, 40);
   return wav.toString("base64");
+}
+
+async function checkRemoteOff(browser) {
+  const page = await browser.newPage();
+  await page.route(/^https?:/, route => route.abort());
+  const dock = pathToFileURL(path.join(__dirname, "..", "dock.html"));
+  dock.search = "session=kokoro-queue-test&tts=en-US&ttsprovider=kokoro&voicekokoro=af_aoede";
+  await page.addInitScript(wav => {
+    if (window.top !== window) return;
+    window.ssappEnvironment = { getCached: () => ({ prepareKokoro: true }) };
+    const requests = [];
+    let finish;
+    window.ninjafy = {
+      async tts(text) {
+        requests.push(text);
+        if (text === "Old") await new Promise(resolve => { finish = resolve; });
+        return Uint8Array.from(atob(wav), c => c.charCodeAt(0));
+      },
+    };
+    const ready = setInterval(() => {
+      if (window.TTS?.TTSProvider !== "kokoro" || !TTS.speech || !TTS.audio) return;
+      clearInterval(ready);
+      const state = document.documentElement.dataset;
+      TTS.speak("Old");
+      TTS.speak("Queued");
+      const off = () => processInput({ action: "toggleTTS", value: "off" });
+      off();
+      state.cleared = !TTS.speech && !TTS.premiumQueueActive && !TTS.premiumQueueTTS.length;
+      finish();
+      // Repeating Off while a fresh manual read is active should leave it alone.
+      respondP2P("Manual", "TTS");
+      off();
+      TTS.audio.addEventListener("ended", () => {
+        state.completed = JSON.stringify(requests);
+      });
+    }, 25);
+  }, silentWav(200));
+  await page.goto(dock.href, { waitUntil: "domcontentloaded" });
+  assert.equal(await page.locator("html[data-cleared]").getAttribute("data-cleared", { timeout: 5000 }), "true");
+  const done = page.locator("html[data-completed]");
+  const unlock = page.locator("#ttsUnlock:visible");
+  await done.or(unlock).first().waitFor({ timeout: 5000 });
+  if (await unlock.isVisible()) await unlock.click({ timeout: 5000 });
+  assert.equal(await done.getAttribute("data-completed", { timeout: 5000 }), JSON.stringify(["Old", "Manual"]));
+  await page.close();
 }
 
 async function run() {
@@ -73,11 +119,12 @@ async function run() {
       results[action] = await page.evaluate(() => played);
       await page.close();
     }
+    await checkRemoteOff(browser);
   } finally {
     await browser.close();
   }
   assert.deepEqual(results, { clear: durations, off: durations });
-  console.log("PASS desktop Kokoro queue after Clear and Off at the end of a clip");
+  console.log("PASS desktop Kokoro queue after Clear, Off and remote Off");
 }
 
 run().catch(error => { console.error(error); process.exitCode = 1; });

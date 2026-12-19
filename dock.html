@@ -9879,6 +9879,7 @@
 						});
 						return isVersionedRemoteControlRequest(data) ? (pinnedCount === pinValues.length && pinnedCount > 0 ? { count: pinnedCount } : false) : true;
 					} else if (data.action === "toggleTTS" || data.action === "tts") {
+						const wasReading = TTS.speech;
 						if ("value" in data){
 							if (data.value == "toggle") {
 								TTS.speech = !TTS.speech;
@@ -9902,7 +9903,13 @@
 						} else {
 							TTS.speech = !TTS.speech;
 						}
-						//console.log("TTS: "+TTS.speech);
+						// Remote Off must also cancel the current M1 WAV and any prepared lines.
+						// A manual read started while already off can continue.
+						if (wasReading && !TTS.speech && TTS.TTSProvider === "kokoro" &&
+							TTS.premiumQueueActive && TTS.localPlaybackSerial === TTS.premiumSerial &&
+							(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro)) {
+							TTS.clearQueue();
+						}
 						if (TTS.speech) {
 							getById("tts").dataset.state = "1";
 							getById("tts").style["background-image"] = "url(./icons/tts_incoming_messages_on.png)";
