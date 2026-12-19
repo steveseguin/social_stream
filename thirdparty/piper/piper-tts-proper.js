@@ -50,7 +50,6 @@
         : new URL('.', window.location.href).href);
       this.baseUrl = locationBase;
       this.extensionBaseUrl = extensionBase && extensionBase !== locationBase ? extensionBase : null;
-      this.remoteBaseUrl = ProperPiperTTS.getRemoteBaseUrl();
       this.localPiperBase = this.baseUrl + '/thirdparty/piper';
       this.extensionPiperBase = this.extensionBaseUrl ? this.extensionBaseUrl + '/thirdparty/piper' : null;
       this.updateVoicePaths(voiceId);
@@ -113,20 +112,9 @@
         console.log('Loading Piper phonemizer module...');
         await this.loadPhonemizer();
 
-        // Load voice configuration
-        console.log('Loading voice configuration...');
-        const configResult = await this.fetchWithFallback(this.voiceConfigCandidates, 'json');
-        this.voiceConfig = configResult.data;
-        this.voiceConfigPath = configResult.url;
-        console.log('Voice config loaded:', this.voiceConfig);
-        console.log('Voice config source:', this.voiceConfigPath);
+        console.log('Loading Piper voice assets...');
+        let { configResult, modelResult } = await this.fetchVoiceAssets();
 
-        // Load ONNX model
-        console.log('Loading ONNX model...');
-        let modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer');
-        this.voiceModelPath = modelResult.url;
-        console.log('Using Piper voice model from:', this.voiceModelPath);
-        
         // Configure ONNX Runtime
         const wasmRoot = this.baseUrl + '/thirdparty/';
         ort.env.wasm.numThreads = 1;
@@ -166,10 +154,20 @@
             if (!modelResult.cached) throw error;
             // Retry a damaged local copy once using the normal download order.
             await modelResult.cache.delete(modelResult.url).catch(() => {});
-            modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer', true);
-            this.voiceModelPath = modelResult.url;
+            if (this.hasRemoteBaseOverride) {
+              // A custom setup may intentionally split the files across origins.
+              modelResult = await this.fetchWithFallback(this.voiceModelCandidates, 'arrayBuffer', true);
+            } else {
+              // The replacement may come from another mirror. Refresh its matching config too.
+              ({ configResult, modelResult } = await this.fetchVoiceAssets(true));
+            }
             this.session = await ort.InferenceSession.create(modelResult.data, sessionOptions);
           }
+          this.voiceConfig = configResult.data;
+          this.voiceConfigPath = configResult.url;
+          this.voiceModelPath = modelResult.url;
+          console.log('Voice config source:', this.voiceConfigPath);
+          console.log('Using Piper voice model from:', this.voiceModelPath);
           // Only persist a model after ONNX accepted it. Storage is optional.
           for (const file of [modelResult, configResult]) {
             if (!file.cache || file.cached) continue;
@@ -628,6 +626,10 @@
     }
 
     static getRemoteBaseUrl() {
+      return ProperPiperTTS.getRemoteBaseOverride() ?? DEFAULT_REMOTE_PIPER_BASE;
+    }
+
+    static getRemoteBaseOverride() {
       if (typeof ProperPiperTTS.remoteBaseUrl === 'string' && ProperPiperTTS.remoteBaseUrl.trim()) {
         return ProperPiperTTS.remoteBaseUrl.trim().replace(/\/+$/, '');
       }
@@ -637,12 +639,14 @@
           return override.trim().replace(/\/+$/, '');
         }
       }
-      return DEFAULT_REMOTE_PIPER_BASE;
+      return null;
     }
 
     updateVoicePaths(voiceId) {
       this.voiceId = voiceId;
-      this.remoteBaseUrl = ProperPiperTTS.getRemoteBaseUrl();
+      const override = ProperPiperTTS.getRemoteBaseOverride();
+      this.remoteBaseUrl = override ?? DEFAULT_REMOTE_PIPER_BASE;
+      this.hasRemoteBaseOverride = override !== null;
       const { model, config } = this.buildVoiceAssetPaths(voiceId);
       this.voiceModelCandidates = model;
       this.voiceConfigCandidates = config;
@@ -701,6 +705,29 @@
       return data && data.espeak && typeof data.espeak.voice === 'string' && data.espeak.voice.trim() &&
         data.phoneme_id_map && Array.isArray(data.phoneme_id_map['_']) &&
         (!data.language || !data.language.code || data.language.code === this.voiceId.split('-')[0]);
+    }
+
+    async fetchVoiceAssets(bypassCache = false) {
+      const { voiceConfigCandidates, voiceModelCandidates } = this;
+      if (this.hasRemoteBaseOverride) {
+        const configResult = await this.fetchWithFallback(voiceConfigCandidates, 'json');
+        const modelResult = await this.fetchWithFallback(voiceModelCandidates, 'arrayBuffer', bypassCache);
+        return { configResult, modelResult };
+      }
+
+      // The two candidate arrays are generated from the same ordered bases.
+      // Read the small config first; don't download a model without its config.
+      let lastError;
+      for (let i = 0; i < voiceModelCandidates.length; i++) {
+        try {
+          const configResult = await this.fetchWithFallback([voiceConfigCandidates[i]], 'json', bypassCache);
+          const modelResult = await this.fetchWithFallback([voiceModelCandidates[i]], 'arrayBuffer', bypassCache);
+          return { configResult, modelResult };
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error('No complete Piper voice asset pair');
     }
 
     async fetchWithFallback(urls, responseType, bypassCache = false) {
