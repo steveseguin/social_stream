@@ -158,18 +158,48 @@
                 <h3 id="relays">Upload once and reach several channels</h3>
                 <p>Choose one relay below. Leave <strong>Passthrough</strong> selected to keep your original H.264 video. Click <strong>Save destination</strong>, then <strong>Start</strong> on the relay alone. Starting the same channels directly in SSN sends extra copies.</p>
                 <details class="guide-extra" id="meshcast">
-                    <summary>Use Meshcast</summary>
+                    <summary>Connect Meshcast and choose your channels</summary>
                     <div class="guide-step-layout">
                         <div>
+                            <h4>Connect your account</h4>
                             <ol>
-                                <li>Open <a href="https://app.meshcast.io/studio">Meshcast Studio</a> and choose your stream.</li>
-                                <li>In <a href="https://app.meshcast.io/restream">Restream</a>, add the channels you want to reach from that stream.</li>
-                                <li>In SSN, choose <strong>Add destination... &gt; Meshcast</strong>. Paste the RTMP server and key from Studio.</li>
+                                <li>In SSN, choose <strong>Add destination... &gt; Meshcast</strong>. Click <strong>Connect Meshcast</strong>.</li>
+                                <li>In your browser, sign in and choose or create a stream.</li>
+                                <li>Leave monitoring and publishing checked. To switch individual channels from SSN, also allow <strong>Enable, disable and retry</strong>.</li>
+                                <li>Click <strong>Allow and return</strong>. SSN waits for you to start the upload.</li>
                             </ol>
-                            <p>To manage channels in SSN, open <strong>Channel controls</strong>. Enter your stream ID and a <a href="https://app.meshcast.io/settings/api-tokens">Meshcast token</a> restricted to that stream. Choose <code>credentials:read</code> and <code>restreams:read</code>. Add <code>restreams:control</code> to enable, disable or retry channels.</p>
+                            <p>Access lasts one day unless you choose 30 days. To renew access or change permissions, use <strong>Edit &gt; Reconnect</strong> while stopped.</p>
                         </div>
-                        <figure class="guide-shot"><a href="images/guides/restream-relay-mesh.png"><img src="images/guides/restream-relay-mesh.png" width="654" height="643" loading="lazy" alt="Meshcast destination with the Studio button, RTMP server and stream key fields."></a></figure>
+                        <figure class="guide-shot"><a href="images/guides/restream-meshcast-connect.png"><img src="images/guides/restream-meshcast-connect.png" width="679" height="905" loading="lazy" alt="Meshcast stream selector with monitoring, publishing and individual channel control checked."></a></figure>
                     </div>
+                    <div class="guide-step-layout">
+                        <div>
+                            <h4>Go live</h4>
+                            <ol>
+                                <li>Back in SSN, click <strong>Manage channels</strong>. Add your destinations in Meshcast and turn on the ones you want live.</li>
+                                <li>Return to SSN and click <strong>Save destination</strong>. Click <strong>Start</strong> next to Meshcast.</li>
+                                <li>Check the list. If a channel is missing, cancel and open <strong>Channels &gt; Manage channels</strong>. Otherwise click <strong>Start broadcast</strong>.</li>
+                                <li>Open <strong>Channels</strong>. <strong>Forwarding</strong> means Meshcast is sending video. Check playback on each platform.</li>
+                            </ol>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-meshcast-start.png"><img src="images/guides/restream-meshcast-start.png" width="550" height="428" loading="lazy" alt="Start confirmation showing the Meshcast server, remaining bandwidth and enabled channels."></a></figure>
+                    </div>
+                    <h4>Stop the right stream</h4>
+                    <ul>
+                        <li><strong>Disable</strong> stops one channel. Wait for <strong>Off</strong>.</li>
+                        <li><strong>Stop</strong> ends the upload from SSN. Reconnect protection can keep channels live.</li>
+                        <li><strong>End broadcast</strong> closes all channels and cancels reconnect protection. This needs the extra permission to end the entire broadcast. You can also end it in Meshcast.</li>
+                    </ul>
+                    <details class="guide-extra">
+                        <summary>Use a manual RTMP key instead</summary>
+                        <div class="guide-step-layout">
+                            <div>
+                                <p>Choose your stream in <a href="https://app.meshcast.io/studio">Meshcast Studio</a>. Set up the channels in <a href="https://app.meshcast.io/restream">Restream</a>. Paste the server and key into SSN and save the destination.</p>
+                                <p>For optional <strong>Channel controls</strong>, enter your stream ID and a <a href="https://app.meshcast.io/settings/api-tokens">Meshcast token</a> restricted to that stream. Choose <code>credentials:read</code> and <code>restreams:read</code>. Add <code>restreams:control</code> to enable, disable or retry channels.</p>
+                            </div>
+                            <figure class="guide-shot"><a href="images/guides/restream-relay-mesh.png"><img src="images/guides/restream-relay-mesh.png" width="654" height="704" loading="lazy" alt="Meshcast destination with Connect Meshcast above the manual RTMP server and key fields."></a></figure>
+                        </div>
+                    </details>
                 </details>
                 <details class="guide-extra" id="cloudflare-stream">
                     <summary>Use Cloudflare Stream</summary>
@@ -203,15 +233,15 @@
                         <div>
                             <p>Already streaming to Meshcast from OBS or VDO.Ninja? Check your channels in SSN without starting another upload.</p>
                             <ol>
-                                <li>In Meshcast, create an <a href="https://app.meshcast.io/settings/api-tokens">API token</a> for your stream with just <code>restreams:read</code>.</li>
-                                <li>In SSN, open <strong>Multistream &gt; Monitor Meshcast</strong>.</li>
-                                <li>Enter the stream ID and token, then click <strong>Monitor channels</strong>.</li>
+                                <li>In SSN, open <strong>Multistream &gt; Monitor Meshcast</strong> and click <strong>Connect Meshcast</strong>.</li>
+                                <li>Choose your stream in the browser, allow monitoring and return to SSN.</li>
                             </ol>
+                            <p>Already have a <a href="https://app.meshcast.io/settings/api-tokens">token</a> with <code>restreams:read</code>? Choose <strong>Use an API token</strong> and enter your stream ID and token.</p>
                             <p>SSN checks about every 10 seconds while this view is open. <strong>Disconnect</strong> closes the monitor and leaves your broadcast running.</p>
                         </div>
                         <figure class="guide-shot">
-                            <a href="images/guides/restream-meshcast-monitor.png"><img src="images/guides/restream-meshcast-monitor.png" width="853" height="554" loading="lazy" alt="Read-only Meshcast monitor with Twitch stopping while YouTube continues forwarding."></a>
-                            <figcaption>Meshcast is still sending video to YouTube. Wait for Twitch to show <strong>Off</strong> before assuming it has stopped.</figcaption>
+                            <a href="images/guides/restream-meshcast-monitor.png"><img src="images/guides/restream-meshcast-monitor.png" width="948" height="343" loading="lazy" alt="Read-only Meshcast monitor with outgoing bitrate, dropped frames and time connected."></a>
+                            <figcaption>Check the last update time and look for <strong>Forwarding</strong>.</figcaption>
                         </figure>
                     </div>
                 </details>
@@ -337,6 +367,12 @@
     <script data-copy-markdown src="js/main.js"></script>
     <script>
         document.getElementById("current-year").textContent = new Date().getFullYear();
+        function openMeshcastGuide() {
+            if (location.hash !== '#meshcast' && location.hash !== '#meshcast-monitor') return;
+            document.getElementById(location.hash.slice(1)).open = true;
+        }
+        openMeshcastGuide();
+        window.addEventListener('hashchange', openMeshcastGuide);
     </script>
 </body>
 </html>
