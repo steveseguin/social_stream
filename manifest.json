@@ -284,6 +284,10 @@
 			"run_at": "document_end"
 		},
 		{
+			"js": ["./sources/vidstur.js"],
+			"matches": ["https://vidstur.com/*"]
+		},
+		{
 			"js": ["./sources/parti.js"],
 			"matches": ["https://parti.com/*"]
 		},

@@ -132,6 +132,7 @@
                                     <li><a href="#nimo">Nimo Cloud Lightweight</a></li>
                                     <li><a href="#starvios">Starvios</a></li>
                                     <li><a href="#vaughn">Vaughn Live</a></li>
+                                    <li><a href="#vidstur">Vidstur</a></li>
                                     <li><a href="#streamspace">Stream.space</a></li>
                                     <li><a href="#wtv-prime">w.tv and Prime</a></li>
                                     <li><a href="#sooplive">SOOP</a></li>
@@ -2587,6 +2588,14 @@
                 <p class="source-note">Implementation: <code>sources/vaughn.js</code>. Open <code>https://vaughn.live/USERNAME</code> with chat visible, or paste the channel URL into the desktop app's Add other source.</p>
                 <p>Each new message body emits standard chat with <code>type</code>/<code>platform: "vaughn"</code>, plain-text <code>chatname</code>, <code>chatmessage</code>, and the group's avatar <code>chatimg</code>, <code>nameColor</code>, and image/SVG <code>chatbadges</code> when present. Compact chat reads the name preceding the message. Emotes use their displayed image URLs, or their trigger/alt text with <code>textonlymode</code>.</p>
                 <p>Message IDs and elements are tracked internally to avoid repeats when grouped messages arrive, IDs change after acknowledgement, or rows are rendered again. Existing messages and history rendered while the initial loading overlay is visible are skipped. Timestamps, message tools, and link-preview cards are excluded from message content.</p>
+            </section>
+
+            <section class="section-summary" id="vidstur">
+                <h2>Vidstur - Live Chat Capture</h2>
+                <p class="source-note">Implementation: <code>sources/vidstur.js</code>. Open <code>https://vidstur.com/live/USERNAME</code> and keep the tab visible.</p>
+                <p>Each new message emits standard chat with <code>type: "vidstur"</code>, plain-text <code>chatname</code>, <code>chatmessage</code>, avatar <code>chatimg</code>, and the verified or artist icon as an SVG entry in <code>chatbadges</code>. <code>userid</code> carries the sender's Vidstur channel ID when the name links to a channel. Vidstur chat is plain text, sent escaped unless <code>textonlymode</code> is enabled.</p>
+                <p><code>viewer_update</code> carries an integer <code>meta</code> read from the page's watching count when <code>showviewercount</code> or <code>hypemode</code> is enabled. An offline stream sends no count.</p>
+                <p>Chat already on the page when it opens is skipped, and chat replays on past streams are not captured. A message removed by a Vidstur moderator sends a <code>delete</code> carrying the captured message's <code>id</code>. Rows that leave the site's 300-message list, or are cleared when the stream changes, are not deleted.</p>
             </section>
 
             <section class="section-summary" id="streamspace">
