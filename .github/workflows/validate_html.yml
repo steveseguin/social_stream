@@ -39,7 +39,7 @@ jobs:
 
     - name: Test Piper voice loading
       timeout-minutes: 1
-      run: node --test tests/piper-voice-selection.test.cjs
+      run: node --test tests/piper-voice-selection.test.cjs tests/piper-asset-pairs.test.cjs
 
     - name: Validate Python scripts
       run: python3 -m compileall -q scripts docs/skills/control-social-stream/scripts
