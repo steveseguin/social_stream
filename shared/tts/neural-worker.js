@@ -71,8 +71,11 @@ async function asset(url, progress, loading, previousUrl, expectedBytes) {
     // already contain one, including entries saved without response headers.
     function usable(bytes) {
         if (!bytes.byteLength) return false;
-        const prefix = new Uint8Array(bytes, 0, Math.min(128, bytes.byteLength));
-        return !/^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(new TextDecoder().decode(prefix));
+        const prefix = new Uint8Array(bytes, 0, Math.min(512, bytes.byteLength));
+        // Some proxy pages start with one or more HTML comments. Keep the
+        // check bounded, including for cached bytes without response headers.
+        const text = new TextDecoder().decode(prefix).replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/, '');
+        return !/^<(?:!doctype\s+html|html|head|body)\b/i.test(text);
     }
     function read(response) {
         if (!loading || !response.body) return response.arrayBuffer();
