@@ -70,6 +70,29 @@ async function checkRemoteOff(browser) {
   await page.close();
 }
 
+async function checkInterruptedSpeech(browser) {
+  const page = await browser.newPage();
+  await page.setContent('<button id="tts"></button>');
+  await page.addScriptTag({ path: path.join(__dirname, "..", "tts.js") });
+  const titles = await page.evaluate(async () => {
+    TTS.TTSProvider = "kokoro";
+    TTS.speech = true;
+    TTS.audio = new Audio();
+    window.ninjafy = { async tts(text) { throw new Error(text); } };
+    const titles = [];
+    for (const error of ["Electron IPC: Error: [SSAPP_TTS_INTERRUPTED] worker exit", "worker exit"]) {
+      await TTS.kokoroTTS(error);
+      titles.push(document.getElementById("tts").title);
+    }
+    return titles;
+  });
+  assert.deepEqual(titles, [
+    "Speech was interrupted twice. This message was skipped.",
+    "Speech generation failed. Try a different voice.",
+  ]);
+  await page.close();
+}
+
 async function run() {
   const browser = await chromium.launch();
   const durations = [200, 300, 400];
@@ -120,11 +143,12 @@ async function run() {
       await page.close();
     }
     await checkRemoteOff(browser);
+    await checkInterruptedSpeech(browser);
   } finally {
     await browser.close();
   }
   assert.deepEqual(results, { clear: durations, off: durations });
-  console.log("PASS desktop Kokoro queue after Clear, Off and remote Off");
+  console.log("PASS desktop Kokoro queue after Clear, Off, remote Off and interruption notices");
 }
 
 run().catch(error => { console.error(error); process.exitCode = 1; });

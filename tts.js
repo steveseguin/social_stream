@@ -3650,6 +3650,7 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
         return;
       } catch (error) {
         console.error("Error playing TTS:", error);
+        if (error?.message?.includes("[SSAPP_TTS_INTERRUPTED]")) throw error;
         throw new Error("Error playing TTS. Try upgrading your app or perhaps your system isn't compatible");
       }
     }
@@ -3764,7 +3765,13 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
     }
   } catch (e) {
     console.error("Kokoro TTS error:", e);
-    if (premiumSerial === TTS.premiumSerial) TTS.reportSpeechError(e);
+    if (premiumSerial === TTS.premiumSerial) {
+      if (e?.message?.includes("[SSAPP_TTS_INTERRUPTED]")) {
+        TTS.reportSpeechError(null, "Speech was interrupted twice. This message was skipped.");
+      } else {
+        TTS.reportSpeechError(e);
+      }
+    }
     if (premiumSerial === TTS.premiumSerial) {
       TTS.finishedAudio();
     }
