@@ -156,6 +156,8 @@
     "vt-group-price": "اترك الحقل فارغا لاستخدام سعر المجموعة",
     "vt-manual": "مكافأة يدوية",
     "vt-manual-group": "مكافآت يدوية",
+    "vt-review-rewards": "راجع المكافآت المستعادة قبل تفعيلها",
+    "vt-recovered-accounts": "الحسابات المستعادة ({count})",
     "vt-price": "السعر بالنقاط",
     "vt-stock-total": "الكمية الإجمالية",
     "vt-unlimited": "بلا حد",

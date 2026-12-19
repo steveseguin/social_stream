@@ -599,6 +599,12 @@ TTS.finishedAudio = function(e) {
 };
 
 TTS.queuePremiumTTS = function(text, allow, options) {
+    // A length limit or a pronunciation can leave only punctuation. Such a
+    // line would be rejected on dequeue, with no end event for the next line.
+    if ((TTS.ttsQuick || TTS.pronunciations) && ["system", "piper", "espeak", "kokoro"].includes(TTS.TTSProvider)) {
+        const queuedText = TTS.cleanPunctuation(text);
+        if (!queuedText || queuedText.startsWith("!")) return;
+    }
     // Only automatic chat can be displaced. Explicit reads, commands, tips
     // and alerts keep their original positions relative to the remaining chat.
     if (TTS.chatLimit && !allow && options && options.chatLine) {
@@ -1837,15 +1843,6 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
 			if (!TTS.premiumQueueActive) {
 				TTS.kokoroTTS(text, options, preparedKokoro);
 			} else {
-				// A pronunciation or length limit can leave only punctuation. The M1
-				// queue must not prepare a line that speak() will reject on dequeue,
-				// leaving the following lines without a playback completion event.
-				if ((TTS.ttsQuick || TTS.pronunciations) && !TTS.neuroSyncEnabled &&
-					(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro) &&
-					!TTS.useNeuralWorker("kokoro", options.voice)) {
-					const queuedText = TTS.cleanPunctuation(text);
-					if (!queuedText || queuedText.startsWith("!")) return;
-				}
 				TTS.queuePremiumTTS(text, allow, options);
 			}
 			return;
@@ -1904,26 +1901,30 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
 			return;
 	}
 
-    if (TTS.systemFallbackVoice && TTS.premiumQueueActive) {
+    if ((TTS.systemFallbackVoice || TTS.dockUtterance) && TTS.premiumQueueActive) {
         TTS.queuePremiumTTS(text, allow, options);
         return;
     }
     TTS.webSystemTTS(text, options);
 };
 
-// Web Speech can reject a line before the first interaction even when a
-// system voice exists. Keep the rejected utterances in order until enabled.
-TTS.cancelBlockedSystemSpeech = function() {
-    if (!TTS.blockedSystemSpeech) return;
-    TTS.blockedSystemSpeech = null;
+// speechSynthesis.cancel() discards the entire browser queue. Give it one
+// Dock line at a time so Skip can keep the following lines in SSN's queue.
+TTS.cancelDockUtterance = function() {
+    if (!TTS.dockUtterance) return;
+    TTS.dockUtterance = null;
     if (TTS.cancelAudioWait) TTS.cancelAudioWait();
+    else window.speechSynthesis.cancel();
+    TTS.premiumQueueActive = false;
 };
 
 TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
+    const button = TTS.dockAudioButton();
     let premiumFinished = false;
     const finishPremium = function() {
         if (!finishPremiumQueue || premiumFinished) return;
         premiumFinished = true;
+        if (button) TTS.dockUtterance = null;
         TTS.finishedAudio();
     };
     if (TTS.needsSystemFallback(options)) {
@@ -1967,57 +1968,44 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
     speechInput.pitch = TTS.pitch;
     speechInput.text = text;
 
-    const serial = TTS.premiumSerial;
+    if (button) {
+        TTS.dockUtterance = speechInput;
+        TTS.premiumQueueActive = true;
+        finishPremiumQueue = true;
+    }
+    let retried = false;
     function play() {
         TTS.updateButtonState('speaking');
         window.speechSynthesis.speak(speechInput);
     }
-    try {
-        speechInput.addEventListener("end", function (e) {
-            finishPremium();
-            if (window.speechSynthesis.pending || window.speechSynthesis.speaking) {
-                TTS.updateButtonState('speaking');
-            } else if (!TTS.speech) {
-                TTS.updateButtonState('off');
-            } else {
-                TTS.updateButtonState('on');
-            }
-        });
-        let retried = false;
-        speechInput.addEventListener("error", function (event) {
-            const button = event.error === "not-allowed" && TTS.dockAudioButton();
-            if (!button || TTS.paused || serial !== TTS.premiumSerial || retried) {
-                if (button && retried) TTS.reportSpeechError("Audio playback failed");
-                finishPremium();
-                return;
-            }
+    function complete(event) {
+        if (button && TTS.dockUtterance !== speechInput) return;
+        if (button && event.error === "not-allowed" && !TTS.paused && !retried) {
             retried = true;
-            if (TTS.blockedSystemSpeech) {
-                TTS.blockedSystemSpeech.push(play);
-                return;
-            }
-            const pending = TTS.blockedSystemSpeech = [play];
-            TTS.waitForGesture(button, function() {
-                if (pending !== TTS.blockedSystemSpeech) return;
-                TTS.blockedSystemSpeech = null;
-                pending.forEach(function(speak) { speak(); });
-            });
-        });
-    } catch (e) {
-        console.error(e);
+            TTS.waitForGesture(button, play);
+            return;
+        }
+        if (button && event.error === "not-allowed") TTS.reportSpeechError("Audio playback failed");
+        finishPremium();
+        if (window.speechSynthesis.pending || window.speechSynthesis.speaking) {
+            TTS.updateButtonState('speaking');
+        } else {
+            TTS.updateButtonState(TTS.speech ? 'on' : 'off');
+        }
     }
-    if (TTS.blockedSystemSpeech) TTS.blockedSystemSpeech.push(play);
-    else if (window.speechSynthesis) play();
+    speechInput.addEventListener("end", complete);
+    if (finishPremiumQueue) speechInput.addEventListener("error", complete);
+    if (window.speechSynthesis) play();
+    else finishPremium();
 };
 
 /**
  * Clear the TTS queue without stopping
  */
 TTS.clearQueue = function() {
-    if (TTS.blockedSystemSpeech) {
-        TTS.cancelBlockedSystemSpeech();
+    if (TTS.dockUtterance) {
+        TTS.cancelDockUtterance();
         TTS.premiumQueueTTS = [];
-        TTS.premiumQueueActive = false;
     }
     if (TTS.cancelOpenAIRequest()) {
         TTS.premiumQueueTTS = [];
@@ -2067,12 +2055,9 @@ TTS.clearQueue = function() {
  * Skip the currently playing TTS message and play the next one in queue
  */
 TTS.skipCurrent = function() {
-    if (TTS.blockedSystemSpeech) {
-        TTS.blockedSystemSpeech.shift();
-        if (!TTS.blockedSystemSpeech.length) {
-            TTS.cancelBlockedSystemSpeech();
-            if (TTS.premiumQueueActive) TTS.finishedAudio();
-        }
+    if (TTS.dockUtterance) {
+        TTS.cancelDockUtterance();
+        TTS.finishedAudio();
         return;
     }
     if (TTS.cancelOpenAIRequest()) {
@@ -2085,10 +2070,8 @@ TTS.skipCurrent = function() {
         return;
     }
     if (window.speechSynthesis && window.speechSynthesis.speaking) {
-        // For system TTS
         window.speechSynthesis.cancel();
-        // If there are queued messages, the browser will automatically play the next queued utterance
-    } else if (TTS.premiumQueueActive && TTS.audio) {
+    } else if (TTS.premiumQueueActive && (TTS.audio || TTS.localPlaybackSerial === TTS.premiumSerial)) {
         // For premium TTS providers
         try {
             const waitForBrowserKokoro = TTS.browserKokoroStreamActive;
@@ -2099,8 +2082,11 @@ TTS.skipCurrent = function() {
             // completion must neither play over the next queued item nor advance the queue a second time.
             TTS.premiumSerial++;
             if (TTS.edgeRequest) TTS.edgeRequest.abort();
-            TTS.audio.pause();
-            TTS.audio.currentTime = 0;
+            // The System fallback can still be loading its first voice.
+            if (TTS.audio) {
+                TTS.audio.pause();
+                TTS.audio.currentTime = 0;
+            }
             if (typeof TTS.resolveCurrentAudioPlayback === "function") {
                 // Promise-based playback (browser Kokoro or ElevenLabs via playAudioBlobAndWait): resolving
                 // stops playback; the provider's own completion path is suppressed by the serial bump above.
@@ -2147,7 +2133,13 @@ TTS.togglePause = function() {
  * Toggle TTS on/off
  */
 TTS.toggle = function() {
-    TTS.cancelBlockedSystemSpeech();
+    if (TTS.dockUtterance) {
+        TTS.speech = false;
+        TTS.cancelDockUtterance();
+        TTS.premiumQueueTTS = [];
+        TTS.updateButtonState('off');
+        return;
+    }
     if (TTS.cancelOpenAIRequest() || TTS.neuralActive) {
         TTS.speech = false;
         TTS.premiumQueueTTS = [];
@@ -2980,6 +2972,7 @@ TTS.desktopSystemTTS = async function(text, options) {
     }
     TTS.premiumQueueActive = true;
     const premiumSerial = ++TTS.premiumSerial;
+    if (TTS.systemFallbackVoice) TTS.localPlaybackSerial = premiumSerial;
     try {
         const bridge = TTS.getDesktopSystemTtsBridge();
         if (!bridge) throw new Error("Desktop System TTS bridge is unavailable");
@@ -2990,11 +2983,11 @@ TTS.desktopSystemTTS = async function(text, options) {
             rate: TTS.rate,
             pitch: TTS.pitch
         });
+        if (premiumSerial !== TTS.premiumSerial) return;
         TTS.lastDesktopSystemTts = {
             voice: response?.voice || "",
             lang: response?.lang || ""
         };
-        if (premiumSerial !== TTS.premiumSerial) return;
         // Windows can return its default voice when the requested language isn't installed.
         if (TTS.systemFallbackVoice && response?.lang && !voiceOverride &&
             TTS.systemVoiceLanguageRank(response, TTS.speechLang) === 2) {
@@ -3014,7 +3007,7 @@ TTS.desktopSystemTTS = async function(text, options) {
             }
             return;
         }
-        await TTS.playAudioBlob(new Blob([wavBuffer], { type: "audio/wav" }));
+        await TTS.playAudioBlob(new Blob([wavBuffer], { type: "audio/wav" }), undefined, premiumSerial);
         if (premiumSerial !== TTS.premiumSerial) return;
         TTS.updateButtonState("speaking");
     } catch (error) {
@@ -3655,7 +3648,8 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
       }
     }
 
-    // Web implementation with fixes aligned to working version
+    // Clear and Off can arrive while the browser is still loading the model.
+    if (!TTS.neuroSyncEnabled) TTS.localPlaybackSerial = premiumSerial;
     if (!TTS.kokoroTtsInstance) {
       const initialized = await TTS.initKokoro(voiceOverride);
       if (!initialized || !TTS.kokoroTtsInstance) {
@@ -3784,7 +3778,13 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
  */
 TTS.initEspeak = async function() {
     if (TTS.espeakLoaded) return true;
-    
+    if (!TTS.espeakLoad) {
+        TTS.espeakLoad = TTS.loadEspeak().finally(() => { TTS.espeakLoad = null; });
+    }
+    return TTS.espeakLoad;
+};
+
+TTS.loadEspeak = async function() {
     try {
         //console.log("Loading real eSpeak-NG TTS module...");
         
@@ -3830,7 +3830,7 @@ TTS.espeakTTS = async function(text, options) {
     TTS.premiumQueueActive = true;
     const premiumSerial = ++TTS.premiumSerial;
     const interactive = !!TTS.dockAudioButton();
-    if (interactive) TTS.localPlaybackSerial = premiumSerial;
+    TTS.localPlaybackSerial = premiumSerial;
     try {
         // Initialize if needed
         if (!TTS.espeakLoaded || !TTS.espeakInstance) {

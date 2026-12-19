@@ -147,6 +147,8 @@
     "vt-group-price": "Leave empty to use the group price",
     "vt-manual": "Manual reward",
     "vt-manual-group": "Manual rewards",
+    "vt-review-rewards": "Review restored rewards before enabling them",
+    "vt-recovered-accounts": "Recovered accounts ({count})",
     "vt-price": "Price in points",
     "vt-stock-total": "Total quantity",
     "vt-unlimited": "Unlimited",

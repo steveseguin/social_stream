@@ -156,6 +156,8 @@
     "vt-group-price": "Rühma hinna kasutamiseks jäta tühjaks",
     "vt-manual": "Käsitsi antav tasu",
     "vt-manual-group": "Käsitsi antavad tasud",
+    "vt-review-rewards": "Kontrolli taastatud auhindu enne nende lubamist",
+    "vt-recovered-accounts": "Taastatud kontod ({count})",
     "vt-price": "Hind punktides",
     "vt-stock-total": "Kogus kokku",
     "vt-unlimited": "Piiramatu",

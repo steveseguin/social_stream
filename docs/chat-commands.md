@@ -49,6 +49,8 @@ To add two more spots, raise **Total quantity** from `5` to `7`. Set it to `0` t
 
 To use an existing command, open it in **My commands** and switch on **Fulfill manually**. This pauses its automatic actions and group forwarding until you switch it off. Choose a name that no other reward or paid flow uses.
 
+**Moving to a new host?** [Save and restore a full backup](giveaway-points-guide.html#recovery-checklist) to keep manual rewards, remaining quantities and waiting requests together. Open **Viewer Triggers**, check the prices and quantities, then enable the restored commands. If an older backup only restores requests, finish or refund those first and recreate each reward with the quantity still available.
+
 ## Manage groups
 
 Commands in a group share settings. Open **Sounds** or **Bot commands**, or click **New group** to make another.

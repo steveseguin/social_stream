@@ -156,6 +156,8 @@
     "vt-group-price": "Leer lassen, um den Gruppenpreis zu verwenden",
     "vt-manual": "Manuelle Belohnung",
     "vt-manual-group": "Manuelle Belohnungen",
+    "vt-review-rewards": "Wiederhergestellte Belohnungen vor dem Aktivieren prüfen",
+    "vt-recovered-accounts": "Wiederhergestellte Konten ({count})",
     "vt-price": "Preis in Punkten",
     "vt-stock-total": "Gesamtmenge",
     "vt-unlimited": "Unbegrenzt",

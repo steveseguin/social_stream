@@ -120,11 +120,11 @@
             else status('Preview finished.');
         };
         function failed() { if (current === serial) { stop(); status('Could not load this sound. Try again.'); } }
-        if (!sound.bpm) player.onerror = failed;
-        var playing = sound.bpm ? window.SSNSound.playAudio(player) : player.play();
+        if (!sound.loop) player.onerror = failed;
+        var playing = sound.loop ? window.SSNSound.playAudio(player) : player.play();
         playing.then(function () {
             if (current !== serial) return;
-            if (sound.bpm || sound.mix) {
+            if (sound.loop || sound.mix) {
                 document.body.classList.add('playing-track');
                 player.onerror = failed;
                 player.ontimeupdate = function () { if (current === serial) showPosition(sound); };
@@ -156,7 +156,7 @@
             document.getElementById('intro').hidden = music;
             document.getElementById('music-intro').hidden = !music || dj;
             document.getElementById('mix-intro').hidden = !dj;
-            document.querySelector('h1').textContent = dj ? 'DJ mixes' : music ? 'Stream music' : 'Find your sound.';
+            document.querySelector('h1').textContent = dj ? 'DJ mixes' : music ? 'Music and ambience' : 'Find your sound.';
             document.querySelector('.search-label').firstChild.textContent = dj ? 'Search mixes' : music ? 'Search music' : 'Search sounds or phrases';
             document.getElementById('search').placeholder = dj ? 'Try study, house or gaming' : music ? 'Try piano, starting soon, or lo-fi' : originalPlaceholder;
             musicUse.parentNode.hidden = !music || dj;
@@ -171,7 +171,7 @@
         }
         var filtered = pool.filter(function (sound) {
             if (music) return (dj || !musicUse.value || sound.category === musicUse.value) && matches(sound);
-            if ((sound.bpm || sound.mix) && language) return false;
+            if ((sound.loop || sound.mix) && language) return false;
             if (collection === 'recommended' && !isRecommended(sound)) return false;
             if (collection === 'favorites' && favorites.indexOf(sound.id) === -1) return false;
             if (collection === 'recent' && recent.indexOf(sound.id) === -1) return false;
@@ -196,7 +196,7 @@
             var card = make('article', '', 'sound-card'); card.classList.toggle('is-selected', selected === sound.url);
             var top = make('div', '', 'card-top'), art = soundArt(sound);
             var title = make('div'); title.appendChild(make('h2', sound.text || sound.name));
-            var durationLabel = sound.bpm ? clock(sound.duration) + ' · ' + sound.bpm + ' BPM' : sound.duration ? sound.duration.toFixed(sound.duration < 0.1 ? 2 : 1) + 's' : '';
+            var durationLabel = sound.loop ? clock(sound.duration) + (sound.bpm ? ' · ' + sound.bpm + ' BPM' : '') : sound.duration ? sound.duration.toFixed(sound.duration < 0.1 ? 2 : 1) + 's' : '';
             var meta = sound.mix ? [sound.mix.time, sound.mix.use] : [durationLabel, events[roles.get(sound.id)] || languages[sound.language] || sound.category, styles[sound.style]];
             title.appendChild(make('p', meta.filter(Boolean).join(' · '), 'sound-meta'));
             top.appendChild(art); top.appendChild(title); card.appendChild(top);
@@ -214,7 +214,18 @@
             } else {
                 controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + (sound.text || sound.name), function () { use(sound); }, 'use-sound'));
             }
-            if (sound.bpm) {
+            if (sound.loop) {
+                card.appendChild(button('Copy OBS link', 'Copy OBS Browser Source link for ' + sound.name, function () {
+                    var config = {}, profile = {}, key = 'ssn' + sound.loop;
+                    profile[sound.loop] = sound.id.slice(sound.loop.length + 1);
+                    config[key] = true;
+                    config[key + 'vol'] = Number(volume.value);
+                    var url = window.SSNSound.audioLink(profile, config);
+                    if (!navigator.clipboard || !navigator.clipboard.writeText) { showURL(url); return; }
+                    navigator.clipboard.writeText(url).then(function () {
+                        status('Loop link copied. Paste into an OBS Browser Source.');
+                    }, function () { showURL(url); });
+                }, 'use-sound'));
                 var download = make('a', '↓', 'save-track');
                 download.href = sound.url;
                 download.download = sound.name + '.ogg';
@@ -312,9 +323,10 @@
     }
     var originalPlaceholder = document.getElementById('search').placeholder;
     if (tracks.length) {
+        tracks.forEach(function (track) { track.loop = track.id.indexOf('ambience-') === 0 ? 'ambience' : 'music'; });
         var intro = document.getElementById('intro');
         intro.textContent = 'Sound effects, voices, ';
-        var link = make('a', 'stream music');
+        var link = make('a', 'music and ambience');
         link.href = '#music';
         intro.appendChild(link);
         intro.appendChild(document.createTextNode(' and '));
@@ -322,7 +334,7 @@
         djLink.href = '#dj-mixes';
         intro.appendChild(djLink);
         intro.appendChild(document.createTextNode('.'));
-        collectionSelect.add(new Option('Stream music', 'music'), 1);
+        collectionSelect.add(new Option('Music and ambience', 'music'), 1);
         collectionSelect.add(new Option('DJ mixes', 'dj-mixes'), 2);
         Array.from(new Set(tracks.map(function (sound) { return sound.category; }))).forEach(function (category) {
             musicUse.add(new Option(category, category));

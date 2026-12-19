@@ -69,6 +69,7 @@
         }
     }
     var loading = load();
+    editQueue = loading;
     // Counts and the "seen in chat" list change often, so they are written a few seconds later, together.
     function later(key) {
         dirty[key] = true;
@@ -711,6 +712,11 @@
         });
     }
     function occupied(word) { return fail(word + ' is already used by another command.'); }
+    async function receiptKey(id) {
+        if (id.length <= 600) return id;
+        var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+        return 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+    }
     async function execute(entry, message) {
         if (!isExtensionOn || !state.ready || state.config.paused || !message.chatname) return;
         var version = pauseVersion;
@@ -754,16 +760,32 @@
                 await window.pointsSystemReady();
                 system = window.pointsSystem;
                 if (c.manual && nativeId === null && typeof giveawayMessageKey === 'function') nativeId = giveawayMessageKey(message);
+                var manual = null;
                 operationId = nativeId !== null ? 'command-' + JSON.stringify([type, nativeId, c.id]) : runId;
-                // Keep ordinary receipt keys compatible. Long source IDs must also fit the wallet's 600-character limit.
-                if (operationId.length > 600) {
-                    var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(operationId));
-                    operationId = 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+                if (c.manual) {
+                    manual = { name: c.name, text: core.text(entry.rest, 500), rewardId: c.id, quantity: c.quantity };
+                    if (nativeId !== null) {
+                        // A new command with the same name must not charge the original chat message again.
+                        var messageKey = 'command-' + JSON.stringify([type, nativeId]);
+                        var prefix = 'redemption:' + messageKey.slice(0, -1) + ',';
+                        manual.previous = IDBKeyRange.bound(prefix, prefix + '\uffff');
+                        // Leave room for any valid command ID. A long ID has to be hashed without the command.
+                        if (messageKey.length + 43 > 600) {
+                            if (operationId.length > 600) manual.previous = 'redemption:' + await receiptKey(operationId);
+                            operationId = messageKey;
+                        }
+                    }
+                    if (cost && typeof giveawayMessageIdentity === 'function') {
+                        var source = giveawayMessageIdentity(message);
+                        if (source && source.length <= 600) manual.claimKey = SSNGiveawayService.sourceKey(source);
+                    }
                 }
+                if (operationId.length > 600) operationId = await receiptKey(operationId);
                 // Media waits for its display. Text may need to try each destination in turn before one confirms.
                 var holdMs = wantsMedia ? 120000 : 45000 * Math.max(1, targets.length);
-                var debit = c.manual ? await system.pointRedemption(message.chatname, message.type, cost, operationId, 'reserve', MANUAL_HOLD,
-                    { name: c.name, text: core.text(entry.rest, 500), rewardId: c.id, quantity: c.quantity }) : await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
+                var debit = c.manual ? await system.pointRedemption(message.chatname, message.type, cost, operationId, 'reserve', MANUAL_HOLD, manual)
+                    : await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
+                if (debit.occupied) { hold.cancel(); note(message, c, 'occupied'); return; }
                 if (debit.duplicate) { hold.cancel(); return; }
                 if (!debit.success) {
                     hold.cancel();
@@ -993,12 +1015,85 @@
         rebuild();
         return { ok: true, group: summary(g), command: row(cmd) };
     }
+    // Keep the IDs used by the wallet, along with the rules for requesting each reward.
+    // A points backup never imports sounds, bot replies or forwarding destinations.
+    function rewardGroup(g) {
+        var group = { id: g.id, name: g.name, on: g.on, who: g.who, chats: g.chats, cost: g.cost,
+            gap: g.gap, wait: g.wait, maxStream: g.maxStream, maxViewer: g.maxViewer, commands: [] };
+        g.commands.forEach(function (c) {
+            if (c.manual) group.commands.push({ id: c.id, name: c.name, also: c.also, label: c.label, cost: c.cost, quantity: c.quantity });
+        });
+        return group;
+    }
+    async function backupRewards() {
+        await loading;
+        if (!state.ready) throw new Error('Could not read manual rewards.');
+        return state.groups.map(rewardGroup).filter(function (g) { return g.commands.length; });
+    }
+    function restoreRewards(groups, saveWallet) {
+        return queueEdit(async function () {
+            if (!state.ready) throw new Error('Could not open manual rewards.');
+            var invalid = new Error('Invalid manual rewards in backup.');
+            if (!Array.isArray(groups) || groups.length > core.LIMITS.groups) throw invalid;
+            var ids = new Set(), names = new Set(taken), additions = [], count = total(), order = 0;
+            state.groups.forEach(function (g) {
+                ids.add(g.id);
+                order = Math.max(order, g.order || 0);
+                g.commands.forEach(function (c) { ids.add(c.id); });
+            });
+            groups.forEach(function (item) {
+                if (!item || !core.validId(item.id) || !Array.isArray(item.commands) || !item.commands.length || item.commands.length > core.LIMITS.perGroup) throw invalid;
+                var g = core.group(Object.assign({}, item, { sendTo: [], sendArgs: false }));
+                // Defaults are fine for a new group, but a damaged backup must not drop a restriction or a price.
+                if (['name', 'on', 'who', 'cost', 'gap', 'wait', 'maxStream', 'maxViewer'].some(function (key) { return g[key] !== item[key]; }) ||
+                    JSON.stringify(g.chats) !== JSON.stringify(item.chats)) throw invalid;
+                item.commands.forEach(function (row) {
+                    if (!row || !core.validId(row.id)) throw invalid;
+                    var c = core.command({ id: row.id, name: row.name, also: row.also, label: row.label,
+                        cost: row.cost, quantity: row.quantity, manual: true, on: false });
+                    if (!c || c.name !== row.name || c.cost !== row.cost || c.quantity !== row.quantity ||
+                        JSON.stringify(c.also) !== JSON.stringify(row.also)) throw invalid;
+                    g.commands.push(c);
+                });
+                var prior = groupById(g.id);
+                // Recovery can resume after the commands were saved but before the wallet marker was cleared.
+                if (prior && JSON.stringify(rewardGroup(prior)) === JSON.stringify(rewardGroup(g))) return;
+                if (ids.has(g.id)) throw new Error('The backup conflicts with an existing command group. Use a fresh host.');
+                ids.add(g.id);
+                g.commands.forEach(function (c) {
+                    if (ids.has(c.id)) throw invalid;
+                    ids.add(c.id);
+                    [c.name].concat(c.also).forEach(function (name) {
+                        if (names.has(name)) throw new Error(name + ' is already listed. Use a fresh host.');
+                        names.add(name);
+                    });
+                });
+                count += g.commands.length;
+                if (count > core.LIMITS.total || state.groups.length + additions.length >= core.LIMITS.groups) throw invalid;
+                g.order = ++order;
+                additions.push(g);
+            });
+            var result = saveWallet && await saveWallet();
+            if (additions.length) {
+                try { await writeGroups(additions); }
+                catch (error) { throw new Error('Points recovered. Restart SSN to retry restoring manual rewards.'); }
+                if (result) result.rewards = count - total();
+                state.groups = state.groups.concat(additions);
+                manualHost = core.makeId('m');
+                rebuild();
+            }
+            return result;
+        });
+    }
     // Group changes from two open dashboards must see each other's committed edits.
+    function queueEdit(work) {
+        var result = editQueue.then(work);
+        editQueue = result.catch(function () {});
+        return result;
+    }
     function handle(value) {
         if (value && ['enableStarter', 'changeFound', 'saveGroup', 'deleteGroup', 'moveGroup', 'addCommands', 'saveCommand', 'setCommands', 'moveCommands', 'deleteCommands'].indexOf(value.op) !== -1) {
-            var result = editQueue.then(function () { return handleRequest(value); });
-            editQueue = result.catch(function () {});
-            return result;
+            return queueEdit(function () { return handleRequest(value); });
         }
         return handleRequest(value);
     }
@@ -1257,5 +1352,6 @@
     }
 
     window.ssnCommands = { claim: claim, run: run, markSpent: markSpent, hidden: hidden, returned: returned, copy: copy, retainTabs: retainTabs, receipt: receipt, relay: relay, handle: handle,
-        ready: function () { return loading; } };
+        backupRewards: backupRewards, restoreRewards: restoreRewards, ready: function () { return loading; } };
+    if (window.pointsSystem && window.pointsSystem.resumeRewards) loading = window.pointsSystem.resumeRewards();
 })();

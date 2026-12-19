@@ -98,6 +98,7 @@
 	// {ssoReady, ssoLength} once loaded, {ssoPlaying: seconds, ssoId} when a play starts and {ssoDone: true, ssoId} when it ends.
 	var ctx = { params: params, preview: params.has("preview"), hosted: params.has("hosted") && window.parent !== window, playNow: false };
 	// Track template timers so a replay doesn't leave old loops running.
+	if (SSO.enableMic) SSO.enableMic(def, root, cfg, ctx);
 	var timers = [];
 	var nativeInterval = window.setInterval;
 	// Heart games dispose their own scene timers. Their relay keeps polling totals across scene changes.
@@ -115,6 +116,7 @@
 		clearRoot();
 		if (window.SSNSound) SSNSound.start(type, cfg, ctx);
 		def.render(root, cfg, ctx);
+		if (SSO.micDrawn) SSO.micDrawn();
 	}
 
 	if (cfg.huecycle > 0) {

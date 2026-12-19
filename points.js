@@ -415,8 +415,15 @@ class PointsSystem {
             const account=users.get(key),receipt=records.get(id);let ready=0,result,failure,manualChanged=false;
             // The availability check and points hold must serialize together for the last item.
             const stock = limited && records.getAll(IDBKeyRange.bound('redemption:command-', 'redemption:command-\uffff'));
-            const apply=()=>{if(++ready!==(stock ? 3 : 2))return;try{
+            const reserving = action === 'reserve' && manual;
+            const previous = reserving && manual.previous && records.getKey(manual.previous);
+            // Share the ticket/game claim in the same transaction. A refusal or a free request doesn't spend it.
+            const claim = reserving && manual.claimKey && records.get(manual.claimKey);
+            const reads = [account,receipt,stock,previous,claim].filter(Boolean);
+            const apply=()=>{if(++ready!==reads.length)return;try{
                 const user=account.result || this.createDefaultUserData(username,type),prior=receipt.result;
+                if (reserving && (prior || previous && previous.result)) { result={success:false,duplicate:true}; return; }
+                if (claim && claim.result && claim.result.route) { result={success:false,occupied:true}; return; }
                 if(prior && (prior.userKey!==key || prior.amount!==amount))throw new Error('Redemption parameters changed.');
                 if(action==='reserve'){
                     if(prior){result={success:false,duplicate:true,message:'This redemption was already processed.'};return;}
@@ -434,6 +441,7 @@ class PointsSystem {
                     if (manual) {
                         record.manual={name:manual.name, text:manual.text};
                         if (limited) record.rewardId=manual.rewardId;
+                        if (claim) records.put(Object.assign({id:manual.claimKey,version:1,createdAt:Date.now()},claim.result,{route:'manual'}));
                         manualChanged=true;
                     }
                     records.put(record);
@@ -456,8 +464,7 @@ class PointsSystem {
                 result={success:true,spent:amount,remaining:user.points-user.pointsSpent};
                 if(manualChanged)result.action=action;
             }catch(error){failure=error;tx.abort();}};
-            account.onsuccess=apply;receipt.onsuccess=apply;
-            if (stock) stock.onsuccess=apply;
+            for (const read of reads) read.onsuccess=apply;
             tx.oncomplete=()=>{
                 if (manualChanged) this.manualRevision=(this.manualRevision||0)+1;
                 this.cache.delete(key);
@@ -563,6 +570,8 @@ class PointsSystem {
     // Export all points data to JSON for backup
     async exportAllPoints() {
         const db = await this.ensureDB();
+        const commands = typeof window !== 'undefined' && window.pointsSystem === this && window.ssnCommands;
+        const rewards = commands && commands.backupRewards ? await commands.backupRewards() : [];
 
         return new Promise((resolve, reject) => {
             const tx = db.transaction([this.storeName, 'economyRecords'], 'readonly');
@@ -581,6 +590,7 @@ class PointsSystem {
                     // Not the short-lived notes of what a chat message was answering that never went on to spend anything, nor the arrival log an earlier version kept here.
                     economyRecords: (recordsRequest.result || []).filter(record => !(record && typeof record.id === 'string' && (record.id.indexOf('operation:["source",') === 0 && !record.route || record.id.indexOf('operation:["arrived",') === 0)))
                 };
+                if (rewards.length) exportData.rewardGroups = rewards;
                 resolve(JSON.stringify(exportData, null, 2));
             };
 
@@ -731,7 +741,7 @@ class PointsSystem {
         for(const [key,amount] of reserved){if(amount && (!users.has(key) || users.get(key).pointsReserved!==amount))throw new Error('Reserved points do not match tickets.');}
         for(const [key,user] of users){if((user.pointsReserved||0)!==(reserved.get(key)||0))throw new Error('Account reservations do not match rounds.');}
         const db=await this.ensureDB();
-        return new Promise((resolve,reject)=>{
+        const saveWallet = () => new Promise((resolve,reject)=>{
             const tx=db.transaction([this.storeName,'economyRecords'],'readwrite'), userStore=tx.objectStore(this.storeName), recordStore=tx.objectStore('economyRecords');
             const count=userStore.count(), current=recordStore.getAll();let ready=0,failure;
             const load=()=>{if(++ready!==2)return;if(count.result || current.result.some(r=>r.id!=='migration')){failure=new Error('Recovery requires a fresh host with no balances or giveaway records. Existing data was not changed.');tx.abort();return;}
@@ -746,7 +756,8 @@ class PointsSystem {
                 }
                 for(const user of data.users)userStore.put(user);
                 for(const record of data.economyRecords){if(record.status==='open')record.status='locked';if(record.id.startsWith('summary:') && record.state){record.state.open=false;if(record.state.status==='open')record.state.status='locked';}recordStore.put(record);}
-                recordStore.put({id:'migration',version:1,complete:true});
+                // Commands have their own database. Keep the handoff until its write commits, even across a restart.
+                recordStore.put({id:'migration',version:1,complete:true,rewardGroups:data.rewardGroups});
             };
             count.onsuccess=load;current.onsuccess=load;
             tx.oncomplete=()=>{
@@ -758,6 +769,23 @@ class PointsSystem {
             };
             tx.onabort=()=>reject(failure||tx.error||new Error('Recovery aborted; nothing was changed.'));
         });
+        if (data.rewardGroups === undefined) return saveWallet();
+        return this.restoreRewardGroups(data.rewardGroups, saveWallet);
+    }
+
+    async restoreRewardGroups(groups, saveWallet) {
+        if (typeof window === 'undefined' || window.pointsSystem !== this || !window.ssnCommands?.restoreRewards) {
+            throw new Error('Open the backup on a host that supports manual rewards.');
+        }
+        const result = await window.ssnCommands.restoreRewards(groups, saveWallet);
+        const db = await this.ensureDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction('economyRecords', 'readwrite');
+            tx.objectStore('economyRecords').put({id:'migration',version:1,complete:true});
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error);
+        });
+        return result;
     }
 
     // Get users with the same name across different platforms
@@ -798,6 +826,13 @@ class PointsSystem {
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
         });
+        if (marker && marker.rewardGroups) {
+            // The wallet and commands can finish loading in either order.
+            this.resumeRewards = () => this.restoreRewardGroups(marker.rewardGroups)
+                .catch(error => console.warn('Could not resume manual reward recovery', error))
+                .finally(() => { delete this.resumeRewards; });
+            if (typeof window !== 'undefined' && window.ssnCommands) await this.resumeRewards();
+        }
         if (marker && marker.complete) return false;
         // Check if we need to migrate (if the store is empty)
         const leaderboard = await this.getLeaderboard(1);

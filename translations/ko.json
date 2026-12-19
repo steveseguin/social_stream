@@ -156,6 +156,8 @@
     "vt-group-price": "비워 두면 그룹 가격을 사용합니다",
     "vt-manual": "수동 보상",
     "vt-manual-group": "수동 보상",
+    "vt-review-rewards": "복원된 보상을 활성화하기 전에 검토하세요",
+    "vt-recovered-accounts": "복원된 계정 ({count})",
     "vt-price": "필요 포인트",
     "vt-stock-total": "총수량",
     "vt-unlimited": "무제한",

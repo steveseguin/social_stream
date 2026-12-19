@@ -156,6 +156,8 @@
     "vt-group-price": "空欄にするとグループの価格を使います",
     "vt-manual": "手動報酬",
     "vt-manual-group": "手動報酬",
+    "vt-review-rewards": "復元した報酬を有効にする前に確認する",
+    "vt-recovered-accounts": "復元したアカウント ({count})",
     "vt-price": "必要ポイント",
     "vt-stock-total": "合計数",
     "vt-unlimited": "無制限",

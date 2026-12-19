@@ -119,6 +119,35 @@
 	soundtrack("copper-sun", "Copper Sun", "Afro House", 119, 258, 8, "Marimba and cello trade phrases over congas and a relaxed bass groove.", "night shift dj club electronic afrohouse warm sunset lounge percussion warmup A minor");
 	soundtrack("rooftop-rain", "Rooftop Rain", "Afro House", 122, 252, 9, "Layered hand drums, wooden mallets and a piano melody that returns on vibes.", "night shift dj club electronic afrohouse percussion darbuka dance break D minor");
 	soundtrack("marula-sky", "Marula Sky", "Afro House", 123, 265, 43, "Harp and marimba weave through rolling triplets on bongos and congas.", "night shift dj club electronic afrohouse percussion dance warm uplifting G dorian");
+	// Include the short scene loops and listening-room records in the standalone library.
+	var durations = { afterglow:113, "blue-hour":94, cabinet:92, credits:97, frost:87, horizon:104, lanterns:91,
+		amberwood:96, cloverleaf:118, folio:107, limoncello:111, lotus:128, lull:148, mesa:83, peach:94, roots:96,
+		seaglass:103, terrace:85, tidal:91, updraft:93, marigold:75, midnight:83, moss:110, nightline:78, open:103,
+		orbit:128, quarters:85, relay:90, stages:98, sunroom:82, windows:101 };
+	Object.keys(tempos).forEach(function (id) {
+		var title = id.replace(/^listen-/, "");
+		if (!durations[title]) return;
+		if (!music[id]) music[id] = title.charAt(0).toUpperCase() + title.slice(1);
+		soundtracks.push({ id:"music-"+id, name:music[id], category:"Scene music", bpm:tempos[id], duration:durations[title],
+			art:14, tags:["scene", "music", "loop", id], description:"Instrumental loop from Overlay Studio.", url:file("music",id) });
+	});
+	Object.keys(ambience).forEach(function (id) {
+		soundtracks.push({ id:"ambience-"+id, name:ambience[id], category:"Ambience", art:41,
+			duration:/^(brook|forest|glasshouse|hearth|night|rain|surf)$/.test(id) ? 39 : 31,
+			tags:["scene", "ambience", "background", "loop", id], description:"Looping background sound.", url:file("ambience",id) });
+	});
+	function audioLink(profile, config, page) {
+		var url = new URL("audio.html", page || new URL("../../overlays/view.html", base));
+		if (/^(file|\w+-extension):$/.test(url.protocol)) url = new URL("../../overlays/audio.html", hosted);
+		["music", "ambience"].forEach(function (kind) {
+			var key = "ssn"+kind;
+			if (!config[key] || !profile[kind]) return;
+			url.searchParams.set(key, "1");
+			url.searchParams.set(key+"track", track(config,profile,kind));
+			url.searchParams.set(key+"vol", Math.round(level(config,kind)*100));
+		});
+		return url.href;
+	}
 	set(studio, "pixelcrossing", "train", "rail", "nightline");
 	set(studio, "pixelarrival", "station");
 	set(studio, "nightqueue city", "", "city", "nightline");
@@ -217,6 +246,7 @@
 	};
 
 	function scene(id, c) {
+		if (id === "audio") return studio.audio;
 		if (id === "listening") return listeningRooms[c.scene] || studio.listening;
 		var ref = studio[id] || {}, s = { sfx:ref.sfx, ambience:ref.ambience, music:ref.music };
 		var place = c.scene || c.backdrop || c.engine || c.world || "";
@@ -522,7 +552,7 @@
 		update();
 	}
 	window.SSNSound = {
-		register:register, scene:scene, games:games, labels:labels, levels:levels,
+		register:register, scene:scene, audioLink:audioLink, games:games, labels:labels, levels:levels,
 		soundtracks:soundtracks, playAudio:playAudio,
 		start:start, stop:stop, listen:listen, stopListen:stopListen,
 		clip:function (id,volume) { if (player) player.clip(id.slice(7),volume); },
@@ -531,6 +561,19 @@
 		show:function (show) { onScene = show; sync(); },
 		cycle:function (show) { inCycle = show; sync(); }
 	};
+	if (script.dataset.loops != null) {
+		// An audio-only OBS source accepts named local loops, never an arbitrary media URL.
+		var config = {};
+		["music","ambience"].forEach(function (kind) {
+			var key = "ssn"+kind, id = params.get(key+"track");
+			if (Object.prototype.hasOwnProperty.call(kind === "music" ? music : ambience,id)) {
+				config[key+"track"] = id;
+				config[key+"vol"] = params.get(key+"vol");
+			}
+		});
+		studio.audio = { music:config.ssnmusictrack, ambience:config.ssnambiencetrack };
+		start("audio",config);
+	}
 	if (script.dataset.game && script.dataset.game !== "rotation") start(script.dataset.game,{},null,true);
 	if (!params.has("ssnsfx") && !params.has("ssnambience") && !params.has("ssnmusic") &&
 		!["sound","landsound","winsound"].some(function (key) { return /^studio-/.test(params.get(key)); })) return;

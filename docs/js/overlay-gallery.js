@@ -69,6 +69,9 @@
     }
     url.searchParams.set('session', session.value.trim());
     if (password.value) url.searchParams.set('password', password.value);
+    if (!still && card.micFields) card.micFields.forEach(function (field) {
+      if (!field.disabled && field.value) url.searchParams.set(field.name, field.value);
+    });
     if (still) url.searchParams.set('staticart', '');
     else if (still === false) url.searchParams.delete('staticart');
     return url.href;
@@ -294,6 +297,16 @@
   });
   password.addEventListener('input', updateLinks);
   cards.forEach(function (card) {
+    if (window.SSNMic && /^(?:Studio Sessions|Midnight Mixtape(?: Chat| Alerts)?|Riff Riot|Chladni Plate|Ferrofluid|Caustic Pool|Aurora Sound|Solar Limb|Basalt Flow|Photon Ring|Polar Facets|Midnight Drifters|Particle System|Bubble Chat|Neon Cyberpunk|Neon Glow|Retro Synthwave|Dynamic Physics|Now Playing)$/.test(card.querySelector('h2').textContent.trim())) {
+      var details = document.createElement('details');
+      var summary = document.createElement('summary');
+      summary.textContent = 'Microphone';
+      details.appendChild(summary);
+      card.micFields = [];
+      SSNMic.controls(details, card.micFields);
+      details.addEventListener('change', function () { updateLinks(card); });
+      card.querySelector('.gallery-card-content').appendChild(details);
+    }
     var copy = card.querySelector('.gallery-copy');
     copy.hidden = false;
     copy.addEventListener('click', function () {

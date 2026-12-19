@@ -156,6 +156,8 @@
     "vt-group-price": "留空以使用群組價格",
     "vt-manual": "手動獎勵",
     "vt-manual-group": "手動獎勵",
+    "vt-review-rewards": "啟用前請檢查已還原的獎勵",
+    "vt-recovered-accounts": "已還原的帳戶 ({count})",
     "vt-price": "所需點數",
     "vt-stock-total": "總數量",
     "vt-unlimited": "無上限",

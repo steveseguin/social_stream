@@ -256,7 +256,7 @@
                             <td>-</td>
                             <td>-</td>
                             <td>-</td>
-                            <td>Viewer count, follower count, live event card snapshots, auction footer metadata (when exposed), reaction hearts, and upcoming event metadata</td>
+                            <td>Viewer count, follower count, like totals, live event card snapshots, auction footer metadata (when exposed), reaction hearts, and upcoming event metadata</td>
                         </tr>
                         <tr>
                             <td><strong>Streamlabs Alert Box</strong></td>
@@ -1373,6 +1373,11 @@
                                 <td class="status-event"><code>viewer_update</code></td>
                                 <td>When the active event viewer count changes (header count or live event pill fallback).</td>
                                 <td><code>meta</code> is an integer viewer count.</td>
+                            </tr>
+                            <tr>
+                                <td class="status-event"><code>likes_update</code></td>
+                                <td>Enable <strong>Send platform like totals</strong> to check eBay Live every 30 seconds on the chat or stream page.</td>
+                                <td><code>meta</code> is the event's total heart count. <code>sourceName</code> is the eBay event ID. SSN sends changes and periodically repeats the current total. Set the counter to this value without adding animated hearts.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>follower_update</code></td>

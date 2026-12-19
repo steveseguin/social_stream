@@ -156,6 +156,8 @@
     "vt-group-price": "留空以使用组价格",
     "vt-manual": "手动奖励",
     "vt-manual-group": "手动奖励",
+    "vt-review-rewards": "启用前请检查已恢复的奖励",
+    "vt-recovered-accounts": "已恢复的账户 ({count})",
     "vt-price": "所需积分",
     "vt-stock-total": "总数量",
     "vt-unlimited": "不限",

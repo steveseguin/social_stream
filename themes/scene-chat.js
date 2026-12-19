@@ -61,9 +61,9 @@
             var age = (now-lastArrival) / 1000;
             if (previous && animate) elapsed += Math.min(.15, (now-previous)/1000);
             previous = now;
-            painter(elapsed, animate ? Math.exp(-Math.max(0,age)*.85) : 0);
+            painter(elapsed, animate ? Math.max(window.ssnMicInput ? window.ssnMicInput.level : 0,Math.exp(-Math.max(0,age)*.85)) : 0);
             canvas.style.visibility = 'visible';
-            if (animate && (age < 5.5 || motion === 'ambient')) {
+            if (animate && (age < 5.5 || motion === 'ambient' || window.ssnMicInput && window.ssnMicInput.live)) {
                 timer = setTimeout(function () { timer = 0; request = requestAnimationFrame(draw); }, interval);
             } else { previous = 0; }
         }

@@ -173,6 +173,12 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
+		if (field.group === "Microphone" && ((def.id === "moment" && cfg.kind !== "hype") || (trigger && (cfg.session || "").trim()))) return false;
+		if (def.micBurst && cfg.ssnmic && !(trigger && (cfg.session || "").trim()) && (def.id !== "moment" || cfg.kind === "hype")) {
+			if (["onload","onshow","every","replay","when","interval"].indexOf(field.key) >= 0) return false;
+			if (def.id !== "moment" && (field.live || field.key === "caption" || field.key === "label")) return false;
+			if ((def.id === "skyfall" || def.id === "fireworks") && field.key === "mode") return false;
+		}
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
 		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
 		if (trigger && (cfg.session || "").trim()) {
@@ -650,6 +656,21 @@ document.addEventListener("DOMContentLoaded", function () {
 			lg.textContent = g;
 			fs.appendChild(lg);
 			groups[g].forEach(function (f) { fs.appendChild(control(f)); });
+			if (g === "Sound" && window.SSNSound && SSNSound.audioLink && groups[g].some(function (f) { return f.listen === "music" || f.listen === "ambience"; })) {
+				var link = document.createElement("a");
+				link.href = "../audio-library.html#music";
+				link.target = "_blank"; link.rel = "noopener";
+				link.className = "btn small"; link.textContent = "Music and ambience";
+				fs.appendChild(link);
+				var audio = document.createElement("button");
+				audio.id = "copyAudio"; audio.type = "button"; audio.className = "btn small";
+				audio.textContent = "Copy audio link";
+				audio.title = "Loop just the selected music and ambience in another OBS Browser Source";
+				audio.onclick = function () {
+					copyLink(SSNSound.audioLink(SSNSound.scene(def.id, cfg), cfg, viewerBase), "Audio link copied. Paste it into an OBS Browser Source.");
+				};
+				fs.appendChild(audio);
+			}
 			form.appendChild(fs);
 		});
 		refreshVisibility();
@@ -802,6 +823,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 			displayQuery = display.toString();
 		}
+		if ($("copyAudio")) $("copyAudio").style.display = cfg.ssnmusic || cfg.ssnambience ? "" : "none";
 		var link = viewerBase + "?" + displayQuery;
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
@@ -1007,20 +1029,21 @@ document.addEventListener("DOMContentLoaded", function () {
 	function canDownload(settings) {
 		return downloadPack && location.protocol !== "file:" && !still && !def.libs && !def.alertTrigger &&
 			!("session" in settings) && !("password" in settings) && !extra.get("css") && !extra.get("b64css") && !extra.get("cssb64") &&
-			!settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
+			!settings.ssnmic && !settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
 			settings.picture !== "custom" && settings.style !== "peelclub";
 	}
-	var failedDownloadLink = "", downloadCache = "default";
-	async function resource(url, font, integrity) {
+	var failedDownloadLink = "", activeDownload = null;
+	var downloadLabel = downloadButton && downloadButton.textContent;
+	async function resource(attempt, url, font, integrity) {
 		var response = await fetch(url, {
 			mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer",
-			redirect: "error", integrity: integrity || "", cache: downloadCache
+			redirect: "error", integrity: integrity || "", cache: attempt.cache, signal: attempt.controller.signal
 		});
 		if (!response.ok) { throw new Error("Could not load " + url); }
 		return response;
 	}
-	async function dataURL(url, font) {
-		var response = await resource(url, font);
+	async function dataURL(attempt, url, font) {
+		var response = await resource(attempt, url, font);
 		var blob = await response.blob();
 		if (!blob.size) { throw new Error("Missing asset"); }
 		// The preview can decode valid assets served as text. Check the bytes before saving them.
@@ -1041,51 +1064,82 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		return data;
 	}
-	async function fontCSS(name) {
-		var css = await resource(SSO.fontURL(name), true);
+	// A cut-off response can end at a complete rule for another alphabet. Time readouts need U+0030 through U+0039.
+	function coversDigits(rules) {
+		var digits = new Set();
+		for (var i = 0; i < rules.length; i++) {
+			var ranges = rules[i].style.getPropertyValue("unicode-range");
+			if (!ranges) { return true; }
+			ranges.split(",").forEach(function (range) {
+				var bounds = range.trim().slice(2).split("-");
+				var first = parseInt(bounds[0].replace(/\?/g, "0"), 16);
+				var last = parseInt((bounds[1] || bounds[0]).replace(/\?/g, "f"), 16);
+				for (var code = Math.max(first, 0x30); code <= Math.min(last, 0x39); code++) { digits.add(code); }
+			});
+			if (digits.size === 10) { return true; }
+		}
+		return false;
+	}
+	async function fontCSS(attempt, name, needsDigits) {
+		var css = await resource(attempt, SSO.fontURL(name), true);
+		var text = await css.text();
+		// CSS parsing silently closes unfinished rules. A partial sheet can omit the letters or digits we need.
+		var range = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(css.headers.get("Content-Range"));
+		if ((range && (Number(range[1]) !== 0 || Number(range[2]) + 1 !== Number(range[3]))) ||
+			!text.replace(/\/\*[\s\S]*?\*\//g, "").trim().endsWith("}")) {
+			throw new Error("Incomplete font stylesheet: " + name);
+		}
 		var sheet = new CSSStyleSheet();
-		sheet.replaceSync(await css.text());
+		sheet.replaceSync(text);
+		var rules = Array.from(sheet.cssRules).filter(function (rule) {
+			if (rule.type !== CSSRule.FONT_FACE_RULE) { return false; }
+			var family = rule.style.getPropertyValue("font-family").replace(/^["']|["']$/g, "");
+			return family.toLowerCase() === name.toLowerCase();
+		});
+		if (!rules.length || (needsDigits && !coversDigits(rules))) { throw new Error("Missing font: " + name); }
 		var files = {};
 		// Keep each weight and character range, sharing the download when they use the same font.
-		var faces = await Promise.all(Array.from(sheet.cssRules).map(async function (rule) {
+		var faces = await Promise.all(rules.map(async function (rule) {
 			var face = rule.style;
 			var src = face.getPropertyValue("src").match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)/);
 			if (!src) { throw new Error("Missing font file"); }
-			if (!files[src[1]]) { files[src[1]] = dataURL(src[1], true); }
+			if (!files[src[1]]) { files[src[1]] = dataURL(attempt, src[1], true); }
 			face.setProperty("src", 'url("' + await files[src[1]] + '")');
 			return rule.cssText;
 		}));
-		if (!faces.length) { throw new Error("Missing font"); }
 		return faces.join("\n");
 	}
-	async function embedFonts(doc, settings) {
+	async function embedFonts(attempt, doc, settings) {
 		// Titles and recap cards use separate fonts for the cutout letters, even with the system font selected.
 		var cutouts = settings.fx === "ransom" && (def.id === "title" || def.id === "recap");
 		if (!settings.font && !cutouts) { return; }
 		var fonts = cutouts ? SSO.ransomFonts(def.id === "title" ? SSO.lines(settings.text) : [settings.title]) : new Set();
 		if (settings.font) { fonts.add(settings.font); }
-		var css = await Promise.all(Array.from(fonts, fontCSS));
+		var needsDigits = (def.id === "clock" && ["analog", "dial", "led", "lcd"].indexOf(settings.style) === -1) ||
+			def.id === "worldclocks" || def.id === "countdown" || def.id === "stopwatch";
+		var css = await Promise.all(Array.from(fonts, function (name) { return fontCSS(attempt, name, needsDigits); }));
 		var style = doc.createElement("style");
 		style.id = "sso-embedded-font";
 		style.textContent = css.join("\n").replace(/</g, "\\3c ");
 		doc.head.appendChild(style);
 	}
-	async function embedScript(script) {
+	async function embedScript(attempt, script) {
 		var src = script.getAttribute("src");
 		// Fetch checks the stamped bytes even on HTTP pages without crypto.subtle.
 		var integrity = script.dataset.downloadHash;
 		if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)) { throw new Error("Missing script version: " + src); }
-		var file = await resource(src, false, integrity);
+		var file = await resource(attempt, src, false, integrity);
 		var code = await file.text();
 		if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
 		script.removeAttribute("src");
 		script.removeAttribute("data-download-hash");
 		script.textContent = code.replace(/<\/script/gi, "<\\/script");
 	}
-	async function overlayFile(query) {
+	async function overlayFile(attempt) {
+		var query = new URL(attempt.link).search;
 		var settings = SSO.readConfig(def, query);
 		// Start from the matching viewer, not the preview DOM with sample data and running animations.
-		var viewer = await resource("view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content);
+		var viewer = await resource(attempt, "view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content);
 		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
 		var root = doc.getElementById("sso-root");
 		root.dataset.settings = query;
@@ -1097,10 +1151,16 @@ document.addEventListener("DOMContentLoaded", function () {
 		var template = doc.getElementById("overlay-packs");
 		var main = downloadPack.getAttribute("src");
 		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
+		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main.split("?")[0], "view.js"];
+		// These styles extend the goal and scorecard menus after text.js registers them.
+		if ((def.id === "manualgoal" && /^lk-/.test(settings.style)) || (def.id === "infocard" && /^lk-/.test(settings.layout))) {
+			var looks = template.content.querySelector('script[src^="templates/looks.js?"]');
+			if (looks) { packs.push(looks); }
+			required.push("templates/looks.js");
+		}
 		packs.forEach(function (pack) { template.before(pack); });
 		template.remove();
 		// A missing editor script cannot tell us which files the download needs.
-		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main.split("?")[0], "view.js"];
 		if (def.id === "clock" && ["cat", "cottage", "space", "arcade", "railway"].indexOf(settings.style) !== -1) {
 			required.push("templates/clock-art.js");
 		}
@@ -1117,31 +1177,53 @@ document.addEventListener("DOMContentLoaded", function () {
 				throw new Error("Missing or mismatched viewer script: " + file);
 			}
 		});
-		var pending = Array.from(doc.querySelectorAll("script[src]")).map(embedScript);
-		pending.push(embedFonts(doc, settings));
+		var pending = Array.from(doc.querySelectorAll("script[src]"), function (script) { return embedScript(attempt, script); });
+		pending.push(embedFonts(attempt, doc, settings));
 		if (settings.picture && settings.strength) {
-			pending.push(dataURL("photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
+			pending.push(dataURL(attempt, "photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
 		}
 		await Promise.all(pending);
 		return new Blob(["<!DOCTYPE html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 	}
 	async function downloadOverlay() {
 		if (!canDownload(cfg) || downloadButton.disabled) { return; }
-		var size = currentSize(), link = liveLink;
-		// Refresh a failed export for the entire retry, even if the user edits the design while it loads.
-		downloadCache = failedDownloadLink === link ? "reload" : "default";
+		var size = currentSize();
+		if (activeDownload) {
+			failedDownloadLink = activeDownload.link;
+			activeDownload.controller.abort();
+		}
+		var attempt = {
+			link: liveLink, controller: new AbortController(),
+			cache: failedDownloadLink === liveLink ? "reload" : "default"
+		};
+		activeDownload = attempt;
+		downloadButton.textContent = downloadLabel;
 		downloadButton.disabled = true;
+		// A slow download can still finish. Only stop it if the user retries.
+		var retryTimer = setTimeout(function () {
+			downloadButton.textContent = "Retry download";
+			downloadButton.disabled = false;
+		}, 20000);
 		try {
-			var blob = await overlayFile(new URL(link).search);
+			var blob = await overlayFile(attempt);
+			if (activeDownload !== attempt) { return; }
 			failedDownloadLink = "";
 			saveBlob(blob, "ssn-" + def.id + "-" + size.join("x") + ".html");
 			toast("In OBS, check Local file and select the downloaded HTML.");
 		} catch (error) {
-			failedDownloadLink = link;
+			if (activeDownload !== attempt) { return; }
+			// One failed asset can leave the other requests occupying every connection.
+			attempt.controller.abort();
+			failedDownloadLink = attempt.link;
 			console.warn("Overlay download failed", error);
 			toast("Could not download the overlay. Try again or use Copy link.");
 		} finally {
-			downloadButton.disabled = false;
+			clearTimeout(retryTimer);
+			if (activeDownload === attempt) {
+				activeDownload = null;
+				downloadButton.textContent = downloadLabel;
+				downloadButton.disabled = false;
+			}
 		}
 	}
 	if (downloadPack) { downloadButton.addEventListener("click", downloadOverlay); }

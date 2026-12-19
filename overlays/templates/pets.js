@@ -1163,7 +1163,10 @@
 					p.drawT = 0;
 					g.setTransform(dpr, 0, 0, dpr, 0, 0);
 					g.clearRect(0, 0, cw, ch);
+					var mouth = rig.s.mo;
+					if (SSO.mic) rig.s.mo = Math.max(mouth || 0, SSO.mic.level);
 					R.draw(g, rig, B.ox * S, B.oy * S, S, f);
+					if (SSO.mic) rig.s.mo = mouth;
 				}
 				k = (K.topY + rig.alt + rig.galt) * S + (B.h - B.oy) * S;
 				if (p.talking) {

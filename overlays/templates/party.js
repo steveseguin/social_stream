@@ -480,8 +480,11 @@
 					requestAnimationFrame(step);
 				})(last);
 			}
-			if (preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
-			setInterval(spawn, Math.max(2, c.gap) * 1000);
+			if (ctx && ctx.micTrigger) { ctx.micTrigger(spawn); }
+			else {
+				if (preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
+				setInterval(spawn, Math.max(2, c.gap) * 1000);
+			}
 		}
 	});
 
@@ -982,7 +985,8 @@
 				if (window.SSNSound) SSNSound.cue(null, 2000);
 				for (var i = 0; i < c.amount && pieces.length < 900; i++) { insert(make(true)); }
 			}
-			if (c.mode === "burst") {
+			if (ctx && ctx.micTrigger) { ctx.micTrigger(burst); }
+			else if (c.mode === "burst") {
 				burst();
 				setInterval(burst, Math.max(5, ctx && ctx.preview ? 8 : c.every) * 1000);
 				if (c.onshow) { SSO.onCleanup(root, SSO.obs.on("obsSourceVisibleChanged", function (d) { if (d && d.visible) { burst(); } })); }

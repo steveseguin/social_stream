@@ -211,8 +211,11 @@
 
 	// Both /chat and /stream subscribe to /liveevents/<id>. GraphQL supplies
 	// listing details; the fanout feed supplies the current auction and inventory.
-	var ebayEventMatch = location.pathname.match(/^\/ebaylive\/events\/([a-zA-Z0-9]+)\/(?:chat|stream)\/?$/);
-	var ebayEventId = ebayEventMatch ? ebayEventMatch[1] : "";
+	function currentEbayEventId() {
+		var match = location.pathname.match(/^\/ebaylive\/events\/([a-zA-Z0-9]+)\/(?:chat|stream)\/?$/);
+		return match ? match[1] : "";
+	}
+	var ebayEventId = currentEbayEventId();
 	var networkListings = Object.create(null);
 	var graphqlListings = Object.create(null);
 	var listingUpdates = Object.create(null);
@@ -557,6 +560,75 @@ fragment ListingV2Discount on ListingV2 {
 			clearTimeout(timeout);
 			graphqlPending = false;
 		});
+	}
+
+	// eBay's stats overlay reports the event total separately from the animated hearts.
+	var ebayMetricsQuery = `query LiveEventPublicMetrics($ids: [ID!]!) {
+  liveEvents(liveEventsInput: {ids: $ids}) {
+    events {
+      id
+      liveEventPublicMetrics {
+        concurrentViewerCount
+        heartCount
+        totalViewerCount
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}`;
+	var likeRequest = null;
+	var lastLikeAttempt = 0;
+	var lastLikeEventId = "";
+	var lastLikeTotal = null;
+	var lastLikeSentAt = 0;
+
+	function wantsLikeTotals() {
+		var setting = settings.captureliketotals || settings.captureyoutubelikes;
+		return isExtensionOn && isTopFrame() && (setting === true || !!(setting && setting.setting === true));
+	}
+
+	async function checkLikeTotal() {
+		if (!wantsLikeTotals()) {
+			if (likeRequest) likeRequest.abort();
+			lastLikeTotal = null;
+			return;
+		}
+		var eventId = currentEbayEventId();
+		if (!eventId || likeRequest || Date.now() - lastLikeAttempt < 30000) return;
+		lastLikeAttempt = Date.now();
+		likeRequest = new AbortController();
+		var timeout = setTimeout(function () { likeRequest.abort(); }, 15000);
+		try {
+			var response = await fetch("/ebaylive/graphql", {
+				method: "POST", credentials: "same-origin", signal: likeRequest.signal,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					operationName: "LiveEventPublicMetrics", query: ebayMetricsQuery, variables: { ids: [eventId] }
+				})
+			});
+			if (!response.ok) return;
+			var result = await response.json();
+			if (!wantsLikeTotals() || currentEbayEventId() !== eventId || likeRequest.signal.aborted) return;
+			var events = result.data && result.data.liveEvents && result.data.liveEvents.events;
+			if (!Array.isArray(events)) return;
+			var event = events.find(function (item) { return item && item.id === eventId; });
+			if (!event || !event.liveEventPublicMetrics) return;
+			var count = event.liveEventPublicMetrics.heartCount;
+			if (typeof count === "string" && /^\d+$/.test(count)) count = Number(count);
+			if (!Number.isSafeInteger(count) || count < 0) return;
+			if (eventId === lastLikeEventId && count === lastLikeTotal && Date.now() - lastLikeSentAt < 90000) return;
+			lastLikeEventId = eventId;
+			lastLikeTotal = count;
+			lastLikeSentAt = Date.now();
+			pushMessage({ type: "ebay", event: "likes_update", meta: count, sourceName: eventId });
+		} catch (e) {
+			// Wait for the next regular poll on timeout or failure.
+		} finally {
+			clearTimeout(timeout);
+			likeRequest = null;
+		}
 	}
 
 	function ebayPrice(value) {
@@ -1888,6 +1960,7 @@ fragment ListingV2Discount on ListingV2 {
 				}
 
 				checkViewers();
+				checkLikeTotal();
 				checkSellerStats();
 				checkAuctionUpdates();
 				checkCommerceUpdates();

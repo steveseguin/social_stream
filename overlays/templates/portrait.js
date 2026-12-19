@@ -246,7 +246,7 @@
 					g.fillStyle = gr;
 					for (i = 0; i < n; i++) {
 						var k = i + ri * 31, lv = 0.5 + 0.5 * Math.sin(t * (1.6 + (k % 7) * 0.33) + k * 1.7) * Math.sin(t * 0.8 + k * 0.6);
-						lv = 0.12 + 0.88 * lv * lv;
+						lv = SSO.mic ? SSO.mic.band(i,n) : 0.12 + 0.88 * lv * lv;
 						var bh = top * lv, bx = R[0] + i * bw + bw * 0.16, bwid = bw * 0.68, by = R[1] + R[3] - bh, rad = Math.min(bwid / 2, u * 0.9);
 						g.beginPath(); g.moveTo(bx, by + bh); g.lineTo(bx, by + rad); g.quadraticCurveTo(bx, by, bx + rad, by); g.lineTo(bx + bwid - rad, by); g.quadraticCurveTo(bx + bwid, by, bx + bwid, by + rad); g.lineTo(bx + bwid, by + bh); g.closePath(); g.fill();
 					}

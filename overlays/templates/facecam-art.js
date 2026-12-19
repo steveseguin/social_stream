@@ -887,12 +887,12 @@
 			g.scale(straight / (600 * s), 1);
 			if (id === "waveform") {
 				for (var i = 0; i < 98; i++) {
-					var level = 3 + Math.abs(Math.sin(i * 0.12 + t * 2.7) * Math.cos(i * 0.28 - t * 1.8)) * 17;
+					var level = SSO.mic ? 1 + SSO.mic.band(i,98) * 19 : 3 + Math.abs(Math.sin(i * 0.12 + t * 2.7) * Math.cos(i * 0.28 - t * 1.8)) * 17;
 					g.fillStyle = i % 7 < 4 ? G.col : G.col2;
 					g.fillRect(i * 6 + 1, 2, 3, level);
 				}
 			} else if (id === "mixer" || id === "shortwave") {
-				var count = Math.round(7 + 3 * Math.sin(2.8 * t) + 2 * Math.sin(4.1 * t));
+				var count = SSO.mic ? Math.round(12 * SSO.mic.level) : Math.round(7 + 3 * Math.sin(2.8 * t) + 2 * Math.sin(4.1 * t));
 				for (var j = 0; j < count; j++) {
 					g.fillStyle = j < 8 ? G.col : G.col2;
 					g.fillRect(377 + j * 7, 5, 4, 6);

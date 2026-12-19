@@ -1,0 +1,115 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+(function () {
+	"use strict";
+	if (!window.SSNMic) return;
+	var effects = ("fireworks skyfall coins3d moment parade seasonalvisitor sleighflyby tomatosplat donuttoss glassbreak " +
+		"popcornpanic krakenink potionspill pinataparty cuckoocall cookieheist ufopickup prizeclaw nutcrackerdrum northpoleparcel penguintoast frostmimic " +
+		"storm meteor supernova dragon launch vault clink levelup stickerpop followburst").split(" ");
+	var designs = ("visualizer decks nowplaying frame headerbar infocycle sidepanels topbottom pixelscenes backdrop screen countscreen rules vscreen " +
+		"lowerthird lowerthirdfx streamername vkit xmasframe status playercard banner title pets cat napcorner clover diorama photo bounce logocube " +
+		"disco3d midnight liquidlight groovetrip ambient garland corners socialline campfire fireplace floaties lanterns3d fishtank seasonal seasonfx seasonstrip winterstrip xmasfall " +
+		"splat island3d trophy3d city pixelcrossing tinyworld habitats wilds retro8 retro3d arcadebreak kaiju world2077 world2277 orbitaldock deepspace tipbar tipcta bpm").split(" ");
+	SSO.micFields = function (def) {
+		var burst = effects.indexOf(def.id) !== -1;
+		if (!burst && designs.indexOf(def.id) < 0) return;
+		var modes = SSNMic.modes, on = { ssnmic:"!" };
+		def.fields.push(
+			{ key:"ssnmic", label:"React to sound", group:"Microphone", type:"select", options:burst ? [modes[0],modes[3]] : modes, default:"", keep:true },
+			{ key:"ssninput", label:"Input", group:"Microphone", type:"select", options:SSNMic.inputs, default:"mic", keep:true, show:on,
+				help:"Use Open or OBS Interact. Move the pointer over the overlay to start. For OBS mixer level, connect to local OBS WebSocket on port 4455 and choose an input." },
+			{ key:"ssngain", label:"Sensitivity", group:"Microphone", type:"range", default:10, min:1, max:60, step:1, show:on, keep:true },
+			{ key:"ssngate", label:"Noise gate (dB)", group:"Microphone", type:"range", default:-48, min:-80, max:-15, step:1, show:on, keep:true },
+			{ key:"ssncooldown", label:"Cooldown (seconds)", group:"Microphone", type:"range", default:3, min:0.5, max:60, step:0.5, show:{ssnmic:"peak"}, keep:true }
+		);
+		if (burst) def.micBurst = true;
+	};
+
+	// One receiver per display, including when an OBS scene change replays the design.
+	SSO.enableMic = function (def, root, cfg, ctx) {
+		if (!cfg.ssnmic || ctx.preview || ctx.hosted || ctx.params.has("demo") || window.parent !== window) return;
+		var id = def.id, busyUntil = 0;
+		if (id === "moment" && cfg.kind !== "hype") return;
+		if (def.micBurst) {
+			// Only the artwork plays. Never fill viewer/event fields or the sample amount.
+			if (id !== "moment") { cfg.name = cfg.label = ""; cfg.caption = false; if (typeof cfg.amount === "string") cfg.amount = ""; }
+			if (id === "fireworks") cfg.mode = "show";
+			if (id === "skyfall") cfg.mode = "burst";
+			if (id === "coins3d") { cfg.when = "burst"; cfg.onshow = false; }
+			ctx.micTrigger = function (fire, duration) {
+				ctx.fireMic = function () {
+					var now = performance.now();
+					if (now < busyUntil) return;
+					busyUntil = now + (duration || 0) * 1000;
+					fire();
+				};
+			};
+		}
+		var previous = -1;
+		function paint(mic, peak) {
+			if (peak && ctx.fireMic && !document.hidden && root.style.visibility !== "hidden" && root.style.opacity !== "0") ctx.fireMic();
+			if (def.micBurst) return;
+			var level = Math.round(mic.level * 100) / 100;
+			if (level === previous) return;
+			previous = level;
+			root.style.setProperty("--mic",level);
+			if (id === "status") {
+				var badge = root.querySelector(".st-speaking");
+				if (badge) badge.classList.toggle("on",level > .05);
+			}
+		}
+		SSO.mic = SSNMic.start(cfg,paint);
+		if (def.micBurst) return;
+		root.style.setProperty("--mic","0");
+		var selector = {
+			frame:".cam,.frame", lowerthird:".lt", headerbar:".sx-bg", infocycle:".sx-bg", cat:".cat-box",
+			napcorner:".np-ear", tipbar:".tb-heart", vkit:".vk-head", playercard:".pc-avatar",
+			pets:".pet-pos", nowplaying:".np-eq", title:".title", streamername:".sign"
+		};
+		var css = ".fm-meter i{animation:none!important;transform:rotate(calc(-35deg + var(--mic)*70deg))!important}" +
+			".lt.microom .lt-show:before{transform:scaleY(calc(.35 + var(--mic)*1.5))}" +
+			".np-ear{animation:none!important;transform:rotate(calc(var(--mic)*-22deg))}" +
+			".cat-box.hidden{opacity:var(--mic);transform:translateY(calc(100% - var(--mic)*100%))}";
+		SSO.addStyle(css);
+		SSO.micDrawn = function () {
+			previous = -1;
+			var meters = root.querySelectorAll(".sx-eq,.pp-eq");
+			if (meters.length) {
+				var alive = true;
+				SSO.onCleanup(root,function () { alive = false; });
+				(function update() {
+					if (!alive) return;
+					meters.forEach(function (meter) {
+						var bars = meter.children;
+						for (var i = 0; i < bars.length; i++) {
+							bars[i].style.animation = "none";
+							bars[i].style.transform = "scaleY(" + (.025 + .975*SSO.mic.band(i,bars.length)) + ")";
+						}
+					});
+					requestAnimationFrame(update);
+				})();
+			}
+			if (id === "status") {
+				var lamp = document.createElement("span");
+				lamp.className = "st-b st-speaking"; lamp.textContent = "MIC";
+				lamp.style.backgroundColor = "#127464";
+				root.querySelector(".st").appendChild(lamp);
+				return;
+			}
+			if (["visualizer","decks","bpm","nowplaying","pets","napcorner"].indexOf(id) >= 0 ||
+				(id === "frame" && ["cam-waveform","cam-shortwave","cam-mixer","hud"].indexOf(cfg.style) >= 0) ||
+				(id === "pixelscenes" && cfg.scene === "radio") || meters.length) return;
+			var engine = cfg.engine || cfg.backdrop;
+			if (engine === "equalizer" || engine === "lasers" || engine === "px-radio") return;
+			var target = selector[id] && root.querySelector(selector[id]) || root;
+			var speaker = "frame lowerthird lowerthirdfx streamername vkit xmasframe playercard banner title cat clover bounce logocube tipbar tipcta socialline".split(" ").indexOf(id) >= 0;
+			if (speaker) {
+				target.style.filter = "brightness(calc(1 + var(--mic)*.28)) drop-shadow(0 0 calc(var(--mic)*9px) rgba(100,225,255,.8))";
+			} else {
+				target.style.filter = "brightness(calc(1 + var(--mic)*.32)) saturate(calc(1 + var(--mic)*.35))";
+			}
+		};
+	};
+})();

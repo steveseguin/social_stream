@@ -156,6 +156,8 @@
     "vt-group-price": "Để trống để dùng giá của nhóm",
     "vt-manual": "Thưởng thủ công",
     "vt-manual-group": "Phần thưởng thủ công",
+    "vt-review-rewards": "Kiểm tra phần thưởng đã khôi phục trước khi bật",
+    "vt-recovered-accounts": "Tài khoản đã khôi phục ({count})",
     "vt-price": "Giá tính bằng điểm",
     "vt-stock-total": "Tổng số lượng",
     "vt-unlimited": "Không giới hạn",

@@ -9903,12 +9903,18 @@
 						} else {
 							TTS.speech = !TTS.speech;
 						}
-						// Remote Off must also cancel the current M1 WAV and any prepared lines.
-						// A manual read started while already off can continue.
-						if (wasReading && !TTS.speech && TTS.TTSProvider === "kokoro" &&
-							TTS.premiumQueueActive && TTS.localPlaybackSerial === TTS.premiumSerial &&
-							(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro)) {
-							TTS.clearQueue();
+						// Cancel speech still loading or waiting for a click, too. Repeating
+						// Off must not interrupt a manual read started while already off.
+						if (wasReading && !TTS.speech && TTS.premiumQueueActive) {
+							const provider = TTS.TTSProvider;
+							const local = TTS.localPlaybackSerial === TTS.premiumSerial;
+							if (TTS.dockUtterance ||
+								(local && (provider === "system" || provider === "piper" || provider === "espeak")) ||
+								(TTS.neuralActive && (provider === "kokoro" || provider === "piper")) ||
+								(provider === "kokoro" && local && ((!window.ninjafy && !window.electronApi) ||
+									(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro)))) {
+								TTS.clearQueue();
+							}
 						}
 						if (TTS.speech) {
 							getById("tts").dataset.state = "1";

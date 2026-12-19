@@ -67,6 +67,7 @@
 		}
 		def.presets = def.presets || [];
 		if (global.SSNSound) global.SSNSound.register(def);
+		if (SSO.micFields) SSO.micFields(def);
 		def.size = def.size || [800, 200];
 		// A still picture (def.still, channel art) is downloaded, never loaded in OBS, so the OBS extras do not apply.
 		if (!def.still) { def.fields = def.fields.concat(SSO.GLOBAL_FIELDS); }

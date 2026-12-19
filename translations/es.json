@@ -156,6 +156,8 @@
     "vt-group-price": "Deja el campo vacío para usar el precio del grupo",
     "vt-manual": "Recompensa manual",
     "vt-manual-group": "Recompensas manuales",
+    "vt-review-rewards": "Revisa las recompensas restauradas antes de activarlas",
+    "vt-recovered-accounts": "Cuentas restauradas ({count})",
     "vt-price": "Precio en puntos",
     "vt-stock-total": "Cantidad total",
     "vt-unlimited": "Sin límite",

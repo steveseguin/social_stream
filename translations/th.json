@@ -156,6 +156,8 @@
     "vt-group-price": "เว้นว่างเพื่อใช้ราคาของกลุ่ม",
     "vt-manual": "รางวัลแบบทำเอง",
     "vt-manual-group": "รางวัลแบบทำเอง",
+    "vt-review-rewards": "ตรวจสอบรางวัลที่กู้คืนก่อนเปิดใช้งาน",
+    "vt-recovered-accounts": "บัญชีที่กู้คืน ({count})",
     "vt-price": "ราคาเป็นแต้ม",
     "vt-stock-total": "จำนวนทั้งหมด",
     "vt-unlimited": "ไม่จำกัด",

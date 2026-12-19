@@ -695,6 +695,14 @@
       return bases;
     }
 
+    // Without the pronunciation language, the phonemizer silently uses English.
+    // This check is only for SSN's published non-English packs.
+    validPackConfig(data) {
+      return data && data.espeak && typeof data.espeak.voice === 'string' && data.espeak.voice.trim() &&
+        data.phoneme_id_map && Array.isArray(data.phoneme_id_map['_']) &&
+        (!data.language || !data.language.code || data.language.code === this.voiceId.split('-')[0]);
+    }
+
     async fetchWithFallback(urls, responseType, bypassCache = false) {
       if (!Array.isArray(urls) || urls.length === 0) {
         throw new Error('No URLs provided for fetchWithFallback');
@@ -707,14 +715,15 @@
           // original order. Only the published SSN packs have stable cache keys.
           let cache;
           const pack = DEFAULT_REMOTE_PIPER_BASE + '/piper-voices/' + this.voiceId + '.onnx';
-          if (this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE && PIPER_VOICE_PATHS[this.voiceId] &&
-              !this.voiceId.startsWith('en_') && (url === pack || url === pack + '.json')) {
+          const hosted = this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE && PIPER_VOICE_PATHS[this.voiceId] &&
+              !this.voiceId.startsWith('en_') && (url === pack || url === pack + '.json');
+          if (hosted) {
             try {
               cache = await caches.open('ssn-piper-v1');
               const saved = !bypassCache && await cache.match(url);
               if (saved) {
                 const data = responseType === 'json' ? await saved.json() : await saved.arrayBuffer();
-                if (responseType === 'json' ? data && data.phoneme_id_map : data.byteLength) {
+                if (responseType === 'json' ? this.validPackConfig(data) : data.byteLength) {
                   return { data, url, cache, cached: true };
                 }
               }
@@ -743,6 +752,7 @@
               throw new Error(`Unexpected content-type for JSON fetch: ${contentType}`);
             }
             data = await response.json();
+            if (hosted && !this.validPackConfig(data)) throw new Error('Invalid Piper voice download');
           } else if (responseType === 'arrayBuffer') {
             if (contentType && contentType.includes('text/html')) {
               throw new Error(`Unexpected HTML response when expecting binary: ${contentType}`);

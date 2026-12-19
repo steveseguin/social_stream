@@ -156,6 +156,8 @@
     "vt-group-price": "Pozostaw puste, aby użyć ceny grupy",
     "vt-manual": "Nagroda ręczna",
     "vt-manual-group": "Nagrody ręczne",
+    "vt-review-rewards": "Sprawdź przywrócone nagrody przed ich włączeniem",
+    "vt-recovered-accounts": "Przywrócone konta ({count})",
     "vt-price": "Cena w punktach",
     "vt-stock-total": "Łączna liczba",
     "vt-unlimited": "Bez limitu",
