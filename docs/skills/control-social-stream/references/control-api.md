@@ -112,6 +112,17 @@ For RTMP, check `rtmp.enabled`, `rtmp.startOnLaunch` and `rtmp.startupError` in 
 
 Before connecting an encoder, check `destinations[].rtmpAutoStart`. Selected outputs go live when a new RTMP publisher supplies valid video and audio, including after reconnects. Recheck active runs before planning a manual start. Stopping an output leaves its next-connection setting in place. Only the operator can change that setting in SSApp.
 
+### Meshcast channels
+
+Use `ssapp_get_meshcast_status` (`getMeshcastStatus`) with a saved `destinationId` marked `meshcast` in private status. Check permissions, broadcast phase and `channels.outputs`. A fresh forwarding report confirms delivery from Meshcast. Verify playback separately. Read `outputBps` in bits per second. Ignore expired reports and honor `retryAt`. Both `expiresAt` and `retryAt` use Unix milliseconds.
+
+1. For a local start, review the server, enabled outputs and any blocked rows. Ask for approval of the exact channels. Stopping the local upload can leave a protected broadcast live.
+2. For a cloud action, omit `inputId` and send exactly one saved ID in `destinationIds` to `ssapp_plan_restream`. For one numeric `channelId`, use `operation` of `start` with `meshcastAction` of `enable` or `retry`, or use `stop` with `disable`.
+3. Only for an explicit request to end the whole broadcast, use `stop` with `endBroadcast` and omit `channelId`. This can also end a broadcast from another publisher.
+4. Use the [publishing approval steps](#publishing-saved-destinations) for the matching plan. Confirm changes with a new status read. A stop request can return before the broadcast ends.
+
+Use `restream.meshcastChannel` with the event cursor or signed webhooks. The event identifies a channel by `destinationId` and `channelId`. Reports come from channel reads and from polling during a subscribed upload.
+
 ### Multistream notifications
 
 Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. On a shared socket, check that every host lists the action in `host.selectedHostOnly`, then send `selectedHostOnly: true` and `value.hostInstanceId`. If any host lacks support, use the selected WebRTC peer. Rediscover hosts after a timeout. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).

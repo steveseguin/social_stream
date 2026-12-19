@@ -11,6 +11,8 @@ For [Multistream video](references/control-api.md#multistream-video), use `ssapp
 
 For requested monitoring, pass the Multistream status cursor to `ssapp_wait_for_restream_events` when available. Refresh status on `resetRequired`. Distinguish upload delay from viewer latency. For [publishing](references/control-api.md#publishing-saved-destinations), preview the exact destinations and get approval before starting or stopping.
 
+For [Meshcast](references/control-api.md#meshcast-channels), use `ssapp_get_meshcast_status` on a saved connected destination. Confirm all enabled channels before publishing. Ending the entire broadcast requires separate approval from stopping the local upload.
+
 For [live show controls](references/control-api.md#live-show-controls), read `ssapp_get_live_controls` and check the available tools. Confirm one specific change at a time. For a [saved workflow](references/control-api.md#event-flow), verify the trigger, ID and approved revision before running it. Check the receiver after an accepted command.
 
 For the optional card-break workspace, see [Breaks controls](references/control-api.md#breaks-workspace). Its records are private to the operator's link, and session commands cannot read or change them.

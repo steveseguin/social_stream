@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Meshcast Connect
+
+Minimum SSApp 0.4.73 with API 1.11.0 and MCP 1.10.0 advertising `getMeshcastStatus`. [Meshcast channels](control-api.md#meshcast-channels) adds channel diagnostics, `restream.meshcastChannel` notifications and cloud actions in `planRestream`. Local starts include the server and enabled channels in the preview. Publishing and changes still require the publishing grant and a confirmed plan.
+
 ## Relay destinations and SRT output
 
 Minimum SSApp 0.4.73 with the relay destination options. Look for `Meshcast`, `Cloudflare Stream`, `Self-hosted SSN` or `SRT` in the saved destination's `service` field. Use existing status and publishing commands. Individual cloud channel controls are in the desktop app.
