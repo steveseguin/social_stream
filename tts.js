@@ -3923,7 +3923,7 @@ TTS.espeakTTS = async function(text, options) {
 TTS.initPiper = async function(voiceName) {
     if (window.location.protocol === "moz-extension:") throw new Error("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.");
     const requestedVoice = (typeof voiceName === "string" && voiceName.trim()) || TTS.piperSettings.voice;
-    if (TTS.piperLoaded && TTS.piperInstance && TTS.piperActiveVoice === requestedVoice) return true;
+    if (TTS.piperLoaded && TTS.piperInstance && TTS.piperActiveVoice === requestedVoice) return TTS.piperInstance;
     // A chat line can arrive while the dock is still preloading this voice.
     if (!TTS.piperLoads.has(requestedVoice)) {
         const pending = TTS.loadPiper(requestedVoice).finally(() => TTS.piperLoads.delete(requestedVoice));
@@ -3967,7 +3967,7 @@ TTS.loadPiper = async function(requestedVoice) {
         
         TTS.piperLoaded = true;
         //console.log("Piper TTS ready!");
-        return true;
+        return piperInstance;
     } catch (error) {
         TTS.piperLoadError = error;
         console.error('Failed to initialize Piper TTS:', error);
@@ -4143,11 +4143,12 @@ TTS.piperTTS = async function(text, options) {
     TTS.localPlaybackSerial = premiumSerial;
     try {
         const requestedVoice = TTS.getVoiceOverride(options) || TTS.piperSettings.voice;
-        // Initialize if needed
-        if (!TTS.piperLoaded || !TTS.piperInstance || TTS.piperActiveVoice !== requestedVoice) {
-            const initialized = await TTS.initPiper(requestedVoice);
+        let piper = TTS.piperLoaded && TTS.piperActiveVoice === requestedVoice ? TTS.piperInstance : null;
+        if (!piper) {
+            // Another voice can finish loading before this request resumes.
+            piper = await TTS.initPiper(requestedVoice);
             if (premiumSerial !== TTS.premiumSerial) return;
-            if (!initialized) {
+            if (!piper) {
                 TTS.reportSpeechError(TTS.piperLoadError, "Piper could not start. Choose another voice.");
                 TTS.finishedAudio();
                 return;
@@ -4160,7 +4161,6 @@ TTS.piperTTS = async function(text, options) {
         }
 
         // Keep replacement requests from running inference on the same model at once.
-        const piper = TTS.piperInstance;
         const speed = TTS.piperSettings.speed;
         const previous = piper.pendingSynthesis || Promise.resolve();
         const pending = previous.catch(() => {}).then(async () => {
