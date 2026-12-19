@@ -5714,6 +5714,8 @@
 					this.ttsReject = null;
 				}
 				cancelBrowserTts(errorMessage = "") {
+					const playback = this.browserSpeechPlayback;
+					this.browserSpeechPlayback = null;
 					if (this.cancelTtsPlayback) this.cancelTtsPlayback();
 					const complete = errorMessage ? this.ttsReject : this.ttsResolve;
 					if (complete) {
@@ -5744,6 +5746,12 @@
 						window.TTS.premiumQueueActive = false;
 					}
 					this.ttsActive = false;
+					// Cancellation owns cleanup now; late completion belongs to the stopped playback.
+					if (playback && playback.paused) {
+						if (playback.restoreProvider) playback.restoreProvider();
+						avatar.setEmotion("happy", false);
+						this.resumeRecognitionAfterTts();
+					}
 				}
 				pauseRecognitionForSpeech() {
 					this.resumeRecognitionAfterSpeech = !micMuted && !!this.recognition;
@@ -5835,9 +5843,11 @@
 						setTimeout(checkIdle, 250);
 					});
 				}
-				async speakTextWithTtsLibrary(text, emotionHint = "") {
+				async speakTextWithTtsLibrary(text, emotionHint, playback, ownsPlayback) {
 					if (!this.shouldUseTtsLibrary() || !text) return false;
 					const selectedProvider = getStoredCohostTtsProvider();
+					playback.restoreProvider = () => applyCohostTtsProvider(selectedProvider);
+					playback.paused = true;
 					this.pauseRecognitionForSpeech();
 					updateDiagnostics({
 						state: "responding",
@@ -5856,13 +5866,14 @@
 							outputPreview: text
 						});
 						const spoke = await runCohostTts(text, selectedProvider, this);
-						if (spoke === null) return true; // Speech was cancelled; do not start a fallback.
+						if (!ownsPlayback() || spoke === null) return true; // Cancelled; do not start a fallback.
 						if (!spoke && selectedProvider !== "system") {
 							updateVoiceTelemetry({
 								outputState: getCohostTtsProviderLabel() + " failed; retrying System TTS",
 								outputPreview: text
 							});
-							if (await runCohostTts(text, "system", this) === null) return true;
+							const fallback = await runCohostTts(text, "system", this);
+							if (!ownsPlayback() || fallback === null) return true;
 							applyCohostTtsProvider(selectedProvider);
 						}
 						updateDiagnostics({
@@ -5877,12 +5888,15 @@
 						});
 						return true;
 					} finally {
-						avatar.setEmotion("happy", false);
-						applyCohostTtsProvider(selectedProvider);
-						this.resumeRecognitionAfterTts();
+						if (ownsPlayback()) {
+							playback.paused = false;
+							avatar.setEmotion("happy", false);
+							playback.restoreProvider();
+							this.resumeRecognitionAfterTts();
+						}
 					}
 				}
-				speakTextChunk(text, emotionHint = "") {
+				speakTextChunk(text, emotionHint, ownsPlayback) {
 					return new Promise((resolve, reject) => {
 						if (!BROWSER_TTS_AVAILABLE || !text) {
 							resolve();
@@ -5910,6 +5924,7 @@
 						utterance.pitch = 1;
 						utterance.volume = cohostOutputVolume;
 						utterance.onstart = () => {
+							if (settled || !ownsPlayback()) return;
 							this.ttsActive = true;
 							avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
 							updateDiagnostics({
@@ -5934,12 +5949,23 @@
 					});
 				}
 				async speakTextResponse(text) {
-					if (!this.shouldUseBrowserTts()) {
-						return;
+					if (!this.shouldUseBrowserTts() || this.stopped) return;
+					const playback = { paused: false };
+					this.browserSpeechPlayback = playback;
+					const ownsPlayback = () => this.browserSpeechPlayback === playback && !this.stopped;
+					try {
+						await this.playBrowserSpeech(text, playback, ownsPlayback);
+					} catch (error) {
+						if (ownsPlayback()) throw error;
+					} finally {
+						if (this.browserSpeechPlayback === playback) this.browserSpeechPlayback = null;
 					}
+				}
+				async playBrowserSpeech(text, playback, ownsPlayback) {
 					const speechEmotion = inferAvatarEmotionFromText(text);
 					const speechText = sanitizeTextForSpeech(text);
-					if (await this.speakTextWithTtsLibrary(speechText, speechEmotion)) {
+					const spoke = await this.speakTextWithTtsLibrary(speechText, speechEmotion, playback, ownsPlayback);
+					if (!ownsPlayback() || spoke) {
 						return;
 					}
 					const chunks = this.buildSpeechChunks(speechText);
@@ -5953,6 +5979,7 @@
 						});
 						return;
 					}
+					playback.paused = true;
 					this.pauseRecognitionForSpeech();
 					updateDiagnostics({
 						state: "responding",
@@ -5967,13 +5994,14 @@
 					try {
 						window.speechSynthesis.cancel();
 						for (const chunk of chunks) {
-							if (this.stopped) return;
+							if (!ownsPlayback()) return;
 							updateVoiceTelemetry({
 								outputState: "Browser TTS speaking",
 								outputPreview: chunk
 							});
-							await this.speakTextChunk(chunk, speechEmotion);
+							await this.speakTextChunk(chunk, speechEmotion, ownsPlayback);
 						}
+						if (!ownsPlayback()) return;
 						updateDiagnostics({
 							state: "connected",
 							connected: "yes",
@@ -5985,9 +6013,12 @@
 							outputPreview: speechText
 						});
 					} finally {
-						this.clearActiveTtsRequest();
-						avatar.setEmotion("happy", false);
-						this.resumeRecognitionAfterTts();
+						if (ownsPlayback()) {
+							playback.paused = false;
+							this.clearActiveTtsRequest();
+							avatar.setEmotion("happy", false);
+							this.resumeRecognitionAfterTts();
+						}
 					}
 				}
 				async setupSpeechRecognition() {
@@ -6110,10 +6141,13 @@
 				}
 				restartRecognition() {
 					if (this.stopped || this.ttsActive || !this.recognition || micMuted) return;
+					const recognition = this.recognition;
+					const generation = this.stopGeneration;
 					setTimeout(() => {
-						if (!this.isRecognizing && !this.ttsActive && !this.stopped && !micMuted) {
+						if (recognition === this.recognition && generation === this.stopGeneration &&
+							!this.isRecognizing && !this.ttsActive && !this.stopped && !micMuted) {
 							try {
-								this.recognition.start();
+								recognition.start();
 							} catch (_e) {
 								// Already started — ignore race condition
 							}
@@ -10067,6 +10101,7 @@
 				const audio = window.TTS.audio;
 				return new Promise(resolve => {
 					let settled = false;
+					let cancelled = false;
 					let sawError = false;
 					let fallbackTimer = null;
 					const cleanup = () => {
@@ -10082,7 +10117,10 @@
 						cleanup();
 						resolve(ok);
 					};
-					const cancelPlayback = () => done(null);
+					const cancelPlayback = () => {
+						cancelled = true;
+						done(null);
+					};
 					if (owner) owner.cancelTtsPlayback = cancelPlayback;
 					// Existing audio elements may still hold the original completion handler.
 					const onAudioEnded = () => {
@@ -10097,6 +10135,7 @@
 						return originalConsoleError.apply(console, arguments);
 					};
 					window.TTS.finishedAudio = function patchedCohostFinishedAudio(event) {
+						if (cancelled) return;
 						try {
 							originalFinishedAudio.call(window.TTS, event);
 						} finally {
