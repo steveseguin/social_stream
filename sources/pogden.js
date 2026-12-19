@@ -393,13 +393,13 @@
 					if (!isExtensionOn){ clearPending = true; }
 				}
 			} catch(e){}
-			if (!isExtensionOn){ return; }
 			m.addedNodes.forEach(function(node){
 				if (!(node instanceof HTMLElement)){ return; }
-				lastAddTime = Date.now();
 				if (historyMode){
+					lastAddTime = Date.now();
 					seedCandidate(node);
-				} else {
+				} else if (isExtensionOn){
+					lastAddTime = Date.now();
 					processCandidate(node, true);
 				}
 			});
