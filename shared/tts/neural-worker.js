@@ -84,26 +84,38 @@ async function asset(url, progress, loading, previousUrl, expectedBytes) {
         }), { signal: loading.signal });
         return new Response(stream).arrayBuffer();
     }
+    function checkCancelled() {
+        if (loading?.signal.aborted) throw loading.signal.reason;
+    }
     let cache;
     try {
+        checkCancelled();
         cache = await caches.open('ssn-neural-tts-v1');
+        checkCancelled();
         for (const key of [url, previousUrl]) {
             if (!key) continue;
             const stored = await cache.match(key);
+            checkCancelled();
             if (!stored) continue;
             const bytes = await read(stored);
+            checkCancelled();
             if ((!expectedBytes || bytes.byteLength === expectedBytes) && usable(bytes)) return bytes;
             if (!expectedBytes) break;
             await cache.delete(key);
+            checkCancelled();
         }
     } catch (error) {
         if (loading?.signal.aborted) throw error;
     }
+    checkCancelled();
     progress({ message: 'Downloading speech model or voice…' });
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            response = await fetch(url, expectedBytes ? { cache: 'no-store' } : loading && { signal: loading.signal });
+            checkCancelled();
+            const options = expectedBytes ? { cache: 'no-store' } : undefined;
+            response = await fetch(url, loading ? { ...options, signal: loading.signal } : options);
+            checkCancelled();
             if (response.ok || response.status < 500) break;
         } catch (error) {
             if (loading?.signal.aborted) throw error;
@@ -118,6 +130,7 @@ async function asset(url, progress, loading, previousUrl, expectedBytes) {
         (self.location.protocol === 'file:' || /\bOBS\//i.test(self.navigator?.userAgent));
     const saving = cache && !expectedBytes && !buffered && cache.put(url, response.clone()).catch(() => {});
     const bytes = await read(response);
+    checkCancelled();
     // Check small voice files before saving. Keep streaming large models as before.
     if (expectedBytes && bytes.byteLength !== expectedBytes) throw new Error('Invalid Kokoro voice data');
     if (!usable(bytes)) {
@@ -274,8 +287,25 @@ async function readDesktopWeights(model, loadId, getBytes) {
     const controller = new AbortController();
     const loading = { signal: controller.signal, lastRead: performance.now() };
     let busy = false;
+    let idleTimer;
+    let idleError;
+    const noProgressMs = 30000;
+    const stopped = new Promise(resolve => {
+        loading.signal.addEventListener('abort', resolve, { once: true });
+    });
+    function checkIdle() {
+        const remaining = noProgressMs - (performance.now() - loading.lastRead);
+        if (remaining > 0) {
+            idleTimer = setTimeout(checkIdle, remaining);
+            return;
+        }
+        if (loading.signal.aborted) return;
+        idleError = new Error('No speech model data received for 30 seconds. Check the connection and try again.');
+        controller.abort(idleError);
+    }
+    idleTimer = setTimeout(checkIdle, noProgressMs);
     const timer = setInterval(async () => {
-        if (busy) return;
+        if (busy || loading.signal.aborted) return;
         busy = true;
         const stalled = performance.now() - loading.lastRead > 8000;
         const status = await desktopRequest({ model, loadId, stalled });
@@ -283,13 +313,32 @@ async function readDesktopWeights(model, loadId, getBytes) {
         busy = false;
     }, 400);
     try {
-        const bytes = await getBytes(loading);
+        // Cache Storage can ignore AbortSignal while it looks up a response.
+        // Stop waiting, then let asset() discard any late result before fetching.
+        const bytes = await Promise.race([getBytes(loading), stopped]);
+        clearTimeout(idleTimer);
+        if (idleError) throw idleError;
+        if (loading.signal.aborted) return { status: loading.signal.reason };
         // Another dock might have finished between the last poll and this read.
         return { bytes, status: await desktopRequest({ model, loadId }) };
     } catch (error) {
-        if (loading.signal.aborted) return { status: loading.signal.reason };
+        if (loading.signal.aborted && !idleError) return { status: loading.signal.reason };
         // Release the failed read. A waiting dock can still supply this line.
         clearInterval(timer);
+        clearTimeout(idleTimer);
+        if (idleError) {
+            let releaseTimer;
+            try {
+                const status = await Promise.race([
+                    desktopRequest({ model, loadId, stalled: true }).catch(() => null),
+                    new Promise(resolve => { releaseTimer = setTimeout(resolve, 1000); })
+                ]);
+                if (status?.pending || status?.ready) return { status, error: idleError };
+            } finally {
+                clearTimeout(releaseTimer);
+            }
+            throw idleError;
+        }
         let status = await desktopRequest({ model, loadId, stalled: true });
         if (status?.loadId === loadId) {
             await new Promise(resolve => setTimeout(resolve, 1000));
@@ -298,6 +347,7 @@ async function readDesktopWeights(model, loadId, getBytes) {
         if (status?.pending || status?.ready) return { status, error };
         throw error;
     } finally {
+        clearTimeout(idleTimer);
         clearInterval(timer);
     }
 }
