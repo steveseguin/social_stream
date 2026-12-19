@@ -313,19 +313,29 @@
 	// settings.captureevents
 	
 	
-	chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(response){  // {"state":isExtensionOn,"streamID":channel, "settings":settings}
-		if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError) { return; }
-		response = response || {};
-		if ("settings" in response){
-			settings = response.settings;
-			if (settings?.customdiscordchannel?.textsetting) {
-				textSettingsArray = parseTextSettingList(settings.customdiscordchannel.textsetting);
-			} else {
-				textSettingsArray = [];
-			}
-		}
+	function isReplyDestination(){
+		if (!settings.discord && !(window.ninjafy || window.electronApi)){ return false; }
+		return /^\/channels\/(?:\d+|@me)\/\d+(?:\/\d+)?\/?$/.test(location.pathname) && isChannelAllowed();
+	}
+
+	function updateReplyDestination(){
+		if (window.ninjafy || window.electronApi){ return; }
+		chrome.runtime.sendMessage(chrome.runtime.id, {
+			cmd: "setReplyDestination", url: location.href, active: isReplyDestination()
+		}, function(){ void chrome.runtime.lastError; });
+	}
+
+	function applySettings(next){
+		settings = next || {};
+		textSettingsArray = parseTextSettingList(settings.customdiscordchannel && settings.customdiscordchannel.textsetting);
+		updateReplyDestination();
+	}
+
+	chrome.runtime.sendMessage(chrome.runtime.id, { getSettings: true, settingsOnly: true }, function(response){
+		if (chrome.runtime.lastError || !response){ return; }
+		applySettings(response.settings);
 	});
-	
+
 	
 	
 	(function() {
@@ -386,28 +396,26 @@
 		function (request, sender, sendResponse) {
 			try{
 				if ("getSource" == request){sendResponse("discord");	return;	}
-				if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
-
-					if (!isChannelAllowed()) {
+				if ("checkReplyDestination" === request){
+					updateReplyDestination();
+					sendResponse(true);
+					return;
+				}
+				if ("focusChat" == request){
+					var editor = isReplyDestination() && document.querySelector('div[class*="slateTextArea"][contenteditable="true"]');
+					if (!editor || editor.closest('[aria-disabled="true"], [aria-readonly="true"]') || !editor.getClientRects().length) {
 						sendResponse(false);
 						return;
 					}
-
-					document.querySelector('div[class*="slateTextArea"]').focus();
-					sendResponse(true);
+					editor.focus();
+					sendResponse(document.activeElement === editor);
 					return;
 				}
 
 				if (typeof request === "object"){
 					if ("settings" in request){
-						settings = request.settings;
+						applySettings(request.settings);
 						sendResponse(true);
-						if (settings.customdiscordchannel.textsetting) {
-							textSettingsArray = parseTextSettingList(settings.customdiscordchannel.textsetting);
-						} else {
-							textSettingsArray = [];
-						}
-
 						return;
 					}
 				}

@@ -5577,6 +5577,10 @@ function filterInstagramInboxStoryKeys(senderTabId, claimantId, accountId, story
 	return { granted: true, emitKeys };
 }
 
+function usesReplyDestinationUpdates(url) {
+	return url.startsWith("https://www.instagram.com/") || url.startsWith("https://discord.com/") || url.startsWith("https://discord.gg/");
+}
+
 function releaseInstagramInboxPollerForTab(tabId) {
 	if (instagramInboxPollerLease.tabId === tabId) {
 		instagramInboxPollerLease.owner = "";
@@ -5606,10 +5610,14 @@ try {
 			if (changeInfo.status === "loading") {
 				releaseInstagramInboxPollerForTab(tabId);
 			}
-			// Clear content script registration on navigation - it will re-register via getSettings
+			// A navigation invalidates the old reply destination and source type.
 			if (changeInfo.status === "loading" && changeInfo.url) {
 				priorityTabs.delete(tabId);
 				tabSourceCache.delete(tabId);
+			}
+			// A same-document navigation keeps the content script running.
+			if (changeInfo.url && usesReplyDestinationUpdates(changeInfo.url)) {
+				chrome.tabs.sendMessage(tabId, "checkReplyDestination", function () { void chrome.runtime.lastError; });
 			}
 			if (changeInfo.status === "complete" && tab.url) {
 				const videoId = extractVideoId(tab.url);
@@ -7680,10 +7688,16 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				});
 			}
 			return true;
+		} else if (request.cmd === "setReplyDestination") {
+			if (!isSSAPP && hasSenderTabId && sender.frameId === 0 && request.url === senderTabUrl && usesReplyDestinationUpdates(senderTabUrl)) {
+				if (request.active) priorityTabs.add(senderTabId);
+				else priorityTabs.delete(senderTabId);
+			}
+			sendResponse(true);
 		} else if ("getSettings" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
 			sendResponse({ state: isExtensionOn, streamID: streamID, password: password, settings: getEffectiveSettingsForSources() }); // respond to Youtube/Twitch/Facebook with the current state of the plugin; just as possible confirmation.
-			if (hasSenderTabId) {
+			if (hasSenderTabId && !request.settingsOnly) {
 				try {
 					priorityTabs.add(senderTabId);
 				} catch (e) {

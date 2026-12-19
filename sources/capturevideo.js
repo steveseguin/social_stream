@@ -1343,8 +1343,9 @@
         // Don't process videos here - wait for settings to load
     }
 	
-	// Handle settings from background script
-	chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(response){
+	// Handle settings from background script. settingsOnly: sources/discord.js decides
+	// whether this tab is somewhere to send replies.
+	chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true, "settingsOnly": true }, function(response){
 		if (response && "settings" in response){
 			settings = response.settings;
 			const newState = settings?.vdoninjadiscord ? true : false;

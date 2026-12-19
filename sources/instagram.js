@@ -795,7 +795,9 @@
 	// the visible username text, and the message is whatever text follows it in
 	// the row.
 
-	var LIVE_COMMENT_INPUT_SELECTOR = "footer textarea, footer input, footer [contenteditable='true'], [aria-label='Add a comment…']";
+	var COMMENT_INPUT_SELECTOR = "textarea[aria-label^='Add a comment'], textarea[placeholder^='Add a comment'], [contenteditable='true'][aria-label^='Add a comment']";
+	var LIVE_COMMENT_INPUT_SELECTOR = "footer textarea, footer input[type='text'], footer input:not([type]), footer [contenteditable='true'], " + COMMENT_INPUT_SELECTOR;
+	var POST_COMMENT_INPUT_SELECTOR = "article form textarea, article form [contenteditable='true'], " + COMMENT_INPUT_SELECTOR;
 	var PROFILE_IMG_SELECTOR = "img[alt*='profile picture'], img[alt*='profile photo']";
 	var PROFILE_IMG_FALLBACK_SELECTOR = "img[src]";
 
@@ -1599,11 +1601,32 @@
 
 	// ---------- Settings / messaging ----------
 
-	chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(response){
-		if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError){ return; }
-		response = response || {};
+	// Capture can discover Live from page content. For typing, require a Live or post URL.
+	function replyInputSelector(){
+		var path = location.pathname;
+		var live = path.match(/^\/([^/]+)\/live(?:\/\d+)?\/?$/i);
+		if (live && isProfilePath("/" + live[1])){ return LIVE_COMMENT_INPUT_SELECTOR; }
+		// The non-live comment capture switch does not control outgoing replies.
+		// A post opened from a profile keeps the profile name in front: /name/p/id/.
+		var post = path.match(/^\/(?:([^/]+)\/)?(?:p|reel|reels|tv)\/[^/]+(?:\/c\/[^/]+)?\/?$/i);
+		if (post && (!post[1] || isProfilePath("/" + post[1]))){
+			return POST_COMMENT_INPUT_SELECTOR;
+		}
+		return "";
+	}
+
+	function updateReplyDestination(){
+		if (isSsappContext()){ return; }
+		chrome.runtime.sendMessage(chrome.runtime.id, {
+			cmd: "setReplyDestination", url: location.href, active: !!replyInputSelector()
+		}, function(){ void chrome.runtime.lastError; });
+	}
+
+	chrome.runtime.sendMessage(chrome.runtime.id, { getSettings: true, settingsOnly: true }, function(response){
+		if (chrome.runtime.lastError || !response){ return; }
 		if ("settings" in response){ settings = response.settings || {}; }
 		if ("state" in response){ isExtensionOn = !!response.state; }
+		updateReplyDestination();
 	});
 
 	function simulateFocus(element) {
@@ -1616,20 +1639,29 @@
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		try {
 			if ("getSource" === request){ sendResponse("instagram"); return; }
-			if ("focusChat" === request){
-				var chatInput = document.querySelector(LIVE_COMMENT_INPUT_SELECTOR)
-					|| document.querySelector("textarea[class]")
-					|| document.querySelector("[contenteditable='true']");
-				if (!chatInput){ sendResponse(false); return; }
-				chatInput.focus();
-				simulateFocus(chatInput);
+			if ("checkReplyDestination" === request){
+				updateReplyDestination();
 				sendResponse(true);
+				return;
+			}
+			if ("focusChat" === request){
+				var selector = replyInputSelector();
+				var chatInput = selector && document.querySelector(selector);
+				if (!chatInput || chatInput.disabled || chatInput.readOnly || !isElementVisible(chatInput)
+					|| chatInput.closest('[aria-disabled="true"], [aria-readonly="true"]')){
+					sendResponse(false);
+					return;
+				}
+				chatInput.focus();
+				if (document.activeElement === chatInput){ simulateFocus(chatInput); }
+				sendResponse(document.activeElement === chatInput);
 				return;
 			}
 			if (typeof request === "object" && request){
 				if ("state" in request){ isExtensionOn = !!request.state; }
 				if ("settings" in request){
 					settings = request.settings || {};
+					updateReplyDestination();
 					sendResponse(true);
 					return;
 				}

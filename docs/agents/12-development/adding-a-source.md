@@ -50,6 +50,10 @@ chrome.runtime.sendMessage(chrome.runtime.id, { getSettings: true }, function(re
 });
 ```
 
+   The extension also registers the tab for replies. Use `{ getSettings: true, settingsOnly: true }` to read settings without changing registration. Instagram and Discord use `setReplyDestination` on startup, on settings changes and when the extension sends `checkReplyDestination` after navigation.
+
+   Always check the current page and editor in `focusChat`. Direct replies and broadcasts with no registered tabs can reach an unregistered tab. Return true only when the intended editor has focus.
+
 4. Watch the chat container with `MutationObserver` or platform-specific events.
 5. Parse each new message into an SSN payload.
 6. Send the payload:
@@ -213,6 +217,7 @@ Minimum source validation:
 - Confirm avatars, badges, membership, donation, and content images render when available.
 - Confirm message deletion/moderation sync if the source supports it.
 - Confirm sending chat back, if implemented.
+- Check replies after navigating without a reload. Verify that neither a direct reply nor a broadcast types into a non-chat field.
 - Confirm visibility/background behavior.
 - Confirm hosted/local/beta WebSocket source URL patterns if relevant.
 - Confirm standalone app behavior if the source is expected to work there.
