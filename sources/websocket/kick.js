@@ -7799,12 +7799,13 @@ function extractReplyDetails(message, payload) {
 }
 
 function forwardDeletedMessage(evt, bridgeMeta) {
+    // Kick's chat socket gives the delete event its own ID and nests the message ID.
     const messageId = pickFirstString(
         [
             evt?.message_id,
             evt?.messageId,
-            evt?.id,
             evt?.message?.id,
+            evt?.id,
             evt?.data?.message_id,
             evt?.data?.messageId,
             evt?.data?.id

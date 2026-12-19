@@ -6552,6 +6552,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				if (request.type === "numbersetting30" && (request.value === "" || request.value == null)) request.value = 30000;
 			}
 			const existingSetting = settings[request.setting];
+			const previousBlocks = request.setting === "blacklistusers" && existingSetting?.textsetting;
 			const isObjectSetting = existingSetting && typeof existingSetting === "object" && !Array.isArray(existingSetting);
 			const valueIsEmpty = request.value === "" || request.value === null || request.value === undefined;
 			const isToggleField = typedSetting && SETTINGS_OBJECT_TOGGLE_PATTERN.test(request.type);
@@ -6645,6 +6646,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				},
 				function () {
 					const storageError = chrome.runtime.lastError;
+					if (previousBlocks && !storageError && isExtensionOn) {
+						notifyRemovedBlocks(previousBlocks);
+					}
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
 						messagePopup({chatBackgroundEdit});
 					}
@@ -14888,8 +14892,11 @@ async function sendTargetP2P(data, target, options) {
 	return false;
 }
 
-async function broadcastLeaderboardReset(payload) {
-	payload = payload || { action: "resetleaderboard" };
+function broadcastLeaderboardReset(payload) {
+	return broadcastDockControl(payload || { action: "resetleaderboard" });
+}
+
+async function broadcastDockControl(payload) {
 	var p2p = sendTargetP2P(payload, "dock");
 	var relayed = false;
 	try {
@@ -18180,6 +18187,29 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	broadcastSourceControlMessageToWebsocketPages(message, platforms);
 }
 
+function parseBlockedUsers(value) {
+	return String(value || "").split(",").map(user => {
+		const parts = user.split(":").map(part => part.trim());
+		return { username: parts[0], type: parts[1] || "*" };
+	}).filter(user => user.username);
+}
+
+function notifyRemovedBlocks(previous) {
+	// Compare with the current list in case the user was blocked again while saving.
+	const remaining = new Map();
+	for (const { username, type } of parseBlockedUsers(settings.blacklistusers?.textsetting)) {
+		if (!remaining.has(username)) remaining.set(username, new Set());
+		remaining.get(username).add(type);
+	}
+	for (const user of parseBlockedUsers(previous)) {
+		const types = remaining.get(user.username);
+		if (types?.has(user.type)) continue;
+		// An all-sources block can also cover a later block from a single Dock row.
+		if (user.type === "*" && types) user.keep = Array.from(types);
+		broadcastDockControl({ unblockUser: user });
+	}
+}
+
 function blockUser(data, syncToSource = true) {
 	// Initialize blacklist settings if not present
 
@@ -18198,10 +18228,7 @@ function blockUser(data, syncToSource = true) {
 			resave = true;
 		}
 
-		const blacklist = settings.blacklistusers.textsetting.split(",").map(user => {
-			const parts = user.split(":").map(part => part.trim());
-			return { username: parts[0], type: parts[1] || "*" };
-		});
+		const blacklist = parseBlockedUsers(settings.blacklistusers.textsetting);
 
 		var altSourceType = data.type || "";
 		if (altSourceType == "youtubeshorts") {

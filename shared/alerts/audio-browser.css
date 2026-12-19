@@ -39,6 +39,32 @@ select { width:100%; padding:5px 8px; }
 .card-actions button { font-size:13px; padding:6px 9px; }
 .use-sound { background:var(--button); flex:1; }
 .card-actions [data-preview-label] { min-width:88px; }
+.loop-actions,.playlist-tools,#queue li { display:flex; align-items:center; gap:6px; }
+.loop-actions { margin-bottom:6px; }
+#playlist h2 { margin:0 0 6px 4px; font-size:16px; }
+.loop-actions [data-queue] { min-width:38px; padding:2px; font-size:21px; }
+.loop-actions [aria-pressed=true],#show-playlist[aria-expanded=true] { background:var(--button); border-color:var(--accent); }
+#playlist { margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); scroll-margin:12px; }
+#queue { margin:0; padding:0; max-height:32vh; overflow:auto; }
+#queue li { padding:5px; }
+#queue li+li { border-top:1px solid var(--line); }
+#queue li span { flex:1; overflow-wrap:anywhere; }
+#queue button { min-width:34px; padding:3px; }
+.playlist-tools { flex-wrap:wrap; margin-top:12px; gap:12px; }
+.playlist-tools label { flex-direction:row; align-items:center; font-size:13px; }
+.playlist-tools select { width:auto; }
+.playlist-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.playlist-actions button { flex:none; }
+@media (max-width:750px) {
+    .browsing-music .player { flex-wrap:wrap; padding:10px 14px; gap:8px; }
+    .browsing-music .player>div { width:100%; }
+    .browsing-music .player label { flex-direction:row; align-items:center; min-width:0; }
+    .browsing-music .player input[type=range] { max-width:30vw; }
+    .browsing-music .player label[for=preview-volume] { width:100%; }
+    .browsing-music main { padding-bottom:215px; }
+    .browsing-music.playing-track main { padding-bottom:255px; }
+    .browsing-music .player button { padding:6px 9px; font-size:13px; }
+}
 .mix-download { font-size:13px; min-height:38px; text-align:center; }
 .browsing-mixes .browser-tools .filters { grid-template-columns:1fr; }
 .browsing-mixes .sound-grid { grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)); }

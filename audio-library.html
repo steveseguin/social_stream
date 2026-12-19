@@ -8,17 +8,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sound library — Social Stream Ninja</title>
   <link rel="icon" href="icons/favicon.ico">
-  <link rel="stylesheet" href="shared/alerts/audio-browser.css?v=2">
+  <link rel="stylesheet" href="shared/alerts/audio-browser.css?v=3">
 <script src="shared/utils/hostedAssets.js" data-asset-stylesheet></script>
   <script defer src="shared/alerts/audio-catalog.js"></script>
-  <script defer src="shared/overlay-audio.js?v=2"></script>
-  <script defer src="shared/alerts/audio-browser.js?v=2"></script>
+  <script defer src="shared/overlay-mic.js?v=3"></script>
+  <script defer src="shared/overlay-audio.js?v=3"></script>
+  <script defer src="shared/alerts/audio-browser.js?v=3"></script>
 </head>
 <body>
   <header>
     <div><a class="brand" href="./">SOCIAL STREAM NINJA</a><h1>Find your sound.</h1>
       <p id="intro">Sound effects and ready-to-play voices for your stream.</p>
-      <p id="music-intro" hidden>Set the preview volume, select <b>Copy OBS link</b> and paste it into an OBS Browser Source. <a href="overlays/editor.html?t=screen">Overlay Studio</a> · <a href="#dj-mixes">DJ mixes</a> · <a href="https://github.com/steveseguin/social_stream/releases/tag/music-long-play">Music packs and MIDI</a></p>
+      <p id="music-intro" hidden>Set the preview volume and copy an OBS link, or use <b>+</b> to build a playlist. <a href="overlays/editor.html?t=screen">Overlay Studio</a> · <a href="#dj-mixes">DJ mixes</a> · <a href="https://github.com/steveseguin/social_stream/releases/tag/music-long-play">Music packs and MIDI</a></p>
       <p id="mix-intro" hidden>Download an MP3 to play as a Media Source in OBS. <a href="https://github.com/steveseguin/social_stream/releases/tag/music-long-play">Track lists, packs and offline player</a> · <a href="https://github.com/steveseguin/social_stream/releases/download/music-long-play/Long-Play-Scores.zip">MIDI and lighting cues</a></p>
       <p id="random-help" hidden>Choose one sound, or use + to build a random set.</p></div>
     <button id="close-browser" type="button" hidden>Close</button>
@@ -44,6 +45,20 @@
       <div id="theme-sounds"></div>
     </section>
     <div class="results-bar"><p id="count" role="status" aria-live="polite"></p><button id="reset" type="button">Clear filters</button></div>
+    <section id="playlist" aria-label="Playlist" hidden>
+      <h2>Playlist</h2>
+      <p id="empty-playlist">Use + on a track to add it here.</p>
+      <ol id="queue"></ol>
+      <div class="playlist-tools">
+        <label>Crossfade<select id="fade"><option value="0">Off</option><option value="2" selected>2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+        <label><input type="checkbox" id="shuffle"> Shuffle</label>
+        <label title="In SSApp, start sharing under File > Overlay microphone"><input type="checkbox" id="duck"> Lower volume on SSApp mic</label>
+        <div class="playlist-actions">
+          <button type="button" id="play-list">Preview playlist</button>
+          <button type="button" class="use-sound" id="copy-list">Copy playlist link</button>
+        </div>
+      </div>
+    </section>
     <div id="sounds" class="sound-grid" aria-label="Sound results"></div>
     <p id="empty" hidden>No sounds match. Try another phrase or clear the filters.</p>
     <button id="more" type="button" hidden>Show more sounds</button>
@@ -53,6 +68,7 @@
       <div id="timeline" hidden><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Track position"><span id="track-time"></span></div>
     </div>
     <label for="preview-volume">Preview volume <input id="preview-volume" type="range" min="0" max="100" value="35" aria-label="Preview volume"><output id="volume-label" for="preview-volume">35%</output></label>
+    <button type="button" id="show-playlist" aria-controls="playlist" aria-expanded="false" hidden>Playlist (0)</button>
     <button id="stop" type="button" disabled>Stop preview</button>
     <button id="use-choices" type="button" hidden disabled>Use random set (0)</button>
     <button id="apply-theme" type="button" hidden disabled>Apply sounds</button>

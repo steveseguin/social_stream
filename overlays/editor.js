@@ -630,6 +630,12 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 			wrap.appendChild(help);
 		}
+		if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
+			var test = document.createElement("div");
+			test.id = "mic-test";
+			wrap.appendChild(test);
+		}
+		if (field.tip) wrap.title = field.tip;
 		if (field.listen || field.listenClip) {
 			wrap.classList.add("with-listen");
 			var listen = document.createElement("button");
@@ -650,7 +656,116 @@ document.addEventListener("DOMContentLoaded", function () {
 		return wrap;
 	}
 
+	// The editor owns the input. Rebuilding the preview can never open a mic or an OBS socket.
+	var micTest, testSource;
+	function setupMic(settings) {
+		var host = $("mic-test");
+		if (host && SSO.micConfig) settings = SSO.micConfig(def,settings);
+		var source = host && settings.ssnmic ? settings.ssninput : null;
+		if (source === testSource && (!source || micTest)) {
+			if (micTest) micTest.configure(settings);
+			return;
+		}
+		testSource = source;
+		if (micTest) {
+			SSO.testMic = null;
+			micTest.dispose();
+			micTest = null;
+		}
+		if (!host) return;
+		host.innerHTML = "";
+		var help = host.parentNode.querySelector(".help");
+		if (!source) {
+			if (def.id === "listening") help.firstChild.nodeValue = "Use Open or OBS Interact to start direct mic or shared audio.";
+			return;
+		}
+		help.firstChild.nodeValue = source === "app" ? "In SSApp, open File > Overlay microphone and start sharing." :
+			source === "obs" ? "Use your local OBS WebSocket password." :
+			source === "share" ? "Choose a tab or screen and include audio." : "Direct mic access in OBS may need a startup flag.";
+		var result = "", calibration;
+		var meter = document.createElement("meter");
+		meter.setAttribute("aria-label","Input level");
+		meter.min = -80; meter.max = 0; meter.value = -80;
+		var status = document.createElement("div");
+		status.className = "help";
+		status.setAttribute("role","status");
+		var tune = document.createElement("button");
+		tune.className = "btn small"; tune.type = "button"; tune.textContent = "Calibrate";
+		tune.title = "Measure two seconds of room noise, then speak for three seconds";
+		var tools = document.createElement("div");
+		tools.className = "row";
+		tools.appendChild(meter);
+		tools.appendChild(tune);
+		tools.hidden = true;
+		tune.onclick = function () {
+			calibration = calibration ? null : { start:performance.now(), quiet:[], voice:[] };
+			tune.textContent = calibration ? "Cancel" : "Calibrate";
+			result = "";
+		};
+		function measure(db) {
+			var age = performance.now() - calibration.start;
+			if (age < 2000) {
+				if (age > 300) calibration.quiet.push(db);
+				return "Stay quiet for " + Math.ceil((2000-age)/1000) + "s";
+			}
+			if (age < 5000) {
+				calibration.voice.push(db);
+				return "Speak normally for " + Math.ceil((5000-age)/1000) + "s";
+			}
+			function percentile(list) {
+				list.sort(function (a,b) { return a-b; });
+				return list[Math.floor(list.length * .85)];
+			}
+			var noise = percentile(calibration.quiet), speech = percentile(calibration.voice);
+			calibration = null;
+			tune.textContent = "Calibrate";
+			if (!(speech > noise + 9 && speech > -60)) return "Too little difference. Try again closer to the mic.";
+			var gate = Math.max(-75,Math.min(-15,Math.round(noise + 6)));
+			var gain = Math.round(.85 / (Math.pow(10,speech/20) - Math.pow(10,gate/20)));
+			cfg.ssngate = gate;
+			cfg.ssngain = Math.min(60,Math.max(1,gain));
+			["ssngain","ssngate"].forEach(function (key) {
+				var slider = $("f-" + key);
+				slider.value = slider.nextElementSibling.value = cfg[key];
+			});
+			update();
+			return "Calibrated. Speak to check the result.";
+		}
+		micTest = SSNMic.start(settings,function (mic,peak) {
+			if (mic.live !== !!SSO.testMic && micTest === mic) {
+				SSO.testMic = mic.live ? mic : null;
+				update(true);
+			}
+			if (!mic.live) {
+				calibration = null;
+				tune.textContent = "Calibrate";
+				tools.hidden = true;
+				status.textContent = result = "";
+				return;
+			}
+			var waiting = (source === "app" || source === "obs") && !mic.connected;
+			tools.hidden = waiting;
+			meter.value = Math.max(-80,20 * Math.log10(mic.raw || .0001));
+			if (waiting) {
+				calibration = null;
+				tune.textContent = "Calibrate";
+				result = "";
+			} else if (calibration) result = measure(meter.value);
+			var message = waiting ? (source === "app" ? "Waiting for SSApp..." : "Choose an active OBS input.") : result || "Live preview";
+			if (status.textContent !== message) status.textContent = message;
+			try {
+				var viewer = $("preview").contentWindow.SSO;
+				if (viewer && viewer.mic === mic && viewer.testPaint) viewer.testPaint(mic,peak);
+			} catch (e) {}
+		},host);
+		host.appendChild(tools);
+		host.appendChild(status);
+	}
+	window.addEventListener("pagehide",function () { setupMic({}); });
+	window.addEventListener("pageshow",function (event) { if (event.persisted && $("mic-test")) update(true); });
+
 	function buildForm() {
+		setupMic({});
 		var form = $("form");
 		form.innerHTML = "";
 		var groups = {};
@@ -677,13 +792,14 @@ document.addEventListener("DOMContentLoaded", function () {
 				audio.textContent = "Copy audio link";
 				audio.title = "Loop just the selected music and ambience in another OBS Browser Source";
 				audio.onclick = function () {
-					copyLink(SSNSound.audioLink(SSNSound.scene(def.id, cfg), cfg, viewerBase), "Audio link copied. Paste it into an OBS Browser Source.");
+					copyLink(SSNSound.audioLink(SSNSound.scene(def.id, cfg), SSO.micConfig ? SSO.micConfig(def,cfg) : cfg, viewerBase), "Audio link copied. Paste it into an OBS Browser Source.");
 				};
 				fs.appendChild(audio);
 			}
 			form.appendChild(fs);
 		});
 		refreshVisibility();
+		if (visible({group:"Microphone"})) setupMic(cfg);
 	}
 	function refreshVisibility() {
 		def.fields.forEach(function (f) {
@@ -817,6 +933,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (settings.ssnmic && !visible({group:"Microphone"})) {
 			settings = Object.assign({}, settings, { ssnmic:"" });
 		}
+		setupMic(settings);
 		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
 		var preset = $("sizePreset");
@@ -863,7 +980,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			((settings.ssnmic && settings.ssninput === "app" || def.id === "listening" && settings.sync === "app") ? " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>." : settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
 			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
@@ -908,7 +1025,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 		}
 		if (still) { stillButtons(); }
-		var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + "&preview";
+		var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + (SSO.testMic ? "&preview=mic" : "&preview");
 		if (still) {
 			// Channel art can hold a lot of text. Its settings ride after the #, which no server is sent, so the link can
 			// always be opened again however long it gets. What the preview page reads from the query itself (scale, css)

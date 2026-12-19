@@ -223,9 +223,11 @@
 	// Builds "t=id&key=value" for an overlay link, omitting ordinary defaults.
 	SSO.buildQuery = function (def, cfg) {
 		var parts = ["t=" + encodeURIComponent(def.id)];
+		if (SSO.micConfig) cfg = SSO.micConfig(def,cfg);
 		def.fields.forEach(function (field) {
 			if (!(field.key in cfg)) { return; }
-			if (field.group === "Microphone" && (!cfg.ssnmic || (field.key === "ssncooldown" && cfg.ssnmic !== "peak"))) return;
+			if (field.group === "Microphone" && (!cfg.ssnmic || (field.key === "ssncooldown" && cfg.ssnmic !== "peak") ||
+				(field.key === "ssnvoice" && cfg.ssninput === "obs") || (field.key === "ssnduck" && !cfg.ssnmusic))) return;
 			var value = cfg[field.key];
 			// Keep a renamed field explicit so a legacy URL key can be used independently.
 			if (!field.legacyKey && encodeValue(field, value) === encodeValue(field, fieldDefault(field))) { return; }

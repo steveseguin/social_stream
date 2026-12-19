@@ -12,24 +12,50 @@
 		"lowerthird lowerthirdfx streamername vkit xmasframe status playercard banner title pets cat napcorner clover diorama photo bounce logocube " +
 		"disco3d midnight liquidlight groovetrip ambient garland corners socialline campfire fireplace floaties lanterns3d fishtank seasonal seasonfx seasonstrip winterstrip xmasfall " +
 		"splat island3d trophy3d city pixelcrossing tinyworld habitats wilds retro8 retro3d arcadebreak kaiju world2077 world2277 orbitaldock deepspace tipbar tipcta bpm").split(" ");
+	// Listening rooms already have their own beat selector and direct capture.
+	SSO.micConfig = function (def,cfg) {
+		if (def.id === "listening" && cfg.sync === "app") return Object.assign({},cfg,{ssninput:"app",ssnmic:"1"});
+		return cfg;
+	};
 	SSO.micFields = function (def) {
 		var burst = effects.indexOf(def.id) !== -1;
-		if (!burst && designs.indexOf(def.id) < 0) return;
-		var modes = SSNMic.modes, on = { ssnmic:"!" };
-		def.fields.push(
+		var listening = def.id === "listening";
+		if (!listening && !burst && designs.indexOf(def.id) < 0) return;
+		var modes = SSNMic.modes, on = listening ? {sync:"app"} : {ssnmic:"!"};
+		if (!listening) def.fields.push(
 			{ key:"ssnmic", label:"React to sound", group:"Microphone", type:"select", options:burst ? [modes[0],modes[3]] : modes, default:"", keep:true },
 			{ key:"ssninput", label:"Input", group:"Microphone", type:"select", options:SSNMic.inputs, default:"mic", keep:true, show:on,
-				help:"Preview uses sample motion. OBS may need a startup flag for direct mic access." },
+				help:"Direct mic access in OBS may need a startup flag." }
+		);
+		def.fields.push(
 			{ key:"ssngain", label:"Sensitivity", group:"Microphone", type:"range", default:10, min:1, max:60, step:1, show:on, keep:true },
-			{ key:"ssngate", label:"Noise gate (dB)", group:"Microphone", type:"range", default:-48, min:-80, max:-15, step:1, show:on, keep:true },
+			{ key:"ssngate", label:"Noise gate (dB)", group:"Microphone", type:"range", default:-48, min:-80, max:-15, step:1, show:on, keep:true }
+		);
+		if (!listening) def.fields.push(
 			{ key:"ssncooldown", label:"Cooldown (seconds)", group:"Microphone", type:"range", default:3, min:0.5, max:60, step:0.5, show:{ssnmic:"peak"}, keep:true }
 		);
+		def.fields.push({ key:"ssnvoice", label:"Voice focus", group:"Microphone", type:"bool", default:false, keep:true,
+			show:listening ? on : {ssnmic:"!",ssninput:"!obs"}, tip:"Ignore short clicks, low hum and high hiss" });
+		if (def.fields.some(function (field) { return field.key === "ssnmusic"; })) {
+			def.fields.push({ key:"ssnduck", label:"Lower music while speaking", group:"Microphone", type:"bool", default:false, keep:true,
+				show:Object.assign({ssnmusic:true},on), tip:"Fade music down while the input is active" });
+		}
+		if (listening) return;
 		if (burst) def.micBurst = true;
+		else def.fields.push({ key:"ssnlook", label:"Extra effect", group:"Microphone", type:"select", default:"", keep:true, show:on,
+			options:[["","None"],["glow","Glow"],["color","Color shift"],["pulse","Brightness pulse"]] });
 	};
 
 	// One receiver per display, including when an OBS scene change replays the design.
 	SSO.enableMic = function (def, root, cfg, ctx) {
-		if (!cfg.ssnmic || ctx.preview || ctx.hosted || ctx.params.has("demo") || ctx.params.has("staticart") || window.parent !== window) return;
+		cfg = SSO.micConfig(def,cfg);
+		if (!cfg.ssnmic || ctx.hosted || ctx.params.has("demo") || ctx.params.has("staticart")) return;
+		var test;
+		if (ctx.preview || window.parent !== window) {
+			if (ctx.params.get("preview") !== "mic" || window.parent === window) return;
+			try { test = window.parent.SSO.testMic; } catch (e) {}
+			if (!test || !test.live) return;
+		}
 		var id = def.id, busyUntil = 0;
 		if (id === "moment" && cfg.kind !== "hype") return;
 		if (def.micBurst) {
@@ -66,13 +92,21 @@
 			if (level === previous) return;
 			previous = level;
 			root.style.setProperty("--mic",level);
+			if (cfg.ssnlook) {
+				document.body.style.filter = !level ? "" : cfg.ssnlook === "color" ? "hue-rotate(" + Math.round(level * 110) + "deg)" :
+					cfg.ssnlook === "glow" ? "drop-shadow(0 0 " + level * 12 + "px rgba(90,220,255," + level + ")) brightness(" + (1 + .16*level) + ")" :
+					"brightness(" + (1 + .35*level) + ")";
+			}
 			if (id === "status") {
 				var badge = root.querySelector(".st-speaking");
 				if (badge) badge.classList.toggle("on",level > .05);
 			}
 		}
-		SSO.mic = SSNMic.start(cfg,paint);
-		if (def.micBurst) return;
+		if (test) {
+			SSO.mic = test;
+			SSO.testPaint = paint;
+		} else SSO.mic = SSNMic.start(cfg,paint);
+		if (def.micBurst || id === "listening") return;
 		root.style.setProperty("--mic","0");
 		var selector = {
 			frame:".cam,.frame", lowerthird:".lt", headerbar:".sx-bg", infocycle:".sx-bg", cat:".cat-box",

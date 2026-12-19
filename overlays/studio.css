@@ -98,6 +98,9 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 .fld textarea { min-height: 76px; resize: vertical; }
 .fld .help { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .fld .row { display: flex; align-items: center; }
+#mic-test .row { margin-top: 8px; }
+#mic-test .row[hidden] { display: none; }
+#mic-test meter { flex: 1; min-width: 0; height: 18px; }
 .fld .row > * + * { margin-left: 8px; }
 .fld input[type=range] { flex: 1; min-width: 0; }
 .fld .row input.val { width: 70px; flex-shrink: 0; }

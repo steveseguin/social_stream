@@ -5168,6 +5168,7 @@
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
 			const blockedAccountIds = new Map();
+			const blockedNames = new Map();
 
 			// Automatic mutes use the same account and source scope as background.js.
 			function senderMuteKey(message) {
@@ -9328,57 +9329,11 @@
 					}
 					return;
 				} else if ("blockUser" in data) {
-					try {
-						const { userid, type } = data.blockUser;
-						if (userid && type && type !== "*") {
-							// Display names can change or belong to more than one account.
-							const sources = normalizeSourceControlType(type) === "youtube" ? ["youtube", "youtubeshorts"] : [type];
-							for (const source of sources) {
-								if (!blockedAccountIds.has(source)) blockedAccountIds.set(source, new Set());
-								blockedAccountIds.get(source).add(String(userid));
-								deleteMessages({ delete: { userid, type: source } }, false, true);
-							}
-							return true;
-						}
-						const blockName = data.blockUser.chatname || data.blockUser.username;
-						if (blockName && data.blockUser.type) {
-							if (!localBlockUserList) {
-								localBlockUserList = Object.create(null);
-							}
-							if (localBlockUserList[blockName]) {
-								if (!localBlockUserList[blockName].includes(data.blockUser.type)) {
-									localBlockUserList[blockName].push(data.blockUser.type);
-								}
-							} else {
-								localBlockUserList[blockName] = [data.blockUser.type];
-							}
-							deleteMessages({ delete: { chatname: blockName, type: data.blockUser.type } }, false, true);
-
-							if (data.blockUser.type == "youtube") {
-								if (!localBlockUserList[blockName].includes("youtubeshorts")) {
-									localBlockUserList[blockName].push("youtubeshorts");
-								}
-								deleteMessages({ delete: { chatname: blockName, type: "youtubeshorts" } }, false, true);
-							}
-
-						} else if (data.blockUser.username) {
-							if (!localBlockUserList) {
-								localBlockUserList = Object.create(null);
-							}
-							if (localBlockUserList[data.blockUser.username]) {
-								if (!localBlockUserList[data.blockUser.username].includes("*")) {
-									localBlockUserList[data.blockUser.username].push("*");
-								}
-							} else {
-								localBlockUserList[data.blockUser.username] = ["*"];
-							}
-							deleteMessages({ delete: { chatname: data.blockUser.username } }, false, true);
-						}
-						return true;
-					} catch (e) {
-						console.error(e);
-					}
-					return;
+					applyDockBlock(data.blockUser);
+					return true;
+				} else if ("unblockUser" in data) {
+					removeDockBlock(data.unblockUser);
+					return true;
 				} else if ("vipUser" in data) {
 					try {
 						if (data.vipUser.username && data.vipUser.type) {
@@ -10911,7 +10866,51 @@
 				}
 			}
 
-			var localBlockUserList = false;
+			function applyDockBlock(user, localOnly = false) {
+				if (!user || (user.type && typeof user.type !== "string")) return;
+				const type = normalizeSourceControlType(user.type || "*");
+				const userid = user.userid && type !== "*" ? String(user.userid) : "";
+				const name = (user.type && user.chatname) || user.username;
+				if (!userid && !name) return;
+
+				// A saved handle can differ from the display name. Local-only blocks have no saved entry.
+				const username = localOnly ? null : String(userid || user.username || name).trim();
+				const blocks = userid ? blockedAccountIds : blockedNames;
+				const key = userid || name;
+				if (!blocks.has(key)) blocks.set(key, []);
+				const entries = blocks.get(key);
+				if (!entries.some(entry => entry.type === type && entry.username === username)) {
+					entries.push({ type, username });
+				}
+
+				const sources = type === "youtube" ? ["youtube", "youtubeshorts"] : [type];
+				for (const source of sources) {
+					const target = userid ? { userid } : { chatname: name };
+					if (user.type) target.type = source;
+					deleteMessages({ delete: target }, false, true);
+				}
+			}
+
+			function removeDockBlock(user) {
+				if (!user || !user.username || !user.type || typeof user.type !== "string") return;
+				const type = normalizeSourceControlType(user.type);
+				const keep = Array.isArray(user.keep) ? user.keep.map(source => normalizeSourceControlType(String(source))) : [];
+				for (const blocks of [blockedAccountIds, blockedNames]) {
+					for (const [key, entries] of blocks) {
+						const remaining = entries.filter(entry => entry.username !== user.username ||
+							(type === "*" ? keep.includes(entry.type) : entry.type !== type));
+						if (!remaining.length) blocks.delete(key);
+						else if (remaining.length !== entries.length) blocks.set(key, remaining);
+					}
+				}
+			}
+
+			function isBlockedInDock(entries, type) {
+				if (!entries) return false;
+				const source = normalizeSourceControlType(type);
+				return entries.some(entry => entry.type === "*" || entry.type === source);
+			}
+
 			function blockUser(element) {
 				try{
 					var blockUnavailableReason = getBlockUserUnavailableReason();
@@ -10922,19 +10921,7 @@
 					
 					//console.log(chatName, type);
 					
-					if (!localBlockUserList) {
-						localBlockUserList = Object.create(null);
-					}
 					if (chatName && type) {
-						if (localBlockUserList[chatName]) {
-							if (!(type in localBlockUserList[chatName])) {
-								localBlockUserList[chatName].push(type);
-							}
-						} else {
-							localBlockUserList[chatName] = [type];
-						}
-						deleteMessages({ delete: { chatname: chatName, type: type } }, false, true);
-
 						let sendBlob = {};
 						sendBlob.chatname = chatName;
 						sendBlob.type = type;
@@ -10956,8 +10943,11 @@
 						//console.log(sendBlob);
 
 						if (blockUnavailableReason) {
+							applyDockBlock({ chatname: chatName, type }, true);
 							showDockActionNotice(blockUnavailableReason);
 						} else {
+							// Only canonical IDs are available for matching Dock rows. Keep the saved key for name fallbacks.
+							applyDockBlock({ chatname: chatName, type, userid: element.dataset.userid, username: sendBlob.userid || username });
 							send2Extension({ action: "blockUser", value: sendBlob });
 						}
 					}
@@ -12965,7 +12955,7 @@
 						showType = data.type;
 					}
 					if (timedOutSenders.size && timedOutSenders.get(senderMuteKey(data)) > Date.now()) return;
-					if (data.userid && blockedAccountIds.get(data.type)?.has(String(data.userid))) return;
+					if (data.userid && isBlockedInDock(blockedAccountIds.get(String(data.userid)), data.type)) return;
 					var safeDataId = escapeAttributeValue(data.id);
 					var safeDataType = escapeAttributeValue(data.type);
 					if (stripDonationData){
@@ -13007,16 +12997,8 @@
 						}
 						data.chatname = data.chatname.trim();
 
-						if (localBlockUserList) {
-							if (localBlockUserList[rawName]) {
-								if (localBlockUserList[rawName].includes(data.type)) {
-									return; // blocked locally
-								} else if (localBlockUserList[rawName].includes("*")) {
-									return; // blocked locally
-								}
-							}
-						}
-						
+						if (isBlockedInDock(blockedNames.get(rawName), data.type)) return;
+
 						if (timedOutUsers[data.chatname+":"+data.type]){
 							if (timedOutUsers[data.chatname+":"+data.type] < Date.now()){
 								delete timedOutUsers[data.chatname+":"+data.type];

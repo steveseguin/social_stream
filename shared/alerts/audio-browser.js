@@ -101,7 +101,11 @@
         serial++;
         timeline.hidden = true;
         document.body.classList.remove('playing-track');
-        if (active) { active.ontimeupdate = null; active.pause(); active.removeAttribute('src'); active.load(); }
+        if (previewList) {
+            previewList.dispose();
+            previewList = null;
+            playList.textContent = 'Preview playlist';
+        } else if (active) { active.ontimeupdate = null; active.pause(); active.removeAttribute('src'); active.load(); }
         active = null; activeId = ''; paintPlayback();
     }
     function preview(sound, next) {
@@ -144,6 +148,108 @@
         else showURL(url);
     }
     function showURL(url) { window.prompt('Copy this sound URL', url); }
+    var playlistButton = document.getElementById('show-playlist');
+    var playlistPanel = document.getElementById('playlist');
+    var previewList, queue = [];
+    var playList = document.getElementById('play-list');
+    var copyList = document.getElementById('copy-list');
+    function options() {
+        return { ssnmusicvol:Number(volume.value), shuffle:document.getElementById('shuffle').checked,
+            fade:Number(value('fade')), duck:document.getElementById('duck').checked };
+    }
+    function queueChanged() {
+        if (previewList) stop();
+        save('ssn-music-playlist', queue);
+        paintQueue();
+        status(queue.length ? queue.length + (queue.length === 1 ? ' track' : ' tracks') + ' in your playlist.' : 'Playlist empty.');
+    }
+    function paintQueue() {
+        playlistButton.textContent = 'Playlist (' + queue.length + ')';
+        copyList.disabled = playList.disabled = !queue.length;
+        document.getElementById('empty-playlist').hidden = !!queue.length;
+        var list = document.getElementById('queue');
+        list.innerHTML = '';
+        queue.forEach(function (id, i) {
+            var track = tracks.find(function (s) { return s.id === id; });
+            var row = make('li');
+            row.appendChild(make('span',(i+1) + '. ' + track.name));
+            function action(icon, label, delta) {
+                var control = button(icon,label + ' ' + track.name,function () {
+                    queue.splice(i,1);
+                    if (delta) queue.splice(i + delta,0,id);
+                    queueChanged();
+                    var next = list.children[delta ? i+delta : Math.min(i,queue.length-1)];
+                    if (next) next.querySelector('button:not([disabled])').focus();
+                    else playlistButton.focus();
+                });
+                control.title = label;
+                control.disabled = i + delta < 0 || i + delta >= queue.length;
+                row.appendChild(control);
+            }
+            action('\u2191','Move up',-1);
+            action('\u2193','Move down',1);
+            action('\u00d7','Remove',0);
+            list.appendChild(row);
+        });
+        document.querySelectorAll('[data-queue]').forEach(function (el) {
+            var inList = queue.indexOf(el.dataset.queue) >= 0;
+            el.textContent = inList ? '\u2713' : '+';
+            el.title = (inList ? 'Remove from playlist' : 'Add to playlist');
+            el.setAttribute('aria-label',el.title + ' - ' + el.dataset.name);
+            el.setAttribute('aria-pressed',String(inList));
+        });
+    }
+    if (tracks.length) {
+        queue = readList('ssn-music-playlist').filter(function (id,i,list) {
+            return list.indexOf(id) === i && tracks.some(function (track) { return track.id === id; });
+        });
+        var preferences = readList('ssn-playlist-options');
+        if (['0','2','5','10'].indexOf(preferences[0]) !== -1) document.getElementById('fade').value = preferences[0];
+        document.getElementById('shuffle').checked = preferences[1] === 'shuffle';
+        document.getElementById('duck').checked = preferences[2] === 'duck';
+        playlistButton.onclick = function () {
+            var visible = !playlistPanel.hidden && playlistPanel.getBoundingClientRect().bottom > 0;
+            playlistPanel.hidden = visible;
+            playlistButton.setAttribute('aria-expanded',String(!visible));
+            if (!visible) {
+                playlistPanel.scrollIntoView({block:'start'});
+                document.getElementById('fade').focus({preventScroll:true});
+            }
+        };
+        playlistPanel.onchange = function () {
+            if (previewList) { stop(); status('Preview stopped. Play to hear the new settings.'); }
+            save('ssn-playlist-options',[value('fade'),document.getElementById('shuffle').checked ? 'shuffle' : 'order',
+                document.getElementById('duck').checked ? 'duck' : 'full']);
+        };
+        playList.onclick = function () {
+            if (previewList && queue.length > 1) { previewList.next(); return; }
+            var playing = previewList;
+            stop();
+            if (playing) { status('Preview stopped.'); return; }
+            previewList = window.SSNSound.playlist(queue,options(),function (track,audio) {
+                active = audio; activeId = track.id;
+                document.getElementById('playing').textContent = track.name;
+                document.body.classList.add('playing-track');
+                audio.ontimeupdate = function () { if (active === audio) showPosition(track); };
+                showPosition(track);
+                paintPlayback();
+                status('Playing your playlist locally.');
+                playList.textContent = queue.length > 1 ? 'Next track' : 'Stop playlist';
+            },function () { stop(); status('Could not play the playlist. Check browser audio permissions.'); });
+        };
+        copyList.onclick = function () {
+            var url = new URL(window.SSNSound.audioLink({},{})), settings = options();
+            url.searchParams.set('ssnplaylist',queue.join(','));
+            url.searchParams.set('ssnmusicvol',settings.ssnmusicvol);
+            if (queue.length > 1 && settings.fade) url.searchParams.set('ssnfade',settings.fade);
+            if (queue.length > 1 && settings.shuffle) url.searchParams.set('ssnshuffle','1');
+            if (settings.duck) url.searchParams.set('ssnduck','app');
+            if (!navigator.clipboard || !navigator.clipboard.writeText) return showURL(url.href);
+            navigator.clipboard.writeText(url.href).then(function () {
+                status('Playlist copied. Paste into an OBS Browser Source.');
+            },function () { showURL(url.href); });
+        };
+    }
     function render() {
         var matches = window.SSNAudioSearch(value('search'));
         var collection = value('collection'), category = value('category'), language = value('language'), style = value('style'), event = value('event'), duration = Number(value('duration'));
@@ -151,6 +257,12 @@
         var music = collection === 'music' || dj;
         var pool = dj ? mixes : music ? tracks : sounds;
         if (tracks.length && (music !== document.body.classList.contains('browsing-music') || dj !== document.body.classList.contains('browsing-mixes'))) {
+            playlistButton.hidden = !music || dj;
+            if (playlistButton.hidden) {
+                if (previewList) stop();
+                playlistPanel.hidden = true;
+                playlistButton.setAttribute('aria-expanded','false');
+            }
             document.body.classList.toggle('browsing-music', music);
             document.body.classList.toggle('browsing-mixes', dj);
             document.getElementById('intro').hidden = music;
@@ -215,7 +327,8 @@
                 controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + (sound.text || sound.name), function () { use(sound); }, 'use-sound'));
             }
             if (sound.loop) {
-                card.appendChild(button('Copy OBS link', 'Copy OBS Browser Source link for ' + sound.name, function () {
+                var loopActions = make('div','','loop-actions');
+                loopActions.appendChild(button('Copy OBS link', 'Copy OBS Browser Source link for ' + sound.name, function () {
                     var config = {}, profile = {}, key = 'ssn' + sound.loop;
                     profile[sound.loop] = sound.track;
                     config[key] = true;
@@ -226,6 +339,16 @@
                         status('Loop link copied. Paste into an OBS Browser Source.');
                     }, function () { showURL(url); });
                 }, 'use-sound'));
+                var addTrack = button('+','Add to playlist',function () {
+                    var at = queue.indexOf(sound.id);
+                    if (at === -1) queue.push(sound.id);
+                    else queue.splice(at,1);
+                    queueChanged();
+                });
+                addTrack.dataset.queue = sound.id;
+                addTrack.dataset.name = sound.name;
+                loopActions.appendChild(addTrack);
+                card.appendChild(loopActions);
                 var download = make('a', '↓', 'save-track');
                 download.href = sound.url;
                 download.download = sound.name + '.ogg';
@@ -256,6 +379,7 @@
         document.getElementById('count').textContent = count + (dj ? ' mixes' : music ? ' tracks' : ' sounds') + (filtered.length > limit ? ' · showing ' + limit : '');
         document.getElementById('empty').hidden = !!filtered.length;
         document.getElementById('more').hidden = filtered.length <= limit;
+        if (music && !dj) paintQueue();
         paintPlayback();
     }
     function selectedRoles() {
@@ -413,7 +537,7 @@
     document.getElementById('more').addEventListener('click', function () { limit += 36; render(); });
     document.getElementById('stop').addEventListener('click', function () { stop(); status('Preview stopped.'); });
     document.getElementById('use-choices').addEventListener('click', function () { if (choices.length < 2) return; stop(); parent.postMessage({ type: 'ssn-audio-choices', token: token, ids: choices }, location.origin === 'null' ? '*' : location.origin); });
-    volume.addEventListener('input', function () { document.getElementById('volume-label').textContent = volume.value + '%'; if (active) active.volume = Number(volume.value) / 100; });
+    volume.addEventListener('input', function () { document.getElementById('volume-label').textContent = volume.value + '%'; if (previewList) previewList.volume(Number(volume.value) / 100); else if (active) active.volume = Number(volume.value) / 100; });
     document.getElementById('close-browser').hidden = !embedded;
     document.getElementById('random-help').hidden = !multiple;
     document.getElementById('close-browser').addEventListener('click', function () { stop(); send('ssn-audio-close'); });
