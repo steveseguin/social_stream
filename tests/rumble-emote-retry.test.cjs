@@ -12,7 +12,7 @@ assert.ok(bootstrap > 0, 'Rumble bootstrap must exist');
 // Keep the source functions intact; expose them without starting UI/network timers.
 const source = original.slice(0, bootstrap) + `
     window.testRumble = { state, ensureRumbleEmoteCatalog, buildRumbleChatMessage, stopSseLoop,
-        pollOnce, startTimers, disconnect };
+        pollOnce, startTimers, disconnect, processSnapshot, buildSseChatPayload };
 })();`;
 const catalog = '{name:"r+leotoast",is_subs_only:false,position:0,file:"https://example.com/toast.gif"}';
 const message = ':r+leotoast::r+leotoast: \uD83D\uDC4B';
@@ -24,9 +24,10 @@ function fixture(firstResponse) {
     let aborted = false;
     const timers = new Map();
     const requests = [];
-    const window = {};
+    const messages = [];
+    const window = { postMessage(payload) { if (payload.message) messages.push(payload.message); } };
     const context = vm.createContext({
-        window, URL, URLSearchParams, AbortController,
+        window, document: {}, URL, URLSearchParams, AbortController,
         setTimeout(callback, delay) {
             timers.set(++timerId, { callback, at: now + delay });
             return timerId;
@@ -35,6 +36,9 @@ function fixture(firstResponse) {
         Date: class extends Date { static now() { return now; } },
         async fetch(url, options) {
             requests.push(url);
+            if (typeof firstResponse === 'function') {
+                return { ok: true, text: () => firstResponse(url) };
+            }
             if (requests.length === 1 && (firstResponse === 'hung-request' || firstResponse === 'hung-body')) {
                 const pending = new Promise((resolve, reject) => {
                     rejectFirst = reject;
@@ -53,7 +57,7 @@ function fixture(firstResponse) {
         }
     });
     vm.runInContext(source, context);
-    return { ...window.testRumble, requests, timers,
+    return { ...window.testRumble, requests, timers, messages,
         wasAborted: () => aborted,
         rejectFirst: () => rejectFirst(new Error('Old request failed')),
         advance(ms) {
@@ -89,7 +93,7 @@ for (const failure of ['hung-request', 'hung-body']) {
         assert.equal(f.state.sseEmoteCatalogPromise, null);
         f.advance(30000);
         assert.equal(await f.ensureRumbleEmoteCatalog('123'), true);
-        assert.equal(f.buildRumbleChatMessage(message).rendered, true);
+        assert.equal(f.buildRumbleChatMessage(message, '123').rendered, true);
         assert.equal(f.timers.size, 0, 'Successful requests must clear their timeout');
     });
 }
@@ -102,7 +106,7 @@ test('An old failed download cannot erase emotes loaded after reconnecting', asy
     assert.equal(await f.ensureRumbleEmoteCatalog('123'), true);
     f.rejectFirst();
     await oldRequest;
-    assert.equal(f.buildRumbleChatMessage(message).rendered, true);
+    assert.equal(f.buildRumbleChatMessage(message, '123').rendered, true);
     assert.equal(f.timers.size, 0);
 });
 
@@ -110,7 +114,7 @@ for (const failure of ['network-error', 'empty']) {
     test(`Rumble recovers from ${failure} without reconnecting or hammering the catalog`, async () => {
         const f = fixture(failure);
         assert.equal(await f.ensureRumbleEmoteCatalog('123'), false);
-        assert.equal(f.buildRumbleChatMessage(message).chatmessage, message);
+        assert.equal(f.buildRumbleChatMessage(message, '123').chatmessage, message);
         for (let i = 0; i < 29; i++) {
             f.advance(1000);
             assert.equal(await f.ensureRumbleEmoteCatalog('123'), false);
@@ -119,7 +123,7 @@ for (const failure of ['network-error', 'empty']) {
         f.advance(1000);
         assert.equal(await f.ensureRumbleEmoteCatalog('123'), true, 'Retry after 30 seconds must recover');
         assert.equal(f.requests.length, 2);
-        const rendered = f.buildRumbleChatMessage(message);
+        const rendered = f.buildRumbleChatMessage(message, '123');
         assert.equal(rendered.rendered, true);
         assert.equal((rendered.chatmessage.match(/<img /g) || []).length, 2);
         assert.ok(rendered.chatmessage.endsWith(' \uD83D\uDC4B'));
@@ -127,7 +131,7 @@ for (const failure of ['network-error', 'empty']) {
         assert.equal(await f.ensureRumbleEmoteCatalog('123'), true);
         assert.equal(f.requests.length, 2, 'A successful catalog remains cached');
         f.state.settings.textonlymode = true;
-        assert.equal(f.buildRumbleChatMessage(message).chatmessage, message);
+        assert.equal(f.buildRumbleChatMessage(message, '123').chatmessage, message);
     });
 }
 
@@ -191,4 +195,38 @@ test('Disconnect invalidates a pending Rumble response without processing its sn
     assert.equal(f.state.lastFollowerCount, null);
     assert.equal(f.state.lastSocketState, 'disconnected');
     assert.equal(f.state.loading, false);
+});
+
+test('Polling a new stream keeps shortcodes until its own emote catalog arrives', async () => {
+    let finishSecond;
+    const second = new Promise(resolve => { finishSecond = resolve; });
+    const f = fixture(url => url.endsWith('/49') ? catalog : second);
+    f.state.cfg.useSse = false;
+    const poll = (id, timestamp) => {
+        f.processSnapshot({
+            livestreams: [{
+                id, is_live: true, title: 'Test stream',
+                chat: { latest_message: { username: 'Viewer', text: message, created_on: timestamp } }
+            }]
+        }, false);
+        const rows = f.messages.filter(row => row.meta?.plainText === message);
+        assert.ok(rows.length);
+        return rows.at(-1);
+    };
+
+    poll('1d', 1700000001);
+    assert.equal(await f.ensureRumbleEmoteCatalog('1d'), true);
+    assert.match(poll('1d', 1700000002).chatmessage, /toast\.gif/);
+
+    const pending = poll('2b', 1700000003);
+    assert.equal(pending.meta.streamId, '2b');
+    assert.equal(pending.chatmessage, message);
+    assert.deepEqual(f.requests, ['https://rumble.com/chat/popup/49', 'https://rumble.com/chat/popup/83']);
+
+    finishSecond(catalog.replace('toast.gif', 'new-toast.gif'));
+    assert.equal(await f.ensureRumbleEmoteCatalog('2b'), true);
+    assert.match(poll('2b', 1700000004).chatmessage, /new-toast\.gif/);
+    assert.match(f.buildSseChatPayload({
+        text: message, user_id: '1', id: 'sse-1', time: 1700000005
+    }, '2b', {}).chatmessage, /new-toast\.gif/);
 });
