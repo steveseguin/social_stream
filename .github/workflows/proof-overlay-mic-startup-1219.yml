@@ -1,0 +1,83 @@
+name: Overlay mic startup deadline proof
+on:
+  push:
+    branches: [dot/proof-overlay-mic-startup-1219]
+    paths: [.github/workflows/proof-overlay-mic-startup-1219.yml]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Run deterministic lifecycle regressions
+        run: |
+          git rev-parse 'HEAD^{tree}'
+          node --test tests/overlay-mic-startup.test.cjs
+          mkdir -p "$RUNNER_TEMP/overlay-mic-control/tests" "$RUNNER_TEMP/overlay-mic-control/shared"
+          cp tests/overlay-mic-startup.test.cjs "$RUNNER_TEMP/overlay-mic-control/tests/"
+          git show 2eb21c1ef0e6e2d27e45b06874f43af6eda1299d:shared/overlay-mic.js > "$RUNNER_TEMP/overlay-mic-control/shared/overlay-mic.js"
+          if node --test "$RUNNER_TEMP/overlay-mic-control/tests/overlay-mic-startup.test.cjs" > "$RUNNER_TEMP/overlay-mic-control/control.log" 2>&1; then
+            echo "Negative control unexpectedly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/overlay-mic-control/control.log"
+          grep -q '^# fail 3$' "$RUNNER_TEMP/overlay-mic-control/control.log"
+      - name: Replay an already-granted microphone with stalled audio in Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/overlay-mic-browser"
+          npm install --prefix "$RUNNER_TEMP/overlay-mic-browser" --no-audit --no-fund --no-save playwright@1.56.1
+          "$RUNNER_TEMP/overlay-mic-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export PLAYWRIGHT_DIR="$RUNNER_TEMP/overlay-mic-browser/node_modules/playwright"
+          cat > "$RUNNER_TEMP/overlay-mic-browser/proof.cjs" <<'JS'
+          const { execFileSync } = require('node:child_process');
+          const assert = require('node:assert/strict');
+          const { chromium } = require(process.env.PLAYWRIGHT_DIR);
+          const read = ref => execFileSync('git',['show',ref+':shared/overlay-mic.js'],{encoding:'utf8'});
+          const html = '<!doctype html><meta charset="utf-8"><style>body{background:#181825;color:#f5f5ff;font:15px system-ui;margin:0}main{margin:20px;max-width:360px;padding:16px;border-radius:10px;background:#242537}button{background:#14131d;color:white;border:1px solid #fff9;border-radius:5px;padding:6px 9px}button:focus{outline:2px solid #91d1ff}h1{font:600 17px system-ui;margin:0 0 10px}p{margin:12px 0 0;color:#e3e3ee}</style><main><h1>Overlay Studio · test input fixture</h1><div id="test"></div><p id="track"></p></main>';
+          (async()=>{
+           const browser=await chromium.launch();
+           try{
+            for(const [variant,ref] of [['before','2eb21c1ef0e6e2d27e45b06874f43af6eda1299d'],['after','HEAD']]){
+             const page=await browser.newPage({viewport:{width:420,height:200}});
+             await page.route('**/*',r=>r.abort());
+             await page.setContent(html);
+             await page.evaluate(()=>{
+              window.audioTrack={stops:0,readyState:'live',stop(){this.stops++;this.readyState='ended';}};
+              window.ctxClosed=0;
+              window.AudioContext=class {
+                resume(){return new Promise(()=>{});}
+                close(){ctxClosed++;return Promise.resolve();}
+              };
+              Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({
+                getVideoTracks:()=>[],getAudioTracks:()=>[audioTrack],getTracks:()=>[audioTrack]
+              })}});
+             });
+             await page.addScriptTag({content:read(ref)});
+             await page.evaluate(()=>{window.micState=SSNMic.start({ssninput:'mic'},()=>{},document.getElementById('test'));});
+             const button=page.locator('button').first();
+             await button.focus();
+             await page.keyboard.press('Enter');
+             assert.equal(await button.textContent(),'Cancel');
+             await page.waitForTimeout(6450);
+             const observed=await page.evaluate(()=>({stops:audioTrack.stops,closes:ctxClosed,live:micState.live,focused:document.activeElement.tagName==='BUTTON'}));
+             const label=await button.textContent();
+             const repaired=variant==='after';
+             assert.deepEqual(observed,repaired?{stops:1,closes:1,live:false,focused:true}:{stops:0,closes:0,live:false,focused:false});
+             assert.equal(label,repaired?'Audio did not start. Retry':'Cancel');
+             await page.evaluate((s)=>{document.getElementById('track').textContent=s.stops?'Simulated mic released':'Simulated mic still open';},observed);
+             console.log('PASS OVERLAY_MIC',JSON.stringify({variant,label,...observed}));
+             console.log('PNG_'+variant+' '+(await page.screenshot({clip:{x:12,y:12,width:394,height:152}})).toString('base64'));
+             await page.close();
+            }
+            console.log('OVERLAY_MIC_PASS',browser.version());
+           }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          node "$RUNNER_TEMP/overlay-mic-browser/proof.cjs"
