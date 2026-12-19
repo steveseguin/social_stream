@@ -17,9 +17,9 @@ function latch() {
 async function flush() {
     for (let i = 0; i < 20; i++) await Promise.resolve();
 }
-function fixture({ probe, playback, preparation } = {}) {
+function fixture({ probe, playback, preparation, toolStatus } = {}) {
     const pending = new Map(), timers = new Set(), speech = [], posts = [], states = [], statuses = [], errors = [];
-    let id = 0, click, cancelCalls = 0;
+    let id = 0, click, cancelCalls = 0, toolProbe;
     const scope = {
         AbortController,
         OpenAICompatiblePublisher: class {},
@@ -27,6 +27,8 @@ function fixture({ probe, playback, preparation } = {}) {
         window: { speechSynthesis: { cancel() {} }, TTS: { clearQueue() {} } },
         configuredLLMBridgePending: pending,
         probeConfiguredLLMBridge: () => probe ? probe.promise : Promise.resolve(),
+        requestCohostToolStatus: options => { toolProbe = options.onProbe; return toolStatus.promise; },
+        isCohostToolAvailable: () => false,
         postConfiguredLLMBridgePayload(payload) { posts.push(payload); return 1; },
         makeConfiguredLLMRequestId: () => String(++id),
         updateDiagnostics: d => states.push(d.lastEvent),
@@ -54,7 +56,8 @@ function fixture({ probe, playback, preparation } = {}) {
     if (preparation) p.buildToolAwarePromptText = () => preparation.promise;
     use(p);
     return { p, pending, timers, speech, posts, states, statuses, errors, cancelCalls: () => cancelCalls,
-        send: prompt => p.sendPrompt(prompt, 'viewer'),
+        send: (prompt, source = 'viewer') => p.sendPrompt(prompt, source),
+        toolProbe: attempt => toolProbe(attempt),
         click: () => click(),
         lastPending: () => pending.get(posts.at(-1)?.target),
         reply(text) {
@@ -154,4 +157,20 @@ test('the same button still hands off to the existing active speech cancellation
     assert.equal(f.p.responseActive, false);
     assert.deepEqual(f.speech, ['answer A']);
     assert.deepEqual(f.p.conversation.map(m => m.content), ['A', 'answer A']);
+});
+
+test('a delayed tool-availability probe cannot overwrite the stopped status', async () => {
+    const toolStatus = latch(), f = fixture({ toolStatus });
+    const a = f.send('What song is playing?', 'streamer_text');
+    await flush();
+    f.toolProbe(1);
+    assert.match(f.statuses.at(-1), /Checking co-host tool permissions/);
+    f.click();
+    f.toolProbe(2);
+    assert.equal(f.statuses.at(-1), 'Stopped by streamer');
+    toolStatus.resolve({});
+    await a;
+    await flush();
+    assert.deepEqual(f.posts, []);
+    assert.deepEqual(f.speech, []);
 });
