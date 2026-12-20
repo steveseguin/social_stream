@@ -59,6 +59,7 @@ export function initReader({ section, entries, render, getText, getPlatform, isP
     section.classList.toggle('reader-compact', compact);
     section.classList.toggle('reader-black', black);
     section.classList.toggle('reader-hide-time', !byId('time').checked);
+    section.classList.toggle('reader-bottom', byId('bottom').checked);
   }
 
   function markFilters() {
@@ -323,7 +324,7 @@ export function initReader({ section, entries, render, getText, getPlatform, isP
   }
   byId('donations').onchange = () => setDonations(byId('donations').checked);
   compactMedia.addListener(syncDisplay);
-  ['compact', 'black', 'time', 'commands', 'links', 'bots', 'words', 'names', 'visible', 'voice', 'rate', 'delay'].forEach(key => {
+  ['compact', 'black', 'time', 'bottom', 'commands', 'links', 'bots', 'words', 'names', 'visible', 'voice', 'rate', 'delay'].forEach(key => {
     const field = byId(key);
     if (field.type === 'checkbox') field.checked = key === 'names' ? config[key] !== false : config[key] === true;
     else if (key !== 'voice' && config[key] != null) field.value = String(config[key]);
@@ -331,7 +332,8 @@ export function initReader({ section, entries, render, getText, getPlatform, isP
       config[key] = field.type === 'checkbox' ? field.checked : field.value;
       storage.set('reader.settings', config);
       if (key === 'rate') byId('speed').textContent = field.value + 'x';
-      if (['compact', 'black', 'time'].includes(key)) syncDisplay();
+      if (['compact', 'black', 'time', 'bottom'].includes(key)) syncDisplay();
+      if (key === 'bottom') document.getElementById('activity-log').scrollTop = 0;
       if (['commands', 'links', 'bots', 'words', 'delay'].includes(key)) {
         readWords();
         if (key !== 'delay') cancelSpeech();

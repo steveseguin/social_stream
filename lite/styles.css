@@ -1054,6 +1054,11 @@ body.panel-layout[data-panel="activity"] .workspace { width: 100%; max-width: no
   .panel-layout #activity-fullscreen, .phone-reader #activity-fullscreen { display: none; }
 }
 #reader-live { position: absolute; z-index: 2; bottom: .8rem; left: 50%; transform: translateX(-50%); white-space: nowrap; box-shadow: 0 3px 14px #0009; }
+#activity-latest::before { content: "↑ "; }
+.reader-bottom .activity__log { flex-direction: column-reverse; }
+.reader-bottom #activity-latest { top: auto; bottom: .65rem; }
+.reader-bottom #activity-latest::before { content: "↓ "; }
+.reader-bottom #reader-live { top: .8rem; bottom: auto; }
 .reader-black, .reader-black .activity__log { background: #000; }
 .reader-black .activity-item { background: #070909; }
 .reader-user { cursor: pointer; }

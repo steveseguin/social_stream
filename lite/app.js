@@ -1002,7 +1002,10 @@ function renderActivity() {
 }
 
 function updateLatestButton() {
-  elements.activityLatest.hidden = elements.activityLog.scrollTop < 32;
+  // With column-reverse, scrolling up from the newest message makes scrollTop negative.
+  const offset = elements.activityLog.scrollTop;
+  const bottom = elements.activitySection.classList.contains('reader-bottom');
+  elements.activityLatest.hidden = (bottom ? -offset : offset) < 32;
 }
 
 function buildActivityNode(entry) {
