@@ -243,6 +243,10 @@ function normalizeVideoId(value) {
     const parsed = new URL(trimmed);
     const watchId = parsed.searchParams.get('v');
     if (watchId && /^\d+$/.test(watchId)) return watchId;
+    if (parsed.protocol === 'https:' && /(^|\.)facebook\.com$/i.test(parsed.hostname)) {
+      const reel = parsed.pathname.match(/^\/reel\/(\d+)\/?$/i);
+      if (reel) return reel[1];
+    }
   } catch (err) {}
   return trimmed;
 }

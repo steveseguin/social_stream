@@ -8,7 +8,8 @@
 
 	// Discover real source tabs only. A destination name or RTMP key never authorizes a write.
 	function tabs() {
-		return new Promise(resolve => chrome.tabs.query({}, items => resolve((items || []).filter(tab => {
+		const query = parent !== window ? { streamInfo: true } : {};
+		return new Promise(resolve => chrome.tabs.query(query, items => resolve((items || []).filter(tab => {
 			try {
 				const url = new URL(tab.url);
 				return sourcePath.test(url.pathname) && !tab.virtualSourceTarget && tab.accountRole !== "bot";
@@ -29,14 +30,15 @@
 		});
 	}
 
-	async function targets(op) {
+	async function targets(op, notices = new Set()) {
 		const groups = new Map();
 		const found = await tabs();
 		const answers = await Promise.all(found.map(tab => ask(tab, { op })));
 		answers.forEach((answer, i) => {
-			if (!answer || !answer.row) return;
+			const platform = new URL(found[i].url).pathname.match(sourcePath)[1];
+			if (answer?.needsAccess || answer?.waiting || answer?.error) notices.add(platform);
+			if (!answer?.row || answer.row.platform !== platform) return;
 			const row = answer.row;
-			if (row.platform !== new URL(found[i].url).pathname.match(sourcePath)[1]) return;
 			const prior = groups.get(row.id);
 			if (!prior) {
 				groups.set(row.id, { tab: found[i], row, picker: row.broadcasts ? found[i] : null });
@@ -64,8 +66,9 @@
 
 	async function execute(data) {
 		if (data.op === "list" || data.op === "refresh") {
-			const groups = await targets(data.op);
-			return { rows: Array.from(groups.values(), item => item.row) };
+			const notices = new Set();
+			const groups = await targets(data.op, notices);
+			return { rows: Array.from(groups.values(), item => item.row), check: Array.from(notices) };
 		}
 		if (!["save", "select"].includes(data.op) || typeof data.id !== "string") return { error: "Invalid request." };
 		if (saving.has(data.id)) return { error: "Another change is in progress." };
@@ -73,7 +76,10 @@
 		try {
 			const target = (await targets("list")).get(data.id);
 			if (!target) return { error: "Channel disconnected. Refresh first." };
-			const reply = await ask(data.op === "select" && target.picker || target.tab, data);
+			const reply = await ask((data.op === "select" && target.picker) || target.tab, data);
+			if (reply?.row && data.op === "save" && target.row.broadcasts && !reply.row.broadcasts) {
+				reply.row.broadcasts = target.row.broadcasts;
+			}
 			return reply || { uncertain: true };
 		} finally { saving.delete(data.id); }
 	}

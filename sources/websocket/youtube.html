@@ -6371,7 +6371,7 @@ function enableBackgroundKeepAlive() {
 	}
 	async function loadEditorBroadcasts() {
 		const token = getStoredToken(), owner = authenticatedChannelId;
-		if (!hasYouTubeWriteAccess()) throw new Error(getWriteAccessRequiredMessage());
+		if (!hasYouTubeWriteAccess()) throw new Error('Sign in again and allow write access to edit your broadcasts.');
 		ownBroadcastLookupPromise = null;
 		const items = await getOwnYouTubeBroadcastCandidatesOnce(token, owner);
 		if (token !== getStoredToken() || owner !== authenticatedChannelId) return;
@@ -8706,7 +8706,7 @@ function enableBackgroundKeepAlive() {
 			const refreshStreamInfoHandler = function() {
 				if (youtubeStreamDetailBusy) return;
 				setYouTubeStreamDetailsStatus('Loading...');
-				refreshCurrentVideoMetadata().then((videoDetails) => {
+				(youtubeEditor?.only ? loadEditorBroadcasts() : refreshCurrentVideoMetadata()).then((videoDetails) => {
 					if (videoDetails) {
 						addEvent('Loaded current YouTube metadata');
 						setYouTubeStreamDetailsStatus('Loaded current details.', 'success');
@@ -8716,7 +8716,7 @@ function enableBackgroundKeepAlive() {
 				}).catch((error) => {
 					console.error('Failed to refresh YouTube metadata:', error);
 					addEvent('Failed to load current YouTube metadata');
-					setYouTubeStreamDetailsStatus('Could not load the current details.', 'error');
+					setYouTubeStreamDetailsStatus(youtubeEditor?.only ? error.message : 'Could not load the current details.', 'error');
 				});
 			};
 			refreshStreamInfoButton.addEventListener('click', refreshStreamInfoHandler);

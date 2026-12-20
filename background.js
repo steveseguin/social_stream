@@ -868,7 +868,7 @@ if (typeof chrome.runtime == "undefined") {
 		}
 	});
 	chrome.tabs.query = async function (a, callback) {
-		var response = await ipcRenderer.sendSync("getTabs", {});
+		var response = await ipcRenderer.sendSync("getTabs", a?.streamInfo ? { streamInfo: true } : {});
 		// Electron has no tabs.onUpdated/onRemoved events to invalidate this cache.
 		const currentIds = new Set();
 		for (const tab of response) {

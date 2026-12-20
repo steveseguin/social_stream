@@ -114,7 +114,10 @@
 
 		function snapshot() { return current && adapter.valid(current) ? current : null; }
 		async function run(request) {
-			if (request.op === "list") return { row: snapshot() };
+			if (request.op === "list") {
+				const row = snapshot();
+				return { row, needsAccess: !row && !!current, waiting: !row && only };
+			}
 			if (busy) return { error: "Another change is in progress." };
 			busy = true;
 			try {
@@ -151,6 +154,12 @@
 				}
 				const result = await adapter.save(request.changes, verified);
 				if (!result || !snapshot() || row.id !== current.id) return { uncertain: true };
+				for (const [name, text] of Object.entries(request.changes)) {
+					if (name === "category") continue; // Some services return a label for a numeric ID.
+					const expected = name === "tags" ? text.split(",").map(s => s.trim()).filter(Boolean).join(", ") :
+						name === "title" ? text.trim() : text;
+					if (current.fields[name] !== expected) return { uncertain: true };
+				}
 				return { row: current };
 			} catch (error) {
 				return { error: error.message || "Could not update stream details.", uncertain: !!error.uncertain };

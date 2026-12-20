@@ -4918,7 +4918,8 @@ async function apiFetch(path, options = {}, retry = true, requiredToken = null) 
     }
     fetchOptions.headers = headers;
     const res = await fetch(`https://api.kick.com${path}`, fetchOptions);
-    if (res.status === 401 && retry && !requiredToken) {
+    if (res.status === 401 && requiredToken) throw new Error('Kick sign-in expired. Sign in again.');
+    if (res.status === 401 && retry) {
         if (!state.tokens?.refresh_token) {
             clearKickAuthState('Kick session is no longer valid. Please sign in again.');
             throw new Error('Not authenticated.');
@@ -5432,7 +5433,7 @@ async function refreshKickStreamInfo() {
     return channel;
 }
 
-async function resolveKickCategoryId(value) {
+async function resolveKickCategoryId(value, requireExact = false) {
     const query = typeof value === 'string' ? value.trim() : '';
     if (!query) {
         return null;
@@ -5443,7 +5444,7 @@ async function resolveKickCategoryId(value) {
     const data = await apiFetch(`/public/v2/categories?name=${encodeURIComponent(query)}&limit=25`);
     const items = Array.isArray(data?.data) ? data.data : [];
     const exactMatch = items.find(item => (item?.name || '').toLowerCase() === query.toLowerCase());
-    const match = exactMatch || items[0];
+    const match = exactMatch || (!requireExact && items[0]);
     return match?.id ?? null;
 }
 
@@ -5466,7 +5467,7 @@ async function updateKickStreamInfoFromInputs(changes) {
         payload.stream_title = title;
     }
     if (category) {
-        const categoryId = await resolveKickCategoryId(category);
+        const categoryId = await resolveKickCategoryId(category, !!changes);
         if (!categoryId) {
             throw new Error(`Unable to resolve Kick category: ${category}`);
         }

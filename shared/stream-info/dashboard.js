@@ -112,7 +112,9 @@
 	function merge(row, confirmed) {
 		if (!row || !names[row.platform]) return;
 		const item = records.get(row.id) || create(row);
-		Object.assign(item, row, { online: true });
+		if (item.uncertain && !confirmed) return;
+		if (item.fields && item.savedAt !== row.savedAt) item.result = "";
+		Object.assign(item, row, { online: true, broadcasts: row.broadcasts });
 		for (const k of Object.keys(item.draft)) {
 			if (item.draft[k].value === row.fields[k]) delete item.draft[k];
 		}
@@ -134,8 +136,10 @@
 		const problem = warning(item) || item.error, summary = get(".details-line");
 		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
 		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : "");
+		const broadcast = item.broadcasts?.find(b => b.id === item.video);
+		const videoLabel = broadcast ? (broadcast.live ? "Live" : broadcast.start ? "Scheduled " + new Date(broadcast.start).toLocaleString() : "Scheduled") : "Video " + item.video;
 		summary.textContent = problem || item.result || (changed ? "Editing " + changed.toLowerCase() :
-			item.video ? "Video " + item.video : item.fields.category || "Connected");
+			item.video ? videoLabel : item.fields.category || "Connected");
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
 			input.closest(".field").hidden = !(k in item.fields);
@@ -227,6 +231,11 @@
 			if (reply.error) throw new Error(reply.error);
 			if (!reply.row) throw new Error("Refresh to check the selected broadcast.");
 			merge(reply.row, true);
+			for (const other of all()) {
+				if (other.video && other.id.split(":")[1] === item.id.split(":")[1]) {
+					other.selected = other.id === reply.row.id;
+				}
+			}
 			item.error = "";
 		} catch (error) { item.error = error.message; }
 		working = false;
@@ -237,7 +246,10 @@
 		if (!active || !send) return;
 		if (working || document.hidden) { timer = setTimeout(refresh, 3000); return; }
 		const current = ++version;
-		if (force) status.textContent = "Refreshing...";
+		if (force) {
+			feedback = "";
+			status.textContent = "Refreshing...";
+		}
 		try {
 			const reply = await send({ op: force ? "refresh" : "list" });
 			if (current !== version) return;
@@ -245,9 +257,9 @@
 			all().forEach(item => { item.online = false; });
 			reply.rows.forEach(row => merge(row, force));
 			for (const item of all()) {
-				if (!item.online && !dirty(item)) { item.node.remove(); records.delete(item.id); }
+				if (!item.online && !dirty(item) && !item.uncertain) { item.node.remove(); records.delete(item.id); }
 			}
-			status.textContent = "";
+			status.textContent = reply.check?.length ? "Check the " + reply.check.map(platform => names[platform]).join(", ") + " editor for access." : "";
 			el("#empty").textContent = dock ? "Connect an account in Social Stream." : "Connect a channel to edit its stream details. You can keep using Standard chat.";
 			if (!records.size && !dock && !connect.childElementCount) showConnections();
 			render();

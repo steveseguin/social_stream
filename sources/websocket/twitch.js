@@ -5504,7 +5504,7 @@ async function cleanupCurrentConnection() {
 		}
 	}
 
-	async function resolveGameId(category) {
+	async function resolveGameId(category, requireExact = false) {
 		const query = (category || '').trim();
 		if (!query) {
 			return null;
@@ -5530,7 +5530,7 @@ async function cleanupCurrentConnection() {
 			}
 			const items = Array.isArray(data?.data) ? data.data : [];
 			const exactMatch = items.find((item) => (item?.name || '').toLowerCase() === query.toLowerCase());
-			return (exactMatch || items[0] || {}).id || null;
+			return (exactMatch || (!requireExact && items[0]) || {}).id || null;
 		} catch (error) {
 			console.error('resolveGameId error', error);
 			return null;
@@ -5601,7 +5601,7 @@ async function cleanupCurrentConnection() {
 				requestBody.title = title;
 			}
 			if (category) {
-				const gameId = await resolveGameId(category);
+				const gameId = await resolveGameId(category, fromDashboard);
 				if (!gameId) {
 					reportStreamDetails(`No Twitch category found for "${category}".`);
 					return false;
