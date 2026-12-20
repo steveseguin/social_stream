@@ -6619,6 +6619,7 @@ function syncBridgeChatMode() {
 const KICK_PUSHER_OVERLAP_EVENTS = new Set([
     'chat.message.sent', 'livestream.status.updated', 'channel.subscription.new', 'channel.subscription.gifts'
 ]);
+const KICK_BRIDGE_HANDOFF_LIMIT = 1000;
 
 // Native EventSource cannot send an Authorization header. The hosted
 // bridge writes one JSON data line per event, separated by blank lines.
@@ -6644,6 +6645,19 @@ async function readKickBridgeStream(source, url, signal) {
     if (response.status !== 200 || !response.body || !/^text\/event-stream\b/i.test(response.headers.get('content-type') || '')) {
         return source.onerror();
     }
+    // A webhook started before this request may still be split across reads.
+    // Let it finish, but don't stall the new feed if the old one goes silent.
+    if (source.previous?.partialLine) {
+        await new Promise(resolve => {
+            const timer = setTimeout(resolve, 3000);
+            source.previous.finishLine = () => {
+                clearTimeout(timer);
+                resolve();
+            };
+        });
+        if (signal.aborted) return;
+    }
+    source.partialLine = true;
     source.onopen();
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -6660,9 +6674,14 @@ async function readKickBridgeStream(source, url, signal) {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop();
+        source.partialLine = !!buffer;
         for (const line of lines) {
             if (signal.aborted) return;
             if (line.startsWith('data:')) source.onmessage({ origin: url.origin, data: line.slice(5).trim() });
+        }
+        if (!source.partialLine && source.finishLine) {
+            source.finishLine();
+            source.finishLine = null;
         }
     }
 }
@@ -6706,6 +6725,7 @@ function connectBridge(switchChatMode = false) {
             previousIds: previous ? new Set() : null,
             close() {
                 controller.abort();
+                this.finishLine?.();
                 this.previous?.close();
                 this.previous = null;
             }
@@ -6764,12 +6784,18 @@ function connectBridge(switchChatMode = false) {
                 const packet = JSON.parse(evt.data);
                 // During a handoff both streams can carry the same webhook.
                 // Only match Kick's event ID, never the viewer or message text.
-                if (source.previousIds?.delete(packet.messageId)) return;
+                if (source.previousIds && !KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) {
+                    if (source.previousIds.delete(packet.messageId)) return;
+                    // Shared events arrive in order. A new ID ends the overlap.
+                    source.previousIds = null;
+                }
                 if (current !== source) {
                     if (KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) return;
                     if (packet.messageId) {
                         current.previousIds.add(packet.messageId);
-                        if (current.previousIds.size > 1000) current.previousIds.delete(current.previousIds.values().next().value);
+                        if (current.previousIds.size > KICK_BRIDGE_HANDOFF_LIMIT) {
+                            current.previousIds.delete(current.previousIds.values().next().value);
+                        }
                     }
                 }
                 if (kickAutoBan && kickAutoBan.enabled && state.bridge.source === source && !state.bridge.chatDisabled &&
@@ -6789,6 +6815,7 @@ function connectBridge(switchChatMode = false) {
             });
         }
     } catch (err) {
+        disconnectBridge();
         console.error('Bridge connection failed', err);
         log('Unable to connect to bridge: ' + err.message, 'error');
         scheduleBridgeRetry();
