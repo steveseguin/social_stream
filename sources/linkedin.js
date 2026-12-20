@@ -246,14 +246,14 @@ function toDataURL(url, callback) {
 		var observer = new MutationObserver(onMutationsObserved);
 		observer.observe(target, config);
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	var interval = setInterval(function(){
 		if (window.location.pathname.startsWith("/video/live") || window.location.pathname.startsWith("/video/event")  || window.location.pathname.startsWith("/video/golive/") || window.location.pathname.startsWith("/events/")){
 			
 			if (document.querySelectorAll(".video-live-comments").length){
 				if (!document.querySelector(".video-live-comments").dataset.marked){
-					console.log("socialstream loaded");
+					console.log("Social Stream Ninja loaded");
 					document.querySelector(".video-live-comments").dataset.marked="true";
 					setTimeout(function(){
 						document.querySelectorAll(".video-live-comments .video-live-comments__comment-item").forEach(ele=>{ // for debugging only.

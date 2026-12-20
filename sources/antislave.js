@@ -44,7 +44,7 @@
 		// Stacked rows omit the individual authors/IDs. Do not manufacture messages from their count.
 		if (!stackingWarning && row.querySelector(".mstack")) {
 			stackingWarning = true;
-			console.warn('[Social Stream] Turn off AntiSlave chat settings > "Stack repeated messages" to capture each post.');
+			console.warn('[Social Stream Ninja] Turn off AntiSlave chat settings > "Stack repeated messages" to capture each post.');
 		}
 		if (seen.has(row) || row.matches(".sys, .held, .sub-ev, .tip-ev") || row.querySelector(".msg-banned, .msg-held")) return;
 		var name = row.querySelector(":scope > .u");

@@ -209,7 +209,7 @@ These usually pair with `sources/websocket/*.html` pages and hosted/beta source 
 | `sources/websocket/kick.js` | Kick.com | popout | 1 | - | heavy | Intense parser/event/setup validation. |
 | `sources/websocket/nostr.js` | - | - | 1 | - | quick/heavy | Nostr read-only bridge behavior; see `websocket-source-pages.md`. |
 | `sources/websocket/rumble.js` | Rumble; Rumble API URL | popout, websocket | 1 | - | heavy | Intense parser/event/setup validation. |
-| `sources/websocket/socialstreamchat.js` | - | - | 0 | - | quick/heavy | Internal/custom Social Stream Chat room source path; see `websocket-source-pages.md`. |
+| `sources/websocket/socialstreamchat.js` | - | - | 0 | - | quick/heavy | Internal/custom NinjaChatter room source path; see `websocket-source-pages.md`. |
 | `sources/websocket/stageten.js` | StageTEN.tv | standard | 0 | - | quick/heavy | StageTEN PubNub/GraphQL source page; see `websocket-source-pages.md`. |
 | `sources/websocket/streamlabs.js` | - | - | 0 | - | quick/heavy | Streamlabs socket-token alert/event ingestion; see `websocket-source-pages.md`. |
 | `sources/websocket/twitch.js` | Twitch; Twitch IRC WebSocket | popout, websocket | 1 | - | heavy | Intense parser/event/setup validation. |
@@ -231,7 +231,7 @@ These usually pair with `sources/websocket/*.html` pages and hosted/beta source 
 | `sources/websocket/kick.html` | heavy | Kick source page asset; see `kick.md`. |
 | `sources/websocket/nostr.html` | quick/heavy | Nostr source page UI asset; see `websocket-source-pages.md`. |
 | `sources/websocket/rumble.html` | heavy | Rumble API/source page asset; see `rumble.md`. |
-| `sources/websocket/socialstreamchat.html` | quick/heavy | Social Stream Chat source page UI asset; see `websocket-source-pages.md`. |
+| `sources/websocket/socialstreamchat.html` | quick/heavy | NinjaChatter source page UI asset; see `websocket-source-pages.md`. |
 | `sources/websocket/stageten.html` | quick/heavy | StageTEN source page UI asset; see `websocket-source-pages.md`. |
 | `sources/websocket/streamlabs.html` | quick/heavy | Streamlabs socket-token source page UI asset; see `websocket-source-pages.md`. |
 | `sources/websocket/twitch.html` | heavy | Twitch IRC/EventSub source page asset; see `twitch.md`. |

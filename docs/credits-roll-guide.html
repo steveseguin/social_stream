@@ -79,7 +79,7 @@
 					<tbody>
 						<tr><td data-label="Mode">Auto</td><td data-label="Where activity is collected">Inside the loaded Credits page</td><td data-label="How the roll starts">Automatically when OBS or the browser makes the page visible</td><td data-label="Best use">The source remains loaded for the entire stream</td></tr>
 						<tr><td data-label="Mode">Manual</td><td data-label="Where activity is collected">Inside the loaded Credits page</td><td data-label="How the roll starts">Start button, Stream Deck, or API</td><td data-label="Best use">The page stays loaded, but you want exact start timing</td></tr>
-						<tr><td data-label="Mode">Background collection</td><td data-label="Where activity is collected">Inside the Social Stream app or extension</td><td data-label="How the roll starts">Start button, Stream Deck, or API</td><td data-label="Best use">A separate ending scene or a source that is closed/unloaded during the stream</td></tr>
+						<tr><td data-label="Mode">Background collection</td><td data-label="Where activity is collected">Inside the Social Stream Ninja app or extension</td><td data-label="How the roll starts">Start button, Stream Deck, or API</td><td data-label="Best use">A separate ending scene or a source that is closed/unloaded during the stream</td></tr>
 					</tbody>
 				</table>
 				<div class="guide-note"><strong>Set the mode before the stream.</strong> Auto/Manual page data and Background collection data are separate. Changing modes midway through a stream does not transfer names already collected by the other mode.</div>
@@ -101,7 +101,7 @@
 
 			<div class="guide-card">
 				<h2 id="read-section-4">Who appears in the roll</h2>
-				<p>Credits can recognize captured chat participants, memberships/subscriptions, and donation-style activity. A person needs a captured event with a name and platform type; Social Stream cannot list silent viewers whom the platform never reports.</p>
+				<p>Credits can recognize captured chat participants, memberships/subscriptions, and donation-style activity. A person needs a captured event with a name and platform type; Social Stream Ninja cannot list silent viewers whom the platform never reports.</p>
 				<ul class="guide-list">
 					<li><strong>Participant:</strong> a captured message or named activity event.</li>
 					<li><strong>Member/subscriber:</strong> a captured membership field or supported subscription/membership event.</li>
@@ -142,7 +142,7 @@
 
 			<div class="guide-card">
 				<h2 id="read-section-7">Stream Deck and API control</h2>
-				<p>The official Stream Deck plugin exposes Start, Preview, Test, and Reset actions for Credits. The same commands are available through Social Stream's remote-control API:</p>
+				<p>The official Stream Deck plugin exposes Start, Preview, Test, and Reset actions for Credits. The same commands are available through Social Stream Ninja's remote-control API:</p>
 				<table class="guide-table guide-table-stack">
 					<thead><tr><th>Action</th><th>HTTP example</th></tr></thead>
 					<tbody>
@@ -152,7 +152,7 @@
 						<tr><td data-label="Action"><code>creditsReset</code></td><td data-label="HTTP example"><code>https://io.socialstream.ninja/SESSION_ID/creditsReset</code></td></tr>
 					</tbody>
 				</table>
-				<p>Replace <code>SESSION_ID</code> with the active Social Stream session. Enable <strong>remote API control of extension</strong> under Global settings &rarr; Mechanics. The Credits Browser Source must be connected for Start, Preview, or Test to appear on screen.</p>
+				<p>Replace <code>SESSION_ID</code> with the active Social Stream Ninja session. Enable <strong>remote API control of extension</strong> under Global settings &rarr; Mechanics. The Credits Browser Source must be connected for Start, Preview, or Test to appear on screen.</p>
 				<p><a href="../obs-control-dock.html" class="btn btn-primary">Open the OBS Control Dock</a> <a href="obs-control-dock-guide.html" class="btn btn-secondary">View Setup Guide</a></p>
 			</div>
 
@@ -165,7 +165,7 @@
 					<li><strong>Chatters are missing:</strong> Auto/Manual requires the Credits page to have remained loaded. Use Background collection for a separate ending scene.</li>
 					<li><strong>Members or donors are missing:</strong> confirm the platform source emitted a named membership or donation event and that Only donors/Only supporters is not excluding it.</li>
 					<li><strong>Names vanished after a completed roll:</strong> enable <strong>Save credits list in this overlay</strong>, use Preview, or use Background mode. A normal page-collected Start run consumes displayed entries when saving and looping are off.</li>
-					<li><strong>Old names remain:</strong> select <strong>Reset saved credits</strong> before the next stream. Background data is stored per Social Stream session until reset.</li>
+					<li><strong>Old names remain:</strong> select <strong>Reset saved credits</strong> before the next stream. Background data is stored per Social Stream Ninja session until reset.</li>
 				</ul>
 			</div>
 		</div>

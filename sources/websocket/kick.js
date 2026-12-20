@@ -169,6 +169,7 @@ const CODE_VERIFIER_KEY = 'kickPkceVerifier';
 const STATE_KEY = 'kickOAuthState';
 const KICK_SCOUT_TOKEN_STORAGE_KEY = 'kickScoutBridgeToken';
 const KICK_ADVANCED_CONTROLS_STORAGE_KEY = 'kickAdvancedControls';
+const KICK_WEBHOOK_ALERTS_KEY = 'kickReceiveWebhookAlerts';
 
 const DEFAULT_CONFIG = {
     clientId: '01KDYJ7WYZB2NMHZBE4ZZX61XR',
@@ -244,6 +245,7 @@ const state = {
     autoStart: {
         running: false,
         lastSlug: '',
+        pendingCheck: false,
         pendingForce: false
     },
     subscriptionRetry: {
@@ -251,6 +253,7 @@ const state = {
         delayMs: SUBSCRIPTION_RETRY_DELAY_MS
     },
     bridge: {
+        receiveAlerts: true,
         source: null,
         retryTimer: null,
         status: 'disconnected',
@@ -2447,6 +2450,7 @@ function initElements() {
         alertsFeedEmpty: q('alerts-feed-empty'),
         socketState: q('socket-state'),
         bridgeState: q('bridge-state'),
+        webhookAlerts: q('receive-webhook-alerts'),
         subscriptionSummary: q('subscription-summary'),
         chatMessage: q('chat-message'),
         chatType: q('chat-send-type'),
@@ -2678,6 +2682,60 @@ function sanitizeStoredConfig(cfg) {
         } catch (_) {}
     }
     return sanitized;
+}
+
+function initWebhookAlerts() {
+    if (kickEditor?.only || isLiteEmbedded()) return;
+    const toggle = els.webhookAlerts;
+    const subtitle = document.querySelector('#kick-setup .subtitle');
+    const defaultSubtitle = subtitle?.textContent;
+
+    function showPreference() {
+        if (toggle) toggle.checked = state.bridge.receiveAlerts;
+        if (subtitle) subtitle.textContent = state.bridge.receiveAlerts
+            ? defaultSubtitle : 'Webhook alerts and backup chat are off. Direct chat is still available.';
+    }
+
+    function setAlerts(enabled) {
+        if (state.bridge.receiveAlerts === enabled) return;
+        state.bridge.receiveAlerts = enabled;
+        showPreference();
+        if (enabled) {
+            // A subscription check can still be running after the feed was closed.
+            if (state.autoStart.running && state.channelId) connectBridge();
+            else maybeAutoStart();
+        } else {
+            // Other devices can share the same Kick subscriptions.
+            clearSubscriptionRetryTimer();
+            state.autoStart.pendingCheck = false;
+            state.autoStart.pendingForce = false;
+            pendingBridgeEvents.length = 0;
+            disconnectBridge();
+            updateSocketState();
+        }
+        updateAuthStatus();
+    }
+
+    try {
+        state.bridge.receiveAlerts = localStorage.getItem(KICK_WEBHOOK_ALERTS_KEY) !== '0';
+    } catch (_) {}
+    showPreference();
+    if (toggle) {
+        toggle.parentElement.classList.remove('hidden');
+        toggle.addEventListener('change', () => {
+            setAlerts(toggle.checked);
+            try {
+                localStorage.setItem(KICK_WEBHOOK_ALERTS_KEY, toggle.checked ? '1' : '0');
+            } catch (_) {
+                log('Could not save the webhook setting for next time.', 'warning');
+            }
+        });
+    }
+    window.addEventListener('storage', event => {
+        if (event.key === KICK_WEBHOOK_ALERTS_KEY && event.storageArea === localStorage && event.newValue !== null) {
+            setAlerts(event.newValue === '1');
+        }
+    });
 }
 
 function loadTokens() {
@@ -3086,10 +3144,10 @@ function updateAuthStatus() {
     els.authState.className = authed ? 'status-chip' : 'status-chip warning';
     // Hide auth-dependent status chips when not signed in
     if (els.subscriptionSummary) {
-        els.subscriptionSummary.style.display = authed ? '' : 'none';
+        els.subscriptionSummary.style.display = authed && state.bridge.receiveAlerts ? '' : 'none';
     }
     if (els.bridgeState) {
-        els.bridgeState.style.display = authed ? '' : 'none';
+        els.bridgeState.style.display = authed && state.bridge.receiveAlerts ? '' : 'none';
     }
     // Show/hide sign in and sign out buttons based on auth state
     if (els.startAuth) {
@@ -4343,7 +4401,7 @@ async function connectPusherSocket() {
     }
     const config = state.socket.pusherConfig;
     if (state.socket.pusherRejectedConfig === `${config.key}:${config.cluster}`) {
-        state.socket.pusherConfigError = 'Kick chat settings are outdated. Retrying automatically; update Social Stream if this continues.';
+        state.socket.pusherConfigError = 'Kick chat settings are outdated. Retrying automatically; update Social Stream Ninja if this continues.';
         recoverPusherSocket('outdated_chat_config', {
             status: 'error', error: state.socket.pusherConfigError, delayMs: PUSHER_CONFIG_RETRY_MS
         });
@@ -4917,6 +4975,8 @@ async function apiFetch(path, options = {}, retry = true, requiredToken = null) 
         headers['Content-Type'] = 'application/json';
     }
     fetchOptions.headers = headers;
+    // A refresh can outlast a disconnect, channel switch or change of preference.
+    if (path === '/public/v1/events/subscriptions' && (!state.bridge.receiveAlerts || options.signal?.aborted)) return null;
     const res = await fetch(`https://api.kick.com${path}`, fetchOptions);
     if (res.status === 401 && requiredToken) throw new Error('Kick sign-in expired. Sign in again.');
     if (res.status === 401 && retry) {
@@ -6338,6 +6398,7 @@ function clearSubscriptionRetryTimer() {
 }
 
 function scheduleSubscriptionRetry(delayMs = SUBSCRIPTION_RETRY_DELAY_MS) {
+    if (!state.bridge.receiveAlerts) return;
     const bucket = state.subscriptionRetry;
     if (!bucket) {
         return;
@@ -6474,8 +6535,15 @@ async function resolveChannelId(force = false) {
     return state.channelId;
 }
 
+function currentWebhookFeed(feed) {
+    if (!state.bridge.receiveAlerts || kickEditor?.only) return false;
+    // Custom EventSource bridges keep their existing subscription flow.
+    return !feed || (feed.ready && state.bridge.source?.feed === feed && feed.channelId === state.channelId);
+}
+
 async function subscribeToEvents(options = {}) {
-    if (kickEditor?.only) return;
+    const feed = state.bridge.source?.feed;
+    if (!currentWebhookFeed(feed)) return;
     if (!state.tokens?.access_token) {
         log('Sign in required before subscribing to Kick events.', 'warning');
         return;
@@ -6488,6 +6556,7 @@ async function subscribeToEvents(options = {}) {
         return;
     }
     try {
+        if (!currentWebhookFeed(feed)) return;
         let events = Array.isArray(presetEvents) ? presetEvents : null;
         if (!events) {
             const eventTypes = await fetchEventTypes();
@@ -6505,21 +6574,26 @@ async function subscribeToEvents(options = {}) {
         };
         const response = await apiFetch('/public/v1/events/subscriptions', {
             method: 'POST',
+            signal: feed?.controller.signal,
             body: JSON.stringify(payload)
         });
+        if (!currentWebhookFeed(feed)) return;
         reportSubscriptionResults(response, events);
         if (!skipListRefresh) {
             await listSubscriptions();
         }
         return response;
     } catch (err) {
+        if (!currentWebhookFeed(feed)) return;
+        if (feed && /Kick API (?:429|5\d\d)|Failed to fetch|NetworkError/i.test(err.message)) scheduleSubscriptionRetry();
         console.error(err);
         log(`Subscription failed: ${err.message}`, 'error');
     }
 }
 
 async function listSubscriptions() {
-    if (kickEditor?.only) return;
+    const feed = state.bridge.source?.feed;
+    if (!currentWebhookFeed(feed)) return [];
     if (!state.tokens?.access_token) {
         if (els.subscriptionSummary) {
             els.subscriptionSummary.textContent = 'Sign in required';
@@ -6528,11 +6602,13 @@ async function listSubscriptions() {
         return [];
     }
     try {
-        const data = await apiFetch('/public/v1/events/subscriptions');
+        const data = await apiFetch('/public/v1/events/subscriptions', { signal: feed?.controller.signal });
+        if (!currentWebhookFeed(feed)) return [];
         const items = Array.isArray(data?.data) ? data.data : [];
         renderSubscriptions(items);
         return items;
     } catch (err) {
+        if (!currentWebhookFeed(feed)) return [];
         console.error(err);
         log(`Failed to list subscriptions: ${err.message}`, 'error');
         if (els.subscriptionSummary) {
@@ -6636,17 +6712,28 @@ async function maybeAutoStart(force = false) {
             return;
         }
 
+        if (!state.bridge.receiveAlerts) return;
         if (state.bridge.status === 'disconnected' || !state.bridge.source) {
             connectBridge();
         }
 
+        // The hosted bridge finishes any pending expiry before opening the
+        // feed. A reconnect after an outage must check Kick again, too.
+        if (!state.bridge.source) return;
+        const feed = state.bridge.source.feed;
+        if (feed && !feed.ready) {
+            if (force) feed.force = true;
+            return;
+        }
         const eventTypes = await fetchEventTypes();
+        if (!currentWebhookFeed(feed)) return;
         const desiredEvents = deriveEventSubscriptions(eventTypes);
         const desiredNames = desiredEvents
             .map(evt => evt?.name || evt?.event || evt?.type || '')
             .filter(Boolean);
 
         const existing = await listSubscriptions();
+        if (!currentWebhookFeed(feed)) return;
         const channelIdKey = channelId != null ? String(channelId) : null;
         const forChannel = channelIdKey
             ? existing.filter(item => String(item?.broadcaster_user_id || '') === channelIdKey)
@@ -6658,18 +6745,22 @@ async function maybeAutoStart(force = false) {
 
         if (missing.length) {
             log(`Auto-subscribing to: ${missing.join(', ')}`);
-            await subscribeToEvents({ events: desiredEvents, skipListRefresh: true });
+            const events = feed ? desiredEvents.filter(evt => missing.includes(evt.name)) : desiredEvents;
+            await subscribeToEvents({ events, skipListRefresh: true });
+            if (!currentWebhookFeed(feed)) return;
             await listSubscriptions();
         }
 
-        state.autoStart.lastSlug = normalizedSlug;
+        if (currentWebhookFeed(feed)) state.autoStart.lastSlug = normalizedSlug;
     } catch (err) {
         console.error('Auto-start failed', err);
     } finally {
         state.autoStart.running = false;
-        if (state.autoStart.pendingForce) {
+        if (state.autoStart.pendingForce || state.autoStart.pendingCheck) {
+            const retryForced = state.autoStart.pendingForce;
             state.autoStart.pendingForce = false;
-            maybeAutoStart(true);
+            state.autoStart.pendingCheck = false;
+            maybeAutoStart(retryForced);
         }
     }
 }
@@ -6753,7 +6844,7 @@ async function readKickBridgeStream(source, url, signal) {
 }
 
 function connectBridge(switchChatMode = false) {
-    if (kickEditor?.only) return;
+    if (!state.bridge.receiveAlerts || kickEditor?.only) return;
     if (!state.tokens?.access_token) {
         log('Bridge requires sign-in.', 'info');
         return;
@@ -6788,9 +6879,12 @@ function connectBridge(switchChatMode = false) {
         if (controller && !state.channelId) return;
         const source = controller ? {
             hostedChannelId: state.channelId,
+            feed: previous?.feed || { channelId: state.channelId, controller: new AbortController(), ready: false, force: false },
             previous,
             previousIds: previous ? new Set() : null,
             close() {
+                // Only the current stream owns the shared subscription requests.
+                if (state.bridge.source === this) this.feed.controller.abort();
                 controller.abort();
                 this.finishLine?.();
                 this.previous?.close();
@@ -6818,6 +6912,13 @@ function connectBridge(switchChatMode = false) {
             state.bridge.lastErrorLoggedAt = Date.now();
             updateBridgeState();
             log('Connected to webhook bridge.');
+            // A Pusher mode switch shares the original feed and its subscriptions.
+            if (controller && !source.feed.ready) {
+                source.feed.ready = true;
+                state.autoStart.lastSlug = '';
+                if (state.autoStart.running) state.autoStart.pendingCheck = true;
+                else maybeAutoStart(source.feed.force);
+            }
             if (controller) syncBridgeChatMode();
         };
 
@@ -8086,82 +8187,45 @@ function getKickProfileUrl(username) {
 
 async function forwardBannedUser(evt, bridgeMeta) {
     const metadata = evt?.metadata || evt?.data?.metadata || {};
+    // A ban can include both the affected viewer and the moderator as sender.
+    // Keep their profiles separate before caching, deleting chat or notifying widgets.
     const bannedUserSources = [
-        evt?.banned_user,
-        evt?.bannedUser,
-        evt?.target_user,
-        evt?.targetUser,
-        evt?.target,
-        evt?.user,
-        evt?.profile,
-        evt?.sender,
-        evt?.message?.sender,
-        evt?.data?.banned_user,
-        evt?.data?.user,
-        evt
+        evt?.banned_user, evt?.bannedUser, evt?.data?.banned_user,
+        evt?.target_user, evt?.targetUser, evt?.target,
+        { user_id: evt?.target_user_id ?? evt?.targetUserId }
     ];
-    const moderatorSources = [
-        evt?.moderator,
-        evt?.mod,
-        evt?.banned_by,
-        evt?.bannedBy,
-        evt?.actor,
-        evt?.sender,
-        evt?.data?.moderator
-    ];
-    const { profile: bannedProfile, ids } = gatherProfileState(...bannedUserSources);
-    const displayName =
-        bannedProfile.displayName ||
-        pickFirstString(
-            [
-                evt?.banned_user?.display_name,
-                evt?.banned_user?.username,
-                evt?.bannedUser?.display_name,
-                evt?.bannedUser?.username,
-                evt?.target_user?.display_name,
-                evt?.target_user?.username,
-                evt?.target?.display_name,
-                evt?.target?.username,
-                evt?.user?.display_name,
-                evt?.user?.username,
-                evt?.profile?.display_name,
-                evt?.profile?.username,
-                evt?.username,
-                evt?.user_name,
-                evt?.name,
-                ids?.username
-            ],
-            ''
-        );
-    const username = normalizeChannel(
-        pickFirstString(
-            [
-                evt?.banned_user?.username,
-                evt?.bannedUser?.username,
-                evt?.target_user?.username,
-                evt?.target?.username,
-                evt?.user?.username,
-                evt?.profile?.username,
-                evt?.username,
-                evt?.user_login,
-                ids?.username,
-                displayName
-            ],
-            ''
-        )
+    const moderator = resolveProfileIdentifiers(
+        evt?.moderator, evt?.mod, evt?.banned_by, evt?.bannedBy, evt?.actor, evt?.data?.moderator,
+        { user_id: evt?.moderator_id ?? evt?.moderatorId, username: evt?.moderator_username || evt?.moderator_name }
     );
-    let avatarUrl =
-        bannedProfile.avatar ||
-        pickImage(
-            evt?.banned_user?.profile_picture,
-            evt?.bannedUser?.profile_picture,
-            evt?.target_user?.profile_picture,
-            evt?.target?.profile_picture,
-            evt?.user?.profile_picture,
-            evt?.profile?.profile_picture,
-            evt?.profile_picture,
-            evt?.avatar
-        );
+    function sameUser(a, b) {
+        if (a?.userId && b?.userId) return a.userId === b.userId;
+        if (a?.username && b?.username) return a.username === b.username;
+        return null;
+    }
+    const flatUser = {
+        user_id: evt?.user_id ?? evt?.userId ?? (evt?.username ? evt?.id : null),
+        username: evt?.username || evt?.user_login || evt?.user_name || evt?.name,
+        display_name: evt?.display_name || evt?.displayName,
+        profile_picture: evt?.profile_picture || evt?.profilePicture || evt?.profile_picture_url || evt?.avatar
+    };
+    let targetIds = resolveProfileIdentifiers(...bannedUserSources);
+    for (const source of [evt?.user, evt?.data?.user, evt?.profile, flatUser, evt?.sender, evt?.message?.sender]) {
+        if (!source) continue;
+        const candidate = resolveProfileIdentifiers(source);
+        if (sameUser(candidate, moderator)) continue;
+        const matchesTarget = sameUser(candidate, targetIds);
+        if (matchesTarget === false) continue;
+        // Older events split the target's ID, name and picture across fields.
+        // A separate sender must match a known target before adding any details.
+        if (targetIds && !matchesTarget && (source === evt?.sender || source === evt?.message?.sender)) continue;
+        bannedUserSources.push(source);
+        targetIds = resolveProfileIdentifiers(...bannedUserSources);
+    }
+    const { profile: bannedProfile, ids } = gatherProfileState(...bannedUserSources);
+    const displayName = bannedProfile.displayName || ids?.username || '';
+    const username = ids?.username || normalizeChannel(displayName);
+    let avatarUrl = bannedProfile.avatar || '';
     if (!avatarUrl && username) {
         const avatarPromise = queueAvatarLookup(ids, username, null);
         if (avatarPromise) {
@@ -8181,24 +8245,6 @@ async function forwardBannedUser(evt, bridgeMeta) {
         pushDeleteMessage({ type: 'kick', chatname: displayName || username });
     }
 
-    const moderatorProfile = buildProfileSnapshot(...moderatorSources) || {};
-    const moderator = moderatorProfile.displayName || pickFirstString(
-        [
-            evt?.moderator?.display_name,
-            evt?.moderator?.username,
-            evt?.mod?.display_name,
-            evt?.mod?.username,
-            evt?.banned_by?.display_name,
-            evt?.banned_by?.username,
-            evt?.bannedBy?.display_name,
-            evt?.bannedBy?.username,
-            evt?.actor?.display_name,
-            evt?.actor?.username,
-            evt?.moderator_name,
-            evt?.moderator_username
-        ],
-        ''
-    );
     let durationSeconds = normalizeKickBanDurationSeconds(
         evt?.duration_seconds ??
         evt?.durationSeconds ??
@@ -8225,12 +8271,13 @@ async function forwardBannedUser(evt, bridgeMeta) {
         action: durationSeconds || endsAt ? 'timeout' : 'ban',
         username,
         displayName: displayName || username,
-        userId: ids?.userId || pickFirstString([evt?.banned_user?.user_id, evt?.bannedUser?.user_id, evt?.user_id, evt?.userId, evt?.target_user_id, evt?.targetUserId], ''),
+        userId: ids?.userId || '',
         avatarUrl: avatarUrl || '',
         profileUrl: getKickProfileUrl(username),
-        moderator,
-        moderatorId: pickFirstString([evt?.moderator_id, evt?.moderatorId, evt?.mod?.id, evt?.mod?.user_id, evt?.moderator?.id, evt?.moderator?.user_id], ''),
-        reason: pickFirstString([metadata?.reason, evt?.reason, evt?.ban_reason, evt?.message], ''),
+        // Keep the widget fields without sharing moderator details or free-text reasons.
+        moderator: '',
+        moderatorId: '',
+        reason: '',
         durationSeconds,
         permanent,
         bannedAt: toTimestampMs(bannedAt),
@@ -10032,6 +10079,7 @@ async function bootstrap() {
     applyKickCoreFallbacks();
     try {
         initElements();
+        initWebhookAlerts();
         loadAdvancedControls();
         loadKickProfileCache();
         initExtensionBridge();

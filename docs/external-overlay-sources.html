@@ -56,10 +56,10 @@
                 <h3>Understand The Two Links</h3>
                 <p>These setups use two different links:</p>
                 <ul class="guide-list">
-                    <li><strong>Input link:</strong> the Discord StreamKit or TikFinity URL that you paste into Social Stream Ninja. Social Stream reads messages from it.</li>
-                    <li><strong>Output link:</strong> your Social Stream dock or overlay URL. Open the dock to test messages, then add an overlay URL to OBS.</li>
+                    <li><strong>Input link:</strong> the Discord StreamKit or TikFinity URL that you paste into Social Stream Ninja. Social Stream Ninja reads messages from it.</li>
+                    <li><strong>Output link:</strong> your Social Stream Ninja dock or overlay URL. Open the dock to test messages, then add an overlay URL to OBS.</li>
                 </ul>
-                <p>If you only want the original Discord or TikFinity design on screen, paste its link directly into an OBS Browser Source. Use it as a Social Stream source when you want one combined chat, TTS, filtering, message highlighting, or other Social Stream features.</p>
+                <p>If you only want the original Discord or TikFinity design on screen, paste its link directly into an OBS Browser Source. Use it as a Social Stream Ninja source when you want one combined chat, TTS, filtering, message highlighting, or other Social Stream Ninja features.</p>
             </div>
 
             <div class="guide-card">
@@ -71,7 +71,7 @@
                         <ul class="guide-list">
                             <li>Requires the Discord desktop app to remain open.</li>
                             <li>Does not require you to install a bot in the server.</li>
-                            <li>Read-only: Social Stream cannot reply to Discord through StreamKit.</li>
+                            <li>Read-only: Social Stream Ninja cannot reply to Discord through StreamKit.</li>
                         </ul>
                     </div>
                     <div class="guide-card">
@@ -97,13 +97,13 @@
                     <li>Choose <strong>Install for OBS</strong> and authorize StreamKit when Discord asks.</li>
                     <li>Select the <strong>Chat</strong> widget, then choose the server and text channel you want to capture.</li>
                     <li>Copy the Chat widget's installation link. It should start with <code>https://streamkit.discord.com/overlay/chat/</code>.</li>
-                    <li>In the Social Stream desktop app, open <strong>Sources and Settings -&gt; Discord</strong>.</li>
+                    <li>In the Social Stream Ninja desktop app, open <strong>Sources and Settings -&gt; Discord</strong>.</li>
                     <li>Choose <strong>Use a Discord StreamKit URL</strong>, paste the link, and add the source.</li>
                     <li>Keep the Discord desktop app running while you capture.</li>
                 </ol>
-                <p>With the Social Stream browser extension, enable <strong>Discord</strong> under the optional chat services and open the generated StreamKit Chat link in a browser tab.</p>
+                <p>With the Social Stream Ninja browser extension, enable <strong>Discord</strong> under the optional chat services and open the generated StreamKit Chat link in a browser tab.</p>
                 <ul class="guide-list">
-                    <li>Social Stream skips messages already visible when the page first opens. Send a new test message after the source is ready.</li>
+                    <li>Social Stream Ninja skips messages already visible when the page first opens. Send a new test message after the source is ready.</li>
                     <li>It captures new text, names, basic formatting, emoji, and the displayed name color.</li>
                     <li>It does not capture Discord calls, old message history, or reliably provide every avatar, attachment, reply, and role detail.</li>
                 </ul>
@@ -117,12 +117,12 @@
                     <li>Go to <strong>Overlays -&gt; OBS Docks</strong>.</li>
                     <li>Use the gear button to choose the events the dock should show, including chat.</li>
                     <li>Copy the URL for Dock 1 or Dock 2.</li>
-                    <li>In the Social Stream desktop app, choose <strong>Add other source</strong>.</li>
+                    <li>In the Social Stream Ninja desktop app, choose <strong>Add other source</strong>.</li>
                     <li>Paste the TikFinity dock URL and activate the new source.</li>
                     <li>Keep TikFinity open and connected while you are live.</li>
                 </ol>
                 <ul class="guide-list">
-                    <li>The source is labelled TikFinity in setup, but its messages use the normal <code>tiktok</code> source type inside Social Stream.</li>
+                    <li>The source is labelled TikFinity in setup, but its messages use the normal <code>tiktok</code> source type inside Social Stream Ninja.</li>
                     <li>This is a fallback reader, not a way to send TikTok replies.</li>
                     <li>Browser-extension users can also open a supported TikFinity Activity Feed widget URL containing <code>/widget/vite/src/activity-feed/</code>.</li>
                 </ul>
@@ -132,10 +132,10 @@
             <div class="guide-card">
                 <h3>Validate The Full Workflow</h3>
                 <ol class="guide-steps">
-                    <li>Open the Social Stream dock using your session ID.</li>
+                    <li>Open the Social Stream Ninja dock using your session ID.</li>
                     <li>Send one new test message in the selected Discord channel or TikTok LIVE chat.</li>
-                    <li>Confirm it appears once in the Social Stream dock with the correct name and text.</li>
-                    <li>Add your preferred Social Stream overlay URL to an OBS Browser Source using the same session ID.</li>
+                    <li>Confirm it appears once in the Social Stream Ninja dock with the correct name and text.</li>
+                    <li>Add your preferred Social Stream Ninja overlay URL to an OBS Browser Source using the same session ID.</li>
                     <li>Send another message and confirm it appears once in both the dock and OBS.</li>
                     <li>Leave the source running for several minutes and confirm later messages continue arriving.</li>
                 </ol>
@@ -148,8 +148,8 @@
                     <li>Test with a new message. Existing messages are intentionally not imported.</li>
                     <li>Confirm Discord or TikFinity is still open, signed in, and connected.</li>
                     <li>Confirm the copied link is for the Chat widget or OBS Dock, not its setup page.</li>
-                    <li>Reload or recreate the Social Stream source after changing the selected server, channel, dock, or events.</li>
-                    <li>Check the Social Stream dock before troubleshooting OBS. If the dock is empty, OBS is not the problem yet.</li>
+                    <li>Reload or recreate the Social Stream Ninja source after changing the selected server, channel, dock, or events.</li>
+                    <li>Check the Social Stream Ninja dock before troubleshooting OBS. If the dock is empty, OBS is not the problem yet.</li>
                     <li>Treat copied source links as private setup information. Do not publish them or expose them while screen sharing.</li>
                 </ul>
             </div>

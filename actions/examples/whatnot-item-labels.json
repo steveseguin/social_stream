@@ -96,5 +96,5 @@
     { "from": "logic_whatnot_payment_failed", "to": "action_payment_warning" }
   ],
   "version": "1.0.0",
-  "exportedBy": "Social Stream Event Flow System"
+  "exportedBy": "Social Stream Ninja Event Flow System"
 }

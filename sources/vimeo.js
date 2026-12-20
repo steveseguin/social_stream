@@ -213,7 +213,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 		
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var initialsetup = setInterval(function(){
 		if (document.querySelector("#interaction-widget-auto-sidebar-content #interaction-widget-auto-sidebar-item-content-chat")){

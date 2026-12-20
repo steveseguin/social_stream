@@ -347,14 +347,14 @@
 		observer.observe(target, config);
 	}
 
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var checkReady = setInterval(function () {
 		var chatContainer = document.querySelector(".chat_history");
 		if (chatContainer) {
 			if (!chatContainer.dataset.ssnMarked) {
 				chatContainer.dataset.ssnMarked = "true";
-				console.log("Social Stream - Bongacams chat connected");
+				console.log("Social Stream Ninja - Bongacams chat connected");
 
 				setTimeout(function(chatContainer){
 				var existing = chatContainer.querySelectorAll(".js-chat_msg");

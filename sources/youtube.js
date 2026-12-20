@@ -2065,7 +2065,7 @@
 	  return observer;
 	}
 
-	console.log("Social stream inserted");
+	console.log("Social Stream Ninja inserted");
 	var marked = false;
 	var largerFontApplied = false;
 	var youtubeChatObserver = null;

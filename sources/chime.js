@@ -121,7 +121,7 @@
     return;
   }
 
-  console.log("Social Stream injected");
+  console.log("Social Stream Ninja injected");
 
   var oldRun = false;
   var delay = 3000;

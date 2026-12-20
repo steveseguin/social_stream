@@ -203,7 +203,7 @@
     });
   }
 
-  console.log("Social Stream injected");
+  console.log("Social Stream Ninja injected");
 
   var settings = {};
 
@@ -275,7 +275,7 @@
 	setInterval(function(){
 		var ready = document.querySelector("[data-panel-container-id='sidePanel2subPanel0'] [aria-live], [data-panel-container-id='sidePanel2'] [aria-live]");
 		if (ready && !ready.ready){
-			console.log("Social Stream ready to go");
+			console.log("Social Stream Ninja ready to go");
 			ready.ready = true;
 			onElementInserted(document.querySelector("[data-panel-container-id='sidePanel2subPanel0'] [aria-live], [data-panel-container-id='sidePanel2'] [aria-live]"));
 		}

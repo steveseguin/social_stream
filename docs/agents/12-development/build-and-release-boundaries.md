@@ -42,7 +42,7 @@ From `ssapp/package.json` and app instructions:
 - `npm run start2`: start development mode with `--running-from-source`.
 - `npm run start3`: start from `<social_stream repo>/`.
 - `npm run start4`: macOS source path variant.
-- `npm run update:fallback`: regenerate Social Stream fallback bundle.
+- `npm run update:fallback`: regenerate Social Stream Ninja fallback bundle.
 - `npm run clean`: remove `dist`.
 - `npm run build:win32`: Windows NSIS + portable.
 - `npm run build:darwin`: macOS x64 + arm64.
@@ -110,7 +110,7 @@ Source changes belong in:
 
 ## Release Notes Style
 
-GitHub release notes for app releases should follow the Social Stream style.
+GitHub release notes for app releases should follow the Social Stream Ninja style.
 
 Required start:
 

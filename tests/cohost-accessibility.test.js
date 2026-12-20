@@ -17,7 +17,6 @@ const root = path.resolve(__dirname, "..");
   assert(cohostSource.includes('selectionElem.setAttribute("role", "dialog")'));
   assert(cohostSource.includes('selectionElem.setAttribute("aria-modal", "true")'));
   assert(cohostSource.includes('selectionElem.setAttribute("aria-labelledby", "desktopCaptureTitle")'));
-  assert(cohostSource.includes('alt=""'));
   assert(cohostSource.includes('id="customModelSelectLabel"'));
   assert(cohostSource.includes('aria-live="off" aria-label="Co-host conversation"'));
   assert(cohostSource.includes('responseTypeValue === "text" || cohostOutputMuted'));
@@ -108,6 +107,23 @@ const root = path.resolve(__dirname, "..");
     assert.strictEqual(desktopLayout.avatarDisplay, "block");
     assert(desktopLayout.avatarBottom < desktopLayout.inputTop, "Avatar should stay above the chat input");
     assert(desktopLayout.responsePaddingRight >= desktopLayout.avatarWidth, "Conversation text should reserve space beside the avatar");
+
+    // Check the thumbnail created for a window returned by the desktop picker.
+    await page.addInitScript(() => {
+      window.require = () => ({
+        ipcRenderer: {
+          sendSync: () => [{ id: "window:1", name: "Test window", thumbnail: { toDataURL: () => "data:," } }]
+        }
+      });
+    });
+    await page.reload();
+    await page.evaluate(() => {
+      if (!ElectronDesktopCapture) throw new Error("The desktop picker did not load");
+      navigator.mediaDevices.getDisplayMedia().catch(() => {});
+    });
+    const thumbnail = page.locator(".desktop-capturer-selection__thumbnail");
+    assert.strictEqual(await thumbnail.getAttribute("alt"), "");
+    await page.click("#cancelscreenshare");
   } finally {
     await browser.close();
   }

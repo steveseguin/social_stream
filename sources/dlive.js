@@ -184,11 +184,11 @@ function pushMessage(data){
 		var observer = new MutationObserver(onMutationsObserved);
 		observer.observe(target, config);
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	
 	setTimeout(function(){ // clear existing messages; just too much for a stream.
-		console.log("LOADED SocialStream EXTENSION");
+		console.log("Loaded Social Stream Ninja extension");
 		try {
 			var main = document.querySelector("#chat-body > .chatbody").childNodes;
 			for (var j =0;j<main.length;j++){
@@ -208,7 +208,7 @@ function pushMessage(data){
 		//if (window.location.pathname.startsWith("/c/")){
 			if (document.querySelector("#chat-body > .chatbody")){
 				if (!document.querySelector("#chat-body > .chatbody").dataset.set123){
-					console.log("SocialStream Active");
+					console.log("Social Stream Ninja active");
 					document.querySelector("#chat-body > .chatbody").dataset.set123 = "true";
 					onElementInserted("#chat-body > .chatbody", function(element){
 					  processMessage(element, false);

@@ -39,7 +39,7 @@
     "Missing chat, blank overlays, platform toggles, and permission checks.": "聊天缺失、叠加层空白、平台开关和权限检查。",
     "Need support for a new platform or feature? Let us know!": "需要支持新平台或新功能？请告诉我们！",
     "Not all requested platforms can be supported. We prioritize platforms with significant user bases and those that are technically feasible to integrate.": "并非所有请求的平台都能支持。我们优先考虑拥有较大用户群且技术上可集成的平台。",
-    "Only for a confirmed privilege mismatch between OBS and Social Stream.": "仅用于已确认 OBS 与 Social Stream 权限不匹配的情况。",
+    "Only for a confirmed privilege mismatch between OBS and Social Stream Ninja.": "仅用于已确认 OBS 与 Social Stream Ninja 权限不匹配的情况。",
     "Or create a": "或创建",
     "Project Contributors": "项目贡献者",
     "Provider connection, Primary bot controls, safe live testing, reply routing, and common failures.": "提供商连接、主机器人控件、安全直播测试、回复路由和常见故障。",

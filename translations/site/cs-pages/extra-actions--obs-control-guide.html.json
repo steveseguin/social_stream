@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(filtrovat na",
     ", and password matches. Port": ", a heslo odpovídá. Port",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", nechte Social Stream i cílový chat připojený, pak scénář uložte a zapněte",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", nechte Social Stream Ninja i cílový chat připojený, pak scénář uložte a zapněte",
     ", plus values added by earlier flow nodes such as": ", a také hodnoty přidané předchozími uzly scénáře, například",
     ". It starts disabled and contains three branches in one flow:": ". Na začátku je vypnutý a obsahuje tři větve v jednom scénáři:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". Jinak může OBS dál zobrazovat obsah souboru místo textu odeslaného z Event Flow.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". Přepínač čeká na událost zahájení z OBS; načtení během probíhajícího vysílání ho nezapne. Restart Social Stream také vrátí přepínač do stavu OFF.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". Přepínač čeká na událost zahájení z OBS; načtení během probíhajícího vysílání ho nezapne. Restart Social Stream Ninja také vrátí přepínač do stavu OFF.",
     "1. Connect Flow Actions to OBS": "1. Připojení Flow Actions k OBS",
     "2. Add OBS nodes to a flow": "2. Přidání uzlů OBS do scénáře",
     "3. OBS triggers": "3. Spouštěče OBS",

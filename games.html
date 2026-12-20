@@ -543,7 +543,7 @@
             badge.classList.toggle('active', now < multiplierShownUntil);
         }
 
-        // Handle incoming messages (compatible with Social Stream format)
+        // Handle incoming messages (compatible with Social Stream Ninja format)
         // Cross-transport dedupe: in server mode the same feed message can arrive over both
         // the websocket relay and the VDO.Ninja bridge; render only the first copy.
         var CROSS_TRANSPORT_DEDUPE_TTL_MS = 12000;

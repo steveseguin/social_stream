@@ -26,6 +26,7 @@
     "Copy this documentation page as Markdown for an AI assistant": "Copiar esta página de documentación en Markdown para un asistente de IA"
   },
   "strings": {
+    "Social Stream Ninja is not affiliated with similarly named companies or services.": "Social Stream Ninja no está afiliado a empresas ni servicios con nombres similares.",
     "Connect YouTube, Twitch, Kick and": "Conecta YouTube, Twitch, Kick y",
     "Copy link": "Copiar enlace",
     "For automatic startup, set up capture in an OBS dock.": "Para iniciar la captura automáticamente, configúrala en un panel de OBS.",
@@ -57,7 +58,7 @@
     "Stream Alerts": "Alertas de transmisión",
     "Use Stream Deck, MIDI, webhooks, and the API to connect your setup, or write your own integrations.": "Usa Stream Deck, MIDI, webhooks y la API para conectar tus herramientas, o crea tus propias integraciones.",
     "Your stream. Your tools. Your control.": "Tu transmisión. Tus herramientas. Tu control.",
-    "social stream, live chat, OBS overlay, custom overlays, stream alerts, event flow, self hosting, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "social stream, chat en vivo, overlay para OBS, overlays personalizados, alertas de transmisión, event flow, alojamiento propio, texto a voz, retransmisión de chat, chat multiplataforma, creadores de contenido, herramientas de transmisión en vivo, chat de youtube, chat de twitch, facebook live",
+    "Social Stream Ninja, live chat, OBS overlay, custom overlays, stream alerts, event flow, self hosting, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "Social Stream Ninja, chat en vivo, overlay para OBS, overlays personalizados, alertas de transmisión, event flow, alojamiento propio, texto a voz, retransmisión de chat, chat multiplataforma, creadores de contenido, herramientas de transmisión en vivo, chat de youtube, chat de twitch, facebook live",
     "Apollo and Frens": "Apollo and Frens",
     "Bilibili": "Bilibili",
     "BitChute": "BitChute",
@@ -498,7 +499,7 @@
     "on the right of the app": "a la derecha de la aplicación",
     "open your live event on eBay and make sure its chat is visible. A product listing or seller’s shop page is not the live chat.": "abre tu evento en directo en eBay y comprueba que el chat sea visible. Un anuncio de producto o la tienda de un vendedor no es el chat en vivo.",
     "same browser that has the extension": "mismo navegador donde instalaste la extensión",
-    "social stream, live chat, OBS overlay, AI cohost, chat bot, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "social stream, chat en vivo, superposición OBS, copresentador de IA, bot de chat, texto a voz, reenvío de chat, chat multiplataforma, creadores de contenido, herramientas para directos, chat de youtube, chat de twitch, facebook live",
+    "Social Stream Ninja, live chat, OBS overlay, AI cohost, chat bot, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "Social Stream Ninja, chat en vivo, superposición OBS, copresentador de IA, bot de chat, texto a voz, reenvío de chat, chat multiplataforma, creadores de contenido, herramientas para directos, chat de youtube, chat de twitch, facebook live",
     "unchecked.": "sin marcar.",
     "under": "en",
     "when you need to paste it somewhere else.": "cuando necesites pegarlo en otro lugar.",

@@ -227,7 +227,7 @@
     </div>
     <div class="input-group">
         <label for="chatlink">Chat Overlay URL</label>
-        <input placeholder="Enter the chat overlay link here (YouTube, Twitch, or SocialStream)" id="chatlink" />
+        <input placeholder="Enter the chat overlay link here (YouTube, Twitch, or Social Stream Ninja)" id="chatlink" />
     </div>
     <div class="button-group">
         <button id="startButton" onclick="loadIframes();">Start</button>
@@ -243,7 +243,7 @@
         <h3>Features:</h3>
         <ul>
             <li><strong>Automatic Detection:</strong> Waits for your VDO.Ninja stream to be ready before displaying chat</li>
-            <li><strong>Intelligent Layout:</strong> Adapts based on your chat source (YouTube, Twitch, SocialStream)</li>
+            <li><strong>Intelligent Layout:</strong> Adapts based on your chat source (YouTube, Twitch, Social Stream Ninja)</li>
             <li><strong>OBS Compatible:</strong> Automatically enables transparency when used in OBS</li>
             <li><strong>Shareable Links:</strong> Generate links to save your setup for future use</li>
         </ul>
@@ -251,9 +251,9 @@
         <h3>Supported Chat Types:</h3>
         <ul>
             <li><strong>YouTube/Twitch:</strong> Displays in right third of screen</li>
-            <li><strong>SocialStream Index/Featured:</strong> Overlays at bottom with dynamic sizing</li>
-            <li><strong>SocialStream Dock:</strong> Full screen overlay</li>
-            <li><strong>Other SocialStream:</strong> Full screen overlay</li>
+            <li><strong>Social Stream Ninja Index/Featured:</strong> Overlays at bottom with dynamic sizing</li>
+            <li><strong>Social Stream Ninja Dock:</strong> Full screen overlay</li>
+            <li><strong>Other Social Stream Ninja:</strong> Full screen overlay</li>
         </ul>
         
         <p>Simply paste your VDO.Ninja view link and your chat overlay URL, then click Start!</p>
@@ -421,7 +421,7 @@
 	}
 	
 	function processChatLink(chatUrl, chatType) {
-		// Add transparent param to SocialStream.ninja
+		// Add transparent param to Social Stream Ninja.ninja
 		if (chatType === "socialstream" && !chatUrl.includes("transparent")) {
 			if (chatUrl.includes("?")) {
 				chatUrl += "&transparent";
@@ -439,7 +439,7 @@
 		if (chatType === "youtube" || chatType === "twitch" || chatType === "vimeo") {
 			body.classList.add("split-horizontal");
 		}
-		// SocialStream and others will use dynamic sizing via postMessage
+		// Social Stream Ninja and others will use dynamic sizing via postMessage
 	}
 	
 	function loadIframes() {
@@ -452,7 +452,7 @@
     // Detect chat type and process URL accordingly
     var chatType = detectChatType(iframesrc2);
     
-    // Determine if it's a SocialStream variant
+    // Determine if it's a Social Stream Ninja variant
     var isSocialStreamIndex = iframesrc2.includes("socialstream.ninja/index.html");
     var isSocialStreamFeatured = iframesrc2.includes("socialstream.ninja/featured.html");
     var isSocialStreamDock = iframesrc2.includes("socialstream.ninja/dock");
@@ -519,7 +519,7 @@
         iframe2.style.top = "0";
         iframe2.style.zIndex = "2";
     } else if (chatType === "socialstream") {
-        // Other SocialStream variants
+        // Other Social Stream Ninja variants
         iframe2.style.height = "0";
         iframe2.style.width = "100%";
         iframe2.style.zIndex = "2";
@@ -566,7 +566,7 @@
         }
     });
     
-    // For resizeWindow messages, only handle for specific SocialStream pages
+    // For resizeWindow messages, only handle for specific Social Stream Ninja pages
     eventer(messageEvent, function (e) {
         if (iframe2.contentWindow && e.source === iframe2.contentWindow) {
             if (e.data && typeof e.data === "object" && "resizeWindow" in e.data) {

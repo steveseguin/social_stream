@@ -30,7 +30,7 @@ Config in `ssapp/package.json:66-242`:
 
 There is no `electron-updater`/`autoUpdater` anywhere. The renderer polls GitHub releases and shows a "new version" banner (`index.html:13042-13066`); updating is a manual download.
 
-Support implication: "the app updated itself" claims are wrong. Version drift between users is expected. Also remember the default asset pipeline pulls Social Stream code from the live site (see `social-stream-loading.md`), so SSN behavior can change without an app update — separate "app version" from "SSN code version" when triaging.
+Support implication: "the app updated itself" claims are wrong. Version drift between users is expected. Also remember the default asset pipeline pulls Social Stream Ninja code from the live site (see `social-stream-loading.md`), so SSN behavior can change without an app update — separate "app version" from "SSN code version" when triaging.
 
 ## On-Disk State
 
@@ -39,7 +39,7 @@ Support implication: "the app updated itself" claims are wrong. Version drift be
 | `savedSync.json` | userData folder | `cachedState`: streamID, password, settings, wsServer flag, etc. | Atomic writer `saveCachedStateAtomic` `main.js:14899-14911` (`.tmp`/`.bak` rotation), guarded writer `persistCachedStateSafely` `main.js:14514`, multi-source recovery loader `loadCachedStateWithBackupSource` `main.js:14777`, paths `getSavedSyncPaths` `main.js:14175-14181` |
 | electron-store | userData | `cachedStateBackup` mirror (`main.js:14542`), `startupFlags`, `controlApi.*` (incl. token), `localSourcePath`, `windowState_*` (`main.js:3954-3962`), dialog-approved paths | `main.js:226-227` |
 | Renderer localStorage | per-partition | `socialStreamState`: sources/groups maps (`state.js`) | `state.js` |
-| SSN asset HTTP cache | userData cache | Downloaded Social Stream pages/scripts | `main.js:3436-3437` |
+| SSN asset HTTP cache | userData cache | Downloaded Social Stream Ninja pages/scripts | `main.js:3436-3437` |
 | Whisper models | `userData/models/whisper` | STT model files | `main.js:15213` |
 | TikTok debug logs | userData | Per-connection logs, gated by `--enable-tiktok-logs` | `main.js:3246`, `:3900` |
 | Transfer backups | `ssapp-transfer-backup.ssappbk` | Full settings transfer | `main.js:669`, `transfer-backup*.js` |

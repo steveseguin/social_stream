@@ -58,7 +58,7 @@
 		function request(action, value, verify) {
 			return new Promise(function (resolve, reject) {
 				if (!session || (!native && (route ? !socket || socket.readyState !== 1 : !peer))) {
-					reject(new Error("Waiting for the Social Stream connection.")); return;
+					reject(new Error("Waiting for the Social Stream Ninja connection.")); return;
 				}
 				// This adapter only carries the workspace's sealed protocol, never general API commands.
 				if (action !== "commerceControl" || !value || value.command !== "breakSecure" || typeof verify !== "function") {
@@ -66,7 +66,7 @@
 				}
 				var id = "breaks-" + client + "-" + (++counter);
 				pending[id] = { resolve: resolve, reject: reject, verify: verify, timer: setTimeout(function () {
-					delete pending[id]; reject(new Error(streamInfo ? "No verified reply. Check your private dock link and refresh." : "No verified response. Check that Social Stream is on, or reopen Breaks from its menu."));
+					delete pending[id]; reject(new Error(streamInfo ? "No verified reply. Check your private dock link and refresh." : "No verified response. Check that Social Stream Ninja is on, or reopen Breaks from its menu."));
 				}, streamInfo ? 30000 : 15000) };
 				var packet = { protocol: 2, action: action, value: value, get: id, replyFormat: "commandResult" };
 				try {
@@ -76,7 +76,7 @@
 							if (error || (reply && reply.error)) {
 								var job = pending[id]; if (!job) return;
 								clearTimeout(job.timer); delete pending[id];
-								job.reject(new Error(reply && reply.error || "Social Stream is unavailable. Reopen Breaks from its menu.")); return;
+								job.reject(new Error(reply && reply.error || "Social Stream Ninja is unavailable. Reopen Breaks from its menu.")); return;
 							}
 							receive({ type: "commandResult", get: id, result: reply });
 						});

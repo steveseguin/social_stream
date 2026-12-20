@@ -353,14 +353,14 @@
 		observer.observe(target, config);
 	}
 
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var checkReady = setInterval(function () {
 		var chatContainer = document.querySelector("[class*='ChatMobileMessages__msgHolder']");
 		if (chatContainer) {
 			if (!chatContainer.dataset.ssnMarked) {
 				chatContainer.dataset.ssnMarked = "true";
-				console.log("Social Stream - CAM4 chat connected");
+				console.log("Social Stream Ninja - CAM4 chat connected");
 
 				var existing = chatContainer.children;
 				for (var i = 0; i < existing.length; i++) {

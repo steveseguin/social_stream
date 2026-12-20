@@ -49,11 +49,11 @@ Important distinction: `service_worker.js` is intentionally a lightweight router
 
 Typical standalone app path:
 
-1. A Social Stream source page or source window calls `window.ninjafy`.
+1. A Social Stream Ninja source page or source window calls `window.ninjafy`.
 2. `preload.js` authenticates/normalizes the call and sends it through Electron IPC.
 3. `main.js` handles app-side routing, platform helpers, auth, and window messaging.
 4. Renderer/app state in `state.js` tracks source windows, groups, sessions, and source-specific settings.
-5. Social Stream background/dock/overlay logic receives data through app bridge paths that imitate extension behavior where possible.
+5. Social Stream Ninja background/dock/overlay logic receives data through app bridge paths that imitate extension behavior where possible.
 
 Support implication: "works in extension but not app" often means the failure is in Electron login context, preload bridge behavior, IPC, app state, or app-specific platform handling rather than the shared overlay/dock code.
 

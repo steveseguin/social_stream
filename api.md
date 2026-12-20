@@ -4,7 +4,7 @@ The API allows real-time, bidirectional communication between your application a
 
 There is an easy to use sandbox to play with some of the common API commands and options [over here](sampleapi.html).
 
-Capability-driven control clients should use the versioned [Social Stream Remote-Control Protocol](docs/remote-control-protocol.md). The legacy commands documented below remain supported.
+Capability-driven control clients should use the versioned [Social Stream Ninja Remote-Control Protocol](docs/remote-control-protocol.md). The legacy commands documented below remain supported.
 
 **Run a custom Event Flow:** add the **Run from Stream Deck / API** trigger to a flow, name it, save and enable it. Send `{"action":"triggerWorkflow","value":{"trigger":"intermission"},"get":"run-1"}` through the same SSN connection. `getWorkflowTriggers` discovers callable flow IDs/names; optional `value.flowId` selects one flow and `value.data` supplies template values such as `{meta.workflow.data.minutes}`. Check the host's advertised capabilities first. A successful callback means the run was accepted; delayed or external actions may finish later. See the [complete Stream Deck and API workflow guide](docs/streamdeck-event-flow.html) for HTTP, WebSocket, P2P, examples, failures, and setup.
 
@@ -542,7 +542,7 @@ Social Stream Ninja can receive donation events from external platforms via webh
 
 This is the only API toggle required for inbound donation webhooks. The other API transport toggles serve different workflows and can remain off.
 
-With this route, each donation is normalized once in the extension and then delivered like a regular Social Stream message to chat, alerts, Event Flow, and the Tip Jar/Goal Meter.
+With this route, each donation is normalized once in the extension and then delivered like a regular Social Stream Ninja message to chat, alerts, Event Flow, and the Tip Jar/Goal Meter.
 
 ![Enable the remote API control of extension toggle](docs/images/api/enable-remote-api-control.png)
 
@@ -1282,10 +1282,10 @@ With body:
 
 ## Testing Your Setup
 
-1. Find your session ID from the Social Stream API Sandbox
+1. Find your session ID from the Social Stream Ninja API Sandbox
 2. Create a test button with a simple message
 3. Press the button to verify the message appears in your social platforms
-4. Check the Social Stream API Sandbox's incoming messages panel to confirm delivery
+4. Check the Social Stream Ninja API Sandbox's incoming messages panel to confirm delivery
 
 ## Channel-Specific Messages
 

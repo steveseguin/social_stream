@@ -492,7 +492,7 @@
 		observer.observe(target, config);
 	}
 		
-	console.log("social stream injected -- MUST BE ENABLED VIA SETTING TOGGLE AS WELL TO USE!!!");
+	console.log("Social Stream Ninja injected -- MUST BE ENABLED VIA SETTING TOGGLE AS WELL TO USE!!!");
 
 	var chatListSelector = '[data-list-id="chat-messages"]';
 

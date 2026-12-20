@@ -33,7 +33,7 @@
 				document.head.appendChild(style);
 				const heading = document.createElement("p");
 				heading.className = "stream-info-note";
-				heading.textContent = "Stream Info / " + ({ twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" })[platform] + ". Keep this window open to edit from Social Stream.";
+				heading.textContent = "Stream Info / " + ({ twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" })[platform] + ". Keep this window open to edit from Social Stream Ninja.";
 				heading.style.cssText = "margin:0;padding:12px 16px;background:#17283b;color:white;font:14px/1.5 system-ui";
 				(document.querySelector(".channel-header") || panel || document.body.firstElementChild).before(heading);
 				if (platform === "kick") {

@@ -220,7 +220,7 @@ function toDataURL(url, callback) {
 		var observer = new MutationObserver(onMutationsObserved);
 		observer.observe(target, config);
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	if (document.querySelectorAll("div.chat-messages").length){
 		if (!document.querySelector("div.chat-messages").marked){

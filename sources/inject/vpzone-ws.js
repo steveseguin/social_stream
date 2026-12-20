@@ -76,5 +76,5 @@
 	Patched.CLOSED = OriginalWS.CLOSED;
 
 	window.WebSocket = Patched;
-	console.log("Social Stream: VPZone WebSocket interceptor loaded");
+	console.log("Social Stream Ninja: VPZone WebSocket interceptor loaded");
 })();

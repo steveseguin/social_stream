@@ -129,7 +129,7 @@
     "in a From Source trigger for Shorts messages, and": "를 Shorts 메시지용 From Source 트리거에 사용하고",
     "is a broad DOM-capture fallback. It looks for common chat rows, names, messages, avatars, and inputs. It starts with": "는 범용 DOM 캡처 폴백입니다. 일반적인 채팅 행, 이름, 메시지, 아바타, 입력란을 찾습니다. 시작 값은",
     "is safer than changing type per message. External integrations commonly use a deliberate value such as": "을 쓰는 것이 메시지마다 유형을 바꾸는 것보다 안전합니다. 외부 통합은 보통 다음처럼 명시적으로 정한 값을 사용합니다:",
-    "is the canonical source identifier on an incoming Social Stream payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "은 수신 Social Stream 페이로드의 표준 소스 식별자입니다. 오버레이, URL 필터, API, 이벤트 흐름이 플랫폼과 소스 변형을 구분하는 데 사용합니다.",
+    "is the canonical source identifier on an incoming Social Stream Ninja payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "은 수신 Social Stream Ninja 페이로드의 표준 소스 식별자입니다. 오버레이, URL 필터, API, 이벤트 흐름이 플랫폼과 소스 변형을 구분하는 데 사용합니다.",
     "keeps a source available for replies/status while suppressing its normal captured messages.": "는 일반 캡처 메시지를 억제하면서 답장/상태용 소스는 사용 가능하게 유지합니다.",
     "rather than silently renaming it.": "에 문서화하고 알리지 않은 채 이름을 바꾸지 마세요.",
     "response is an outbound-routeability signal. Shared YouTube controls may group both variants, while Relay Chat adds exact Shorts URL context for destination matching.": "응답은 발신 라우팅 가능 여부를 알리는 신호입니다. 공용 YouTube 제어는 두 변형을 묶을 수 있지만 Relay Chat은 대상 일치에 정확한 Shorts URL 맥락을 추가합니다.",

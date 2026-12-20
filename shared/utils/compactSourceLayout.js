@@ -14,7 +14,7 @@
         irc: { title: 'IRC Chat', feed: '#messageArea', compose: '#messageForm', watch: '#status', connected: '#status[data-connected="true"]' },
         nostr: { title: 'Nostr Chat', feed: '#messageArea', watch: '#streamInfo, #relayStatus', connected: '#streamInfo:not(.hidden)', relay: '#relayStatus .connected' },
         stageten: { title: 'Stage TEN Chat', feed: '#textarea', compose: '.chat-input', pane: '.chat-container', watch: '#channel-status', connected: '#channel-status.status-connected', auth: '.auth' },
-        socialstreamchat: { title: 'Social Stream Chat', feed: '#textarea', compose: '.chat-input', pane: '.chat-container', watch: '#room-status', connected: '#room-status.status-connected', auth: '.auth' },
+        socialstreamchat: { title: 'NinjaChatter', feed: '#textarea', compose: '.chat-input', pane: '.chat-container', watch: '#room-status', connected: '#room-status.status-connected', auth: '.auth' },
         streamlabs: { title: 'Streamlabs Alerts', feed: '#event-log', pane: '.panel', watch: '#connection-chip', connected: '#connection-chip.connected' }
     };
     var layout = layouts[source];

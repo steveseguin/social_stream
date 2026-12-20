@@ -1970,7 +1970,7 @@ fragment ListingV2Discount on ListingV2 {
 		observerTarget = target;
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 
 	function startCheck(){

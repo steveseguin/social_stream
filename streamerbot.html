@@ -142,8 +142,8 @@
     </style>
 </head>
 <body>
-<h1>SocialStream.Ninja Integration with Streamer.bot</h1>
-<p>This guide explains how to integrate SocialStream.Ninja with Streamer.bot using WebSockets. This allows Streamer.bot to receive chat messages captured by SocialStream.Ninja and trigger custom actions based on them.</p>
+<h1>Social Stream Ninja Integration with Streamer.bot</h1>
+<p>This guide explains how to integrate Social Stream Ninja with Streamer.bot using WebSockets. This allows Streamer.bot to receive chat messages captured by Social Stream Ninja and trigger custom actions based on them.</p>
 <div class="toc">
    <h2>Table of Contents</h2>
    <ul>
@@ -151,8 +151,8 @@
       <li><a href="#prerequisites">Prerequisites</a></li>
       <li><a href="#setting-up-streamerbot-ws">Setting Up Streamer.bot WebSocket Server</a></li>
       <li><a href="#setting-up-streamerbot-action">Setting Up the Streamer.bot Action <span class="required">(Required)</span></a></li>
-      <li><a href="#configuring-socialstreamninja">Configuring SocialStream.Ninja</a></li>
-      <li><a href="#data-structure">SocialStream.Ninja Data Structure Reference</a></li>
+      <li><a href="#configuring-socialstreamninja">Configuring Social Stream Ninja</a></li>
+      <li><a href="#data-structure">Social Stream Ninja Data Structure Reference</a></li>
       <li><a href="#going-further">Going Further</a></li>
       <li><a href="#troubleshooting">Troubleshooting</a></li>
       <li><a href="#important-note">Important Note on Direct Chat Display</a></li>
@@ -161,7 +161,7 @@
 <div id="integration-features" class="section">
    <h2>Integration Features</h2>
    <ul>
-      <li><strong>Centralized Processing:</strong> Receive messages from various platforms supported by SocialStream.Ninja and process them within Streamer.bot.</li>
+      <li><strong>Centralized Processing:</strong> Receive messages from various platforms supported by Social Stream Ninja and process them within Streamer.bot.</li>
       <li><strong>Custom Actions:</strong> Trigger any Streamer.bot action based on incoming messages (play sounds, show alerts, send messages to Twitch/YouTube, control OBS, etc.).</li>
       <li><strong>Filtering/Routing:</strong> Use Streamer.bot's logic (C#, If/Else sub-actions) to handle messages differently based on platform, user, or content.</li>
       <li><strong>Reliable Connection:</strong> Uses WebSockets for a persistent, low-latency connection.</li>
@@ -171,7 +171,7 @@
    <h2>Prerequisites</h2>
    <ul>
       <li><a href="https://streamer.bot/">Streamer.bot</a> installed on your computer (v0.2.3 or higher recommended; v1.0+ has a redesigned UI)</li>
-      <li>SocialStream.Ninja's Standalone app installed and configured</li>
+      <li>Social Stream Ninja's Standalone app installed and configured</li>
       <li>Basic familiarity with Streamer.bot's interface (Actions, Sub-Actions)</li>
    </ul>
    <div class="note">
@@ -186,19 +186,19 @@
       <li>Enable the server by checking <strong>Enabled</strong></li>
       <li>Check <strong>Auto Start</strong> to start the server automatically when Streamer.bot launches</li>
       <li>Note the <strong>Port</strong> (default is 8080)</li>
-      <li>Optionally enable <strong>Authentication</strong> and set a password if required. If you set a password here, you *must* enter it in SocialStream.Ninja settings.</li>
+      <li>Optionally enable <strong>Authentication</strong> and set a password if required. If you set a password here, you *must* enter it in Social Stream Ninja settings.</li>
       <li>Click <strong>Start</strong> if the server isn't running. The status should show "Listening".</li>
       <li>Click <strong>Apply</strong> or <strong>Save</strong> (depending on SB version)</li>
    </ol>
 </div>
 <div id="setting-up-streamerbot-action" class="section">
    <h2>Setting Up the Streamer.bot Action <span class="required">(Required)</span></h2>
-   <p>To process messages from SocialStream.Ninja, you <span class="required">must</span> create an Action in Streamer.bot. SocialStream.Ninja will trigger this action for each incoming message.</p>
+   <p>To process messages from Social Stream Ninja, you <span class="required">must</span> create an Action in Streamer.bot. Social Stream Ninja will trigger this action for each incoming message.</p>
    <ol>
       <li>In Streamer.bot, navigate to the <strong>Actions</strong> tab</li>
       <li>Right-click in the actions pane and select <strong>Add</strong></li>
-      <li>Name your action clearly (e.g., "Process SocialStream Message")</li>
-      <li><strong><span class="required">Very Important:</span></strong> After creating the action, right-click on it and select <strong>Copy Action ID</strong>. You will paste this ID into the SocialStream.Ninja settings.</li>
+      <li>Name your action clearly (e.g., "Process Social Stream Ninja Message")</li>
+      <li><strong><span class="required">Very Important:</span></strong> After creating the action, right-click on it and select <strong>Copy Action ID</strong>. You will paste this ID into the Social Stream Ninja settings.</li>
       <li>
          Optionally, add a C# sub-action to add logic and rename the incoming fields to cleaner variable names. Right-click the action → <strong>Add Sub-Action</strong> → <strong>Core</strong> → <strong>C#</strong> → <strong>Execute C# Code</strong>
          <div class="note">
@@ -213,7 +213,7 @@ public class CPHInline
 {
     public bool Execute()
     {
-        // --- Get the chat data sent from SocialStream.Ninja ---
+        // --- Get the chat data sent from Social Stream Ninja ---
         // Uses TryGetArg to retrieve individual arguments directly
         CPH.TryGetArg&lt;string&gt;("chatmessage", out string message);
         CPH.TryGetArg&lt;string&gt;("chatname", out string username);
@@ -235,7 +235,7 @@ public class CPHInline
         source = source ?? "unknown";
 
         // Log for debugging (visible in Action Queue logs)
-        CPH.LogInfo(string.Format("[SocialStream][{0}] {1}: {2}", originalPlatform, username, message));
+        CPH.LogInfo(string.Format("[Social Stream Ninja][{0}] {1}: {2}", originalPlatform, username, message));
 
         // --- Set arguments for subsequent sub-actions ---
         // Access these in other sub-actions as %ss_message%, %ss_username%, etc.
@@ -267,25 +267,25 @@ public class CPHInline
       <li>Click <strong>Save</strong> to save the entire action.</li>
    </ol>
    <p>When set up correctly, the Actions page should look like this, with <strong>Execute Code</strong> listed under Sub-Actions:</p>
-   <img src="img/sb_actions.png" alt="Streamer.bot Actions page showing Process SocialStream Message action with Execute Code sub-action" style="max-width:100%; border:1px solid #ddd; border-radius:4px; margin:10px 0;">
+   <img src="img/sb_actions.png" alt="Streamer.bot Actions page showing Process Social Stream Ninja Message action with Execute Code sub-action" style="max-width:100%; border:1px solid #ddd; border-radius:4px; margin:10px 0;">
    <p>The Action History will show each incoming message as a completed action with all its variables:</p>
-   <img src="img/sb_history.png" alt="Streamer.bot Action History showing completed Process SocialStream Message runs" style="max-width:100%; border:1px solid #ddd; border-radius:4px; margin:10px 0;">
+   <img src="img/sb_history.png" alt="Streamer.bot Action History showing completed Process Social Stream Ninja Message runs" style="max-width:100%; border:1px solid #ddd; border-radius:4px; margin:10px 0;">
 </div>
 <div id="configuring-socialstreamninja" class="section">
-   <h2>Configuring SocialStream.Ninja</h2>
+   <h2>Configuring Social Stream Ninja</h2>
    <ol>
-      <li>In SocialStream.Ninja's menu, go to <strong>Global settings and tools</strong> → <strong>Mechanics</strong> (or similar path).</li>
+      <li>In Social Stream Ninja's menu, go to <strong>Global settings and tools</strong> → <strong>Mechanics</strong> (or similar path).</li>
       <li>Find the <strong>Streamer.bot</strong> integration section.</li>
       <li>Toggle the integration **ON**.</li>
       <li>Set the **WebSocket URL** to match Streamer.bot (e.g., `ws://127.0.0.1:8080`). Use `127.0.0.1` if SSN is on the same PC as Streamer.bot.</li>
       <li>If you set a password in Streamer.bot's WebSocket Server settings, enter it in the **Password** field here.</li>
       <li>**Action ID <span class="required">(Required)</span>:** Paste the Action ID you copied from Streamer.bot into this field. <span class="required">This is required for the integration to function.</span></li>
-      <li>Save your settings in SocialStream.Ninja.</li>
+      <li>Save your settings in Social Stream Ninja.</li>
    </ol>
 </div>
 <div id="data-structure" class="section">
-   <h2>SocialStream.Ninja Data Structure Reference</h2>
-   <p>When SocialStream.Ninja sends data to Streamer.bot, it passes the following fields as action arguments. They are immediately accessible as <code>%fieldname%</code> in any sub-action — no C# required. The C# code above additionally renames them to the <code>ss_*</code> prefix.</p>
+   <h2>Social Stream Ninja Data Structure Reference</h2>
+   <p>When Social Stream Ninja sends data to Streamer.bot, it passes the following fields as action arguments. They are immediately accessible as <code>%fieldname%</code> in any sub-action — no C# required. The C# code above additionally renames them to the <code>ss_*</code> prefix.</p>
    <div class="data-structure">
       <h3>Primary Data Fields</h3>
       <p>These fields are always present:</p>
@@ -562,20 +562,20 @@ if (!string.IsNullOrEmpty(donation))
          <ul>
             <li>Verify the WebSocket Server is <strong>Enabled</strong> and <strong>Running</strong> (Status: Listening) in Streamer.bot.</li>
             <li>In v1.0+, check <strong>Settings</strong> → <strong>Servers</strong> → <strong>WebSocket Server</strong>. In older versions, check <strong>Servers/Clients</strong> → <strong>WebSocket Server</strong>.</li>
-            <li>Ensure the <strong>Port</strong> in SocialStream.Ninja matches the Port in Streamer.bot (default: 8080).</li>
+            <li>Ensure the <strong>Port</strong> in Social Stream Ninja matches the Port in Streamer.bot (default: 8080).</li>
             <li>Check firewall rules on your PC aren't blocking the connection (especially if not using <code>127.0.0.1</code>).</li>
             <li>Verify the <strong>Password</strong> matches exactly if authentication is enabled in Streamer.bot (or that it's blank in both if disabled).</li>
-            <li>Check the SocialStream.Ninja console logs (usually F12 in the app/browser) for connection errors.</li>
+            <li>Check the Social Stream Ninja console logs (usually F12 in the app/browser) for connection errors.</li>
          </ul>
       </li>
       <li>
          <strong>Messages not triggering Action in Streamer.bot</strong>:
          <ul>
-            <li>Verify the <strong>Action ID</strong> in SocialStream.Ninja settings exactly matches the ID copied from Streamer.bot (right-click action → Copy Action ID).</li>
+            <li>Verify the <strong>Action ID</strong> in Social Stream Ninja settings exactly matches the ID copied from Streamer.bot (right-click action → Copy Action ID).</li>
             <li>Check the Streamer.bot <strong>Action Queues</strong> tab to see if the action is being triggered but failing. Look for errors in the logs.</li>
             <li>Ensure the C# code in your action compiles successfully (click <strong>Compile</strong> in the C# sub-action editor).</li>
             <li>Add a simple <code>Core → Misc → Log Message</code> sub-action as the <em>first</em> sub-action to confirm the action is being triggered at all.</li>
-            <li>Check the SocialStream.Ninja console logs for errors when sending the DoAction request.</li>
+            <li>Check the Social Stream Ninja console logs for errors when sending the DoAction request.</li>
          </ul>
       </li>
 <li>
@@ -608,7 +608,7 @@ if (!string.IsNullOrEmpty(donation))
 <div id="important-note" class="section">
    <h2>Important Note on Direct Chat Display</h2>
    <div class="warning">
-      <p><strong>Limitation:</strong> Sending messages from an external application (like SocialStream.Ninja) via WebSocket to directly appear within Streamer.bot's own "Chat" tab or integrated overlays (using the `ChatMessage` request type) is currently **not a reliably supported feature** of the Streamer.bot WebSocket server.</p>
+      <p><strong>Limitation:</strong> Sending messages from an external application (like Social Stream Ninja) via WebSocket to directly appear within Streamer.bot's own "Chat" tab or integrated overlays (using the `ChatMessage` request type) is currently **not a reliably supported feature** of the Streamer.bot WebSocket server.</p>
       <p>While the WebSocket specification includes a `ChatMessage` request, its behaviour for *injecting* messages *into* Streamer.bot's display seems inconsistent or non-functional for this purpose. Its primary role is typically to report messages *from* Streamer.bot *to* connected clients.</p>
       <p>Therefore, **you MUST use the Action ID method** described above to send message data to Streamer.bot. You can then use sub-actions within Streamer.bot (like sending a message to your Twitch/YouTube channel) if you want the message content to appear in chat overlays that monitor those platforms.</p>
       <p>Please do not report issues related to messages not appearing directly in Streamer.bot's chat tab when *not* using an Action ID, as this relies on functionality that may need to be specifically added or modified by the Streamer.bot developers.</p>

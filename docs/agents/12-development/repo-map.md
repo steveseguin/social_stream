@@ -36,11 +36,11 @@ This page tells agents where SSN code lives and which repository should be chang
 - App-specific main/preload/renderer/state code.
 - App-specific platform handlers and IPC/security code.
 - Build/package/release artifact generation for the desktop app.
-- Loads Social Stream source from `<social_stream repo>` during development.
+- Loads Social Stream Ninja source from `<social_stream repo>` during development.
 
 ## Source Of Truth Rule
 
-For Social Stream source behavior, edit `social_stream`.
+For Social Stream Ninja source behavior, edit `social_stream`.
 
 Do not treat:
 
@@ -52,7 +52,7 @@ as primary source. The app instructions and `ssapp/resources/README.md` both say
 
 Normal app work should not read, browse, edit, or spend time in that fallback folder.
 
-## social_stream Layout
+## Social Stream Ninja Repository Layout
 
 High-value directories:
 

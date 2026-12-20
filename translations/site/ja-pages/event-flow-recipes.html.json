@@ -47,7 +47,7 @@
     "Think in three pieces: source event, logic/filter, action.": "ソースイベント、論理・フィルター、アクションの3つに分けて考えます。",
     "This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.": "これはEvent Flowでよく使う実用的なパターンです。報酬を条件にして、Flow Actionsでメディアを再生します。",
     "Trigger": "トリガー",
-    "Use one test platform and one Social Stream session.": "テスト用プラットフォーム1つとSocial Streamセッション1つを使います。",
+    "Use one test platform and one Social Stream Ninja session.": "テスト用プラットフォーム1つとSocial Stream Ninjaセッション1つを使います。",
     "Webhook relay": "Webhook転送",
     "What Event Flow Is For": "Event Flowの用途",
     "add a stricter platform, event, keyword, or user filter.": "プラットフォーム、イベント、キーワード、ユーザーのフィルターをさらに絞ってください。",

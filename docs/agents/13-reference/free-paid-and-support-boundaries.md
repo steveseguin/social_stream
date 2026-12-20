@@ -30,7 +30,7 @@ Social Stream Ninja itself is free and open-source. Costs can appear when the us
 | --- | --- |
 | Core SSN project | Free/open-source under GPLv3. |
 | Browser extension | Free. Chrome Web Store/manual install/Firefox XPI are distribution choices. |
-| Standalone app | Free download from Social Stream release assets. |
+| Standalone app | Free download from Social Stream Ninja release assets. |
 | Hosted dock/featured/tool pages | Free to use. |
 | Most DOM capture modes | Usually no extra SSN account/API key needed; platform login may still be required. |
 | HTTP/WebSocket/SSE API | Free hosted relay use, subject to availability/limits and user privacy choices. |

@@ -129,7 +129,7 @@
     "in a From Source trigger for Shorts messages, and": "في محفز From Source لرسائل Shorts، و",
     "is a broad DOM-capture fallback. It looks for common chat rows, names, messages, avatars, and inputs. It starts with": "هو بديل واسع لالتقاط DOM. يبحث عن صفوف الدردشة والأسماء والرسائل والصور الشخصية والمدخلات الشائعة. يبدأ بـ",
     "is safer than changing type per message. External integrations commonly use a deliberate value such as": "أكثر أمانًا من تغيير النوع مع كل رسالة. تستخدم التكاملات الخارجية عادةً قيمة مقصودة مثل",
-    "is the canonical source identifier on an incoming Social Stream payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "هو معرّف المصدر القياسي في حمولة Social Stream الواردة. تستخدمه التراكبات وعوامل تصفية URL وواجهات API وEvent Flow للتمييز بين المنصات وأشكال المصادر.",
+    "is the canonical source identifier on an incoming Social Stream Ninja payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "هو معرّف المصدر القياسي في حمولة Social Stream Ninja الواردة. تستخدمه التراكبات وعوامل تصفية URL وواجهات API وEvent Flow للتمييز بين المنصات وأشكال المصادر.",
     "keeps a source available for replies/status while suppressing its normal captured messages.": "يبقي المصدر متاحًا للردود والحالة مع منع رسائله الملتقطة العادية.",
     "rather than silently renaming it.": "بدلًا من إعادة تسميته بصمت.",
     "response is an outbound-routeability signal. Shared YouTube controls may group both variants, while Relay Chat adds exact Shorts URL context for destination matching.": "إشارة إلى قابلية التوجيه الصادر. قد تجمع عناصر تحكم YouTube المشتركة الشكلين، بينما يضيف Relay Chat سياق رابط Shorts الدقيق لمطابقة الوجهة.",

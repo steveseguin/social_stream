@@ -55,7 +55,7 @@ Do not uninstall just to update unless settings are exported first. For manual u
 2. Download or pull the updated `social_stream` files.
 3. Replace the old files in the same stable unpacked folder, or update that folder in place.
 4. Open the browser extensions page.
-5. Reload the Social Stream extension.
+5. Reload the Social Stream Ninja extension.
 6. Reload every open source chat page.
 7. Reopen or refresh dock, overlays, OBS browser sources, and WebSocket/API source pages.
 8. Send one test message to confirm the dock receives chat before testing overlays.
@@ -75,7 +75,7 @@ Do not:
 
 ### Standalone App
 
-- Download/install from Social Stream release assets.
+- Download/install from Social Stream Ninja release assets.
 - Record app version and OS before troubleshooting.
 - Confirm whether the app auto-updated or whether the user installed a specific release.
 - After app update, re-open source windows and confirm session/source bindings.

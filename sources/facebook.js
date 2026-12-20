@@ -1230,7 +1230,7 @@
 	var processed = 0;
 	var replayExistingMessages = urlParamEnabled("ssnreplay") || facebookRecoveryReplay;
 	
-	console.log("LOADED SocialStream EXTENSION");
+	console.log("Loaded Social Stream Ninja extension");
 	
 	var eles = document.querySelectorAll('div[contenteditable="true"] div[data-editor]>div[data-offset-key]');
 	if (eles.length) {

@@ -225,7 +225,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var timer = setInterval(function(){
 		if (document.querySelector('#messageList')){

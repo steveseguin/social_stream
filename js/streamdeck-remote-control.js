@@ -480,7 +480,7 @@
 			apiVersion: options.apiVersion || null,
 			bridgeVersion: typeof options.bridgeVersion === "number" ? options.bridgeVersion : 1,
 			// App-level lifecycle and settings remain local-only. Remote controllers operate
-			// public capture sources through Social Stream's existing transports.
+			// public capture sources through Social Stream Ninja's existing transports.
 			appControls: false,
 			restreamSummary: options.restreamSummary === true,
 			restreamPreset: options.restreamPreset === true,
@@ -630,18 +630,18 @@
 			if (action === "sendChat") {
 				availability[action] = backgroundAvailable
 					? { state: "unknown", reason: "Requires at least one writable capture source." }
-					: { state: "unavailable", reason: "Social Stream remote control is unavailable." };
+					: { state: "unavailable", reason: "Social Stream Ninja remote control is unavailable." };
 				return;
 			}
 			if (descriptor.requires && descriptor.requires.indexOf("creditsPage") !== -1) {
 				availability[action] = backgroundAvailable
 					? { state: "unknown", reason: "Requires a connected Credits page." }
-					: { state: "unavailable", reason: "Social Stream remote control is unavailable." };
+					: { state: "unavailable", reason: "Social Stream Ninja remote control is unavailable." };
 				return;
 			}
 			availability[action] = backgroundAvailable
 				? { state: "available" }
-				: { state: "unavailable", reason: "Social Stream remote control is unavailable." };
+				: { state: "unavailable", reason: "Social Stream Ninja remote control is unavailable." };
 		});
 		return availability;
 	}

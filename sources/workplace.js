@@ -258,7 +258,7 @@ function pushMessage(data) {
 	var lastURL = "";
 	var processed = 0;
 	
-	console.log("LOADED SocialStream EXTENSION");
+	console.log("Loaded Social Stream Ninja extension");
 
 	var ttt = setInterval(function() {
 		dupCheck = dupCheck.slice(-60); // facebook seems to keep around 40 messages, so this is overkill?

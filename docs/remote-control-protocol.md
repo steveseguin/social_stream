@@ -1,9 +1,9 @@
-# Social Stream Remote-Control Protocol
+# Social Stream Ninja Remote-Control Protocol
 
 Status: Implemented Phase 1 host contract  
 Protocol: `ssn-remote-control` version `2`
 
-This contract covers capability-driven remote control of Social Stream and the approved SSApp source subset. Existing unversioned HTTP, WebSocket, Dock, StreamDeck, and Companion commands remain supported.
+This contract covers capability-driven remote control of Social Stream Ninja and the approved SSApp source subset. Existing unversioned HTTP, WebSocket, Dock, StreamDeck, and Companion commands remain supported.
 
 Hosts with named Event Flow support advertise `getWorkflowTriggers` and `triggerWorkflow` as background-owned SSN actions. See the [workflow guide](streamdeck-event-flow.html) for setup, value schemas, discovery, extra data and acceptance semantics. These commands use the existing protocol version; capability discovery determines whether the loaded host supports them.
 
@@ -49,7 +49,7 @@ The correlated result contains a capability payload with:
 - `ssn.actionDescriptors` and `ssn.actionAvailability`;
 - the existing SSApp capability tree plus `remoteActions`, `actionDescriptors`, and `actionAvailability`.
 
-`hostInstanceId` changes when the Social Stream runtime restarts. In WebRTC mode, bind commands to the peer UUID that returned the selected host capability response. Never broadcast a mutation. If more than one host responds, block mutations until one host is selected.
+`hostInstanceId` changes when the Social Stream Ninja runtime restarts. In WebRTC mode, bind commands to the peer UUID that returned the selected host capability response. Never broadcast a mutation. If more than one host responds, block mutations until one host is selected.
 
 Availability states are:
 
@@ -112,13 +112,13 @@ Only the authoritative owner returns the version 2 result.
 
 | Owner | Versioned actions implemented by this contract |
 | --- | --- |
-| Social Stream background | `sendChat`, `starttimer`, `pausetimer`, `resettimer`, `gettimerstate` |
+| Social Stream Ninja background | `sendChat`, `starttimer`, `pausetimer`, `resettimer`, `gettimerstate` |
 | Default Dock | `nextInQueue`, `clearOverlay`, `nextPinned`, `getQueueSize` |
 | SSApp bridge | `getSources`, `getSource`, `startSource`, `stopSource`, `restartSource`, `setSourceMute`, `toggleSourceMute`, `setSourceVisibility`, `toggleSourceVisibility` |
 
 `getQueueSize` is implemented for contract completeness but remains a Phase 2 UI feature. SSApp also advertises remotely approved Phase 3 actions. The client must gate its UI by each descriptor's `phase` and current capability boolean.
 
-`sendChat` returns `accepted` because Social Stream can confirm dispatch to its capture-source path, not platform delivery. Starting or restarting an SSApp source returns `accepted` while its source status is commonly `activating`. Poll `getSource` until the status becomes `active` or `error`.
+`sendChat` returns `accepted` because Social Stream Ninja can confirm dispatch to its capture-source path, not platform delivery. Starting or restarting an SSApp source returns `accepted` while its source status is commonly `activating`. Poll `getSource` until the status becomes `active` or `error`.
 
 Timer mutations return the authoritative timer snapshot. `resettimer` requires `value.confirm: true` for version 2 requests.
 
@@ -195,19 +195,19 @@ Keep chat and control on separate sockets:
 { "join": "SESSION", "out": 1, "in": 2 }
 ```
 
-The first socket receives chat. The second sends commands and receives callbacks. A server-connected Dock owns and answers Dock actions directly; the Social Stream background does not emit a duplicate version 2 result.
+The first socket receives chat. The second sends commands and receives callbacks. A server-connected Dock owns and answers Dock actions directly; the Social Stream Ninja background does not emit a duplicate version 2 result.
 
 ## WebRTC transport
 
-Send the normalized request as the Social Stream `overlayNinja` payload through the selected host peer's open data channel. Social Stream returns capability and callback packets to that same peer UUID.
+Send the normalized request as the Social Stream Ninja `overlayNinja` payload through the selected host peer's open data channel. Social Stream Ninja returns capability and callback packets to that same peer UUID.
 
 For Dock-owned actions, the host forwards the request to connected Dock peers, excludes the originating controller peer, and relays the first authoritative Dock callback. Duplicate deliveries sharing the same `get` value are executed once by each Dock page.
 
-Signaling connectivity alone does not make control ready. At least one open data channel and one selected Social Stream host capability response are required.
+Signaling connectivity alone does not make control ready. At least one open data channel and one selected Social Stream Ninja host capability response are required.
 
-## Social Stream WebRTC password
+## Social Stream Ninja WebRTC password
 
-The Social Stream password applies to WebRTC only. WebSocket channels are unchanged.
+The Social Stream Ninja password applies to WebRTC only. WebSocket channels are unchanged.
 
 Compatibility uses the existing VDO.Ninja behavior with salt `vdo.ninja`:
 
@@ -220,7 +220,7 @@ The non-secret interoperability fixture is [vdo-password-test-vectors.json](./vd
 
 ## Safety and logging
 
-- Phase 1 uses Social Stream's existing opt-in, session-based access model.
+- Phase 1 uses Social Stream Ninja's existing opt-in, session-based access model.
 - Do not queue mutations offline or replay them after reconnect.
 - Confirm destructive actions according to capability descriptors.
 - Never log session IDs, passwords, source credentials, credential-bearing URLs, or complete command payloads.

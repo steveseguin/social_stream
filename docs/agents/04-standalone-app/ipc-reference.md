@@ -52,7 +52,7 @@ Use this page when you need an ipcMain channel name, its direction, or its handl
 | --- | --- | --- |
 | `getSessions`, `createSession`, `switchSession`, `deleteSession`, `renameSession` | `:7030-7160` | Named session (partition/profile) management. |
 | `exportAllSessionData` / `importAllSessionData` / `getStorageDataForImport` | `:7030-7160` | Session data portability. |
-| `socialstream:resolve-file-url` / `socialstream:read-file` / `socialstream:resolve-cache-url` | `:3713-3754` | Social Stream asset resolution (see `social-stream-loading.md`). |
+| `socialstream:resolve-file-url` / `socialstream:read-file` / `socialstream:resolve-cache-url` | `:3713-3754` | Social Stream Ninja asset resolution (see `social-stream-loading.md`). |
 | `ssapp:get-environment` | `:3786` | Environment/flags snapshot for renderer. |
 | `ssapp:set-language` | `:3822` | UI language. |
 | `ssapp:get-source-window-config` | `:3838` | Per-source window config. |

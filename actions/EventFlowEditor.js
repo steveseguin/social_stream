@@ -763,7 +763,7 @@ class EventFlowEditor {
         if (!statusElement || !node.config || !node.config.localAssetId) return;
         const api = this.getLocalMediaApi();
         if (!api) {
-            statusElement.textContent = 'Local files require the Social Stream standalone app or a future Media Bridge.';
+            statusElement.textContent = 'Local files require the Social Stream Ninja standalone app or a future Media Bridge.';
             return;
         }
         try {
@@ -1827,7 +1827,7 @@ class EventFlowEditor {
                 ...flow,
                 exportDate: new Date().toISOString(),
                 version: '1.0.0',
-                exportedBy: 'Social Stream Event Flow System'
+                exportedBy: 'Social Stream Ninja Event Flow System'
             };
 
             // Create downloadable JSON
@@ -1865,7 +1865,7 @@ class EventFlowEditor {
                 flows: flows,
                 exportDate: new Date().toISOString(),
                 version: '1.0.0',
-                exportedBy: 'Social Stream Event Flow System',
+                exportedBy: 'Social Stream Ninja Event Flow System',
                 totalFlows: flows.length
             };
 
@@ -3436,7 +3436,7 @@ class EventFlowEditor {
                 case 'addPrefix':
 					node.config = { prefix: '[{source}] ' }; break;
                 case 'addSuffix':
-					node.config = { suffix: ' - sent via Social Stream' }; break;
+					node.config = { suffix: ' - sent via Social Stream Ninja' }; break;
                 case 'findReplace':
 					node.config = { find: 'bad', replace: 'good', caseSensitive: false }; break;
                 case 'removeText':
@@ -5590,7 +5590,7 @@ class EventFlowEditor {
 							<option value="session" ${node.config?.persistence !== 'persistent' ? 'selected' : ''}>This app session</option>
 							<option value="persistent" ${node.config?.persistence === 'persistent' ? 'selected' : ''}>Save across restarts</option>
 						</select>
-						<div class="property-help">Session memory starts empty after Social Stream restarts. Saved memory remains until cleared.</div>
+						<div class="property-help">Session memory starts empty after Social Stream Ninja restarts. Saved memory remains until cleared.</div>
 					</div>
 					<div class="property-group">
 						<label class="property-label">Clear After Inactivity (seconds)</label>
@@ -6226,7 +6226,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6239,7 +6239,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6252,7 +6252,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6265,7 +6265,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6285,7 +6285,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6309,7 +6309,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>
 					<div class="property-group" style="background: #2196F3; color: #fff; padding: 10px; border-radius: 4px;">
 						<strong>💡 Tip:</strong> Combine with a "Message Starts With" trigger (e.g., "!sr") to let viewers request songs!
@@ -6325,7 +6325,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>
 					<div class="property-group" style="background: #2196F3; color: #fff; padding: 10px; border-radius: 4px;">
 						<strong>💡 Tip:</strong> Great for a "!pause" command that toggles playback!
@@ -6355,7 +6355,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group" style="background: #1DB954; padding: 10px; border-radius: 4px; color: white;">
 						<strong>🎵 Spotify Requirements:</strong><br>
-						• Connected in Social Stream settings<br>
+						• Connected in Social Stream Ninja settings<br>
 						• Works when Spotify is playing (reads current track info)
 					</div>
 					<div class="property-group" style="background: #2196F3; color: #fff; padding: 10px; border-radius: 4px;">
@@ -6378,7 +6378,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -6397,7 +6397,7 @@ class EventFlowEditor {
 						<strong>🎵 Spotify Requirements:</strong><br>
 						• Spotify Premium account required<br>
 						• Spotify must be open and playing on a device<br>
-						• Connected in Social Stream settings
+						• Connected in Social Stream Ninja settings
 					</div>`;
 				break;
 
@@ -7688,7 +7688,7 @@ class EventFlowEditor {
         if (chooseLocalMediaBtn) {
             chooseLocalMediaBtn.addEventListener('click', async () => {
                 if (!localMediaApi) {
-                    this.showNotification('Local files require the Social Stream standalone app or Media Bridge.', 'warning');
+                    this.showNotification('Local files require the Social Stream Ninja standalone app or Media Bridge.', 'warning');
                     return;
                 }
                 const isAudio = nodeData.actionType === 'playAudioClip';

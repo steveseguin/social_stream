@@ -87,7 +87,7 @@ function sdPreview(){if(els.sprev)els.sprev.textContent=els.stitle?els.stitle.va
 function sdErr(e){
  const m=String((e&&e.message)||e||'Unknown error'),s=e&&e.status;
  // Older app and extension builds only relay the token and legacy settings requests.
- if(/request not allowed/i.test(m))return 'Update the Social Stream app or extension to edit Joystick stream details.';
+ if(/request not allowed/i.test(m))return 'Update the Social Stream Ninja app or extension to edit Joystick stream details.';
  // Joystick answers 403 for a missing permission and for a bad or expired token alike, so pass its reason along.
  if(s===401||s===403||/\b(401|403)\b|forbidden|unauthori[sz]ed|scope/i.test(m))return `Joystick refused the request${/^HTTP \d+$/.test(m)?'':` (${m.length>120?m.slice(0,117)+'...':m})`}. Check that the bot has the stream:manage permission on Joystick, then authorize it again.`;
  return m.length>180?m.slice(0,177)+'...':m;

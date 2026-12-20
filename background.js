@@ -4009,12 +4009,12 @@ async function exportSettings() {
 		const backupName = "social-stream-settings-" + new Date().toISOString().slice(0, 10) + ".data";
 		const opts = isSSAPP ? {
 			defaultPath: backupName,
-			filters: [{ name: "Social Stream Settings", extensions: ["data"] }]
+			filters: [{ name: "Social Stream Ninja Settings", extensions: ["data"] }]
 		} : {
 			suggestedName: backupName,
 			types: [
 				{
-					description: "Social Stream Settings",
+					description: "Social Stream Ninja Settings",
 					accept: { "application/data": [".data"] }
 				}
 			]
@@ -4096,7 +4096,7 @@ async function importSettings(item = false) {
 			if (!validateRoomId(imported.streamID)) throw new Error("Invalid session ID");
 			const warningRestoreTarget = await bringBackgroundPageToFrontForPicker();
 			try {
-				if (!window.confirm("These settings include a session ID. Stop any other Social Stream extension or app instance using that ID before importing.\n\nImport settings?")) return;
+				if (!window.confirm("These settings include a session ID. Stop any other Social Stream Ninja extension or app instance using that ID before importing.\n\nImport settings?")) return;
 			} finally {
 				await restorePreviousTabAfterPicker(warningRestoreTarget);
 			}
@@ -4110,7 +4110,7 @@ async function importSettings(item = false) {
 		messagePopup({ settingsImported: true });
 	} catch (e) {
 		console.error("[Settings] Invalid settings import:", e.message);
-		messagePopup({ alert: "File does not contain a valid Social Stream settings backup" });
+		messagePopup({ alert: "File does not contain a valid Social Stream Ninja settings backup" });
 	}
 }
 
@@ -8097,7 +8097,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 
 			// Check if extension is on
 			if (!isExtensionOn) {
-				sendResponse({ error: "Social Stream is not enabled. Please turn it on first." });
+				sendResponse({ error: "Social Stream Ninja is not enabled. Please turn it on first." });
 				return;
 			}
 
@@ -9858,7 +9858,7 @@ function sendToS10(data, fakechat = false, relayed = false) {
 	}
 }
 
-// Social Stream Chat integration - send messages to chat.socialstream.ninja
+// NinjaChatter chat relay
 function sendToSSC(data, fakechat = false, relayed = false) {
  if (window.ncAudience && window.ncAudience.paired()) return; // Explicit paired path owns publication, including while offline.
 
@@ -9920,7 +9920,7 @@ function sendToSSC(data, fakechat = false, relayed = false) {
 				isBot = true;
 			}
 
-			// Build the payload for Social Stream Chat ingress API
+			// Build the payload for NinjaChatter ingress API
 			// Supports full SSN message format: badges, donations, memberships, events, meta
 			var payload = {
 				type: data.event ? "event" : "chat",
@@ -10027,14 +10027,14 @@ function sendToSSC(data, fakechat = false, relayed = false) {
 				xhr.setRequestHeader("Content-Type", "application/json");
 				xhr.setRequestHeader("Authorization", "Bearer " + apiKey);
 				xhr.onload = function () {
-					// Successfully sent to Social Stream Chat
+					// Successfully sent to NinjaChatter
 				};
 				xhr.onerror = function (e) {
-					console.warn("Error sending to Social Stream Chat:", e);
+					console.warn("Error sending to NinjaChatter:", e);
 				};
 				xhr.send(JSON.stringify(payload));
 			} catch (e) {
-				console.warn("Error sending to Social Stream Chat:", e);
+				console.warn("Error sending to NinjaChatter:", e);
 			}
 		} catch (e) {
 			console.warn(e);
@@ -10659,7 +10659,7 @@ function sendToStreamerBot(data, fakechat = false, relayed = false) {
 		} else {
 			// If no Action ID is set, log a warning and do nothing.
 			// Direct chat injection via 'ChatMessage' request is unreliable.
-			console.warn("Streamer.bot Action ID is not set in SocialStream.Ninja settings. Cannot process message in Streamer.bot.");
+			console.warn("Streamer.bot Action ID is not set in Social Stream Ninja settings. Cannot process message in Streamer.bot.");
 			// Optional: You could attempt the ChatMessage request here, but include a warning that it likely won't work as expected.
 			// console.log("Attempting direct ChatMessage injection (experimental, may not display in SB chat):", payloadData);
 			// return streamerbotClient.sendToChatSystem(payloadData); // This is the function that sends `request: "ChatMessage"`
@@ -12121,7 +12121,7 @@ async function handleStreamDeckBackgroundRequest(request) {
 		return null;
 	}
 	if (!isExtensionOn || settings.disablehost) {
-		return router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream remote control is disabled.");
+		return router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream Ninja remote control is disabled.");
 	}
 
 	const action = router.normalizeAction(request.action);
@@ -12292,7 +12292,7 @@ async function handleStreamDeckBackgroundRequest(request) {
 		return winners ? router.makeResponse(request, { winners: winners }) : router.makeError(request, "COMMAND_FAILED", "The waitlist draw failed.");
 	}
 
-	return router.makeError(request, "UNSUPPORTED_ACTION", "The requested Social Stream action is not part of the Phase 1 contract.");
+	return router.makeError(request, "UNSUPPORTED_ACTION", "The requested Social Stream Ninja action is not part of the Phase 1 contract.");
 }
 
 async function routeStreamDeckRemoteRequest(request, context) {
@@ -12315,7 +12315,7 @@ async function routeStreamDeckRemoteRequest(request, context) {
 	}
 	// The Captions page sends what the host said. It needs the same host permission as the buttons below.
 	if (request.operatorRelay === true && request.action === "caption") {
-		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
+		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream Ninja is off.") };
 		const caption = request.value && typeof request.value === "object" ? request.value : {};
 		// A linked Caption.Ninja capture page also publishes each caption to its public room. It gives
 		// its publisher id here, and each caption's id, so SSN can pair the two copies and show one.
@@ -12383,7 +12383,7 @@ async function routeStreamDeckRemoteRequest(request, context) {
 			return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Open chat groups from Main Chat.") };
 		}
 		if (!isExtensionOn || settings.disablehost || !window.eventFlowSystem) {
-			return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Open Social Stream and turn it on.") };
+			return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Open Social Stream Ninja and turn it on.") };
 		}
 		const value = request.value || {};
 		try {
@@ -12399,7 +12399,7 @@ async function routeStreamDeckRemoteRequest(request, context) {
 	}
 	// The Chat Commands page edits the host's command groups. It needs the same host permission.
 	if (request.operatorRelay === true && request.action === "commands") {
-		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
+		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream Ninja is off.") };
 		if (!window.ssnCommands) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Viewer Triggers is still loading.") };
 		const commandResult = await window.ssnCommands.handle(request.value);
 		return { kind: "command", result: commandResult && commandResult.ok ? router.makeResponse(request, commandResult, "accepted") : router.makeError(request, "INVALID_VALUE", (commandResult && commandResult.error) || "That did not work.") };
@@ -12407,7 +12407,7 @@ async function routeStreamDeckRemoteRequest(request, context) {
 	// These existing OBS buttons predate the versioned Stream Deck action list.
 	// Keep their ordinary host behavior, scoped to operator-page requests.
 	if (request.operatorRelay === true && ["startentries", "stopentries", "selectwinner", "resetwaitlist", "clearDock"].includes(request.action)) {
-		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
+		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream Ninja is off.") };
 		if (request.action === "startentries") toggleEntries(true);
 		else if (request.action === "stopentries") toggleEntries(false);
 		else if (request.action === "resetwaitlist") resetWaitlist();
@@ -17448,7 +17448,7 @@ async function processIncomingRequest(request, UUID = false) {
 
 	// WebRTC SDK and iframe traffic enters here, while server mode enters setupSocket().
 	// Route both through the same SSApp command implementation and answer the originating
-	// peer using the existing Social Stream P2P transport.
+	// peer using the existing Social Stream Ninja P2P transport.
 	const streamDeckRoute = await routeStreamDeckRemoteRequest(request, {
 		transport: "webrtc",
 		UUID: UUID
@@ -17709,7 +17709,7 @@ async function processIncomingRequest(request, UUID = false) {
 		} else if (request.action === "timeoutSourceUser") {
 			const result = isExtensionOn
 				? await requestSourceModeration("timeoutUser", request.value)
-				: { ok: false, message: "Social Stream is turned off." };
+				: { ok: false, message: "Social Stream Ninja is turned off." };
 			const response = { action: "twitchTimeoutResult", requestId: request.requestId, result: result };
 			if (!UUID && socketserverDock && socketserverDock.readyState === 1) {
 				socketserverDock.send(JSON.stringify(Object.assign({ out: 4 }, response)));
@@ -17949,7 +17949,7 @@ async function processIncomingRequest(request, UUID = false) {
 				sendDataP2P(
 					{
 						chatbotResponse: {
-							value: JSON.stringify({ error: { message: 'Private Chat Bot is off, or Social Stream is off. In the SSN popup, open Chat Bots and AI services > Chat Bot - Private Interface, then enable "Enable private chat bot option".' } }),
+							value: JSON.stringify({ error: { message: 'Private Chat Bot is off, or Social Stream Ninja is off. In the SSN popup, open Chat Bots and AI services > Chat Bot - Private Interface, then enable "Enable private chat bot option".' } }),
 							target: request.target
 						}
 					},
@@ -18404,10 +18404,10 @@ eventer(messageEvent, async function (e) {
 						chrome.notifications.create({
 							type: "basic",
 							iconUrl: "./icons/icon-128.png",
-							title: "Cannot enable Social Stream",
-							message: "Your specified Session ID is already in use.\n\nDisable Social Stream elsewhere if already in use first, or change your session ID to something unique."
+							title: "Cannot enable Social Stream Ninja",
+							message: "Your specified Session ID is already in use.\n\nDisable Social Stream Ninja elsewhere if already in use first, or change your session ID to something unique."
 						});
-						messagePopup({ alert: "Your specified Session ID is already in use.\n\nDisable Social Stream elsewhere if already in use first, or change your session ID to something unique." });
+						messagePopup({ alert: "Your specified Session ID is already in use.\n\nDisable Social Stream Ninja elsewhere if already in use first, or change your session ID to something unique." });
 					} catch (sessionAlertError) {
 						console.error(sessionAlertError);
 					}
@@ -19653,7 +19653,7 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 
 	// Stage TEN is sent to here, before the chat tabs are filtered by destination. A caption post names
 	// the one chat it is for: it goes to Stage TEN only when Stage TEN is that chat, and then without
-	// the copy to Social Stream Chat that the Stage TEN helper also sends.
+	// the copy to NinjaChatter that the Stage TEN helper also sends.
 	if (settings.s10apikey && settings.s10) {
 		try {
 			if (messageOrigin !== "caption") {
@@ -19852,7 +19852,7 @@ function messageExistsInTimeWindow(tabId, messageToFind, timeWindowMs = 1000) {
 	}
 }
 
-// Helper function to handle StageTen and Social Stream Chat
+// Helper function to handle StageTen and NinjaChatter
 function handleStageTen(data, metadata) {
 	if (!data.response) return;
 	if (metadata) {
@@ -21466,7 +21466,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			sendToS10(data, false, true); // we'll handle the relay logic here instead
 		}
 
-		// Social Stream Chat relay - send all messages to chat.socialstream.ninja
+		// NinjaChatter chat relay
 		if (settings.ssc && settings.sscapikey && settings.sscapikey.textsetting && !data.bot && data.chatmessage && data.chatname && !data.event && !blockChannelPointRelay) {
 			sendToSSC(data, false, true);
 		}

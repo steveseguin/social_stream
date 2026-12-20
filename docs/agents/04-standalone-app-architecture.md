@@ -4,7 +4,7 @@ Status: backbone extraction pass. Usable for orientation, not final-grade.
 
 ## Purpose
 
-This page documents how the Electron standalone app works, how it loads Social Stream source files, and where it differs from the Chrome extension.
+This page documents how the Electron standalone app works, how it loads Social Stream Ninja source files, and where it differs from the Chrome extension.
 
 For the focused source-window lifecycle and app-vs-extension parity matrix, use `04-standalone-app-source-windows.md`.
 
@@ -21,11 +21,11 @@ For the focused source-window lifecycle and app-vs-extension parity matrix, use 
 - `ssapp/tiktok/connection-manager.js`
 - `ssapp/tests/electron/*`
 
-Do not use `ssapp/resources/social_stream_fallback` as source documentation material during normal extraction. The project instructions say Social Stream source edits and runtime source-of-truth work belong in `<social_stream repo>`; the fallback folder is disposable build/update output.
+Do not use `ssapp/resources/social_stream_fallback` as source documentation material during normal extraction. The project instructions say Social Stream Ninja source edits and runtime source-of-truth work belong in `<social_stream repo>`; the fallback folder is disposable build/update output.
 
 ## Runtime Shape
 
-The standalone app is an Electron app that wraps SSN workflows and provides extension-like APIs to Social Stream source pages. It is not just a static copy of the extension. The important layers are:
+The standalone app is an Electron app that wraps SSN workflows and provides extension-like APIs to Social Stream Ninja source pages. It is not just a static copy of the extension. The important layers are:
 
 - `main.js`: Electron main process, window creation, app menu/actions, source-root loading, local source validation, state backup/repair, IPC, OAuth handler wiring, and app-specific platform helpers.
 - `preload.js`: secure bridge exposed to pages as `window.ninjafy` when context isolation is enabled, plus fallback direct assignment when it is not.
@@ -36,19 +36,19 @@ The standalone app is an Electron app that wraps SSN workflows and provides exte
 
 ## Source Loading
 
-`main.js` contains helpers for loading Social Stream source files from local folders or zip imports. Confirmed behavior:
+`main.js` contains helpers for loading Social Stream Ninja source files from local folders or zip imports. Confirmed behavior:
 
-- A valid Social Stream source root must include `manifest.json`, `background.html`, `popup.html`, `sources/twitch.js`, and a manifest with `content_scripts`.
+- A valid Social Stream Ninja source root must include `manifest.json`, `background.html`, `popup.html`, `sources/twitch.js`, and a manifest with `content_scripts`.
 - Folder import validates the chosen root before storing it.
 - Zip import extracts to an app data location, searches for the preferred GitHub zip root, validates it, stores the local source path, and reloads.
 - Source paths can be represented as file URLs, so path/file URL conversion helpers are part of the app behavior.
 - Clearing a saved local source path removes `localSourcePath`, clears the runtime source argument, and queues a toast.
 
-Support implication: if app source loading fails, verify the selected folder is the actual Social Stream repo/root, not a parent folder, zip wrapper folder, or generated fallback bundle.
+Support implication: if app source loading fails, verify the selected folder is the actual Social Stream Ninja repo/root, not a parent folder, zip wrapper folder, or generated fallback bundle.
 
 ## Preload Bridge
 
-`preload.js` exposes `window.ninjafy` as the app's extension-compatibility bridge. This lets Social Stream source code call app-provided APIs instead of Chrome extension APIs.
+`preload.js` exposes `window.ninjafy` as the app's extension-compatibility bridge. This lets Social Stream Ninja source code call app-provided APIs instead of Chrome extension APIs.
 
 Confirmed bridge areas:
 
@@ -76,7 +76,7 @@ Confirmed global fields include:
 - current page/root order
 - source session bindings
 
-`state.js` also migrates older localStorage `settings` into source entries. It detects WebSocket support by checking known targets and by inspecting the Social Stream manifest content scripts for `websocket/<target>.js`.
+`state.js` also migrates older localStorage `settings` into source entries. It detects WebSocket support by checking known targets and by inspecting the Social Stream Ninja manifest content scripts for `websocket/<target>.js`.
 
 `main.js` has additional settings preservation logic. It gathers cached state candidates from disk backups, electron-store backups, and localStorage backups; scores candidates; avoids overwriting richer settings with partial settings; and mirrors cached state to localStorage keys such as `settings`, `streamID`, `password`, `state`, `ssninja_stream_id`, and `ssninja_state`.
 

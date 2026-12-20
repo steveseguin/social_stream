@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(رشّح إلى",
     ", and password matches. Port": "، وأن كلمة المرور مطابقة. المنفذ",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": "، وأبقِ Social Stream والدردشة المستهدفة متصلين، ثم احفظ التدفق وفعّله",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": "، وأبقِ Social Stream Ninja والدردشة المستهدفة متصلين، ثم احفظ التدفق وفعّله",
     ", plus values added by earlier flow nodes such as": "، بالإضافة إلى القيم التي أضافتها عقد التدفق السابقة مثل",
     ". It starts disabled and contains three branches in one flow:": ". يبدأ معطلًا ويحتوي على ثلاثة فروع ضمن تدفق واحد:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". وإلا فقد يستمر OBS في عرض محتويات الملف بدلًا من النص الذي يرسله Event Flow.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". ينتظر المفتاح حدث بدء من OBS؛ وتحميله أثناء بث قائم لا يحوله إلى ON. كما تعيد إعادة تشغيل Social Stream ضبط المفتاح على OFF.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". ينتظر المفتاح حدث بدء من OBS؛ وتحميله أثناء بث قائم لا يحوله إلى ON. كما تعيد إعادة تشغيل Social Stream Ninja ضبط المفتاح على OFF.",
     "1. Connect Flow Actions to OBS": "1. توصيل Flow Actions بـ OBS",
     "2. Add OBS nodes to a flow": "2. إضافة عقد OBS إلى تدفق",
     "3. OBS triggers": "3. مشغّلات OBS",

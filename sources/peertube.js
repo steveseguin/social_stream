@@ -205,7 +205,7 @@ function toDataURL(url, callback) {
 		var observer = new MutationObserver(onMutationsObserved);
 		observer.observe(target, config);
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	
 	var integrateInterval = setInterval(function(){

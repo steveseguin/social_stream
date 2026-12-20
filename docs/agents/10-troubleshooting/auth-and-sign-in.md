@@ -107,7 +107,7 @@ These mitigations do not guarantee platform login success. If the site is active
 Source-backed:
 
 - Desktop helper uses loopback ports `8181` and `8080`.
-- It can open a hosted Social Stream auth flow or custom Google auth mode.
+- It can open a hosted Social Stream Ninja auth flow or custom Google auth mode.
 - It has exchange and refresh handlers for OAuth tokens.
 
 Support-derived:
@@ -158,7 +158,7 @@ Need verification:
 Source-backed:
 
 - Both use loopback ports `8181` and `8080`.
-- Both rely on hosted Social Stream auth starts by default and return encoded result/error payloads to the local callback.
+- Both rely on hosted Social Stream Ninja auth starts by default and return encoded result/error payloads to the local callback.
 
 Need verification:
 

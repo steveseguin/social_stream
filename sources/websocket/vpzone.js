@@ -374,7 +374,7 @@
 	}
 
 	function trustedFetchUnavailableError() {
-		return new Error("VPZone API request requires the Social Stream extension bridge or desktop app.");
+		return new Error("VPZone API request requires the Social Stream Ninja extension bridge or desktop app.");
 	}
 
 	function runtimeFetchJson(request) {

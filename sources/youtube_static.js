@@ -220,7 +220,7 @@
 					bases[i].dataset.set=true;
 					var button  = document.createElement("button");
 					button.onclick = prepMessage;
-					button.innerHTML = "Send to SocialStream";
+					button.innerHTML = "Send to Social Stream Ninja";
 					button.style = "cursor:pointer;border: 0px; transition: all 0.2s linear 0s; border-radius: 100px; padding: 5px 10px; cursor: pointer; display: inline-block; border: 1.5px black solid; background-color: white;";
 					button.targetEle = bases[i]
 					//bases[i].appendChild(button);
@@ -566,8 +566,8 @@
 				startup();
 			};
 			button.id = "startupbutton";
-			button.innerHTML = "SS";
-			button.title = "Enable Social Stream static comment capture support. Turn off the Social stream extension to hide this button";
+			button.innerHTML = "SSN";
+			button.title = "Select YouTube comments for Social Stream Ninja. Turn off the extension to hide this button.";
 	
 			button.style = "margin-right: 10px; transition: all 0.2s linear 0s; border-radius: 100px; cursor: pointer; display: inline-block; background-color: #FFFA;";
 			
@@ -585,7 +585,7 @@
 		}
 	}
 
-	console.log("SOCIAL STREAM STATIC INJECTED");
+	console.log("Social Stream Ninja static capture injected");
 	
 
 	setTimeout(function(){preStartup();},1000);
