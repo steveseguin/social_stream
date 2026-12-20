@@ -4178,6 +4178,11 @@ function handlePusherMessage(event) {
         state.socket.status = 'connected';
         updateSocketState({ status: 'connected' });
         log('Pusher chat socket connected.');
+        const bridge = state.bridge.source;
+        if (bridge?.hostedChannelId && !state.bridge.chatDisabled) {
+            bridge.pusherStartedAt = Date.now();
+            bridge.handoffChatIds = new Set();
+        }
         const subscription = subscribePusherChannels('connect');
         if (subscription.channels.length && !subscription.sentSubscription) {
             recoverPusherSocket('subscribe_send_failed', {
@@ -6739,6 +6744,11 @@ function connectBridge(switchChatMode = false) {
         source.onopen = () => {
             if (state.bridge.source !== source) return;
             if (source.previous) {
+                // A direct copy can still be in flight when the relay closes.
+                if (pusherActive && source.previous.handoffChatIds) {
+                    source.handoffChatIds = source.previous.handoffChatIds;
+                    setTimeout(() => { source.handoffChatIds = null; }, 5000);
+                }
                 source.previous.close();
                 source.previous = null;
             }
@@ -6790,7 +6800,18 @@ function connectBridge(switchChatMode = false) {
                     source.previousIds = null;
                 }
                 if (current !== source) {
-                    if (KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) return;
+                    if (KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) {
+                        // Chat copies share an ID. For alerts without a shared ID,
+                        // only recover webhooks signed before the direct subscription.
+                        if (!source.pusherStartedAt || packet.verified !== true) return;
+                        if (packet.type !== 'chat.message.sent' || !packet.body?.message_id) {
+                            const sentAt = toTimestampMs(packet.timestamp);
+                            if (!sentAt || sentAt >= source.pusherStartedAt) return;
+                        }
+                        // Keep the channel check, but skip live chat suppression and auto-ban.
+                        processBridgeEvent(packet);
+                        return;
+                    }
                     if (packet.messageId) {
                         current.previousIds.add(packet.messageId);
                         if (current.previousIds.size > KICK_BRIDGE_HANDOFF_LIMIT) {
@@ -7182,6 +7203,16 @@ async function forwardChatMessage(evt, bridgeMeta) {
         }
         const rawMessageId = message?.id || payload.message_id || payload.id || null;
         const nativeMessageId = rawMessageId == null ? '' : String(rawMessageId).trim();
+        const bridge = state.bridge.source;
+        const handoffIds = (bridge?.previous || bridge)?.handoffChatIds;
+        if (handoffIds && nativeMessageId) {
+            if (handoffIds.has(nativeMessageId)) return;
+            // Once the old feed closes, only check for late direct copies.
+            if (bridge.previous || !state.bridge.chatDisabled) {
+                handoffIds.add(nativeMessageId);
+                if (handoffIds.size > KICK_BRIDGE_HANDOFF_LIMIT) handoffIds.delete(handoffIds.values().next().value);
+            }
+        }
         const bridgeMessageId = bridgeMeta?.messageId || null;
         const resolvedId = rawMessageId ?? bridgeMessageId;
         const profileSources = [
