@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Stream Info | Social Stream Ninja</title>
+<link rel="stylesheet" href="shared/stream-info/dashboard.css">
+</head>
+<body>
+<main class="si">
+      <svg class="defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+
+        <symbol id="si-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="si-dock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></g></symbol>
+
+      </svg>
+      <section data-view="editor">
+        <div class="heading">
+          <h1>Stream Info</h1>
+          <span id="connectionText" role="status"></span>
+          <button hidden id="si-obs" aria-expanded="false"><svg aria-hidden="true"><use href="#si-dock"/></svg>OBS dock</button>
+          <button id="refresh" class="subtle">Refresh</button>
+        </div>
+        <div id="si-dock-setup" hidden>Keep this link private. Anyone with it can edit your streams.<div class="buttons"><button id="copy">Copy OBS dock link</button><button id="reset" class="subtle">Reset link</button></div></div>
+        <div class="workspace">
+          <div class="common">
+            <h2>Shared details</h2>
+            <label class="field" for="si-title"><span>Title <small id="si-length"></small></span>
+              <input id="si-title" maxlength="255" autocomplete="off">
+            </label>
+            <label class="field" id="si-game-field" for="si-game"><span>Game or category <small id="si-games"></small></span>
+              <input id="si-game" autocomplete="off">
+            </label>
+            <div class="field" id="si-tags-field">
+              <label for="si-tags">Tags <small id="si-tagcount"></small></label>
+              <input id="si-tags" autocomplete="off">
+            </div>
+            <label class="field" id="si-desc-field" for="si-desc"><span>Description <small>YouTube</small></span>
+              <textarea id="si-desc" rows="3" maxlength="5000"></textarea>
+            </label>
+          </div>
+          <div class="targets">
+            <div class="channel-head"><h2>Channels</h2><button class="subtle" id="si-add">+ Connect account</button></div>
+            <div id="si-link" hidden></div>
+            <p id="empty">Looking for channels...</p>
+            <div id="si-accounts"></div>
+          </div>
+        </div>
+        <div class="footer">
+          <div id="si-result" role="status" aria-live="polite"></div>
+          <button id="si-undo" class="subtle" hidden>Discard edits</button><button class="primary" id="si-update">Update selected</button>
+        </div>
+      </section>
+      <template id="si-channel">
+        <div class="account">
+          <div class="account-line">
+            <label class="pick"><input type="checkbox" checked><img class="logo" alt=""></label>
+            <button class="reveal" aria-expanded="false">
+              <span class="identity"><span class="name"><b></b><small></small></span><span class="current"></span><span class="details-line"></span></span>
+              <svg class="arrow" aria-hidden="true"><use href="#si-down"/></svg>
+            </button>
+          </div>
+          <div class="review" hidden></div><div class="specific" hidden>
+
+            <label class="field broadcast"><span>Broadcast</span><select></select></label>
+            <label class="field"><span>Title</span><input class="override" autocomplete="off"></label>
+            <label class="field own-category"><span>Category</span><select>
+                                <option value="">Keep current</option>
+                                <option value="1">Film &amp; Animation</option>
+                                <option value="2">Autos &amp; Vehicles</option>
+                                <option value="10">Music</option>
+                                <option value="15">Pets &amp; Animals</option>
+                                <option value="17">Sports</option>
+                                <option value="19">Travel &amp; Events</option>
+                                <option value="20">Gaming</option>
+                                <option value="22">People &amp; Blogs</option>
+                                <option value="23">Comedy</option>
+                                <option value="24">Entertainment</option>
+                                <option value="25">News &amp; Politics</option>
+                                <option value="26">Howto &amp; Style</option>
+                                <option value="27">Education</option>
+                                <option value="28">Science &amp; Technology</option>
+                                <option value="29">Nonprofits &amp; Activism</option>
+                            </select></label>
+            <label class="field own-game"><span>Game or category</span><input autocomplete="off"></label>
+            <label class="field own-description"><span>Description</span><textarea rows="4" maxlength="5000"></textarea></label>
+            <label class="field own-tags"><span>Tags</span><input  autocomplete="off"></label>
+            <div class="save-one"><button class="use-shared subtle">Use shared details</button><button class="save">Save</button></div>
+          </div>
+        </div>
+      </template>
+</main>
+<script src="js/local-server-url.js"></script>
+<script src="shared/monetization/breaks-access.js"></script>
+<script src="shared/monetization/breaks-connection.js"></script>
+<script src="shared/stream-info/dashboard.js"></script>
+</body>
+</html>

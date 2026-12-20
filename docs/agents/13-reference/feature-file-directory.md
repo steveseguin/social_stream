@@ -78,6 +78,15 @@ Combine layers existing browser sources. The widget importer handles compatible 
 - **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html) with [fixed-camera scenes](../../animated-stream-backgrounds.html#fixed-scenes) and [psychedelic light shows](../../animated-stream-backgrounds.html#psychedelic), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
 - **Pre-styled chat overlays** (`chatoverlaytemplate`) use `shared/config/chat-overlay-editor.js`, `shared/config/chat-overlay-style.js`, `docs/js/overlay-gallery.js` and `docs/js/overlay-customizer.js`. `recover.js` opens existing links in the gallery. `docs/js/gallery-autofill.js` connects **Apply to popup** to `background.js`. [Live preview and background settings](../../overlay-template-quick-start.html#chat-fonts).
 
+### Stream Info
+
+Open **Stream Info** in SSApp or under **Global settings and tools** in the extension. Select channels and edit shared fields, or expand a channel to edit it separately. Only changed fields are sent. Use **Refresh** to check changes made on the platform.
+
+- Twitch and Kick support title, category and available tags. YouTube supports title, description and category. Choose **Connect account > YouTube** to pick a different live or scheduled broadcast without switching chat.
+- Joystick.TV uses the authorized bot for title and tags. VPZone uses the channel owner's title and category.
+- For OBS, copy the private link from **OBS dock** into **Docks > Custom Browser Docks**. Keep Social Stream and the signed-in editors open. **Reset link** disconnects existing Stream Info docks.
+- The [editor](../../../stream-info.html) and [shared controls](../../../shared/stream-info/) use the existing [source editors](../../../sources/websocket/). Multistream is optional.
+
 ### OBS, camera and stream video
 
 The remote camera link generator and Auto Mixer address camera/video layouts. The OBS control dock drives broadcast controls. The WebSocket tester checks an OBS connection.

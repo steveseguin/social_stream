@@ -192,6 +192,7 @@
 	var FACEBOOK_READER_CURSOR_KEY = "ssnFacebookReaderCursor";
 	var FACEBOOK_STALE_REFRESH_MS = 120000;
 	var facebookReader = null;
+	var nextFacebookVideoCheck = 0;
 	var canResumeFacebookReader = true;
 	var FACEBOOK_RECOVERY_REPLAY_WINDOW_MS = 30000;
 	var MAX_FACEBOOK_RECOVERY_KEYS = 500;
@@ -282,10 +283,16 @@
 
 	// Use the creation time and publication state Facebook supplies for this
 	// broadcast. A pinned comment can reappear with a different HTML element ID.
-	function readFacebookCommentMetadata(videoId) {
+	function readFacebookVideoMetadata(videoId) {
 		var comments = new Map();
+		var live = null;
 		function visit(node) {
 			if (!node || typeof node !== "object") return;
+			// The comments panel can hide the live label. Ignore other videos on the page.
+			if (node.id === videoId && node.broadcast_status) {
+				if (node.broadcast_status === "LIVE" && node.is_live_streaming === true && live !== false) live = true;
+				if (node.broadcast_status !== "LIVE" && node.is_live_streaming === false) live = false;
+			}
 			if (node.__typename === "Comment") {
 				var id = facebookCommentId(node.id, videoId);
 				if (id && node.created_time) {
@@ -296,11 +303,13 @@
 			for (var key in node) if (node[key] && typeof node[key] === "object") visit(node[key]);
 		}
 		document.querySelectorAll('script[type="application/json"]').forEach(function(script) {
-			if (script.textContent.includes('"created_time"') && script.textContent.includes('"Comment"')) {
-				try { visit(JSON.parse(script.textContent)); } catch (e) {}
+			var text = script.textContent;
+			if ((text.includes('"created_time"') && text.includes('"Comment"')) ||
+				(text.includes('"broadcast_status"') && text.includes(videoId))) {
+				try { visit(JSON.parse(text)); } catch (e) {}
 			}
 		});
-		return comments;
+		return { comments: comments, live: live };
 	}
 
 	async function readFacebookChatSnapshot(options) {
@@ -309,7 +318,8 @@
 		var deadline = Date.now() + 6000;
 		var result = new Map();
 		do {
-			var metadata = readFacebookCommentMetadata(options.videoId);
+			var video = readFacebookVideoMetadata(options.videoId);
+			var metadata = video.comments;
 			var articles = document.querySelectorAll('[role="article"]');
 			if (metadata.size && articles.length) {
 				for (var article of articles) {
@@ -326,13 +336,16 @@
 			}
 			await sleep(450);
 		} while (Date.now() < deadline && facebookVideoId() === options.videoId);
-		if (!metadata.size || !articles.length || facebookVideoId() !== options.videoId) return null;
+		if (facebookVideoId() !== options.videoId) return null;
+		// An ended video can have no comments. Keep the desktop bridge's array format.
+		var ended = video.live === false ? [{ ended: true, videoId: options.videoId }] : [];
+		if (!metadata.size || !articles.length) return ended.length ? ended : null;
 		var visible = new Set(Array.from(document.querySelectorAll('[role="article"]'), function(article) {
 			return facebookArticleId(article, options.videoId);
 		}));
-		return Array.from(result.values()).filter(function(row) {
+		return ended.concat(Array.from(result.values()).filter(function(row) {
 			return visible.has(row.id) && metadata.has(row.id) && !metadata.get(row.id).hidden;
-		}).sort(function(a, b) { return a.at - b.at; });
+		}).sort(function(a, b) { return a.at - b.at; }));
 	}
 
 	function rememberFacebookRecoveryRow(key) {
@@ -433,11 +446,11 @@
 			 /^\/(?:creatorstudio|creator_studio|live_producer|live\/(?:studio|create)|gaming\/streamer|professional_dashboard|business)(?:\/|$)/i.test(location.pathname));
 	}
 
-	function isNormalFacebookLiveVideoPage() {
+	function isFacebookVideoPage() {
 		try {
 			var href = window.location.href;
-			return !isFacebookStudioPage() &&
-				(href.includes("/videos/") || href.includes("?v=") || href.includes("/watch/live/"));
+			// Keep legacy video links and recognize watch and video.php links with other parameters before v.
+			return href.includes("/videos/") || href.includes("?v=") || href.includes("/watch/live/") || !!facebookVideoId();
 		} catch (e) {
 			return false;
 		}
@@ -466,15 +479,17 @@
 		} catch (e) {}
 	}
 
-	function maybeRefreshStalledFacebookChat() {
-		if (!isExtensionOn || !isElectronFacebookSource() || !isNormalFacebookLiveVideoPage() || !hasFacebookCurrentLiveSignal()) {
+	function maybeRefreshStalledFacebookChat(videoPage) {
+		var reader = facebookReader && facebookReader.id === facebookVideoId() ? facebookReader : null;
+		var eligible = isExtensionOn && isElectronFacebookSource() && videoPage && !isFacebookStudioPage();
+		var liveLabel = eligible && hasFacebookCurrentLiveSignal();
+		if (!eligible || (!liveLabel && !(reader && reader.live))) {
 			facebookRecoveryState.status = "inactive";
 			return false;
 		}
 		var now = Date.now();
 		var lastActivityAt = Math.max(facebookLastArticleChangeAt, facebookRecoveryState.lastReloadAt || 0);
-		if (facebookReader && facebookReader.id === facebookVideoId() && isExtensionOn) {
-			var reader = facebookReader;
+		if (reader) {
 			if (!reader.pending && now >= reader.next && now - facebookLastArticleChangeAt >= 20000) {
 				reader.pending = true;
 				window.ninjafy.readFacebookLiveChat({
@@ -483,6 +498,10 @@
 					if (reader !== facebookReader || facebookVideoId() !== reader.id || !isExtensionOn) return;
 					reader.working = Array.isArray(rows);
 					if (!reader.working) return;
+					if (rows[0] && rows[0].ended && rows[0].videoId === reader.id) {
+						reader.live = false;
+						if (!liveLabel) return;
+					}
 					var recovered = 0;
 					for (var row of rows) {
 						if (!/^\d+$/.test(row.id) || !(row.at >= reader.since) || !row.data || row.data.type !== "facebook") continue;
@@ -500,7 +519,8 @@
 					reader.next = Date.now() + (reader.working ? reader.delay : 45000);
 				});
 			}
-			if (reader.pending || reader.working) {
+			// Never reload the source on the strength of its initial metadata alone.
+			if (!liveLabel || reader.pending || reader.working) {
 				facebookRecoveryState.status = reader.pending ? "checking" : "watching";
 				return false;
 			}
@@ -1248,8 +1268,14 @@
 		if (!readerId) facebookReader = null;
 		else if (!facebookReader || facebookReader.id !== readerId) {
 			facebookReader = null;
-			if (hasFacebookCurrentLiveSignal()) {
-				var now = Date.now();
+			var now = Date.now();
+			var liveLabel = hasFacebookCurrentLiveSignal();
+			var video = null;
+			if (liveLabel || lastURL !== window.location.href || now >= nextFacebookVideoCheck) {
+				video = readFacebookVideoMetadata(readerId);
+				nextFacebookVideoCheck = now + 10000;
+			}
+			if (video && (liveLabel || video.live)) {
 				var since = Math.floor(now / 1000) * 1000;
 				var resumed = false;
 				try {
@@ -1265,7 +1291,7 @@
 					recent: new Map(resumed && !urlParamEnabled("ssnreplay") && Array.isArray(cursor.recent) ?
 						cursor.recent.filter(function(entry) { return Array.isArray(entry) && entry[1] >= now - 180000; }) : []),
 					replay: urlParamEnabled("ssnreplay") || (facebookRecoveryReplay && !resumed),
-					delay: 15000, working: false, pending: false, metadata: readFacebookCommentMetadata(readerId) };
+					delay: 15000, working: false, pending: false, metadata: video.comments, live: video.live };
 				if (!resumed && !facebookReader.replay) {
 					facebookReader.metadata.forEach(function(comment, id) {
 						if (comment.at === since) claimFacebookComment(facebookReader, id);
@@ -1289,7 +1315,8 @@
 			if (maybeDiscoverFacebookLiveVideo()) {
 				return;
 			}
-			if (isFacebookProducerPage() || window.location.href.endsWith("/videos") || window.location.href.includes("/videos/") || window.location.href.includes("?v=") || window.location.href.includes("/watch/live/")) {
+			var videoPage = isFacebookVideoPage();
+			if (videoPage || isFacebookProducerPage() || window.location.href.endsWith("/videos")) {
 				var main = document.querySelectorAll("[role='article']");
 				for (var j = 0; j < main.length; j++) {
 					try {
@@ -1313,7 +1340,7 @@
 						}
 					} catch (e) {}
 				}
-				if (maybeRefreshStalledFacebookChat()) {
+				if (maybeRefreshStalledFacebookChat(videoPage)) {
 					return;
 				}
 			}

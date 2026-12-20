@@ -257,22 +257,6 @@
       font-size: 0.82rem;
       text-align: center;
     }
-    .warning-banner {
-      border-color: rgba(255, 193, 92, 0.45);
-      background: rgba(242, 184, 76, 0.12);
-      color: #ffebbf;
-    }
-    .warning-banner p {
-      margin: 0 0 8px;
-      color: #ffe9bc;
-      font-size: 0.92rem;
-    }
-    .warning-banner p:last-child {
-      margin-bottom: 0;
-    }
-    .warning-banner a {
-      color: #ffdca7;
-    }
     .layout-main {
       display: grid;
       gap: 10px;
@@ -302,13 +286,9 @@
 <body data-compact-source="facebook">
   <div class="page">
     <div class="content">
-      <section class="panel warning-banner">
-        <h2>Facebook WebSocket chat is not ready yet</h2>
-        <p>We're waiting for Facebook to approve access to live chat messages. For now, use Standard mode for Facebook chat.</p>
-      </section>
       <section class="panel hero">
         <h1>Facebook Live Page API bridge</h1>
-        <p>Page-admin bridge for Facebook Live comments. Use this only for Pages you manage.</p>
+        <p>Sign in with Facebook to choose a Page you manage. Use Standard mode for live chat while Meta reviews our request to read comments.</p>
         <div class="hero-actions">
           <button id="connect-btn">Connect</button>
           <button id="disconnect-btn" class="button-secondary" disabled>Disconnect</button>
@@ -430,6 +410,6 @@
 
   <!-- Page-world capture/UI. The extension also injects facebook.js in its
        isolated world to relay ssnFacebookRelay events to the background. -->
-  <script src="facebook.js?v=20261107-video-details"></script>
+  <script src="facebook.js?v=20261220-reels"></script>
 </body>
 </html>
