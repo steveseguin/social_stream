@@ -2572,7 +2572,7 @@ function setChannelSlug(value, options = {}) {
 
     const changed = !sameValue || force;
     if (changed) {
-        if (state.bridge.source || state.bridge.retryTimer) disconnectBridge();
+        if (state.bridge.source || state.bridge.retryTimer || state.bridge.status === 'unauthorized') disconnectBridge();
         pendingBridgeEvents.length = 0;
         if (!sameValue) {
             state.rewardCaptureStartedAt = Date.now();
@@ -4819,6 +4819,8 @@ async function refreshAccessToken() {
             }
         }
 
+        // A sign-out or another login supersedes an in-flight refresh.
+        if (state.tokens?.access_token !== previousToken) return;
         if (!response.ok || !data.access_token) {
             const message = data?.error_description || data?.error || text || `HTTP ${response.status}`;
             if (response.status === 401 && isKickInvalidGrantError(data, text)) {
@@ -4828,7 +4830,7 @@ async function refreshAccessToken() {
             throw new Error(`Kick refresh failed (${response.status}): ${message}`);
         }
 
-        if (state.tokens?.access_token === previousToken && kickStreamTagsToken === previousToken) {
+        if (kickStreamTagsToken === previousToken) {
             kickStreamTagsToken = data.access_token;
         }
         const now = Date.now();
@@ -4841,6 +4843,10 @@ async function refreshAccessToken() {
         scheduleTokenRefresh();
         updateAuthStatus();
         log('Access token refreshed.');
+        // The bridge may have rejected the old token before this refresh finished.
+        if (state.bridge.status === 'unauthorized' && state.channelId && data.access_token !== previousToken) {
+            connectBridge();
+        }
     })();
     updateAuthStatus();
     try {
@@ -6603,19 +6609,16 @@ async function maybeAutoStart(force = false) {
 }
 
 function syncBridgeChatMode() {
-    if (!state.tokens?.access_token) return;
+    if (!state.tokens?.access_token || state.bridge.status !== 'connected') return;
     const pusherActive = state.socket.pusherStatus === 'connected';
-    const bridgeChatDisabled = state.bridge.chatDisabled;
-    // If Pusher just connected and bridge has chat enabled, reconnect with noChat
-    // If Pusher just disconnected and bridge has chat disabled, reconnect with chat
-    if (pusherActive && !bridgeChatDisabled && state.bridge.status === 'connected') {
-        log('Pusher connected — reconnecting bridge with noChat.');
-        connectBridge();
-    } else if (!pusherActive && bridgeChatDisabled && state.bridge.status === 'connected') {
-        log('Pusher disconnected — reconnecting bridge with chat fallback.');
-        connectBridge();
-    }
+    if (pusherActive === state.bridge.chatDisabled) return;
+    connectBridge(true);
 }
+
+// Match the hosted bridge's noChat filter while its replacement connects.
+const KICK_PUSHER_OVERLAP_EVENTS = new Set([
+    'chat.message.sent', 'livestream.status.updated', 'channel.subscription.new', 'channel.subscription.gifts'
+]);
 
 // Native EventSource cannot send an Authorization header. The hosted
 // bridge writes one JSON data line per event, separated by blank lines.
@@ -6649,6 +6652,7 @@ async function readKickBridgeStream(source, url, signal) {
         const { done, value } = await reader.read();
         if (signal.aborted) return;
         if (done) {
+            if (state.bridge.source !== source) return;
             // The bridge closes the old stream when its credential expires.
             if (token !== state.tokens?.access_token) return connectBridge();
             return source.onerror();
@@ -6663,7 +6667,7 @@ async function readKickBridgeStream(source, url, signal) {
     }
 }
 
-function connectBridge() {
+function connectBridge(switchChatMode = false) {
     if (!state.tokens?.access_token) {
         log('Bridge requires sign-in.', 'info');
         return;
@@ -6673,7 +6677,6 @@ function connectBridge() {
         log('Unable to determine Kick bridge URL.', 'error');
         return;
     }
-    disconnectBridge();
     const pusherActive = state.socket.pusherStatus === 'connected';
     try {
         let bridgeUrl = state.bridgeUrl;
@@ -6684,17 +6687,30 @@ function connectBridge() {
             bridgeUrl = appendBridgeParam(bridgeUrl, 'noChat', '1');
             log('Bridge connected with noChat (Pusher handles chat).');
         }
-        state.bridge.chatDisabled = pusherActive;
         const url = new URL(bridgeUrl, window.location.href);
         const hosted = new URL(DEFAULT_CONFIG.bridgeUrl);
         // Custom bridges retain their existing transport and never receive
         // the hosted bridge's bearer credential.
         const controller = url.origin === hosted.origin && url.pathname === hosted.pathname
             ? new AbortController() : null;
+        // A mode switch keeps the same owner's alert feed live until the new
+        // request succeeds. All other changes close both streams immediately.
+        const previous = switchChatMode && controller && state.channelId &&
+            state.bridge.source?.hostedChannelId === state.channelId ? state.bridge.source : null;
+        if (previous) kickAutoBan?.forgetSplit?.();
+        else disconnectBridge();
         if (controller && !state.channelId) return;
-        const source = controller
-            ? { close: () => controller.abort() }
-            : new EventSource(bridgeUrl, { withCredentials: false });
+        const source = controller ? {
+            hostedChannelId: state.channelId,
+            previous,
+            previousIds: previous ? new Set() : null,
+            close() {
+                controller.abort();
+                this.previous?.close();
+                this.previous = null;
+            }
+        } : new EventSource(bridgeUrl, { withCredentials: false });
+        state.bridge.chatDisabled = pusherActive;
         state.bridge.source = source;
         state.bridge.status = 'connecting';
         kickViewerHeartbeat.isLive = null;
@@ -6702,6 +6718,10 @@ function connectBridge() {
 
         source.onopen = () => {
             if (state.bridge.source !== source) return;
+            if (source.previous) {
+                source.previous.close();
+                source.previous = null;
+            }
             state.bridge.status = 'connected';
             state.bridge.lastErrorLoggedAt = Date.now();
             updateBridgeState();
@@ -6738,9 +6758,20 @@ function connectBridge() {
         };
 
         source.onmessage = evt => {
-            if (state.bridge.source !== source || !evt.data) return;
+            const current = state.bridge.source;
+            if (!evt.data || (current !== source && current?.previous !== source)) return;
             try {
                 const packet = JSON.parse(evt.data);
+                // During a handoff both streams can carry the same webhook.
+                // Only match Kick's event ID, never the viewer or message text.
+                if (source.previousIds?.delete(packet.messageId)) return;
+                if (current !== source) {
+                    if (KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) return;
+                    if (packet.messageId) {
+                        current.previousIds.add(packet.messageId);
+                        if (current.previousIds.size > 1000) current.previousIds.delete(current.previousIds.values().next().value);
+                    }
+                }
                 if (kickAutoBan && kickAutoBan.enabled && state.bridge.source === source && !state.bridge.chatDisabled &&
                     evt.origin === new URL(DEFAULT_CONFIG.bridgeUrl).origin && packet.verified === true &&
                     packet.type === 'chat.message.sent' && packet.body?.broadcaster?.user_id &&

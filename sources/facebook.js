@@ -433,11 +433,11 @@
 			 /^\/(?:creatorstudio|creator_studio|live_producer|live\/(?:studio|create)|gaming\/streamer|professional_dashboard|business)(?:\/|$)/i.test(location.pathname));
 	}
 
-	function isNormalFacebookLiveVideoPage() {
+	function isFacebookVideoPage() {
 		try {
 			var href = window.location.href;
-			return !isFacebookStudioPage() &&
-				(href.includes("/videos/") || href.includes("?v=") || href.includes("/watch/live/"));
+			// Keep legacy video links and recognize watch and video.php links with other parameters before v.
+			return href.includes("/videos/") || href.includes("?v=") || href.includes("/watch/live/") || !!facebookVideoId();
 		} catch (e) {
 			return false;
 		}
@@ -466,8 +466,8 @@
 		} catch (e) {}
 	}
 
-	function maybeRefreshStalledFacebookChat() {
-		if (!isExtensionOn || !isElectronFacebookSource() || !isNormalFacebookLiveVideoPage() || !hasFacebookCurrentLiveSignal()) {
+	function maybeRefreshStalledFacebookChat(videoPage) {
+		if (!isExtensionOn || !isElectronFacebookSource() || !videoPage || isFacebookStudioPage() || !hasFacebookCurrentLiveSignal()) {
 			facebookRecoveryState.status = "inactive";
 			return false;
 		}
@@ -1289,7 +1289,8 @@
 			if (maybeDiscoverFacebookLiveVideo()) {
 				return;
 			}
-			if (isFacebookProducerPage() || window.location.href.endsWith("/videos") || window.location.href.includes("/videos/") || window.location.href.includes("?v=") || window.location.href.includes("/watch/live/")) {
+			var videoPage = isFacebookVideoPage();
+			if (videoPage || isFacebookProducerPage() || window.location.href.endsWith("/videos")) {
 				var main = document.querySelectorAll("[role='article']");
 				for (var j = 0; j < main.length; j++) {
 					try {
@@ -1313,7 +1314,7 @@
 						}
 					} catch (e) {}
 				}
-				if (maybeRefreshStalledFacebookChat()) {
+				if (maybeRefreshStalledFacebookChat(videoPage)) {
 					return;
 				}
 			}
