@@ -1698,6 +1698,11 @@
 		<script type="text/javascript" src="tts.js"></script>
 		<script>
 			const cohostOverlayParams = new URLSearchParams(location.search);
+			// Keep Stop responsive during CPU inference. Leave desktop speech and explicit runtime choices alone.
+			if (window.TTS && !window.ninjafy && !window.electronApi && !cohostOverlayParams.has("kokororuntime") &&
+				/^(https?|chrome-extension):$/.test(location.protocol) && typeof Worker === "function") {
+				window.TTS.preferKokoroCpuWorker = true;
+			}
 			const cohostFragmentParams = new URLSearchParams(location.hash ? location.hash.slice(1) : "");
 			let cohostBridgeCapability = "";
 			try {
@@ -3188,6 +3193,9 @@
 					case "ready":
 					case "connected":
 					case "running":
+						if (publisher?.microphoneSuspended) {
+							return { line: "Microphone paused", detail: "Choose a microphone to resume voice input." };
+						}
 						return {
 							line: "Ready",
 							detail: provider !== "-" ? `${provider} is connected.` : "Connected."
@@ -7670,6 +7678,8 @@
 				constructor(stream, modelOverride = "") {
 					super(stream, "", "chatgpt", modelOverride);
 					this.peerConnection = null;
+					this.microphoneSender = null;
+					this.microphoneSuspended = false;
 					this.dataChannel = null;
 					this.remoteAudio = null;
 					this.transportAdapter = null;
@@ -7850,6 +7860,7 @@
 						this.peerConnection.oniceconnectionstatechange = null;
 						try { this.peerConnection.close(); } catch (_error) {}
 						this.peerConnection = null;
+						this.microphoneSender = null;
 					}
 					if (this.remoteAudio) {
 						try { this.remoteAudio.pause(); } catch (_error) {}
@@ -7883,11 +7894,21 @@
 					if (document.getElementById("startButton")?.dataset?.started === "true") this.scheduleReconnect(reason);
 				}
 				async setupAudioProcessing() {
-					const microphoneTrack = this.stream && this.stream.getAudioTracks().find(track => track.readyState === "live");
-					if (!microphoneTrack) throw new Error("Select a microphone for OpenAI Realtime.");
+					const currentStream = this.stream;
+					const microphoneTrack = currentStream?.getAudioTracks().find(track => track.readyState === "live") || null;
+					this.microphoneSuspended = !microphoneTrack;
 					if (this.peerConnection) {
-						const audioSender = this.peerConnection.getSenders().find(sender => sender.track && sender.track.kind === "audio");
+						// After replaceTrack(null), the sender no longer has a track to identify it by.
+						const audioSender = this.microphoneSender || this.peerConnection.getSenders().find(sender => sender.track && sender.track.kind === "audio");
+						this.microphoneSender = audioSender;
 						if (audioSender && audioSender.track !== microphoneTrack) await audioSender.replaceTrack(microphoneTrack);
+						if (this.stopped || audioSender !== this.microphoneSender || this.stream !== currentStream) return;
+					}
+					renderCohostPreflight();
+					renderActionStatusSummary();
+					if (!microphoneTrack) {
+						updateVoiceTelemetry({ inputState: "Microphone paused", inputPreview: "-" });
+						return;
 					}
 					updateVoiceTelemetry({
 						inputMode: "OpenAI WebRTC microphone",
@@ -7975,7 +7996,7 @@
 					if (clientSecret.model) this.model = clientSecret.model;
 					this.reasoningSupported = clientSecret.reasoning_supported !== false;
 					const microphoneTrack = this.stream && this.stream.getAudioTracks().find(track => track.readyState === "live");
-					if (!microphoneTrack) throw new Error("Select a microphone for OpenAI Realtime.");
+					if (!microphoneTrack && !this.microphoneSuspended) throw new Error("Select a microphone for OpenAI Realtime.");
 					const peer = new RTCPeerConnection();
 					const channel = peer.createDataChannel("oai-events");
 					const transport = this.createDataChannelAdapter(channel);
@@ -8003,7 +8024,9 @@
 					audio.style.display = "none";
 					document.body.appendChild(audio);
 
-					peer.addTrack(microphoneTrack, this.stream);
+					this.microphoneSender = microphoneTrack
+						? peer.addTrack(microphoneTrack, this.stream)
+						: peer.addTransceiver("audio", { direction: "sendrecv" }).sender;
 					peer.ontrack = event => {
 						if (this.peerConnection !== peer) return;
 						audio.srcObject = event.streams[0];
@@ -9797,7 +9820,8 @@
 				}
 				if (window.TTS) {
 					window.TTS.volume = normalized;
-					if (window.TTS.audio) window.TTS.audio.volume = normalized;
+					if (typeof window.TTS.applyVolume === "function") window.TTS.applyVolume(window.TTS.audio);
+					else if (window.TTS.audio) window.TTS.audio.volume = normalized;
 				}
 				return normalized;
 			}
@@ -9949,7 +9973,7 @@
 						}
 					};
 					try {
-						window.TTS.speak(text, true);
+						window.TTS.speak(text, true, selectedProvider === "kokoro" ? { onPlaybackStart: onPlaying } : undefined);
 					} catch (error) {
 						originalConsoleError("TTS error:", error);
 						sawError = true;
@@ -9962,7 +9986,7 @@
 					const startedAt = Date.now();
 					const checkTimeout = () => {
 						const playing = audio && !audio.paused && !audio.ended;
-						const generating = window.TTS.localPlaybackSerial === window.TTS.premiumSerial && window.TTS.premiumQueueActive;
+						const generating = window.TTS.premiumQueueActive && (window.TTS.localPlaybackSerial === window.TTS.premiumSerial || (selectedProvider === "kokoro" && window.TTS.neuralActive));
 						if ((playing || generating || (system && window.speechSynthesis?.speaking)) && Date.now() - startedAt < 180000) {
 							fallbackTimer = setTimeout(checkTimeout, 5000);
 							return;
@@ -10365,7 +10389,7 @@
 				const requiresApiKey = providerConfig.requiresApiKey !== false;
 				const acceptsOptionalApiKey = providerConfig.acceptsOptionalApiKey === true;
 				const apiKey = requiresApiKey || acceptsOptionalApiKey ? apiKeyInput.value.trim() : "";
-				if (requiresApiKey && !apiKey) {
+				if (!publisher && requiresApiKey && !apiKey) {
 					const missingKeyMessage = `Enter a ${providerConfig.label} API key before starting.`;
 					apiKeyInput.classList.add("highlight");
 					setTimeout(() => apiKeyInput.classList.remove("highlight"), 2000);
@@ -10380,13 +10404,13 @@
 					return;
 				}
 				const hasDirectSsnRuntime = typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id && typeof chrome.runtime.sendMessage === "function";
-				if (providerConfig.requiresSessionBridge === true && !hasDirectSsnRuntime && !getCohostSessionParams().room) {
+				if (!publisher && providerConfig.requiresSessionBridge === true && !hasDirectSsnRuntime && !getCohostSessionParams().room) {
 					const sessionMessage = "Open this co-host from the SSN popup so its private session bridge can request a short-lived OpenAI connection.";
 					showError(sessionMessage);
 					updateDiagnostics({ state: "error", connected: "no", lastEvent: "start.blocked.session", lastError: sessionMessage });
 					return;
 				}
-				if (providerConfig.requiresExplicitAudioSelection === true && (audioSelect.value === "none" || audioSelect.dataset.userSelected !== "true")) {
+				if (!publisher && providerConfig.requiresExplicitAudioSelection === true && (audioSelect.value === "none" || audioSelect.dataset.userSelected !== "true")) {
 					const microphoneMessage = "Choose the exact microphone OpenAI Realtime should hear before starting.";
 					audioSelect.focus();
 					showError(microphoneMessage);
@@ -10652,12 +10676,13 @@
 					if (!videoDeviceFound) {
 						videoSelect.value = "none";
 					}
-					if (!audioDeviceFound && audioDevices.length > 0) {
+					if (!audioDeviceFound && audioDevices.length > 0 && !activeProviderConfig.requiresExplicitAudioSelection) {
 						audioSelect.value = audioDevices[0].deviceId;
 						audioDeviceFound = true;
 					}
 					if (!audioDeviceFound) {
 						audioSelect.value = "none";
+						audioSelect.dataset.userSelected = "false";
 					}
 					if (videoSelect.disabled) {
 						videoSelect.value = "none";
@@ -10838,6 +10863,7 @@
 			}
 			let currentCapture = null;
 			function cancelCohostCapture() {
+				if (cancelDesktopPicker) cancelDesktopPicker();
 				if (currentCapture?.cancel) currentCapture.cancel();
 				currentCapture = null;
 			}
@@ -11009,9 +11035,10 @@
 							const activeProviderConfig = providerUIConfig[providerSelect.value] || {};
 							if (activeProviderConfig.requiresExplicitAudioSelection === true) {
 								audioSelect.dataset.userSelected = "false";
-								throw new Error("The selected OpenAI microphone is unavailable. Choose it again; SSN will not silently switch to another input.");
-							}
-							if (isRetryableDeviceError(err)) {
+								audioSelect.value = "none";
+								localStorage.removeItem("selectedAudioId");
+								if (!publisher) throw new Error("The selected OpenAI microphone is unavailable. Choose it again; SSN will not silently switch to another input.");
+							} else if (isRetryableDeviceError(err)) {
 								try {
 									micStream = await navigator.mediaDevices.getUserMedia({
 										audio: {
@@ -11042,6 +11069,9 @@
 								localStorage.removeItem("selectedAudioId");
 							}
 						}
+					} else if (videoStream && providerUIConfig[providerSelect.value]?.requiresExplicitAudioSelection) {
+						// Screen audio cannot substitute for a missing OpenAI microphone.
+						stopCaptureAudio();
 					} else if (videoStream?.getAudioTracks().length > 0) {
 						const systemTrack = videoStream.getAudioTracks()[0];
 						if (systemTrack) {
@@ -11764,7 +11794,7 @@
 				const liveModeEl = document.getElementById("liveChatMode");
 				const providerLabel = providerEl && providerEl.selectedIndex >= 0 ? providerEl.options[providerEl.selectedIndex].text : "Choose provider";
 				let microphoneLabel = audioEl && audioEl.value !== "none" && audioEl.selectedIndex >= 0 ? audioEl.options[audioEl.selectedIndex].text : "No microphone selected";
-				if (providerEl && providerEl.value === "chatgpt" && audioEl && audioEl.dataset.userSelected !== "true") microphoneLabel = "Confirm " + microphoneLabel;
+				if (providerEl && providerEl.value === "chatgpt" && audioEl && audioEl.value && audioEl.value !== "none" && audioEl.dataset.userSelected !== "true") microphoneLabel = "Confirm " + microphoneLabel;
 				const session = getCohostSessionParams();
 				let chatLabel = liveModeEl && liveModeEl.value === "off" ? "Chat off" : session.room ? "Chat session ••••••••" : "Chat not connected (missing ?session=)";
 				const outputLabel = responseEl && responseEl.value === "text" ? "Text only" : providerEl && providerEl.value === "chatgpt" ? "Native AI voice from this page" : "Audio from this page";
@@ -12061,12 +12091,43 @@
 			avatar.setEmotion("happy", false);
 			var ipcRenderer = false;
 			var ElectronDesktopCapture = false;
+			let cancelDesktopPicker = null;
 			try {
 				ipcRenderer = require("electron").ipcRenderer;
 				window.navigator.mediaDevices.getDisplayMedia = (constraints = false) => {
+					if (cancelDesktopPicker) cancelDesktopPicker();
 					return new Promise(async (resolve, reject) => {
+						let closed = false;
+						let selecting = false;
+						let pendingAudio = null;
+						const pendingTracks = [];
+						let closeScreenPicker = null;
+						const finish = (stream, error = null) => {
+							if (closed) return;
+							closed = true;
+							cancelDesktopPicker = null;
+							if (closeScreenPicker) closeScreenPicker();
+							if (stream) {
+								resolve(stream);
+							} else {
+								pendingTracks.forEach(track => track.stop());
+								reject(error);
+							}
+						};
+						cancelDesktopPicker = () => finish(null);
+						// Electron can return a stream after the picker was cancelled.
+						const capture = async options => {
+							const stream = await navigator.mediaDevices.getUserMedia(options);
+							if (!closed) {
+								pendingTracks.push(...stream.getTracks());
+								return stream;
+							}
+							stream.getTracks().forEach(track => track.stop());
+							return null;
+						};
 						try {
 							const sources = await ipcRenderer.sendSync("getSources", { types: ["screen", "window"] });
+							if (closed) return;
 							const previouslyFocused = document.activeElement;
 							const selectionElem = document.createElement("div");
 							selectionElem.className = "desktop-capturer-selection";
@@ -12108,7 +12169,7 @@
 							const sourceList = selectionElem.querySelector(".desktop-capturer-selection__list");
 							sourceList.insertBefore(sourceRows, sourceList.firstChild);
 							document.body.appendChild(selectionElem);
-							const closeScreenPicker = function () {
+							closeScreenPicker = function () {
 								selectionElem.removeEventListener("keydown", handleScreenPickerKeydown);
 								selectionElem.remove();
 								if (previouslyFocused && document.contains(previouslyFocused) && typeof previouslyFocused.focus === "function") previouslyFocused.focus();
@@ -12120,8 +12181,7 @@
 							const handleScreenPickerKeydown = function (event) {
 								if (event.key === "Escape" || event.key === "Esc") {
 									event.preventDefault();
-									closeScreenPicker();
-									reject(null);
+									finish(null);
 									return;
 								}
 								if (event.key !== "Tab") return;
@@ -12147,106 +12207,52 @@
 									document.getElementById("alsoCaptureAudioParent2").style.display = "inline-block";
 								} catch (e) {}
 							}
-							selectionElem.querySelector("#cancelscreenshare").addEventListener("click", async () => {
-								closeScreenPicker();
-								reject(null);
-							});
+							selectionElem.querySelector("#cancelscreenshare").addEventListener("click", () => finish(null));
 							const firstPickerControl = getScreenPickerControls()[0];
 							if (firstPickerControl) firstPickerControl.focus();
 							selectionElem.querySelectorAll(".desktop-capturer-click").forEach(button => {
 								button.addEventListener("click", async () => {
+									if (closed || selecting) return;
+									selecting = true;
 									try {
-										if (button.id == "captureDesktopAudio") {
-											var new_constraints = {
-												audio: {
-													mandatory: {
-														chromeMediaSource: "desktop"
-													}
-												},
-												video: {
-													mandatory: {
-														chromeMediaSource: "desktop"
-													}
-												}
-											};
-											new_constraints.video.mandatory.maxFrameRate = 1;
-											const stream = await window.navigator.mediaDevices.getUserMedia(new_constraints);
-											if (stream.getVideoTracks().length) {
-												var track = stream.getVideoTracks()[0];
-												stream.removeTrack(stream.getVideoTracks()[0]);
+										const audioOnly = button.id === "captureDesktopAudio";
+										if (audioOnly || selectionElem.querySelector("#alsoCaptureAudio").checked) {
+											pendingAudio = await capture({
+												audio: { mandatory: { chromeMediaSource: "desktop" } },
+												video: { mandatory: { chromeMediaSource: "desktop", maxFrameRate: 1 } }
+											});
+											if (!pendingAudio || closed) return;
+											pendingAudio.getVideoTracks().forEach(track => {
+												pendingAudio.removeTrack(track);
 												track.stop();
+											});
+											if (audioOnly) {
+												finish(pendingAudio);
+												return;
 											}
-											closeScreenPicker();
-											resolve(stream);
-										} else {
-											var audioStream = false;
-											if (document.getElementById("alsoCaptureAudio") && document.getElementById("alsoCaptureAudio").checked) {
-												var new_constraints = {
-													audio: {
-														mandatory: {
-															chromeMediaSource: "desktop"
-														}
-													},
-													video: {
-														mandatory: {
-															chromeMediaSource: "desktop"
-														}
-													}
-												};
-												new_constraints.video.mandatory.maxFrameRate = 1;
-												audioStream = await window.navigator.mediaDevices.getUserMedia(new_constraints);
-												if (audioStream.getVideoTracks().length) {
-													var track = audioStream.getVideoTracks()[0];
-													audioStream.removeTrack(audioStream.getVideoTracks()[0]);
-													track.stop();
-												}
-											}
-											const id = button.getAttribute("data-id");
-											const source = sources.find(source => source.id === id);
-											if (!source) {
-												throw new Error(`Source with id ${id} does not exist`);
-											}
-											var new_constraints = {
-												audio: false,
-												video: {
-													mandatory: {
-														chromeMediaSource: "desktop",
-														chromeMediaSourceId: source.id
-													}
-												}
-											};
-											try {
-												if (constraints.video.width.ideal) {
-													new_constraints.video.mandatory.maxWidth = constraints.video.width.ideal;
-												}
-											} catch (e) {}
-											try {
-												if (constraints.video.height.ideal) {
-													new_constraints.video.mandatory.maxHeight = constraints.video.height.ideal;
-												}
-											} catch (e) {}
-											try {
-												if (constraints.video.frameRate.ideal) {
-													new_constraints.video.mandatory.maxFrameRate = constraints.video.frameRate.ideal;
-												}
-											} catch (e) {}
-											const stream = await window.navigator.mediaDevices.getUserMedia(new_constraints);
-											if (audioStream && audioStream.getAudioTracks().length) {
-												stream.addTrack(audioStream.getAudioTracks()[0]);
-											}
-											closeScreenPicker();
-											resolve(stream);
 										}
+										const id = button.getAttribute("data-id");
+										const source = sources.find(source => source.id === id);
+										if (!source) throw new Error("Desktop capture source is no longer available.");
+										const mandatory = { chromeMediaSource: "desktop", chromeMediaSourceId: source.id };
+										const video = constraints && constraints.video;
+										if (video?.width?.ideal) mandatory.maxWidth = video.width.ideal;
+										if (video?.height?.ideal) mandatory.maxHeight = video.height.ideal;
+										if (video?.frameRate?.ideal) mandatory.maxFrameRate = video.frameRate.ideal;
+										const stream = await capture({ audio: false, video: { mandatory } });
+										if (!stream || closed) return;
+										if (pendingAudio) pendingAudio.getAudioTracks().forEach(track => stream.addTrack(track));
+										finish(stream);
 									} catch (err) {
+										if (closed) return;
 										console.error("Error selecting desktop capture source:", err);
-										closeScreenPicker();
-										reject(err);
+										finish(null, err);
 									}
 								});
 							});
 						} catch (err) {
 							console.error("Error displaying desktop capture sources:", err);
-							reject(err);
+							finish(null, err);
 						}
 					});
 				};

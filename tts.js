@@ -159,6 +159,7 @@ TTS.normalizeSpeakOptions = function(options) {
     }
 
     var normalized = {};
+    if (typeof options.onPlaybackStart === "function") normalized.onPlaybackStart = options.onPlaybackStart;
     if (options.chatLine === true) normalized.chatLine = true;
     if (options.automaticFlow === true) normalized.automaticFlow = true;
     if (options.pronounced === true) normalized.pronounced = true;
@@ -2573,7 +2574,7 @@ TTS.useNeuralWorker = function(provider, voice) {
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
     return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.learnPhrases || TTS.speechDiagnostics ||
-        TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
+        TTS.catchUp || TTS.lowLatency || TTS.kokoroCpuWorker || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
 };
 
 TTS.cancelNeuralSpeech = function() {
@@ -2682,6 +2683,7 @@ TTS.neuralRequest = function(text, provider, options) {
         learnPhrases: !!TTS.learnPhrases, intro: !!options?.speechIntro,
         silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
     };
+    if (provider === "kokoro" && TTS.kokoroCpuWorker) request.device = "wasm";
     if (provider === 'supertonic') {
         request.voice = TTS.supertonicLanguage + '-' + (request.voice || 'F1');
         request.device = TTS.supertonicDevice;
@@ -2713,6 +2715,7 @@ TTS.neuralSpeech = async function(text, provider, options) {
     if (TTS.hostSpeech) return TTS.ssappSpeech(text, options, TTS.neuralRequest(text, provider, options));
     var serial = ++TTS.premiumSerial;
     var failure = null;
+    let playbackStarted = false;
     TTS.premiumQueueActive = true;
     TTS.neuralActive = true;
     try {
@@ -2744,6 +2747,8 @@ TTS.neuralSpeech = async function(text, provider, options) {
                 if (serial !== TTS.premiumSerial) return;
                 if (TTS.speechStats && started !== null) TTS.updateSpeechStats(null, performance.now() - started);
                 started = null;
+                playbackStarted = true;
+                if (options && typeof options.onPlaybackStart === "function") options.onPlaybackStart();
                 TTS.updateButtonState('speaking');
             }
         });
@@ -2752,6 +2757,12 @@ TTS.neuralSpeech = async function(text, provider, options) {
         TTS.neuralStatus = "Ready";
     } catch (error) {
         if (serial === TTS.premiumSerial) {
+            // Retry a blocked worker on the page only before the first audio chunk.
+            if (provider === "kokoro" && TTS.kokoroCpuWorker && !playbackStarted) {
+                TTS.preferKokoroCpuWorker = TTS.kokoroCpuWorker = false;
+                TTS.neuralActive = false;
+                return TTS.kokoroTTS(text, options);
+            }
             failure = TTS.reportSpeechError(error, error.message);
             console.error("Background TTS:", error);
         }
@@ -2797,6 +2808,11 @@ TTS.initKokoro = async function(voice) {
             const device = attempts[i];
             try {
                 const dtype = TTS.getKokoroDtype(device, kokoroAssets);
+                // Decide here so a failed automatic WebGPU attempt also moves CPU work off the page.
+                if (device === "wasm" && dtype === "q8" && TTS.preferKokoroCpuWorker && !TTS.neuroSyncEnabled) {
+                    TTS.kokoroCpuWorker = true;
+                    return true;
+                }
                 TTS.kokoroDevice = device;
                 TTS.kokoroDtype = dtype;
                 console.log("[TTS Kokoro] Initializing with device=" + device + " dtype=" + dtype);
@@ -3655,6 +3671,8 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
     if (!TTS.neuroSyncEnabled) TTS.localPlaybackSerial = premiumSerial;
     if (!TTS.kokoroTtsInstance) {
       const initialized = await TTS.initKokoro(voiceOverride);
+      if (premiumSerial !== TTS.premiumSerial) return;
+      if (TTS.kokoroCpuWorker) return TTS.neuralSpeech(text, "kokoro", options);
       if (!initialized || !TTS.kokoroTtsInstance) {
         if (premiumSerial === TTS.premiumSerial) TTS.reportSpeechError(TTS.kokoroLoadError, "Kokoro could not start. Choose another voice.");
         if (premiumSerial === TTS.premiumSerial) {
