@@ -1577,6 +1577,7 @@ try{
 				setStoredToken(getStoredToken() || token);
 				username = data.login;
 				if (!channel) { channel = data.login; channelFromUrl = false; }
+				if (streamEditor?.only) return connect();
 				localStorage.setItem("twitchChannel", channel);
 				
 				// Fetch user badges and store them
@@ -2192,6 +2193,19 @@ async function ensureChatClientInstance() {
 			return createTransientTokenValidationError(null, error && error.message ? error.message : String(error));
 		}
 	}
+	let streamToken, streamError;
+	const streamEditor = window.SSNStreamEditor?.('twitch', {
+		valid: row => streamToken === getStoredToken() && !!streamToken && row.id === 'twitch:' + currentChannelId + ':' &&
+			currentAuthUser?.user_id === currentChannelId && hasTwitchScope(currentAuthUser, 'channel:manage:broadcast'),
+		refresh: () => refreshChannelInformation(),
+		async save(fields) {
+			streamError = '';
+			const ok = await updateChannelInformation({ ...fields, channelId: currentChannelId }, true);
+			if (!ok && streamError) throw new Error(streamError);
+			return ok;
+		}
+	});
+
 	async function connect() {
 		let token = getStoredToken();
 		if (!token) {
@@ -2222,6 +2236,15 @@ async function ensureChatClientInstance() {
 		twitchChatWriteAuthorized = hasTwitchScope(authUser, 'user:write:chat');
 		token = getStoredToken() || token;
 
+		if (streamEditor?.only) {
+			channel = username = authUser.login;
+			currentChannelId = authUser.user_id;
+			updateHeaderInfo(username, 'Stream Info');
+			showSocketInterface();
+			updateUIBasedOnPermissions(await checkUserPermissions(currentChannelId, currentChannelId));
+			await refreshChannelInformation();
+			return;
+		}
 		if (!channel && authUser.login) { channel = authUser.login; }
 		const channelInfo = await getUserInfo(channel);
 		if (!channelInfo) {
@@ -2588,7 +2611,11 @@ async function ensureChatClientInstance() {
 			} else if (action === 'ad_schedule') {
 				await fetchAdSchedule();
 			} else if (action === 'update_channel_info') {
-				const ok = await updateChannelInformation(payload || {});
+				if (streamEditor?.busy) return reportStreamDetails('Another change is in progress.');
+				let edits;
+				try { edits = streamEditor?.snapshot() && streamEditor.edits(); }
+				catch (error) { return reportStreamDetails(error.message); }
+				const ok = await updateChannelInformation(edits ? { ...edits, channelId: payload.channelId } : payload || {});
 				if (!ok) console.warn('Channel update failed');
 			} else if (action === 'refresh_channel_info') {
 				const generation = channelInformationGeneration + 1;
@@ -2801,6 +2828,8 @@ async function ensureChatClientInstance() {
 
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		try {
+			if (request?.type === 'SSN_STREAM_INFO' && streamEditor) return streamEditor.respond(request, sendResponse);
+			if (streamEditor?.only) { sendResponse(false); return; }
 			if ("getSource" == request){sendResponse("twitch");	return;	}
 			if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
 				document.querySelector('#sendmessage').focus();
@@ -5512,8 +5541,9 @@ async function cleanupCurrentConnection() {
 	async function refreshChannelInformation(afterSave = false) {
 		const generation = ++channelInformationGeneration;
 		const channelId = currentChannelId;
+		const token = getStoredToken();
 		const channelInfo = await getCurrentChannelInformation();
-		if (!channelInfo || channelId !== currentChannelId || generation !== channelInformationGeneration) {
+		if (token !== getStoredToken() || !channelInfo || channelId !== currentChannelId || generation !== channelInformationGeneration) {
 			return null;
 		}
 		const payload = {
@@ -5524,17 +5554,25 @@ async function cleanupCurrentConnection() {
 			tags: channelInfo.tags,
 			afterSave
 		};
+		streamToken = token;
+		if (streamEditor) {
+			const fields = { title: payload.title, category: payload.category };
+			if (Array.isArray(payload.tags)) fields.tags = payload.tags.join(', ');
+			streamEditor.loaded(channelId, channel, fields);
+			payload.managed = true;
+		}
 		notifyPage('channel_info', payload);
 		return payload;
 	}
 
 	// Shows a stream details result under Recent Events and beside the editor's buttons.
 	function reportStreamDetails(message, state) {
+		if (state !== 'success') streamError = message;
 		addEvent(message);
 		notifyPage('stream_details_status', { message, state: state || 'error' });
 	}
 
-	async function updateChannelInformation(payload = {}) {
+	async function updateChannelInformation(payload = {}, fromDashboard = false) {
 		// A read started before this save must not replace the submitted fields.
 		channelInformationGeneration++;
 		try {
@@ -5596,10 +5634,12 @@ async function cleanupCurrentConnection() {
 				reportStreamDetails('Stream details not saved: ' + reason);
 				return false;
 			}
-			await refreshChannelInformation(true);
+			const info = await refreshChannelInformation(true);
+			if (fromDashboard && !info) return false;
 			reportStreamDetails('Stream details saved.', 'success');
 			return true;
 		} catch (error) {
+			if (fromDashboard) return false;
 			console.error('updateChannelInformation error', error);
 			reportStreamDetails('Stream details not saved: could not reach Twitch.');
 			return false;

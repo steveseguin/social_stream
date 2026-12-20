@@ -1240,6 +1240,7 @@ Find a button by its label, action key or menu section. An action performs an op
 
 | Action binding | Operation | Button text or title | Menu section |
 | --- | --- | --- | --- |
+| id | `open-stream-info` | [Stream Info](feature-file-directory.md#stream-info) | global |
 | id | `disableButton` | Switch SSN on or off. The desktop app shows ON or OFF next to the service status. In the extension, choose Restart background tab if the background tab stops answering. | menu |
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | field | `game-search`, `game-category` | Search games by name, description or chat command and filter by category | Interactive Games |

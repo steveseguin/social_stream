@@ -1,0 +1,373 @@
+(function () {
+	"use strict";
+	const el = selector => document.querySelector(selector);
+	const names = { twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" };
+	const labels = { title: "Title", category: "Category", tags: "Tags", description: "Description" };
+	const shared = { title: el("#si-title"), category: el("#si-game"), tags: el("#si-tags"), description: el("#si-desc") };
+	const records = new Map(), params = new URLSearchParams(location.search);
+	const extension = /^(chrome|moz)-extension:$/.test(location.protocol);
+	const app = !extension && params.has("app") && parent !== window;
+	const dock = !app && !extension;
+	const status = el("#connectionText"), update = el("#si-update"), connect = el("#si-link");
+	let send, timer, version = 0, active = !app, working = false, feedback = "";
+
+	const all = () => Array.from(records.values());
+	const selected = () => all().filter(item => item.selected && item.online);
+	const dirty = item => Object.keys(item.draft).length > 0;
+	const conflicts = item => Object.keys(item.draft).filter(k => item.draft[k].base !== item.fields[k]);
+	const value = (item, k) => item.draft[k] ? item.draft[k].value : item.fields[k];
+	const supports = (item, k) => k in item.fields && !(k === "category" && item.platform === "youtube");
+	const recipients = k => selected().filter(item => supports(item, k) && !item.custom.has(k));
+
+	function edit(item, k, text) {
+		if (item.fields[k] === text) delete item.draft[k];
+		else item.draft[k] = { base: item.draft[k] ? item.draft[k].base : item.fields[k], value: text };
+		item.error = item.result = feedback = "";
+	}
+	function warning(item) {
+		if (item.uncertain) return "Save unconfirmed. Refresh to check before retrying.";
+		if (!item.online) return "Disconnected. Reconnect to finish editing.";
+		if (conflicts(item).length) return "Review the saved changes.";
+		const draft = item.draft;
+		if (draft.title && (!draft.title.value.trim() || draft.title.value.length > item.limit)) return "Use 1 to " + item.limit + " characters for the title.";
+		if (draft.category && !draft.category.value.trim()) return "Choose a category.";
+		if (draft.category && item.platform === "vpzone" && draft.category.value.length > 80) return "Use up to 80 characters for the category.";
+		if (item.platform === "youtube") {
+			if (draft.description && new TextEncoder().encode(draft.description.value).length > 5000) return "Shorten the YouTube description to 5,000 bytes.";
+			if (/[<>]/.test((draft.description?.value || "") + (draft.title?.value || ""))) return "Remove < or > from YouTube details.";
+		}
+		if (draft.tags && ["kick", "twitch"].includes(item.platform)) {
+			const tags = draft.tags.value.split(",").map(tag => tag.trim()).filter(Boolean);
+			if (tags.length > 10) return "Use up to 10 tags.";
+			if (item.platform === "twitch" && tags.some(tag => !/^[\p{L}\p{N}]{1,25}$/u.test(tag)))
+				return "Use up to 25 letters or numbers per Twitch tag.";
+		}
+		return "";
+	}
+	function displayConflicts(item) {
+		const keys = conflicts(item), box = item.get(".review");
+		box.hidden = !keys.length;
+		const signature = JSON.stringify(keys.map(k => [k, item.fields[k]]));
+		if (box.dataset.last === signature) return;
+		box.dataset.last = signature;
+		box.textContent = "";
+		keys.forEach(k => {
+			const block = document.createElement("div"), heading = document.createElement("b"), text = document.createElement("p");
+			heading.textContent = labels[k] + " changed elsewhere";
+			text.textContent = "Saved: " + (item.fields[k] || "(empty)");
+			block.append(heading, text);
+			["Use saved", "Keep my edit"].forEach((label, i) => {
+				const button = document.createElement("button");
+				button.textContent = label;
+				button.onclick = () => {
+					if (i) item.draft[k].base = item.fields[k];
+					else delete item.draft[k];
+					item.error = feedback = "";
+					render();
+				};
+				if (!i || k in item.fields) block.append(button);
+			});
+			box.append(block);
+		});
+	}
+
+	function create(row) {
+		const node = el("#si-channel").content.firstElementChild.cloneNode(true);
+		const get = s => node.querySelector(s);
+		const item = { node, get, selected: !all().some(dirty), draft: {}, custom: new Set() };
+		const inputs = { title: get(".override"), tags: get(".own-tags input"), description: get(".own-description textarea"),
+			category: get(row.platform === "youtube" ? ".own-category select" : ".own-game input") };
+		item.inputs = inputs;
+		get(row.platform === "youtube" ? ".own-game" : ".own-category").remove();
+		get(".logo").src = "sources/images/" + row.platform + ".png";
+		get(".name b").textContent = names[row.platform];
+		get(".pick input").onchange = event => { item.selected = event.target.checked; feedback = ""; render(); };
+		get(".reveal").onclick = () => {
+			const extra = get(".specific");
+			extra.hidden = !extra.hidden;
+			get(".reveal").setAttribute("aria-expanded", String(!extra.hidden));
+		};
+		Object.entries(inputs).forEach(([k, input]) => {
+			input.oninput = () => {
+				item.custom.add(k);
+				edit(item, k, input.value);
+				render();
+			};
+		});
+		get(".use-shared").onclick = () => {
+			for (const k of item.custom) {
+				const others = recipients(k);
+				const values = new Set(others.map(other => value(other, k)));
+				edit(item, k, values.size === 1 ? value(others[0], k) : item.fields[k]);
+			}
+			item.custom.clear();
+			render();
+		};
+		get(".save").onclick = () => save([item]);
+		get(".broadcast select").onchange = event => selectBroadcast(item, event.target.value);
+		el("#si-accounts").append(node);
+		records.set(row.id, item);
+		return item;
+	}
+	function merge(row, confirmed) {
+		if (!row || !names[row.platform]) return;
+		const item = records.get(row.id) || create(row);
+		Object.assign(item, row, { online: true });
+		for (const k of Object.keys(item.draft)) {
+			if (item.draft[k].value === row.fields[k]) delete item.draft[k];
+		}
+		if (confirmed) item.uncertain = false;
+		if (!dirty(item)) item.error = "";
+	}
+	function fill(input, text) {
+		if (input.tagName === "SELECT" && !Array.from(input.options).some(o => o.value === text)) input.add(new Option(text, text));
+		if (input.value !== text) input.value = text;
+	}
+	function renderRow(item) {
+		const get = item.get, disabled = working || !item.online;
+		const check = get(".pick input"), label = names[item.platform] + " " + item.label;
+		check.checked = item.selected;
+		check.disabled = disabled;
+		check.setAttribute("aria-label", "Include " + label);
+		get(".name small").textContent = item.label;
+		get(".current").textContent = item.fields.title || "(untitled)";
+		const problem = warning(item) || item.error, summary = get(".details-line");
+		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
+		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : "");
+		summary.textContent = problem || item.result || (changed ? "Editing " + changed.toLowerCase() :
+			item.video ? "Video " + item.video : item.fields.category || "Connected");
+		displayConflicts(item);
+		Object.entries(item.inputs).forEach(([k, input]) => {
+			input.closest(".field").hidden = !(k in item.fields);
+			input.disabled = disabled;
+			input.dataset.edited = !!item.draft[k];
+			fill(input, value(item, k) || "");
+		});
+		const picker = get(".broadcast select");
+		picker.parentElement.hidden = !item.broadcasts;
+		if (item.broadcasts) {
+			const signature = JSON.stringify(item.broadcasts);
+			if (picker.dataset.list !== signature) {
+				picker.dataset.list = signature;
+				picker.textContent = "";
+				item.broadcasts.forEach(b => picker.add(new Option(b.title + " / " + (b.live ? "Live" : b.start ? new Date(b.start).toLocaleString() : b.id), b.id)));
+			}
+			picker.value = item.video;
+			picker.disabled = disabled || dirty(item);
+			picker.title = dirty(item) ? "Save or discard changes before switching broadcasts." : "";
+		}
+		get(".use-shared").hidden = !item.custom.size;
+		get(".use-shared").disabled = disabled;
+		get(".save").disabled = disabled || !dirty(item) || !!warning(item);
+		get(".save").textContent = item.error ? "Retry" : "Save";
+	}
+	function render() {
+		const targets = selected(), batch = targets.filter(dirty);
+		const hasEdits = all().some(dirty);
+		for (const [k, input] of Object.entries(shared)) {
+			const items = recipients(k), values = new Set(items.map(item => value(item, k)));
+			input.closest(".field").hidden = k !== "title" && !targets.some(item => supports(item, k));
+			input.disabled = working || !items.length;
+			input.dataset.edited = items.some(item => item.draft[k]);
+			input.placeholder = values.size > 1 ? "Different values. Leave unchanged" : !items.length ? "No shared targets" : "";
+			fill(input, values.size === 1 ? value(items[0], k) : "");
+		}
+		const cap = Math.min(...recipients("title").map(i => i.limit));
+		el("#si-length").textContent = isFinite(cap) ? shared.title.value.length + " / " + cap : "";
+		el("#si-games").textContent = Array.from(new Set(recipients("category").map(i => names[i.platform]))).join(", ");
+		el("#si-tagcount").textContent = recipients("tags").some(i => i.platform !== "joystick") ? "Up to 10, comma separated" : "Comma separated";
+		all().forEach(renderRow);
+		el("#empty").hidden = !!records.size;
+		update.hidden = !records.size;
+		if (records.size && feedback.startsWith("Finish signing")) feedback = "";
+		el(".common").hidden = !records.size;
+		el(".workspace").classList.toggle("empty", !records.size);
+		el(".footer").hidden = !records.size && !feedback;
+		el("#si-result").textContent = feedback || (batch.length ? batch.length + " to update" : hasEdits ? "Edits on unselected channels" : "");
+		el("#si-undo").hidden = !hasEdits;
+		el("#si-undo").disabled = el("#refresh").disabled = working;
+		update.disabled = working || !batch.length || batch.some(warning);
+		update.textContent = batch.length && batch.every(item => item.error) ? "Retry failed" : "Update selected";
+	}
+	async function save(items) {
+		const batch = items.filter(dirty);
+		if (working || !batch.length || batch.some(warning)) return;
+		working = true;
+		version++;
+		feedback = "Saving...";
+		render();
+		let count = 0;
+		await Promise.all(batch.map(async item => {
+			const changes = {}, base = {};
+			for (const [k, draft] of Object.entries(item.draft)) { changes[k] = draft.value; base[k] = draft.base; }
+			try {
+				const reply = await send({ op: "save", id: item.id, changes, base });
+				if (reply.row) merge(reply.row, true);
+				item.error = reply.error;
+				item.uncertain = reply.uncertain || (!reply.row && !reply.error);
+				if (!item.error && !item.uncertain) {
+					item.draft = {};
+					item.custom.clear();
+					item.result = "Saved";
+					count++;
+				}
+			} catch (_) { item.uncertain = true; }
+		}));
+		feedback = count + " saved" + (batch.length !== count ? ", " + (batch.length - count) + " to review" : "");
+		working = false;
+		render();
+	}
+	async function selectBroadcast(item, video) {
+		if (working || dirty(item)) return;
+		working = true;
+		version++;
+		render();
+		try {
+			const reply = await send({ op: "select", id: item.id, video });
+			if (reply.error) throw new Error(reply.error);
+			if (!reply.row) throw new Error("Refresh to check the selected broadcast.");
+			merge(reply.row, true);
+			item.error = "";
+		} catch (error) { item.error = error.message; }
+		working = false;
+		refresh();
+	}
+	async function refresh(force = false) {
+		clearTimeout(timer);
+		if (!active || !send) return;
+		if (working || document.hidden) { timer = setTimeout(refresh, 3000); return; }
+		const current = ++version;
+		if (force) status.textContent = "Refreshing...";
+		try {
+			const reply = await send({ op: force ? "refresh" : "list" });
+			if (current !== version) return;
+			if (!reply.rows) throw new Error(reply.error || "No reply from Social Stream.");
+			all().forEach(item => { item.online = false; });
+			reply.rows.forEach(row => merge(row, force));
+			for (const item of all()) {
+				if (!item.online && !dirty(item)) { item.node.remove(); records.delete(item.id); }
+			}
+			status.textContent = "";
+			el("#empty").textContent = dock ? "Connect an account in Social Stream." : "Connect a channel to edit its stream details. You can keep using Standard chat.";
+			if (!records.size && !dock && !connect.childElementCount) showConnections();
+			render();
+		} catch (error) { if (current === version) status.textContent = error.message; }
+		finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
+	}
+
+	async function showConnections() {
+		connect.hidden = false;
+		connect.textContent = "";
+		function add(platform, label, owner) {
+			const button = document.createElement("button");
+			button.textContent = label;
+			button.onclick = async () => {
+				button.disabled = true;
+				try {
+					const reply = await send({ op: "connect", platform, owner, beta: params.has("beta") });
+					if (reply.error) throw new Error(reply.error);
+					feedback = "Finish signing in and keep the editor window open.";
+					connect.hidden = true;
+				} catch (error) { feedback = error.message; }
+				button.disabled = false;
+				render();
+			};
+			connect.appendChild(button);
+		}
+		for (const [platform, name] of Object.entries(names)) add(platform, name);
+		if (app) {
+			try {
+				const reply = await send({ op: "profiles" });
+				for (const owner of reply.profiles || []) add("youtube", "YouTube / " + owner.label, owner.id);
+			} catch (_) {}
+		}
+	}
+	for (const [k, input] of Object.entries(shared)) input.oninput = () => {
+		for (const item of recipients(k)) edit(item, k, k === "category" && !input.value ? item.fields[k] : input.value);
+		render();
+	};
+	el("#si-undo").onclick = () => {
+		for (const item of all()) { item.draft = {}; item.custom.clear(); item.result = item.error = ""; }
+		feedback = "";
+		render();
+	};
+	update.onclick = () => save(selected());
+	el("#refresh").onclick = () => refresh(true);
+	el("#si-add").hidden = dock;
+	el("#si-add").onclick = () => { if (connect.hidden) showConnections(); else connect.hidden = true; };
+	el("#si-obs").hidden = dock;
+	el("#si-obs").onclick = () => {
+		const panel = el("#si-dock-setup");
+		panel.hidden = !panel.hidden;
+		el("#si-obs").setAttribute("aria-expanded", String(!panel.hidden));
+	};
+	el("#copy").onclick = async () => {
+		try {
+			const base = params.has("beta") ? "https://beta.socialstream.ninja/" : "https://socialstream.ninja/";
+			const result = await send({ op: "link", base, params: params.toString() });
+			if (!result.link) throw new Error(result.error);
+			await navigator.clipboard.writeText(result.link);
+			feedback = "Private link copied. In OBS, use Docks > Custom Browser Docks.";
+		} catch (error) { feedback = error.message; }
+		render();
+	};
+	el("#reset").onclick = async () => {
+		if (!confirm("Disconnect all existing Stream Info docks?")) return;
+		const result = await send({ op: "reset" });
+		feedback = result.error || "Link reset. Copy a new link to reconnect.";
+		render();
+	};
+	document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+	window.addEventListener("beforeunload", event => {
+		if (all().some(dirty)) { event.preventDefault(); event.returnValue = ""; }
+	});
+	render();
+	if (app) {
+		window.addEventListener("message", event => {
+			if (event.source !== parent || !event.data) return;
+			if (event.data.streamInfoPort && event.ports[0]) {
+				const port = event.ports[0], pending = new Map();
+				let counter = 0;
+				port.onmessage = event => {
+					const job = pending.get(event.data.id);
+					if (job) { pending.delete(event.data.id); job(event.data.result); }
+				};
+				send = request => new Promise(resolve => {
+					const id = ++counter;
+					pending.set(id, resolve);
+					port.postMessage({ request, id });
+				});
+				active = event.data.active;
+			} else if (typeof event.data.streamInfoActive === "boolean") active = event.data.streamInfoActive;
+			else return;
+			refresh();
+		});
+	} else if (extension) {
+		send = data => new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ cmd: "streamInfo", data }, response => {
+				if (chrome.runtime.lastError || !response) reject(new Error("Open Social Stream and refresh."));
+				else resolve(response);
+			});
+		});
+		refresh();
+	} else {
+		const access = window.SSNBreaksAccess, key = new URLSearchParams(location.hash.slice(1)).get("streamKey");
+		if (!access.validKey(key) || !params.get("session")) {
+			el("#empty").textContent = "Copy a private OBS dock link from Stream Info in Social Stream.";
+			return;
+		}
+		window.SSNBreaksConnection(function (request) {
+			send = async data => {
+				const id = access.newKey();
+				const sealed = await access.seal(key, "stream-info-request", { id, data, time: Date.now() });
+				return request("commerceControl", { command: "breakSecure", data: { ...sealed, streamInfo: true } }, async result => {
+					const payload = result.payload || result;
+					const reply = await access.open(key, "stream-info-reply", (payload.commerce || payload.commerceState).sealed);
+					if (reply.id !== id) throw new Error("Invalid response.");
+					return reply.result;
+				});
+			};
+			return { refresh() { active = true; refresh(); }, disconnected() { active = false; clearTimeout(timer); } };
+		});
+	}
+})();

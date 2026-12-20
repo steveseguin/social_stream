@@ -8783,6 +8783,29 @@ if (generatedLinkBaseOverride) {
 	baseURL = generatedLinkBaseOverride;
 }
 
+function streamInfoLinkOptions() {
+	const params = new URLSearchParams();
+	const dock = document.getElementById("dock");
+	const current = new URL(dock?.raw || document.getElementById("docklink").href, baseURL);
+	["server2", "server3", "localserver", "localserverport"].forEach(name => {
+		if (current.searchParams.has(name)) params.set(name, current.searchParams.get(name));
+	});
+	return { base: baseURL, params: params.toString() };
+}
+window.addEventListener("message", event => {
+	if (parent !== window && event.source === parent && event.data?.streamInfoLink && event.ports[0]) {
+		event.ports[0].postMessage(streamInfoLinkOptions());
+	}
+});
+document.getElementById("open-stream-info")?.addEventListener("click", () => {
+	if (parent !== window) return parent.postMessage({ openStreamInfo: true }, "*");
+	const link = new URL(chrome.runtime.getURL("stream-info.html"));
+	const options = streamInfoLinkOptions();
+	link.search = options.params;
+	if (Beta) link.searchParams.set("beta", "1");
+	chrome.tabs.create({ url: link.href });
+});
+
 // Studio and gallery links follow the overlay host so beta users can see new presets.
 function openGalleryWithSession(event) {
 	var link = event.currentTarget;

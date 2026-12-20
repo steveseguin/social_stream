@@ -534,6 +534,8 @@ function mergeEmotes() { // BTTV takes priority over 7TV in this all.
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 	try {
+		if (request?.type === "SSN_STREAM_INFO") return window.SSNStreamEditor.forward(request, sendResponse);
+		if (window.SSNStreamEditor?.only) { sendResponse(false); return; }
 		if ("getSource" == request) {
 			sendResponse("youtube");
 			return;

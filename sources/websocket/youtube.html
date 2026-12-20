@@ -2,6 +2,7 @@
 <html lang="en" style="font-size: 10px; font-family: Roboto, Arial, sans-serif">
 <head>
 <script src="../../shared/utils/sourceAutoBan.js"></script>
+<script src="../../shared/stream-info/source.js"></script>
 <script src="../../shared/utils/documentation.js"></script>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
     <meta name="description" content="YouTube: a chat source connection page for Social Stream Ninja. Use it with the app or extension to bring chat into your session.">
@@ -586,6 +587,7 @@ try {
 	}
 
 	function getPostAuthRedirectUrl() {
+		if (window.SSNStreamEditor?.only) return redirectURI + "?streaminfo=1";
 		if (!youtubeShorts) {
 			return redirectURI;
 		}
@@ -742,7 +744,7 @@ try {
     }
 
     function isYouTubeAuthOnlyMode() {
-        return hasYouTubeModeFlag('authonly') || hasYouTubeModeFlag('signinonly');
+        return hasYouTubeModeFlag('authonly') || hasYouTubeModeFlag('signinonly') || hasYouTubeModeFlag('streaminfo');
     }
 
     function shouldAutoStartYouTubeAuth() {
@@ -5309,7 +5311,7 @@ function enableBackgroundKeepAlive() {
 	// manually clicks "Look for Streams" to check again after it goes live.
 	function getOwnYouTubeBroadcastCandidatesOnce(token, channelId) {
 		const normalizedChannelId = normalizeYouTubeSignInTargetValue(channelId);
-		if (!token || !normalizedChannelId || isYouTubeAuthOnlyMode()) {
+		if (!token || !normalizedChannelId || (isYouTubeAuthOnlyMode() && !youtubeEditor?.only)) {
 			return Promise.resolve([]);
 		}
 		if (ownBroadcastLookupPromise && ownBroadcastLookupChannelId === normalizedChannelId) {
@@ -5512,6 +5514,13 @@ function enableBackgroundKeepAlive() {
 							};
 							avatarContainer.appendChild(userImage);
 						}
+					}
+					if (youtubeEditor?.only) {
+						showSocketInterface();
+						updateHeaderInfo(username, 'Stream Info');
+						try { await loadEditorBroadcasts(); }
+						catch (error) { setYouTubeStreamDetailsStatus(error.message, 'error'); }
+						return;
 					}
 					const redirectVideoId = sessionStorage.getItem("youtubeRedirectVideoId");
 					const redirectChannel = sessionStorage.getItem("youtubeRedirectChannel");
@@ -6333,24 +6342,78 @@ function enableBackgroundKeepAlive() {
 		categoryInput.value = value;
 	}
 
+	let editorBroadcasts, metadataRead = 0;
+	const youtubeEditor = window.SSNStreamEditor?.('youtube', {
+		valid: row => hasCurrentYouTubeStreamDetails() && !currentVideoMetadataForeign &&
+			row.video === currentVideoMetadataId && row.id === 'youtube:' + authenticatedChannelId + ':' + row.video,
+		refresh: explicit => youtubeEditor.only && explicit ? loadEditorBroadcasts() : refreshCurrentVideoMetadata(),
+		select: selectEditorBroadcast,
+		async save(fields, video) {
+			if (youtubeStreamDetailBusy) throw new Error('Another change is in progress.');
+			const ok = await updateCurrentVideoMetadata({ ...fields, allowEmptyDescription: true }, video);
+			if (!ok && lastVideoMetadataError) {
+				throw Object.assign(new Error(lastVideoMetadataError), { uncertain: lastVideoMetadataError === 'Could not reach YouTube.' });
+			}
+			return ok;
+		}
+	});
+
+	// Only the separate Stream Info window can change targets. It never claims a chat lease.
+	async function selectEditorBroadcast(id) {
+		if (!youtubeEditor.only || !editorBroadcasts.some(item => item.id === id)) throw new Error('Refresh your broadcasts.');
+		if (videoId !== id && youtubeEditor.snapshot() && Object.keys(youtubeEditor.edits()).length)
+			throw new Error('Save or discard your edits in the YouTube window first.');
+		videoId = id;
+		currentStream = null;
+		currentVideoMetadataId = '';
+		const details = await refreshCurrentVideoMetadata();
+		if (!details || !youtubeEditor.snapshot()) throw new Error('Could not load this broadcast.');
+	}
+	async function loadEditorBroadcasts() {
+		const token = getStoredToken(), owner = authenticatedChannelId;
+		if (!hasYouTubeWriteAccess()) throw new Error(getWriteAccessRequiredMessage());
+		ownBroadcastLookupPromise = null;
+		const items = await getOwnYouTubeBroadcastCandidatesOnce(token, owner);
+		if (token !== getStoredToken() || owner !== authenticatedChannelId) return;
+		const first = selectOwnYouTubeBroadcast(items, owner);
+		editorBroadcasts = items.filter(item => selectOwnYouTubeBroadcast([item], owner)).map(item => ({
+			id: item.id, title: item.snippet.title, start: item.snippet.scheduledStartTime,
+			live: ['live', 'liveStarting'].includes(item.status.lifeCycleStatus)
+		}));
+		if (!first) {
+			youtubeEditor.loaded(null);
+			throw new Error('No live or scheduled broadcasts. Schedule one in YouTube Studio and reload.');
+		}
+		await selectEditorBroadcast(editorBroadcasts.some(item => item.id === videoId) ? videoId : first.id);
+		return true;
+	}
+
 	async function refreshCurrentVideoMetadata() {
+		const read = ++metadataRead;
 		const connectionGeneration = liveChatConnectionGeneration;
 		const token = getStoredToken();
 		const targetVideoId = (currentStream && currentStream.id) || videoId;
 		const videoDetails = await fetchCurrentVideoSnippet(targetVideoId);
-		if (connectionGeneration !== liveChatConnectionGeneration || token !== getStoredToken() || !videoDetails || videoDetails.id !== targetVideoId) return null;
+		if (read !== metadataRead || connectionGeneration !== liveChatConnectionGeneration || token !== getStoredToken() || !videoDetails || videoDetails.id !== targetVideoId) return null;
 		if (!videoDetails.snippet) {
 			return null;
 		}
 		const titleInput = document.getElementById('stream-title');
 		const descriptionInput = document.getElementById('stream-description');
-		if (titleInput) {
-			titleInput.value = videoDetails.snippet.title || '';
+		if (youtubeEditor && authenticatedChannelId && videoDetails.snippet.channelId === authenticatedChannelId) {
+			const category = String(videoDetails.snippet.categoryId || '');
+			const select = document.getElementById('stream-category');
+			if (category && select && !Array.from(select.options).some(option => option.value === category))
+				select.add(new Option('Category ' + category, category));
+			youtubeEditor.loaded(authenticatedChannelId, username, {
+				title: videoDetails.snippet.title || '', description: videoDetails.snippet.description || '', category
+			}, targetVideoId, editorBroadcasts);
+		} else {
+			youtubeEditor?.loaded(null);
+			if (titleInput) titleInput.value = videoDetails.snippet.title || '';
+			if (descriptionInput) descriptionInput.value = videoDetails.snippet.description || '';
+			setYouTubeStreamCategoryValue(videoDetails.snippet.categoryId);
 		}
-		if (descriptionInput) {
-			descriptionInput.value = videoDetails.snippet.description || '';
-		}
-		setYouTubeStreamCategoryValue(videoDetails.snippet.categoryId);
 		const preview = document.getElementById('stream-details-preview');
 		if (preview) preview.textContent = videoDetails.snippet.title || '';
 		const ownerChannelId = normalizeYouTubeChannelId(videoDetails.snippet.channelId);
@@ -6491,7 +6554,7 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 
-	async function updateCurrentVideoMetadata(payload = {}) {
+	async function updateCurrentVideoMetadata(payload = {}, verifiedVideo = null) {
 		const token = getStoredToken();
 		const targetVideoId = (currentStream && currentStream.id) || videoId;
 		lastVideoMetadataError = '';
@@ -6499,9 +6562,13 @@ function enableBackgroundKeepAlive() {
 			lastVideoMetadataError = 'Connect to a live stream first.';
 			return false;
 		}
-		const existingVideo = await fetchCurrentVideoSnippet(targetVideoId);
+		const existingVideo = verifiedVideo || await fetchCurrentVideoSnippet(targetVideoId);
 		if (!existingVideo || !existingVideo.snippet) {
 			lastVideoMetadataError = 'Could not load the current video from YouTube.';
+			return false;
+		}
+		if (existingVideo.id !== targetVideoId || !authenticatedChannelId || existingVideo.snippet.channelId !== authenticatedChannelId) {
+			lastVideoMetadataError = 'Sign in as the owner of this broadcast.';
 			return false;
 		}
 		const updatedSnippet = { ...existingVideo.snippet };
@@ -6524,6 +6591,12 @@ function enableBackgroundKeepAlive() {
 			}
 			updatedSnippet.categoryId = String(resolvedCategoryId);
 		}
+		if (token !== getStoredToken() || !hasCurrentYouTubeStreamDetails() || currentVideoMetadataId !== targetVideoId ||
+			existingVideo.snippet.channelId !== authenticatedChannelId) {
+			lastVideoMetadataError = 'Stream or sign-in changed. Refresh first.';
+			return false;
+		}
+		metadataRead++;
 		try {
 			const response = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
 				method: 'PUT',
@@ -6542,8 +6615,7 @@ function enableBackgroundKeepAlive() {
 				lastVideoMetadataError = errorData.error?.message || ('YouTube rejected the update (HTTP ' + response.status + ').');
 				return false;
 			}
-			await refreshCurrentVideoMetadata();
-			return true;
+			return !!(await refreshCurrentVideoMetadata());
 		} catch (error) {
 			console.error('Error updating YouTube metadata:', error);
 			lastVideoMetadataError = 'Could not reach YouTube.';
@@ -7045,6 +7117,7 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 	async function connect(directVideoIdParam = null, monitorOptions = null) {
+		if (youtubeEditor?.only) return;
 		// Prevent double connections
 		if (liveChatId || streamStatsInterval) {
 			console.warn('Already connected. Call clearPolling() first to disconnect.');
@@ -8664,10 +8737,14 @@ function enableBackgroundKeepAlive() {
 					setYouTubeStreamDetailsStatus('Reload the current details before saving.', 'error');
 					return;
 				}
+				let edits;
+				if (youtubeEditor?.busy) return;
+				try { edits = youtubeEditor?.snapshot() && youtubeEditor.edits(); }
+				catch (error) { return setYouTubeStreamDetailsStatus(error.message, 'error'); }
 				youtubeStreamDetailBusy = true;
 				syncYouTubeStreamDetailControls();
 				setYouTubeStreamDetailsStatus('Saving...');
-				updateCurrentVideoMetadata({
+				updateCurrentVideoMetadata(edits ? { ...edits, allowEmptyDescription: true } : {
 					title: document.getElementById('stream-title')?.value || '',
 					description: (document.getElementById('stream-description')?.value || '').trim(),
 					allowEmptyDescription: true,

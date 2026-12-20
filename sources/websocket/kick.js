@@ -2344,6 +2344,8 @@ function initExtensionBridge() {
 
     try {
         chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+            if (request?.type === 'SSN_STREAM_INFO' && kickEditor) return kickEditor.respond(request, sendResponse);
+            if (kickEditor?.only) { sendResponse(false); return; }
             try {
                 if (request === 'getSource') {
                     sendResponse('kick');
@@ -3812,6 +3814,7 @@ function initLocalSocketBridge() {
 }
 
 async function connectLocalSocket(force = false) {
+    if (kickEditor?.only) return;
     if (!supportsLocalSocket()) return;
     // Our Pusher handles chat — don't start ninjafy's duplicate WebSocket
     if (state.socket.pusherWs || state.socket.pusherStatus === 'connecting') return;
@@ -4292,6 +4295,7 @@ async function fetchPusherConfig(base, controller) {
 }
 
 async function connectPusherSocket() {
+    if (kickEditor?.only) return;
     // Other channel/auth callbacks must not bypass the rejected-settings retry delay.
     if (state.socket.pusherRejectedConfig && state.socket.pusherReconnectTimer) return;
     if (state.socket.pusherStatus === 'connected') {
@@ -4394,6 +4398,7 @@ async function connectPusherSocket() {
 // ── Channel lookup for Pusher chat ──────────────────────────────────
 
 async function resolveChannelForPusher() {
+    if (kickEditor?.only) return;
     if (state.socket.chatroomId && state.socket.channelId) return;
     const initialSlug = state.channelSlug?.trim();
     if (!initialSlug) return;
@@ -4889,8 +4894,11 @@ async function ensureToken() {
     return state.tokens.access_token;
 }
 
-async function apiFetch(path, options = {}, retry = true) {
+async function apiFetch(path, options = {}, retry = true, requiredToken = null) {
     const token = await ensureToken();
+    if (requiredToken && (token !== requiredToken || token !== state.tokens?.access_token)) {
+        throw new Error('Sign-in changed. Reload the stream details first.');
+    }
     const fetchOptions = { ...options };
     const headers = {
         'Authorization': `Bearer ${token}`,
@@ -4910,7 +4918,7 @@ async function apiFetch(path, options = {}, retry = true) {
     }
     fetchOptions.headers = headers;
     const res = await fetch(`https://api.kick.com${path}`, fetchOptions);
-    if (res.status === 401 && retry) {
+    if (res.status === 401 && retry && !requiredToken) {
         if (!state.tokens?.refresh_token) {
             clearKickAuthState('Kick session is no longer valid. Please sign in again.');
             throw new Error('Not authenticated.');
@@ -4940,6 +4948,13 @@ async function apiFetch(path, options = {}, retry = true) {
 }
 
 let kickStreamTagsToken = null;
+let kickInfoGeneration = 0;
+let kickInfoSavedAt = 0;
+const kickEditor = window.SSNStreamEditor?.('kick', {
+    valid: () => !!kickStreamTagsToken && kickStreamTagsToken === state.tokens?.access_token && !isTokenExpired(),
+    refresh: refreshKickStreamInfo,
+    save: updateKickStreamInfoFromInputs
+});
 
 // Result line beside the stream details buttons (absent on older page layouts).
 function setKickStreamDetailsStatus(message, stateName) {
@@ -4974,8 +4989,19 @@ function updateKickStreamDetailsPreview() {
     els.streamDetailsPreview.textContent = parts.join(' ' + String.fromCharCode(183) + ' ');
 }
 
-function updateKickStreamEditorFields(channel) {
+function updateKickStreamEditorFields(channel, owner) {
     const values = resolveKickStreamEditorValues(channel);
+    if (kickEditor && owner) {
+        const fields = { title: values.title || '', category: values.category || '' };
+        const tags = channel?.stream?.custom_tags;
+        if (Array.isArray(tags)) fields.tags = tags.join(', ');
+        if (els.streamTags) els.streamTags.disabled = !Array.isArray(tags);
+        kickStreamTagsToken = state.tokens?.access_token;
+        kickEditor.loaded(owner.id, owner.slug, fields);
+        updateKickStreamDetailsPreview();
+        return;
+    }
+    kickEditor?.loaded(null);
     if (els.streamTitle) {
         els.streamTitle.value = values.title || '';
     }
@@ -5316,13 +5342,17 @@ async function ensureAuthenticatedChannelInfo() {
     return null;
 }
 
-async function fetchCurrentKickChannelInfo() {
+async function fetchCurrentKickChannelInfo(owner) {
     const authIdentity = getAuthenticatedKickChannelIdentity();
     const preferredSlug = normalizeChannel(authIdentity.slug || state.channelSlug);
     let authenticatedChannel = null;
     if (state.tokens?.access_token && !isTokenExpired()) {
         authenticatedChannel = await fetchAuthenticatedKickChannelInfo();
         if (authenticatedChannel) {
+            if (owner) {
+                owner.id = normalizeKickNumericId(authenticatedChannel.broadcaster_user_id);
+                owner.slug = extractKickChannelSlug(authenticatedChannel);
+            }
             rememberKickStreamInfo(authenticatedChannel, {
                 slug: extractKickChannelSlug(authenticatedChannel) || preferredSlug,
                 source: 'public-v1'
@@ -5388,12 +5418,16 @@ async function fetchCurrentKickChannelInfo() {
 
 async function refreshKickStreamInfo() {
     const token = state.tokens?.access_token;
-    const channel = await fetchCurrentKickChannelInfo();
-    if (token !== state.tokens?.access_token) return null;
+    // Kick may return the pre-PATCH fields for a few seconds.
+    if (kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < 3000) return kickEditor.snapshot();
+    const generation = ++kickInfoGeneration;
+    const owner = {};
+    const channel = await fetchCurrentKickChannelInfo(owner);
+    if (generation !== kickInfoGeneration || token !== state.tokens?.access_token) return null;
     if (!channel) {
         throw new Error('Unable to load current Kick channel information.');
     }
-    updateKickStreamEditorFields(channel);
+    updateKickStreamEditorFields(channel, owner.id ? owner : null);
     log('Loaded current Kick stream title/category.', 'info');
     return channel;
 }
@@ -5413,15 +5447,18 @@ async function resolveKickCategoryId(value) {
     return match?.id ?? null;
 }
 
-async function updateKickStreamInfoFromInputs() {
+async function updateKickStreamInfoFromInputs(changes) {
+    if (!changes && kickEditor?.busy) throw new Error('Another change is in progress.');
+    const row = kickEditor?.snapshot();
+    const fields = changes || (row && kickEditor.edits());
     const token = state.tokens?.access_token;
-    const title = els.streamTitle ? els.streamTitle.value.trim() : '';
-    const category = els.streamCategory ? els.streamCategory.value.trim() : '';
+    const title = fields ? (fields.title || '').trim() : (els.streamTitle?.value || '').trim();
+    const category = fields ? (fields.category || '').trim() : (els.streamCategory?.value || '').trim();
     const adminContext = getKickAdminControlContext();
     const payload = {};
-    if (els.streamTags && !els.streamTags.disabled && els.streamTags.value !== els.streamTags.dataset.current) {
+    if (fields ? fields.tags !== undefined : els.streamTags && !els.streamTags.disabled && els.streamTags.value !== els.streamTags.dataset.current) {
         if (!token || token !== kickStreamTagsToken) throw new Error('Sign-in changed. Reload the stream details first.');
-        const tags = els.streamTags.value.split(',').map(tag => tag.trim()).filter(Boolean);
+        const tags = (fields ? fields.tags : els.streamTags.value).split(',').map(tag => tag.trim()).filter(Boolean);
         if (tags.length > 10) throw new Error('Use up to 10 tags.');
         payload.custom_tags = tags;
     }
@@ -5442,10 +5479,18 @@ async function updateKickStreamInfoFromInputs() {
         log(`Kick admin controls target ${adminContext.authLabel}, not ${adminContext.selectedLabel}.`, 'warning');
     }
     if (token !== state.tokens?.access_token) throw new Error('Sign-in changed. Reload the stream details first.');
-    await apiFetch('/public/v1/channels', {
-        method: 'PATCH',
-        body: JSON.stringify(payload)
-    });
+    try {
+        await apiFetch('/public/v1/channels', {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+        }, true, changes ? token : null);
+    } catch (error) {
+        if (!changes) throw error;
+        throw Object.assign(new Error(describeKickStreamDetailsError(error)), { uncertain: error instanceof TypeError });
+    }
+    if (token !== state.tokens?.access_token) return false;
+    kickInfoGeneration++;
+    kickInfoSavedAt = Date.now();
     rememberKickStreamInfo({
         stream_title: title,
         category: category ? { name: category } : null
@@ -5458,8 +5503,16 @@ async function updateKickStreamInfoFromInputs() {
     // Reflect submitted values immediately — the Kick API caches stale data
     // after a PATCH so an immediate re-fetch would overwrite the inputs with
     // old values.  After a short delay the cache should have cleared.
-    if (els.streamTitle && title) els.streamTitle.value = title;
-    if (els.streamCategory && category) els.streamCategory.value = category;
+    if (row) {
+        const saved = { ...row.fields };
+        if (title) saved.title = title;
+        if (category) saved.category = category;
+        if (payload.custom_tags) saved.tags = payload.custom_tags.join(', ');
+        kickEditor.loaded(row.id.split(':')[1], row.label, saved);
+    } else {
+        if (els.streamTitle && title) els.streamTitle.value = title;
+        if (els.streamCategory && category) els.streamCategory.value = category;
+    }
     updateKickStreamDetailsPreview();
     setTimeout(() => {
         refreshKickStreamInfo().catch(() => {});
@@ -6421,6 +6474,7 @@ async function resolveChannelId(force = false) {
 }
 
 async function subscribeToEvents(options = {}) {
+    if (kickEditor?.only) return;
     if (!state.tokens?.access_token) {
         log('Sign in required before subscribing to Kick events.', 'warning');
         return;
@@ -6464,6 +6518,7 @@ async function subscribeToEvents(options = {}) {
 }
 
 async function listSubscriptions() {
+    if (kickEditor?.only) return;
     if (!state.tokens?.access_token) {
         if (els.subscriptionSummary) {
             els.subscriptionSummary.textContent = 'Sign in required';
@@ -6544,6 +6599,11 @@ function renderSubscriptions(items) {
 
 async function maybeAutoStart(force = false) {
     if (!state.tokens?.access_token) return;
+    if (kickEditor?.only) {
+        try { await refreshKickStreamInfo(); }
+        catch (error) { setKickStreamDetailsStatus(describeKickStreamDetailsError(error), 'error'); }
+        return;
+    }
     const slug = state.channelSlug?.trim();
     if (!slug) return;
 
@@ -6692,6 +6752,7 @@ async function readKickBridgeStream(source, url, signal) {
 }
 
 function connectBridge(switchChatMode = false) {
+    if (kickEditor?.only) return;
     if (!state.tokens?.access_token) {
         log('Bridge requires sign-in.', 'info');
         return;
@@ -9987,6 +10048,14 @@ async function bootstrap() {
         initLocalSocketBridge();
         updateSocketState();
         const handledAuthCallback = await handleAuthCallback();
+        if (kickEditor?.only) {
+            if (state.tokens?.access_token && !handledAuthCallback) {
+                scheduleTokenRefresh();
+                await loadAuthenticatedProfile();
+                await maybeAutoStart();
+            }
+            return;
+        }
         // Connect Pusher chat immediately (no auth needed)
         if (state.channelSlug && (!state.socket.chatroomId || !state.socket.channelId)) {
             await resolveChannelForPusher();

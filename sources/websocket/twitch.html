@@ -1003,14 +1003,14 @@
 				if (event.data.action === 'channel_info' && payload) {
 					if (streamPending === 'save' && !payload.afterSave) return;
 					if (g('stream-title')) {
-						g('stream-title').value = payload.title || '';
+						if (!payload.managed) g('stream-title').value = payload.title || '';
 					}
 					if (g('stream-category')) {
-						g('stream-category').value = payload.category || '';
+						if (!payload.managed) g('stream-category').value = payload.category || '';
 					}
 					if (g('stream-tags')) {
-						g('stream-tags').value = (payload.tags || []).join(', ');
-						g('stream-tags').dataset.current = g('stream-tags').value;
+						if (!payload.managed) g('stream-tags').value = (payload.tags || []).join(', ');
+						g('stream-tags').dataset.current = (payload.tags || []).join(', ');
 						g('stream-tags').dataset.channelId = payload.channelId || '';
 						g('stream-tags').dataset.loaded = Array.isArray(payload.tags) ? 'true' : 'false';
 					}

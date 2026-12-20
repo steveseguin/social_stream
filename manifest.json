@@ -558,7 +558,7 @@
 			"all_frames": true
 		},
 		{
-			"js": ["./sources/websocket/youtube.js"],
+			"js": ["./shared/stream-info/source.js", "./sources/websocket/youtube.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/youtube*", "https://beta.socialstream.ninja/sources/websocket/youtube*", "https://socialstream.ninja/beta/sources/websocket/youtube*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/youtube.html*", "http://localhost:8080/*/youtube.html*", "http://localhost:8181/*/youtube.html*"]
 		},
 		{
@@ -645,11 +645,11 @@
 			"matches": ["https://*.roll20.net/*", "https://roll20.net/*"]
 		},
 		{
-			"js": ["./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./sources/websocket/twitch.js"],
+			"js": ["./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./shared/stream-info/source.js", "./sources/websocket/twitch.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/twitch*", "https://beta.socialstream.ninja/sources/websocket/twitch*", "https://socialstream.ninja/beta/sources/websocket/twitch*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/twitch.html*", "http://localhost:8080/*/twitch.html*", "http://localhost:8181/*/twitch.html*"]
 		},
 		{
-			"js": ["./sources/websocket/kick.js"],
+			"js": ["./shared/stream-info/source.js", "./sources/websocket/kick.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/kick*", "https://beta.socialstream.ninja/sources/websocket/kick*", "https://socialstream.ninja/beta/sources/websocket/kick*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/kick.html*", "http://localhost:8080/*/kick.html*", "http://localhost:8181/*/kick.html*"]
 		},
 		{
@@ -677,11 +677,11 @@
 			"matches": ["https://socialstream.ninja/sources/websocket/rumble*", "https://beta.socialstream.ninja/sources/websocket/rumble*", "https://socialstream.ninja/beta/sources/websocket/rumble*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/rumble.html*", "http://localhost:8080/*/rumble.html*", "http://localhost:8181/*/rumble.html*"]
 		},
 		{
-			"js": ["./sources/websocket/joystick.js"],
+			"js": ["./shared/stream-info/source.js", "./sources/websocket/joystick.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/joystick*", "https://beta.socialstream.ninja/sources/websocket/joystick*", "https://socialstream.ninja/beta/sources/websocket/joystick*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/joystick.html*", "http://localhost:8080/*/joystick.html*", "http://localhost:8181/*/joystick.html*"]
 		},
 		{
-			"js": ["./sources/websocket/vpzone.js"],
+			"js": ["./shared/stream-info/source.js", "./sources/websocket/vpzone.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/vpzone*", "https://beta.socialstream.ninja/sources/websocket/vpzone*", "https://socialstream.ninja/beta/sources/websocket/vpzone*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/vpzone.html*", "http://localhost:8080/*/vpzone.html*", "http://localhost:8181/*/vpzone.html*"]
 		},
 		{

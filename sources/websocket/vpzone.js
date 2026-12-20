@@ -485,6 +485,8 @@
 		try {
 			chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 				try {
+					if (request?.type === "SSN_STREAM_INFO") return window.SSNStreamEditor.forward(request, sendResponse);
+					if (window.SSNStreamEditor?.only) { sendResponse(false); return; }
 					if (request === "getSource") { sendResponse("vpzone"); return; }
 					if (request === "focusChat") { sendResponse(false); return; }
 					if (request && typeof request === "object") {
@@ -1049,6 +1051,14 @@
 	// Stream title/category editor — same page-local pattern as the Twitch
 	// source page's "update channel info" panel. Only revealed when the signed
 	// in account owns the connected channel (PATCH is owner-only server-side).
+	let editorToken;
+	const streamEditor = window.SSNStreamEditor?.("vpzone", {
+		valid: row => editorToken === state.cfg.token && !!editorToken &&
+			row.id === "vpzone:" + normalizeChannel(state.currentChannel || state.cfg.channel) + ":",
+		refresh: refreshChannelInfo,
+		save: updateChannelInfo
+	});
+
 	function refreshChannelInfo() {
 		var channel = normalizeChannel(state.currentChannel || state.cfg.channel);
 		var token = String(state.cfg.token || "");
@@ -1073,8 +1083,12 @@
 			var info = results[0] && results[0].data ? results[0].data : (results[0] || {});
 			var owner = info.owner && info.owner.username ? String(info.owner.username).toLowerCase() : "";
 			var isOwner = !!(owner && results[1] && owner === results[1]);
+			if (token !== state.cfg.token || channel !== normalizeChannel(state.currentChannel || state.cfg.channel)) return null;
 			showChannelEditor(isOwner);
-			if (isOwner) {
+			editorToken = isOwner ? token : null;
+			if (isOwner && streamEditor) {
+				streamEditor.loaded(channel, channel, { title: info.title || "", category: info.category || "" });
+			} else if (isOwner) {
 				if (els.streamTitle) els.streamTitle.value = info.title || "";
 				if (els.streamCategory) els.streamCategory.value = info.category || "";
 			}
@@ -1100,28 +1114,33 @@
 		}).catch(function () {});
 	}
 
-	function updateChannelInfo() {
+	function updateChannelInfo(changes) {
+		if (!changes && streamEditor?.busy) return;
+		let fields;
+		try { fields = changes || (streamEditor?.snapshot() && streamEditor.edits()); }
+		catch (error) { log(error.message, "error"); return; }
 		var channel = normalizeChannel(state.currentChannel || state.cfg.channel);
 		var token = String(state.cfg.token || "");
 		var body = {};
-		var title = String(els.streamTitle ? els.streamTitle.value : "").trim();
-		var category = String(els.streamCategory ? els.streamCategory.value : "").trim();
+		var title = String(fields ? fields.title || "" : els.streamTitle?.value || "").trim();
+		var category = String(fields ? fields.category || "" : els.streamCategory?.value || "").trim();
 		if (title) body.title = title.slice(0, 140);
 		if (category) body.category = category.slice(0, 80);
 		if (!channel || !token || !Object.keys(body).length) return;
-		fetchJson(HOST + "/api/v1/channels/" + encodeURIComponent(channel), {
+		return fetchJson(HOST + "/api/v1/channels/" + encodeURIComponent(channel), {
 			method: "PATCH",
 			headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + token },
 			body: JSON.stringify(body),
 			authToken: token
 		}).then(function () {
 			log("Stream title/category updated on VPZone.", "success");
-			refreshChannelInfo();
+			return refreshChannelInfo();
 		}).catch(function (error) {
 			var message = (error && error.message) || String(error || "update failed");
 			if (error && error.status === 422) log("VPZone rejected the update (blocked content): " + message, "error");
 			else if (error && error.status === 403) log("Channel update needs the channel:write scope and channel ownership.", "error");
 			else log("Channel update failed: " + message, "error");
+			if (changes && error.status) throw new Error("VPZone rejected the update. Check channel:write access and the selected category.");
 		});
 	}
 
@@ -1906,6 +1925,18 @@
 	}
 
 	function connect() {
+		if (streamEditor?.only) {
+			syncUiToState();
+			if (!state.cfg.token) return;
+			return apiGetJson("/api/v1/me", state.cfg.token).then(function (json) {
+				state.meUsername = normalizeChannel(json?.data?.profile?.username);
+				if (!state.meUsername) throw new Error("Check VPZone sign-in.");
+				state.currentChannel = state.meUsername;
+				els.channel.value = state.currentChannel;
+				loadCategories();
+				return refreshChannelInfo();
+			}).catch(error => log(error.message, "error"));
+		}
 		state.pendingEvents.forEach(function (pending) { pending.cancelled = true; });
 		if (state.currentChannel) saveReplayHistory();
 		syncUiToState();
@@ -1940,7 +1971,9 @@
 			try {
 				chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 					try {
-						if (request === "getSource") { sendResponse("vpzone"); return; }
+						if (request?.type === "SSN_STREAM_INFO") return window.SSNStreamEditor.forward(request, sendResponse);
+					if (window.SSNStreamEditor?.only) { sendResponse(false); return; }
+					if (request === "getSource") { sendResponse("vpzone"); return; }
 						if (request === "focusChat") { sendResponse(false); return; }
 						if (request && typeof request === "object") {
 							if ("settings" in request) state.settings = request.settings || {};
@@ -2084,7 +2117,7 @@
 		syncButtons();
 		log("VPZone chat source ready.", "success");
 		handleOAuthCallback().then(function () {
-			if (state.cfg.channel) {
+			if (state.cfg.channel || streamEditor?.only) {
 				try { connect(); } catch (error) {
 					setStatus("error", "Auto-connect failed: " + ((error && error.message) || error));
 					log("Auto-connect failed: " + ((error && error.message) || error), "error");

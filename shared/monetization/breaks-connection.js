@@ -1,18 +1,18 @@
 (function () {
 	"use strict";
 	// Operator transport, not an audience feed. Keep the generic OBS API dock unchanged.
-	window.SSNBreaksConnection = function () {
+	window.SSNBreaksConnection = function (streamInfo) {
 		var params = new URLSearchParams(location.search), session = params.get("session") || params.get("s") || params.get("id") || "";
 		var native = /^(chrome|moz)-extension:$/.test(location.protocol) && typeof chrome !== "undefined" && chrome.runtime;
 		// server2/server3 are the host's existing relay; server alone retains explicit API links.
 		var route = params.has("server2") ? "server2" : params.has("server3") ? "server3" : params.has("server") ? "server" : "";
 		var socket, bridge, peer = "", retry, stopped = false, pending = Object.create(null), chunks = Object.create(null);
 		var counter = 0, client = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
-		var workspace = window.SSNCommerceDock(request, function (message) { status(message); });
-		document.getElementById("sessionInput").value = session;
+		var workspace = (streamInfo || window.SSNCommerceDock)(request, status);
+		if (!streamInfo) document.getElementById("sessionInput").value = session;
 		function status(text) {
 			document.getElementById("connectionText").textContent = text;
-			document.getElementById("connectionStatus").className = "connection connecting";
+			if (!streamInfo) document.getElementById("connectionStatus").className = "connection connecting";
 		}
 		function lost() {
 			Object.keys(pending).forEach(function (id) {
@@ -66,8 +66,8 @@
 				}
 				var id = "breaks-" + client + "-" + (++counter);
 				pending[id] = { resolve: resolve, reject: reject, verify: verify, timer: setTimeout(function () {
-					delete pending[id]; reject(new Error("No verified response. Check that Social Stream is on, or reopen Breaks from its menu."));
-				}, 15000) };
+					delete pending[id]; reject(new Error(streamInfo ? "No verified reply. Check your private dock link and refresh." : "No verified response. Check that Social Stream is on, or reopen Breaks from its menu."));
+				}, streamInfo ? 30000 : 15000) };
 				var packet = { protocol: 2, action: action, value: value, get: id, replyFormat: "commandResult" };
 				try {
 					if (native) {

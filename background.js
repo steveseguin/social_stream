@@ -8526,6 +8526,12 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 }
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponseReal) {
+	if (request?.cmd === "streamInfo") {
+		const allowed = sender?.id === chrome.runtime.id && sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("stream-info.html");
+		if (!allowed || !window.SSNStreamInfo) return false;
+		window.SSNStreamInfo.local(request.data).then(sendResponseReal);
+		return true;
+	}
 	handleRuntimeMessage(request, sender, sendResponseReal).catch(error => console.warn(error));
 	return true; // Keep message channel open for async responses on Chrome 80+
 });
@@ -18053,7 +18059,7 @@ function getSourceControlPlatforms(type) {
 }
 
 function getWebsocketSourcePlatformFromUrl(url) {
-	if (!url || !url.includes("/sources/websocket/")) {
+	if (!url || !url.includes("/sources/websocket/") || /[?&]streaminfo=1(?:&|$)/.test(url)) {
 		return "";
 	}
 	const lowerUrl = url.toLowerCase();

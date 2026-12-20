@@ -70,6 +70,7 @@ async function loadScriptsInOrder() {
         './shared/monetization/boards.js',
         './shared/monetization/breaks-core.js',
         './shared/monetization/breaks-access.js',
+        './shared/stream-info/host.js',
         './shared/giveaway/core.js',
         './shared/versus.js',
         './background.js?v=9',

@@ -71,11 +71,14 @@ async function refreshToken(){syncCfg(); if(!st.cfg.clientId||!st.cfg.clientSecr
  const p=new URLSearchParams();p.set('refresh_token',st.tokens.refresh_token);p.set('grant_type','refresh_token');
  const j=await apiJson(`${API}/api/oauth/token?${p.toString()}`,{method:'POST',headers:{Authorization:`Basic ${b64(`${st.cfg.clientId}:${st.cfg.clientSecret}`)}`,Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},auth:`Basic ${b64(`${st.cfg.clientId}:${st.cfg.clientSecret}`)}`,authType:'basic',body:''});
  if(!j.access_token)throw new Error(jerr(j,'Token refresh failed'));
+ if(streamOwner?.token===previousToken)streamOwner.token=j.access_token;
  if(st.tokens&&st.tokens.access_token===previousToken&&st.sdToken===previousToken)st.sdToken=j.access_token;
  st.tokens={access_token:j.access_token,token_type:j.token_type||st.tokens.token_type||'Bearer',refresh_token:j.refresh_token||st.tokens.refresh_token||'',expires_at:exp(j.expires_in)};saveTokens();scheduleRefresh();wss('authorized','Joystick token refreshed');log('OAuth token refreshed.','success');
  if(!st.sdToken)loadStreamDetails(true).catch(()=>{});
 }
-async function loadStreamSettings(){if(!st.tokens||!st.tokens.access_token)return null;const tk=st.tokens.access_token;let j;try{j=await apiJson(`${API}/api/users/stream-settings`,{headers:{Authorization:`Bearer ${st.tokens.access_token}`,Accept:'application/json','Content-Type':'application/json'},auth:`Bearer ${st.tokens.access_token}`,authType:'bearer'});}catch(e){log(`Stream settings fetch failed: ${e.message||e}`,'warn');return null;} if(!st.tokens||st.tokens.access_token!==tk)return null;const s=slug(j.username||st.cfg.channelSlug||''); const c=j.channel_id!=null?String(j.channel_id).trim():''; if(s){st.cfg.channelSlug=s;st.cfg.sourceName=s;}if(c)st.cfg.channelId=c;if(j.photo_url)st.cfg.sourceImg=String(j.photo_url);if(typeof j.live==='boolean')st.cfg.live=j.live;if(Number.isFinite(Number(j.number_of_followers)))st.cfg.followers=Number(j.number_of_followers);if(typeof j.stream_title==='string'&&els.stitle&&!els.stitle.value){els.stitle.value=j.stream_title;sdPreview();}applyCfg();syncCfg();log(`Stream settings loaded${s?` for @${s}`:''}${c?` (channel ${c})`:''}.`,'success');return j;}
+async function loadStreamSettings(){if(!st.tokens||!st.tokens.access_token)return null;const tk=st.tokens.access_token;let j;try{j=await apiJson(`${API}/api/users/stream-settings`,{headers:{Authorization:`Bearer ${st.tokens.access_token}`,Accept:'application/json','Content-Type':'application/json'},auth:`Bearer ${st.tokens.access_token}`,authType:'bearer'});}catch(e){log(`Stream settings fetch failed: ${e.message||e}`,'warn');return null;} if(!st.tokens||st.tokens.access_token!==tk)return null;const s=slug(j.username||st.cfg.channelSlug||''); const c=j.channel_id!=null?String(j.channel_id).trim():'';
+ if(c&&j.username)streamOwner={id:c,slug:s,token:tk};
+ if(s){st.cfg.channelSlug=s;st.cfg.sourceName=s;}if(c)st.cfg.channelId=c;if(j.photo_url)st.cfg.sourceImg=String(j.photo_url);if(typeof j.live==='boolean')st.cfg.live=j.live;if(Number.isFinite(Number(j.number_of_followers)))st.cfg.followers=Number(j.number_of_followers);if(typeof j.stream_title==='string'&&els.stitle&&!els.stitle.value){els.stitle.value=j.stream_title;sdPreview();}applyCfg();syncCfg();log(`Stream settings loaded${s?` for @${s}`:''}${c?` (channel ${c})`:''}.`,'success');return j;}
 
 // Stream details editor: title and tags through the v1 REST API. Saving needs the bot's stream:manage permission.
 const STREAM=`${API}/api/v1/me/stream`;
@@ -89,7 +92,15 @@ function sdErr(e){
  if(s===401||s===403||/\b(401|403)\b|forbidden|unauthori[sz]ed|scope/i.test(m))return `Joystick refused the request${/^HTTP \d+$/.test(m)?'':` (${m.length>120?m.slice(0,117)+'...':m})`}. Check that the bot has the stream:manage permission on Joystick, then authorize it again.`;
  return m.length>180?m.slice(0,177)+'...':m;
 }
+let streamOwner;
+const streamEditor=window.SSNStreamEditor?.('joystick',{
+ valid:row=>!!st.tokens?.access_token&&streamOwner?.token===st.tokens.access_token&&row.id==='joystick:'+streamOwner.id+':',
+ refresh:()=>loadStreamDetails(),
+ save:saveStreamDetails
+});
 function sdReset(){
+ streamOwner=null;
+ streamEditor?.loaded(null);
  st.sdToken='';
  if(els.stitle)els.stitle.value='';
  if(els.stags){els.stags.value='';els.stags.dataset.current='';els.stags.disabled=true;}
@@ -98,6 +109,14 @@ function sdReset(){
 function sdApply(j,onlyMissing=false){
  const d=j&&j.stream_title===undefined&&j.data&&typeof j.data==='object'?j.data:(j||{});
  const tags=Array.isArray(d.tags)?d.tags.filter(t=>typeof t==='string').map(t=>t.trim()).filter(Boolean):null;
+ if(streamEditor&&streamOwner?.token===st.tokens?.access_token&&typeof d.stream_title==='string'){
+  const fields={title:d.stream_title};
+  if(tags)fields.tags=tags.join(', ');
+  if(els.stags)els.stags.disabled=!tags;
+  st.sdToken=streamOwner.token;
+  streamEditor.loaded(streamOwner.id,streamOwner.slug,fields);
+  sdPreview();return;
+ }
  if(els.stitle&&typeof d.stream_title==='string'&&(!onlyMissing||!els.stitle.value))els.stitle.value=d.stream_title;
  if(els.stags&&tags&&(!onlyMissing||els.stags.disabled)){els.stags.value=tags.join(', ');els.stags.dataset.current=els.stags.value;els.stags.disabled=false;st.sdToken=(st.tokens&&st.tokens.access_token)||'';}
  sdPreview();
@@ -110,14 +129,16 @@ async function loadStreamDetails(onlyMissing=false){
  if(!st.tokens||st.tokens.access_token!==tk)return null;
  sdApply(j,onlyMissing);return j;
 }
-async function saveStreamDetails(){
+async function saveStreamDetails(changes){
+ if(!changes&&streamEditor?.busy)throw new Error('Another change is in progress.');
+ const fields=changes||(streamEditor?.snapshot()&&streamEditor.edits());
  if(!st.tokens||!st.tokens.access_token)throw new Error('Authorize the bot first.');
- const tk=st.tokens.access_token,body={},title=els.stitle?els.stitle.value.trim():'',tagsText=els.stags?els.stags.value:'';
+ const tk=st.tokens.access_token,body={},title=fields?(fields.title||'').trim():(els.stitle?.value||'').trim(),tagsText=fields?fields.tags:els.stags?.value;
  if(title)body.stream_title=title;
  // Tags are only sent when they were loaded for this sign-in and then edited.
- if(els.stags&&!els.stags.disabled&&els.stags.value!==els.stags.dataset.current){
+ if(fields?tagsText!==undefined:els.stags&&!els.stags.disabled&&els.stags.value!==els.stags.dataset.current){
   if(st.sdToken!==tk)throw new Error('Authorization changed. Reload the stream details first.');
-  body.tags=els.stags.value.split(',').map(t=>t.trim()).filter(Boolean);
+  body.tags=tagsText.split(',').map(t=>t.trim()).filter(Boolean);
  }
  if(!Object.keys(body).length)throw new Error('Nothing to save yet.');
  const j=await apiJson(STREAM,Object.assign(sdAuth(tk),{method:'PUT',body:JSON.stringify(body)}));
@@ -125,6 +146,7 @@ async function saveStreamDetails(){
  if(!st.tokens||st.tokens.access_token!==tk)return;
  if(body.tags&&els.stags)els.stags.dataset.current=tagsText;
  sdApply(j);
+ if(changes||streamEditor?.snapshot())return loadStreamDetails();
 }
 function allowMsg(m){if(!m||typeof m!=='object')return false;const cid=m.channelId!=null?String(m.channelId).trim():'';const ms=slug(m?.streamer?.slug||m?.streamer?.username||m?.author?.slug||m?.author?.username||'');if(cid&&ms)st.map[cid]=ms;const fs=slug(st.cfg.channelSlug||''),fc=activeChannelId();
  if(fc)return cid===fc; if(fs){if(ms)return ms===fs; if(cid&&st.map[cid])return slug(st.map[cid])===fs; return false;} if(cid&&!st.cfg.channelId){st.cfg.channelId=cid;if(ms&&!st.cfg.channelSlug)st.cfg.channelSlug=ms;applyCfg();syncCfg();log(`Auto-selected channel ${st.cfg.channelId}${st.cfg.channelSlug?` (@${st.cfg.channelSlug})`:''}.`,'success');} return true;
@@ -162,7 +184,7 @@ function onMsg(m,p){
 }
 function socketUrl(){return `${WSH}?token=${encodeURIComponent(b64(`${st.cfg.clientId}:${st.cfg.clientSecret}`))}`;}
 function reconnect(r=''){if(st.rt){clearTimeout(st.rt);st.rt=null;} if(!st.cfg.autoReconnect||!st.cfg.clientId||!st.cfg.clientSecret)return;st.rt=setTimeout(()=>connect().catch(e=>log(`Reconnect failed: ${e.message||e}`,'error')),5000);log(`Reconnect scheduled in 5s${r?` (${r})`:''}.`,'warn');}
-async function connect(){syncCfg(); if(!st.cfg.clientId||!st.cfg.clientSecret)throw new Error('Client ID and Client Secret are required.'); if(st.socket&&(st.socket.readyState===WebSocket.OPEN||st.socket.readyState===WebSocket.CONNECTING))return; if(st.rt){clearTimeout(st.rt);st.rt=null;}
+async function connect(){if(streamEditor?.only)return;syncCfg(); if(!st.cfg.clientId||!st.cfg.clientSecret)throw new Error('Client ID and Client Secret are required.'); if(st.socket&&(st.socket.readyState===WebSocket.OPEN||st.socket.readyState===WebSocket.CONNECTING))return; if(st.rt){clearTimeout(st.rt);st.rt=null;}
  setStatus('connecting','Connecting to Joystick websocket...');wss('connecting','Connecting to Joystick websocket');wsProxy.readyState=R.CONNECTING;const s=new WebSocket(socketUrl(),['actioncable-v1-json']);st.socket=s;st.sub=false;
  s.addEventListener('open',()=>{if(st.socket!==s)return;log('Socket opened. Subscribing to GatewayChannel.','success');setStatus('connecting','Socket open. Waiting for subscription confirmation...');wss('connecting','Socket opened, subscribing');try{s.send(JSON.stringify({command:'subscribe',identifier:ID}));}catch(e){log(`Subscribe send failed: ${e.message||e}`,'error');}});
  s.addEventListener('message',(e)=>{if(st.socket!==s)return;let p;try{p=JSON.parse(e.data);}catch(err){log(`Invalid socket message: ${err.message||err}`,'warn');return;} if(!p||typeof p!=='object'||p.type==='ping')return; if(p.type==='confirm_subscription'){st.sub=true;setStatus('connected','Connected and subscribed to GatewayChannel.');wss('connected','Subscribed to Joystick GatewayChannel');wsProxy.readyState=R.OPEN;return;} if(p.type==='reject_subscription'){setStatus('error','GatewayChannel subscription rejected. Check bot credentials.');wss('error','Gateway subscription rejected');log('Gateway subscription rejected.','error');return;} if(p.message)onMsg(p.message,p);});
@@ -200,7 +222,7 @@ async function extAuth(){const fn=(window.ninjafy&&typeof window.ninjafy.startJo
  }
  if(r.access_token){sdReset();st.tokens={access_token:r.access_token,token_type:r.token_type||'Bearer',refresh_token:r.refresh_token||'',expires_at:exp(r.expires_in)};saveTokens();scheduleRefresh();log('Received token from external helper.','success');loadStreamDetails().catch(()=>{});return;} throw new Error(r.error||'OAuth flow did not provide code/token.');
 }
-function bridge(){if(ext()){try{chrome.runtime.onMessage.addListener((req,s,cb)=>{try{if(req==='getSource'){cb('joystick');return;}if(req==='focusChat'){if(els.input){els.input.focus();cb(true);return;}cb(false);return;}if(req&&typeof req==='object'){if(req.settings){st.settings=req.settings;cb(true);return;}if(req.type==='SEND_MESSAGE'&&typeof req.message==='string'){send(req.message,false).then(()=>cb(true)).catch(e=>{log(`SEND_MESSAGE failed: ${e.message||e}`,'error');cb(false);});return true;}}}catch(e){log(`Extension bridge error: ${e.message||e}`,'error');}cb(false);});}catch(e){log(`Failed wiring extension bridge: ${e.message||e}`,'warn');}
+function bridge(){if(ext()){try{chrome.runtime.onMessage.addListener((req,s,cb)=>{try{if(req?.type==='SSN_STREAM_INFO'&&streamEditor)return streamEditor.respond(req,cb);if(streamEditor?.only){cb(false);return;}if(req==='getSource'){cb('joystick');return;}if(req==='focusChat'){if(els.input){els.input.focus();cb(true);return;}cb(false);return;}if(req&&typeof req==='object'){if(req.settings){st.settings=req.settings;cb(true);return;}if(req.type==='SEND_MESSAGE'&&typeof req.message==='string'){send(req.message,false).then(()=>cb(true)).catch(e=>{log(`SEND_MESSAGE failed: ${e.message||e}`,'error');cb(false);});return true;}}}catch(e){log(`Extension bridge error: ${e.message||e}`,'error');}cb(false);});}catch(e){log(`Failed wiring extension bridge: ${e.message||e}`,'warn');}
  try{chrome.runtime.sendMessage(chrome.runtime.id,{getSettings:true},(r)=>{if(chrome.runtime.lastError)return;if(r&&r.settings)st.settings=r.settings;});}catch(_){ }}
  window.addEventListener('message',(ev)=>{if(!ev||!ev.data||typeof ev.data!=='object')return;let req=ev.data;if(req.__ssappSendToTab)req=req.__ssappSendToTab;if(req&&req.type==='SEND_MESSAGE'&&typeof req.message==='string'){send(req.message,false).catch(e=>log(`postMessage SEND_MESSAGE failed: ${e.message||e}`,'error'));}});
 }
@@ -217,7 +239,7 @@ function bind(){els.save?.addEventListener('click',()=>{syncCfg();applyCfg();set
  els.sreload?.addEventListener('click',()=>{sdStatus('Loading...');loadStreamDetails().then(j=>sdStatus(j?'Loaded current details.':'Authorization changed. Try again.',j?'success':'error')).catch(e=>{log(`Stream details load failed: ${e.message||e}`,'warn');sdStatus(`Could not load details: ${sdErr(e)}`,'error');});});
 }
 function boot(){loadCfg();loadTokens();applyCfg();setAuth();setStatus('disconnected');bind();bridge();if(els.sd)els.sd.classList.remove('hidden');const q=new URLSearchParams(location.search);const code=q.get('code'),ret=q.get('state'),exp=localStorage.getItem(SK)||'';if(code&&(!exp||!ret||exp===ret)){try{const u=new URL(location.href);u.searchParams.delete('code');u.searchParams.delete('state');history.replaceState({},document.title,u.toString());}catch(_){ }if(els.code)els.code.value=code;exchange(code).catch(e=>log(`Auto exchange failed: ${e.message||e}`,'error'));}
- if(st.tokens&&st.tokens.access_token){scheduleRefresh();loadStreamSettings().catch(()=>{});loadStreamDetails().catch(()=>{});}if(st.cfg.clientId&&st.cfg.clientSecret){if(els.status)els.status.textContent='Ready. Connect websocket when you are ready.';}else{if(els.status)els.status.textContent='Enter your Joystick bot Client ID/Secret, then connect.';wss('signin_required','Joystick bot credentials required');}
+ if(st.tokens&&st.tokens.access_token){scheduleRefresh();loadStreamSettings().catch(()=>{}).then(()=>loadStreamDetails()).catch(()=>{});}if(st.cfg.clientId&&st.cfg.clientSecret){if(els.status)els.status.textContent='Ready. Connect websocket when you are ready.';}else{if(els.status)els.status.textContent='Enter your Joystick bot Client ID/Secret, then connect.';wss('signin_required','Joystick bot credentials required');}
  try{window.__SSAPP_START_JOYSTICK_AUTH__=()=>{if(st.cfg.authMethod==='external')return extAuth();location.href=authUrl();return Promise.resolve();};}catch(_){ }
  window.addEventListener('beforeunload',()=>disconnect(false));
 }

@@ -739,7 +739,7 @@
         if (action === 'commerceControl' && command === 'breakSecure') {
             const data = options.data !== undefined ? options.data : request.data;
             if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.iv !== 'string' || typeof data.box !== 'string' || data.box.length > BREAKS_MAX_SEALED_LENGTH) return {ok:false, message:'Open Breaks from its private link.'};
-            return {ok:true, command:command, data:{iv:data.iv, box:data.box}};
+            return {ok:true, command:command, data:{iv:data.iv, box:data.box, ...(data.streamInfo === true ? {streamInfo:true} : {})}};
         }
         if (action === 'commerceControl' && ['boardSave', 'boardSpot', 'boardVisibility', 'saleAdd', 'saleRemove', 'salesClear', 'salesSettings'].indexOf(command) !== -1) {
             const data = options.data !== undefined ? options.data : request.data;
