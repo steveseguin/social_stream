@@ -888,7 +888,7 @@
 			return window.SSNStreamInfo.remote(request.data).catch(function () { return {}; });
 		}
 		var localBreaks = request.action === 'commerceControl' && request.command === 'breakSecure' && typeof request.session === 'string';
-		if (localBreaks && (request.session !== streamID || !isExtensionOn)) return Promise.resolve({ error: 'Open Breaks from the active Social Stream session.' });
+		if (localBreaks && (request.session !== streamID || !isExtensionOn)) return Promise.resolve({ error: 'Open Breaks from the active Social Stream Ninja session.' });
 		if (sender && sender.tab && sender.tab.id !== null && sender.tab.id !== undefined) {
 			var workspace = false;
 			try {

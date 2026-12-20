@@ -371,7 +371,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 
-    console.log("Social stream inserted");
+    console.log("Social Stream Ninja inserted");
 	
     var ele = document.querySelector("yt-live-chat-app");
 	if (ele){

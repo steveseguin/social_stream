@@ -1,4 +1,4 @@
-// Social Stream Chat Integration for Social Stream Ninja (WebSocket Source)
+// NinjaChatter (WebSocket source)
 // Connects to chat.socialstream.ninja to receive messages and forward them to SSN
 try {
     let wsClient = null;
@@ -84,7 +84,7 @@ try {
                     // Handle response if needed
                 });
             } catch(e) {
-                console.error('Error sending message to socialstream:', e);
+                console.error('Error sending message to Social Stream Ninja:', e);
             }
         } else {
             // In standalone mode, just log the message
@@ -246,7 +246,7 @@ try {
             wsClient = new WebSocket(wsUrl);
 
             wsClient.onopen = function() {
-                console.log('Connected to Social Stream Chat');
+                console.log('Connected to NinjaChatter');
                 connectionStartTime = Date.now();
                 messageCount = 0;
                 reconnectAttempts = 0;
@@ -567,8 +567,8 @@ try {
         }
     });
 
-    console.log("Social Stream Chat integration loaded");
+    console.log("NinjaChatter integration loaded");
 
 } catch(e) {
-    console.error('Social Stream Chat integration error:', e);
+    console.error('NinjaChatter integration error:', e);
 }

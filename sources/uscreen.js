@@ -203,7 +203,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected: "+mainDomain);
+	console.log("Social Stream Ninja injected: "+mainDomain);
 
 	setInterval(function(){
 		try {

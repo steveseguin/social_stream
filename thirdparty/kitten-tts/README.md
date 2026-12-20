@@ -1,6 +1,6 @@
 # Kitten TTS Integration
 
-This folder contains the Kitten TTS (Text-to-Speech) implementation for Social Stream.
+This folder contains the Kitten TTS (Text-to-Speech) implementation for Social Stream Ninja.
 
 ## License
 

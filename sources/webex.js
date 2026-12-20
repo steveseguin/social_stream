@@ -291,7 +291,7 @@ const messageHistory = new Set();
 
 		return () => observer.disconnect();
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 
 	setInterval(function(){

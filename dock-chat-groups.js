@@ -79,7 +79,7 @@ var dockChatGroups = (function () {
             get: id, value: Object.assign({ user: user }, value) };
         pending = { id: id, value: value, peer: null };
         status.textContent = value.op === 'set' ? 'Saving...' : 'Loading groups...';
-        timer = setTimeout(function () { fail('No confirmation from Social Stream. Refresh to check the groups.'); }, 10000);
+        timer = setTimeout(function () { fail('No confirmation from Social Stream Ninja. Refresh to check the groups.'); }, 10000);
         try {
             if (relay) {
                 relay.send(packet);
@@ -92,7 +92,7 @@ var dockChatGroups = (function () {
                 if (send2Extension(packet, peer, false, true)) return;
             }
         } catch (_) {}
-        fail('Cannot reach Social Stream. Check the connection and refresh.');
+        fail('Cannot reach Social Stream Ninja. Check the connection and refresh.');
     }
 
     function open(element) {
@@ -111,7 +111,7 @@ var dockChatGroups = (function () {
         dialog.showModal();
         if (server3 && room === firstRoom) {
             // Operator replies use channel 16, separate from captured chat.
-            timer = setTimeout(function () { fail('Cannot reach Social Stream. Check the connection and refresh.'); }, 10000);
+            timer = setTimeout(function () { fail('Cannot reach Social Stream Ninja. Check the connection and refresh.'); }, 10000);
             relay = SSNOperatorConnection(urlParams, room, function (packet) { receive(packet, null); }, function (connected) {
                 if (connected && dialog.open && !pending) {
                     clearTimeout(timer);

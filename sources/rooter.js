@@ -197,7 +197,7 @@ async function fetchWithTimeout(URL, timeout=8000){ // ref: https://dmitripavlut
 		observer.observe(target, config);
 	}
 	
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	var checkReady = setInterval(function(){
 		
@@ -205,11 +205,11 @@ async function fetchWithTimeout(URL, timeout=8000){ // ref: https://dmitripavlut
 		
 		var mainChat = document.querySelector("[id*='Live Chat'][role='tabpanel']");
 		if (mainChat){ // just in case 
-			console.log("Social Stream Start");
+			console.log("Social Stream Ninja Start");
 			clearInterval(checkReady);
 			
 			setTimeout(function(){
-				console.log("Social Stream ready to go");
+				console.log("Social Stream Ninja ready to go");
 				onElementInserted(mainChat);
 			},1000);
 		} 

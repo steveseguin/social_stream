@@ -278,7 +278,7 @@
 	
 	function startCheck(){
 		if (!checkReady){
-			console.log("Socialstream static injected");
+			console.log("Social Stream Ninja static capture injected");
 			if (settings.collecttwitchpoints){
 				try {
 					var channelPoints = document.querySelectorAll('[data-test-selector="community-points-summary"] button');

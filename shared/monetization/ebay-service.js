@@ -162,7 +162,7 @@
 				connected = false;
 				p.key = '';
 				p.notifications = false;
-				status = disconnected.notificationsStopped === false ? 'Disconnected. Revoke Social Stream under eBay third-party access to stop its notifications.' : 'Disconnected';
+				status = disconnected.notificationsStopped === false ? 'Disconnected. Revoke Social Stream Ninja under eBay third-party access to stop its notifications.' : 'Disconnected';
 			} else if (request.action === 'ebayAdd') {
 				var id = SSNMonetization.ebayId(request.url);
 				if (!id) throw new Error('Paste a full eBay item URL.');

@@ -4,7 +4,7 @@
 	const saving = new Set();
 	const access = window.SSNBreaksAccess;
 	const sourcePath = /\/sources\/websocket\/(kick|twitch|youtube|joystick|vpzone)\.html$/;
-	const unavailable = "Open Social Stream and refresh Stream Info.";
+	const unavailable = "Open Social Stream Ninja and refresh Stream Info.";
 
 	// Discover real source tabs only. A destination name or RTMP key never authorizes a write.
 	function tabs() {
@@ -106,7 +106,7 @@
 			}
 			if (data.op === "reset") { localStorage.removeItem(keyName()); return {}; }
 			if (data.op === "link") {
-				if (!isExtensionOn || settings.disablehost || !streamID) return { error: "Turn on Social Stream and its host to use an OBS dock." };
+				if (!isExtensionOn || settings.disablehost || !streamID) return { error: "Turn on Social Stream Ninja and its host to use an OBS dock." };
 				const config = parent !== window ? await desktop({ op: "link" }) : data;
 				if (config.error) return config;
 				const url = new URL("stream-info.html", config.base);

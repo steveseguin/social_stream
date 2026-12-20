@@ -110,7 +110,7 @@
 		var nextSession = normalizeSession(value);
 		if (!nextSession) {
 			setConnectionState("disconnected", "Session needed");
-			setCommandStatus("Enter the Social Stream Session ID first.", "error");
+			setCommandStatus("Enter the Social Stream Ninja Session ID first.", "error");
 			return;
 		}
 
@@ -126,7 +126,7 @@
 		fullApiLink.href = apiUrl.href;
         if (connection) connection.close();
         setConnectionState("connecting", "Connecting");
-        setCommandStatus("Connecting to Social Stream...", "");
+        setCommandStatus("Connecting to Social Stream Ninja...", "");
         connection = SSNOperatorConnection(getUrlParams(), sessionId, handleSocketMessage, function (connected) {
             setConnectionState(connected ? "connected" : "disconnected", connected ? "Connected" : "Reconnecting");
             if (connected) { setCommandStatus("Ready.", "success"); commerceDock.refresh(); }
@@ -214,7 +214,7 @@
 			if (!connection || !connection.ready()) { reject(new Error("Not connected")); return; }
 			var id = "obs-commerce-" + Date.now() + "-" + (++requestCounter);
 			pendingRequests[id] = {resolve:resolve, reject:reject, verify:verify, timer:setTimeout(function() {
-				delete pendingRequests[id]; reject(new Error(verify ? "No verified response. Check the host connection or reopen Breaks from Social Stream." : "No response from the host. Check the session and connection in Social Stream."));
+				delete pendingRequests[id]; reject(new Error(verify ? "No verified response. Check the host connection or reopen Breaks from Social Stream Ninja." : "No response from the host. Check the session and connection in Social Stream Ninja."));
 			}, 10000)};
 			try { connection.send({action:action, value:value, protocol:2, apiid:sessionId, get:id, replyFormat:"commandResult"}); }
 			catch (error) { clearTimeout(pendingRequests[id].timer); delete pendingRequests[id]; reject(error); }

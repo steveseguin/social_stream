@@ -14,7 +14,7 @@
         xhr.send();
     }
 
-	console.log("Socialstream injected");
+	console.log("Social Stream Ninja injected");
 
 	let observer = null;
 

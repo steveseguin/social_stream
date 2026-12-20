@@ -38,7 +38,7 @@ Current public flow:
    - Brave: `brave://extensions/`
 4. Enable Developer Mode.
 5. Click Load unpacked.
-6. Select the extracted Social Stream folder.
+6. Select the extracted Social Stream Ninja folder.
 7. Reload any already-open chat pages.
 
 Support reminders:
@@ -103,7 +103,7 @@ Ask Firefox users to reproduce in Chrome/Edge when diagnosing source capture or 
 
 ## Standalone App Install
 
-The download page points Windows, macOS, and Linux app downloads to Social Stream release assets:
+The download page points Windows, macOS, and Linux app downloads to Social Stream Ninja release assets:
 
 ```text
 https://github.com/steveseguin/social_stream/releases
@@ -120,7 +120,7 @@ Download-page notes:
 Repo boundary:
 
 - App code lives in `<ssapp repo>`.
-- Social Stream source edits still belong in `<social_stream repo>`.
+- Social Stream Ninja source edits still belong in `<social_stream repo>`.
 - Do not use `ssapp/resources/social_stream_fallback` as the source of truth.
 
 ## Choosing Extension vs App
@@ -189,7 +189,7 @@ Do not use Lite docs to answer full extension/app questions unless the user is e
 
 ## Development/Source Mode
 
-For Social Stream extension/source development:
+For Social Stream Ninja extension/source development:
 
 - Work in `<social_stream repo>`.
 - Load unpacked extension from that folder or a build-specific folder.

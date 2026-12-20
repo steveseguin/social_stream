@@ -40,7 +40,7 @@
     "Missing chat, blank overlays, platform toggles, and permission checks.": "누락된 채팅, 빈 오버레이, 플랫폼 스위치, 권한 확인.",
     "Need support for a new platform or feature? Let us know!": "새 플랫폼이나 기능 지원이 필요한가요? 알려 주세요!",
     "Not all requested platforms can be supported. We prioritize platforms with significant user bases and those that are technically feasible to integrate.": "요청된 모든 플랫폼을 지원할 수는 없습니다. 사용자 수가 많고 기술적으로 통합할 수 있는 플랫폼을 우선합니다.",
-    "Only for a confirmed privilege mismatch between OBS and Social Stream.": "OBS와 Social Stream 간 권한 불일치가 확인된 경우에만 해당합니다.",
+    "Only for a confirmed privilege mismatch between OBS and Social Stream Ninja.": "OBS와 Social Stream Ninja 간 권한 불일치가 확인된 경우에만 해당합니다.",
     "Or create a": "또는 다음을 만드세요:",
     "Project Contributors": "프로젝트 기여자",
     "Provider connection, Primary bot controls, safe live testing, reply routing, and common failures.": "제공업체 연결, 기본 봇 제어, 안전한 라이브 테스트, 답장 라우팅, 흔한 실패.",

@@ -17,7 +17,7 @@
     "Chat write": "Scrittura chat",
     "Chat:": "Chat:",
     "Check that": "Controlla che",
-    "Check the Social Stream dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "Controlla il dock Social Stream prima di cercare problemi in OBS. Se il dock riceve dati Kick, il problema rimanente riguarda l'overlay o l'URL OBS.",
+    "Check the Social Stream Ninja dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "Controlla il dock Social Stream Ninja prima di cercare problemi in OBS. Se il dock riceve dati Kick, il problema rimanente riguarda l'overlay o l'URL OBS.",
     "Choose A Kick Source Mode": "Scegli una modalità sorgente Kick",
     "Confirm the signed-in account owns or may moderate the channel before testing send/moderation controls.": "Conferma che l'account connesso possieda il canale o possa moderarlo prima di provare i controlli di invio/moderazione.",
     "Connect Kick chat and alerts to Social Stream Ninja, choose Standard or WebSocket mode, sign in safely, and fix channel slug or OAuth problems.": "Connetti chat e avvisi Kick a Social Stream Ninja, scegli la modalità Standard o WebSocket, accedi in sicurezza e risolvi i problemi dello slug del canale o di OAuth.",
@@ -40,13 +40,13 @@
     "Keep the page open while streaming.": "Mantieni aperta la pagina durante la diretta.",
     "Keep the source window open and check the Channel, Chat socket, Bridge, and Subscriptions status chips.": "Mantieni aperta la finestra sorgente e controlla gli indicatori di stato Canale, Socket chat, Bridge e Sottoscrizioni.",
     "Kick API reference": "Riferimento API Kick",
-    "Kick Alerts for Social Stream source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "Sorgente Kick Alerts for Social Stream con stato del canale, socket chat, bridge, stato delle sottoscrizioni, metodi di autenticazione e campo dello slug del canale",
+    "Kick Alerts for Social Stream Ninja source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "Sorgente Kick Alerts for Social Stream Ninja con stato del canale, socket chat, bridge, stato delle sottoscrizioni, metodi di autenticazione e campo dello slug del canale",
     "Kick Setup and Authentication": "Configurazione e autenticazione Kick",
     "Kick Setup and Authentication - Social Stream Ninja": "Configurazione e autenticazione Kick - Social Stream Ninja",
     "Kick WebSocket source page": "pagina sorgente Kick WebSocket",
     "Kick display names can differ from URL slugs.": "I nomi visualizzati Kick possono differire dagli slug degli URL.",
     "Kick's current OAuth flow uses authorization-code login with PKCE. Do not paste an access token, refresh token, client secret, or browser cookie into a guide, chat, or support ticket.": "L'attuale flusso OAuth di Kick usa l'accesso con codice di autorizzazione e PKCE. Non incollare token di accesso, token di aggiornamento, client secret o cookie del browser in guide, chat o richieste di supporto.",
-    "Kick's current official webhook list does not publish a raid/host event. Social Stream has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "L'attuale elenco ufficiale dei webhook Kick non pubblica un evento raid/host. Social Stream gestisce la compatibilità se Kick ne espone uno tramite un feed connesso, ma un avviso raid Kick non deve essere considerato garantito.",
+    "Kick's current official webhook list does not publish a raid/host event. Social Stream Ninja has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "L'attuale elenco ufficiale dei webhook Kick non pubblica un evento raid/host. Social Stream Ninja gestisce la compatibilità se Kick ne espone uno tramite un feed connesso, ma un avviso raid Kick non deve essere considerato garantito.",
     "Moderation": "Moderazione",
     "Moderation:": "Moderazione:",
     "OAuth 2.1": "OAuth 2.1",
@@ -79,7 +79,7 @@
     "User and channel read": "Lettura di utente e canale",
     "Usually not required for public chat capture. The page still must load and show chat.": "Di solito non richiesto per acquisire la chat pubblica. La pagina deve comunque caricarsi e mostrare la chat.",
     "What The Current Kick Login Requests": "Cosa richiede l'accesso Kick attuale",
-    "and Social Stream's": "e, nella documentazione di Social Stream, la",
+    "and Social Stream Ninja's": "e, nella documentazione di Social Stream Ninja, la",
     "and approve the requested permissions.": "e approva le autorizzazioni richieste.",
     "changes from disconnected.": "passi dallo stato disconnesso.",
     "if the page has not connected automatically.": "se la pagina non si è connessa automaticamente.",
@@ -94,6 +94,6 @@
     "webhook event list": "elenco ufficiale degli eventi webhook di Kick",
     "with the KICKs amount.": "con l'importo KICKs.",
     "with the channel's exact URL slug.": "con lo slug esatto dell'URL del canale.",
-    "→ Social Stream": "→ Social Stream"
+    "→ Social Stream Ninja": "→ Social Stream Ninja"
   }
 }

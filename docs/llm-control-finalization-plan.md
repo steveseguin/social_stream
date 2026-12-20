@@ -3,7 +3,7 @@
 > **Superseded on 2026-07-26.** This document records the earlier token-authenticated,
 > HTTP-driven proposal and is retained only as history. The active design is
 > `ssn_app/docs/CONTROL_ARCHITECTURE_PLAN.md`: headless is only a launch mode, remote control
-> uses Social Stream's existing WebRTC/WebSocket transports, and the optional tokenless
+> uses Social Stream Ninja's existing WebRTC/WebSocket transports, and the optional tokenless
 > `/api/v1` + MCP adapter is for same-machine AI tools only. Do not implement the token,
 > tunnelling, or cloud HTTP-control work described below.
 
@@ -264,7 +264,7 @@ Supporting checks are useful but do not count as completion without real app wor
 - Port conflict and renderer timeout tests.
 - API version and capabilities snapshot tests.
 - Skill validation and deterministic client tests.
-- Existing IPC scaffold and Social Stream path-security tests.
+- Existing IPC scaffold and Social Stream Ninja path-security tests.
 
 ### Visible App Functional Tests
 

@@ -47,7 +47,7 @@
     "Think in three pieces: source event, logic/filter, action.": "Pensez en trois parties : événement source, logique/filtre, action.",
     "This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.": "C’est le schéma pratique le plus courant : reconnaître une récompense, puis jouer un média via Flow Actions.",
     "Trigger": "Déclencheur",
-    "Use one test platform and one Social Stream session.": "Utilisez une plateforme de test et une session Social Stream.",
+    "Use one test platform and one Social Stream Ninja session.": "Utilisez une plateforme de test et une session Social Stream Ninja.",
     "Webhook relay": "Relais webhook",
     "What Event Flow Is For": "À quoi sert Event Flow",
     "add a stricter platform, event, keyword, or user filter.": "ajoutez un filtre plus strict de plateforme, événement, mot-clé ou utilisateur.",

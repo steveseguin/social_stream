@@ -132,9 +132,9 @@ const debugEnabled = (() => {
   return false;
 })();
 if (debugEnabled) {
-  console.info('Social Stream Lite debug logging enabled. Add ?debug=0 to the URL or call window.SocialStreamLiteDebug.disable() to turn it off.');
+  console.info('Social Stream Ninja Lite debug logging enabled. Add ?debug=0 to the URL or call window.SocialStreamLiteDebug.disable() to turn it off.');
 } else {
-  console.info('Social Stream Lite debug logging disabled. Add ?debug=1 to the URL or call window.SocialStreamLiteDebug.enable() to turn it on.');
+  console.info('Social Stream Ninja Lite debug logging disabled. Add ?debug=1 to the URL or call window.SocialStreamLiteDebug.enable() to turn it on.');
 }
 
 window.SocialStreamLiteDebug = Object.freeze({
@@ -1709,7 +1709,7 @@ function createTestMessage() {
   const fallbackCandidate = {
     type: 'twitch',
     chatname: 'Test User',
-    chatmessage: 'Hello from Social Stream test message!'
+    chatmessage: 'Hello from Social Stream Ninja test message!'
   };
 
   const source = candidate && typeof candidate === 'object' ? { ...candidate } : {};

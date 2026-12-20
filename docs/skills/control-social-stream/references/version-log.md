@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Product name
+
+The descriptions for `ssapp_get_live_controls` and `ssapp_get_workflow_triggers` use the full name Social Stream Ninja. This wording change requires no new app version.
+
 ## Meshcast Connect
 
 Minimum SSApp 0.4.73 with API 1.11.0 and MCP 1.10.0 advertising `getMeshcastStatus` (`ssapp_get_meshcast_status`). [Meshcast channels](control-api.md#meshcast-channels) adds channel diagnostics, `restream.meshcastChannel` notifications and cloud actions in `planRestream`. Local starts include the server and enabled channels in the preview. Publishing and changes still require the publishing grant and a confirmed plan.
@@ -28,15 +32,15 @@ Minimum SSApp 0.4.73. A WHIP start plan expires when its encoder disconnects, ev
 
 ## Shared Multistream sessions
 
-Minimum SSApp 0.4.73 with protocol 2 Social Stream hosts advertising `host.selectedHostOnly`. The optional `selectedHostOnly` request field limits summary and paired preset replies to the selected host on shared sockets.
+Minimum SSApp 0.4.73 with protocol 2 Social Stream Ninja hosts advertising `host.selectedHostOnly`. The optional `selectedHostOnly` request field limits summary and paired preset replies to the selected host on shared sockets.
 
 ## Live show controls and paired presets
 
-Minimum SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0. Check [live show controls](control-api.md#live-show-controls) for Music, Chrome forwarding, X Live, overlay presets, speech diagnostics and display operations. Local [workflow calls](control-api.md#event-flow) require a matching revision. Compatible Social Stream files provide the background controls and the optional protocol 2 `restreamPreset` action. Private status adds `bindingId` for encrypted destinations. Ninja MCP requires an updated worker for the new write permissions.
+Minimum SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0. Check [live show controls](control-api.md#live-show-controls) for Music, Chrome forwarding, X Live, overlay presets, speech diagnostics and display operations. Local [workflow calls](control-api.md#event-flow) require a matching revision. Compatible Social Stream Ninja files provide the background controls and the optional protocol 2 `restreamPreset` action. Private status adds `bindingId` for encrypted destinations. Ninja MCP requires an updated worker for the new write permissions.
 
 ## Multistream notifications
 
-Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0 advertising `getRestreamWebhooks`. Sending tests and retries requires `sendRestreamWebhook`. The separate protocol 2 session summary needs updated Social Stream assets and explicit host configuration. See [Multistream notifications](control-api.md#multistream-notifications).
+Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0 advertising `getRestreamWebhooks`. Sending tests and retries requires `sendRestreamWebhook`. The separate protocol 2 session summary needs updated Social Stream Ninja assets and explicit host configuration. See [Multistream notifications](control-api.md#multistream-notifications).
 
 ## Optional publishing
 
@@ -44,7 +48,7 @@ Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0. Check for `planRestream` befo
 
 ## Local Event Flow discovery
 
-Minimum SSApp 0.4.73 with API 1.8.0, MCP 1.7.0 and Social Stream assets supporting named triggers. Check for `getWorkflowTriggers` in the running app. See [Event Flow](control-api.md#event-flow).
+Minimum SSApp 0.4.73 with API 1.8.0, MCP 1.7.0 and Social Stream Ninja assets supporting named triggers. Check for `getWorkflowTriggers` in the running app. See [Event Flow](control-api.md#event-flow).
 
 ## Multistream monitoring
 
@@ -70,7 +74,7 @@ The same minimum applies to the optional `youtubeHeight` input preference and th
 
 ## X Live API capture
 
-- Minimum for the built-in X relay is the updated SSApp 0.4.51 with matching Social Stream sources. Check that the X platform advertises `websocket` before selecting it.
+- Minimum for the built-in X relay is the updated SSApp 0.4.51 with matching Social Stream Ninja sources. Check that the X platform advertises `websocket` before selecting it.
 - Use the broadcaster's X handle. The WebSocket source requires a configured X relay and creator sign-in. Standard capture uses `classic`.
 
 ## Local audio in Flow Actions
@@ -86,7 +90,7 @@ The same minimum applies to the optional `youtubeHeight` input preference and th
 
 ## 2026-11-07: Breaks display keys
 
-- Breaks minimum remains SSApp 0.4.48 with updated Social Stream sources; no SSApp binary/API version change. Check advertised SSN remote-control actions before using the five Breaks display keys.
+- Breaks minimum remains SSApp 0.4.48 with updated Social Stream Ninja sources; no SSApp binary/API version change. Check advertised SSN remote-control actions before using the five Breaks display keys.
 - The same keys support the extension through the existing plugin P2P or configured API relay. Private records and printing still require the workspace.
 
 ## Closed browser windows
@@ -97,7 +101,7 @@ The updated SSApp 0.4.48 build skips destroyed source windows when listing brows
 
 SSApp 0.4.48 builds containing the source readiness fix let `startSource` wait up to 15 seconds for the source controls to load. The command checks the latest source state before activation, including sources that auto-activated while it waited. Command names and schemas are unchanged.
 
-## Breaks workspace with updated Social Stream sources
+## Breaks workspace with updated Social Stream Ninja sources
 
 Minimum supported runtime for this addition: SSApp 0.4.48 with the Breaks page sources. There are no new SSApp REST or MCP commands, and session commands cannot read or change private Breaks records. The workspace uses its own private link, and Event Flow's Commerce control action adds display-only `breakHighlight`, `breakStage`, and `breakSettings` on the host. See the [control API reference](control-api.md#breaks-workspace).
 
@@ -168,7 +172,7 @@ recovery snapshot. The control API and MCP command schemas are unchanged.
 Minimum SSApp: 0.4.34.
 Whatnot `addSource` and source updates accept regional show URLs such as
 `https://www.whatnot.com/en-GB/live/UUID`, including regional dashboard show URLs.
-The chat-only page requires the corresponding updated Social Stream page sources.
+The chat-only page requires the corresponding updated Social Stream Ninja page sources.
 On older builds, supply the show's UUID as `videoId` or use `/live/UUID`.
 The control API and MCP command schemas are unchanged.
 
@@ -198,7 +202,7 @@ changes has been assigned.
 
 ### Other overlay controls
 
-Minimum verified runtime: SSApp 0.4.28 with the updated Social Stream beta page sources containing `shared/overlay-control-transport.js`. No released minimum containing all changes has been assigned. Remote page revisions can change independently of the app version; do not assume a published 0.4.28 build contains this update. Existing API/MCP responses still expose the running SSApp version.
+Minimum verified runtime: SSApp 0.4.28 with the updated Social Stream Ninja beta page sources containing `shared/overlay-control-transport.js`. No released minimum containing all changes has been assigned. Remote page revisions can change independently of the app version; do not assume a published 0.4.28 build contains this update. Existing API/MCP responses still expose the running SSApp version.
 
 Actions channel 6 now sends to enabled relay routes alongside connected WebRTC peers. Poll/Credits/Hype controls and snapshots use dedicated channel 7. `ssnControl` carries command IDs and feature targets for duplicate suppression and acknowledgements; `ssnControlRequest` only reads Poll/Hype state. Existing enabled receiver switches and session boundaries apply. A receipt confirms delivery, not OBS visibility or external action completion. Reconnect reads do not replay Credits starts or Poll resets.
 
@@ -241,7 +245,7 @@ Windows x64 voice commands in this unreleased preview use a pinned local whisper
 ### 2026-09-24
 
 - Documented the Whatnot platform capability, minimum SSApp 0.4.32, and its dependency
-  on updated Social Stream page sources. Existing version fields still report the
+  on updated Social Stream Ninja page sources. Existing version fields still report the
   running app; platform discovery remains authoritative. Auctions and sign-in are deferred.
 
 ### 2026-09-05
@@ -268,7 +272,7 @@ Windows x64 voice commands in this unreleased preview use a pinned local whisper
 ### 2026-08-09
 
 - Documented and tested Stream Deck relay compatibility for URL-encoded structured SSApp
-  command values. Current Social Stream source normalizes those HTTP fallback values before
+  command values. Current Social Stream Ninja source normalizes those HTTP fallback values before
   remote command validation; the loopback control API and MCP schemas remain unchanged
   (minimum SSApp 0.4.14 for the advertised Stream Deck bridge).
 - Added `elementOrder: "reverse"` to source-page and app-window semantic inspection for
@@ -316,7 +320,7 @@ Windows x64 voice commands in this unreleased preview use a pinned local whisper
   **Copy MCP Setup** menu action (API 1.1.5 / MCP 1.0.4, minimum SSApp 0.4.7).
 - Added MCP handshake instructions so a connected agent receives the core workflow without
   separately installing this skill.
-- Clarified that headless mode does not enable a control interface and that remote control remains on Social Stream's existing WebRTC/WebSocket path.
+- Clarified that headless mode does not enable a control interface and that remote control remains on Social Stream Ninja's existing WebRTC/WebSocket path.
 - Limited that remote path to individual public-source operations; settings, app lifecycle,
   bulk-all commands, credentials, sign-in, files, and arbitrary code remain unavailable.
 
@@ -344,4 +348,4 @@ When an endpoint, command, schema, MCP tool, or compatibility requirement change
 
 ## Edge Natural speech (updated 0.4.42 development build)
 
-Minimum runtime: SSApp 0.4.42 with the Edge Natural addition and matching Social Stream page sources. Check for the advertised provider in the TTS settings; older builds with the same version lack it. This adds no REST or MCP commands. Trusted page IPC exposes edgeTtsVoices and edgeTts; overlay links use ttsprovider=edge, voiceedge, edgerate, and optional edgepitch. The app generates audio in Node.js and replies to edgeTts requests through the existing session WebRTC or WebSocket relay. Edge Natural requires the desktop app and internet access.
+Minimum runtime: SSApp 0.4.42 with the Edge Natural addition and matching Social Stream Ninja page sources. Check for the advertised provider in the TTS settings; older builds with the same version lack it. This adds no REST or MCP commands. Trusted page IPC exposes edgeTtsVoices and edgeTts; overlay links use ttsprovider=edge, voiceedge, edgerate, and optional edgepitch. The app generates audio in Node.js and replies to edgeTts requests through the existing session WebRTC or WebSocket relay. Edge Natural requires the desktop app and internet access.

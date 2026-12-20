@@ -311,7 +311,7 @@
 		observerTarget = target;
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 
 	function startCheck(){

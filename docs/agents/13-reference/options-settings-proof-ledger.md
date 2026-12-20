@@ -68,7 +68,7 @@ This ledger is the proof gate over URL parameters, popup settings, sessions, pas
 | "I saved the popup setting, so OBS should update." | `do-not-promise` | Saving a setting does not refresh an OBS browser source. Refresh or replace the exact OBS URL when needed. |
 | "I copied a new generated link, so the old source changed." | `do-not-promise` | Generated links are copied output. Existing browser tabs and OBS sources keep their old URL until changed and refreshed. |
 | "Changing session/password updates old overlay URLs." | `do-not-promise` | Existing URLs still contain the old values. Regenerate/replace source, dock, overlay, API, and OBS URLs so they match. |
-| "Chrome extension settings and standalone app settings are the same storage." | `do-not-promise` | The app loads Social Stream source files but has Electron-specific state, app source entries, shims, cached settings, and backups. |
+| "Chrome extension settings and standalone app settings are the same storage." | `do-not-promise` | The app loads Social Stream Ninja source files but has Electron-specific state, app source entries, shims, cached settings, and backups. |
 | "`server`, `server2`, `server3`, and `localserver` mean the same thing everywhere." | `do-not-promise` | These are page-specific. Use `url-parameter-source-trace.md` before giving server/channel examples. |
 | "A boolean parameter always accepts true/false." | `do-not-promise` | Boolean parsing differs by page. Some use presence-only flags; others parse specific values. |
 | "A URL option can recover messages the source never captured." | `do-not-promise` | Overlay/dock options cannot display data that upstream source settings or filters prevented from being captured. |

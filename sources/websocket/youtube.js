@@ -383,7 +383,7 @@ function processExtensionQueue() {
 			}
 		});
 	} catch(e) {
-		console.error('Error sending message batch to socialstream:', e);
+		console.error('Error sending message batch to Social Stream Ninja:', e);
 		// Log dropped messages but don't retry to avoid duplicates
 		console.warn('Dropping messages due to exception:', batch.length, 'messages');
 		isProcessingExtensionQueue = false;
@@ -427,7 +427,7 @@ window.addEventListener('youtubeDelete', function(e) {
 	try {
 		chrome.runtime.sendMessage(chrome.runtime.id, { delete: e.detail }, function() {
 			if (chrome.runtime.lastError) {
-				console.warn('Runtime error forwarding delete to Social Stream:', chrome.runtime.lastError.message);
+				console.warn('Runtime error forwarding delete to Social Stream Ninja:', chrome.runtime.lastError.message);
 			}
 		});
 	} catch (err) {

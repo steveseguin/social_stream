@@ -166,7 +166,7 @@
     }
     bridge = document.createElement('iframe');
     bridge.style.cssText = 'width:0;height:0;border:0;position:fixed;left:-100px;top:-100px';
-    bridge.title = 'Social Stream sticker connection';
+    bridge.title = 'Social Stream Ninja sticker connection';
     bridge.src = 'https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=' + encodeURIComponent(params.get('password') || 'false') +
         '&push&label=stickers&view=' + encodeURIComponent(session) + '&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=' + encodeURIComponent(session);
     window.addEventListener('message', function (event) {

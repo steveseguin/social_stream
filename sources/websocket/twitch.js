@@ -1890,9 +1890,10 @@ function ensureClientFactory() {
 			userId: details.userId || '',
 			avatarUrl: details.avatarUrl || '',
 			profileUrl: details.profileUrl || getTwitchProfileUrl(login),
-			moderator: details.moderator || '',
-			moderatorId: details.moderatorId || '',
-			reason: details.reason || '',
+			// Keep the widget fields without sharing moderator details or free-text reasons.
+			moderator: '',
+			moderatorId: '',
+			reason: '',
 			durationSeconds,
 			permanent,
 			bannedAt: toTimestampMs(details.bannedAt),
@@ -1958,7 +1959,7 @@ function ensureClientFactory() {
 				"delete": data
 			}, '*');
 		} catch(e) {
-			console.error('Error sending Twitch moderation delete to socialstream:', e);
+			console.error('Error sending Twitch moderation delete to Social Stream Ninja:', e);
 		}
 	}
 
@@ -4356,7 +4357,7 @@ async function ensureChatClientInstance() {
 				// Handle response if needed
 			});
 		} catch(e) {
-			console.error('Error sending message to socialstream:', e);
+			console.error('Error sending message to Social Stream Ninja:', e);
 		}
 	}
 
@@ -5417,9 +5418,6 @@ async function cleanupCurrentConnection() {
 					username: event.user_login,
 					displayName: event.user_name,
 					userId: event.user_id,
-					moderator: event.moderator_user_name || event.moderator_user_login,
-					moderatorId: event.moderator_user_id,
-					reason: event.reason,
 					bannedAt: event.banned_at,
 					endsAt: event.ends_at,
 					permanent: event.is_permanent === true
@@ -6017,7 +6015,7 @@ async function cleanupCurrentConnection() {
 		} else if (permissions && !permissions.broadcastPermissionKnown) {
 			message = 'Could not check edit permission. You can still try saving.';
 		} else if (permissions && !permissions.canManageBroadcast) {
-			message = 'Sign out and sign in again to give Social Stream permission to edit stream details.';
+			message = 'Sign out and sign in again to give Social Stream Ninja permission to edit stream details.';
 		}
 		notifyPage('stream_details_access', {
 			canEdit: !permissions || !!permissions.isBroadcaster,

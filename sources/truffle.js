@@ -257,7 +257,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected - truffle powered");
+	console.log("Social Stream Ninja injected - truffle powered");
 
 	setInterval(function(){
 		try {

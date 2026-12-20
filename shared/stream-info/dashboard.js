@@ -253,14 +253,14 @@
 		try {
 			const reply = await send({ op: force ? "refresh" : "list" });
 			if (current !== version) return;
-			if (!reply.rows) throw new Error(reply.error || "No reply from Social Stream.");
+			if (!reply.rows) throw new Error(reply.error || "No reply from Social Stream Ninja.");
 			all().forEach(item => { item.online = false; });
 			reply.rows.forEach(row => merge(row, force));
 			for (const item of all()) {
 				if (!item.online && !dirty(item) && !item.uncertain) { item.node.remove(); records.delete(item.id); }
 			}
 			status.textContent = reply.check?.length ? "Check the " + reply.check.map(platform => names[platform]).join(", ") + " editor for access." : "";
-			el("#empty").textContent = dock ? "Connect an account in Social Stream." : "Connect a channel to edit its stream details. You can keep using Standard chat.";
+			el("#empty").textContent = dock ? "Connect an account in Social Stream Ninja." : "Connect a channel to edit its stream details. You can keep using Standard chat.";
 			if (!records.size && !dock && !connect.childElementCount) showConnections();
 			render();
 		} catch (error) { if (current === version) status.textContent = error.message; }
@@ -357,7 +357,7 @@
 	} else if (extension) {
 		send = data => new Promise((resolve, reject) => {
 			chrome.runtime.sendMessage({ cmd: "streamInfo", data }, response => {
-				if (chrome.runtime.lastError || !response) reject(new Error("Open Social Stream and refresh."));
+				if (chrome.runtime.lastError || !response) reject(new Error("Open Social Stream Ninja and refresh."));
 				else resolve(response);
 			});
 		});
@@ -365,7 +365,7 @@
 	} else {
 		const access = window.SSNBreaksAccess, key = new URLSearchParams(location.hash.slice(1)).get("streamKey");
 		if (!access.validKey(key) || !params.get("session")) {
-			el("#empty").textContent = "Copy a private OBS dock link from Stream Info in Social Stream.";
+			el("#empty").textContent = "Copy a private OBS dock link from Stream Info in Social Stream Ninja.";
 			return;
 		}
 		window.SSNBreaksConnection(function (request) {

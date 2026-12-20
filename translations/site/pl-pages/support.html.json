@@ -39,7 +39,7 @@
     "Missing chat, blank overlays, platform toggles, and permission checks.": "Brak czatu, puste nakładki, przełączniki platform i sprawdzanie uprawnień.",
     "Need support for a new platform or feature? Let us know!": "Potrzebujesz obsługi nowej platformy lub funkcji? Daj nam znać!",
     "Not all requested platforms can be supported. We prioritize platforms with significant user bases and those that are technically feasible to integrate.": "Nie wszystkie zgłaszane platformy można obsłużyć. Priorytetowo traktujemy platformy o dużej liczbie użytkowników oraz takie, których integracja jest technicznie możliwa.",
-    "Only for a confirmed privilege mismatch between OBS and Social Stream.": "Tylko w przypadku potwierdzonej różnicy uprawnień między OBS a Social Stream.",
+    "Only for a confirmed privilege mismatch between OBS and Social Stream Ninja.": "Tylko w przypadku potwierdzonej różnicy uprawnień między OBS a Social Stream Ninja.",
     "Or create a": "Albo utwórz",
     "Project Contributors": "Współtwórcy projektu",
     "Provider connection, Primary bot controls, safe live testing, reply routing, and common failures.": "Połączenie z dostawcą, ustawienia głównego bota, bezpieczne testowanie na żywo, routing odpowiedzi i typowe problemy.",

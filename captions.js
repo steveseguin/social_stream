@@ -357,7 +357,7 @@
 		if (!text) {
 			return;
 		}
-		// Social Stream takes up to 2000 characters at a time. A longer phrase goes as several.
+		// Social Stream Ninja takes up to 2000 characters at a time. A longer phrase goes as several.
 		while (text.length > MAX_SEND_LENGTH) {
 			var cut = text.lastIndexOf(" ", MAX_SEND_LENGTH);
 			if (cut < MAX_SEND_LENGTH / 2) {

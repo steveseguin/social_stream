@@ -42,7 +42,7 @@
 		return item.value;
 	}
 	
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	chrome.runtime.sendMessage(chrome.runtime.id, { "cmd": "getOnOffState"}, function(response){  // {"state":isExtensionOn,"streamID":channel, "settings":settings}
 		try{
@@ -57,7 +57,7 @@
 							document.getElementById("roomId").updatedChatID();
 						}
 					} else {
-						var check = confirm("This page is requesting access to your Social Stream chat session ID.\n\nWould you like to give it access?\n\nIt will be able to read and write to your chat streams while the extension is on.");
+						var check = confirm("This page is requesting access to your Social Stream Ninja chat session ID.\n\nWould you like to give it access?\n\nIt will be able to read and write to your chat streams while the extension is on.");
 						if (check){
 							//setStorage("roomID", response.streamID);
 							document.getElementById("roomId").value = response.streamID;

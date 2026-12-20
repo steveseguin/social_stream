@@ -61,7 +61,7 @@ Keep the feature split along the existing source-of-truth boundary:
 - `C:\Users\steve\Code\ssapp`: registry persistence, native dialogs, approved-path checks, loopback HTTP serving, token storage, server lifecycle, and narrow preload/IPC methods.
 - `C:\Users\steve\Code\social_stream`: Event Flow editor UI, shared local-asset schema, action dispatch, `actions.html` playback/resolution, extension unavailable/companion states, exports/imports, tests, and public documentation.
 
-Do not implement Social Stream changes in `ssapp/resources/social_stream_fallback`. That directory is only populated by the normal build/update process after the source changes land in `social_stream`.
+Do not implement Social Stream Ninja changes in `ssapp/resources/social_stream_fallback`. That directory is only populated by the normal build/update process after the source changes land in `social_stream`.
 
 ## Proposed User Experience
 
@@ -152,7 +152,7 @@ The server should:
 
 - Bind to `127.0.0.1` only by default.
 - Use a dedicated, persisted default port, tentatively `3001`, with visible conflict handling. Do not silently switch ports because that would break an OBS Browser Source URL.
-- Serve one version-consistent, validated Social Stream runtime snapshot containing `actions.html` and its required relative assets. Development may use the configured Social Stream source root; packaged builds may use the app-managed/cache or packaged snapshot selected by the existing resolver. Do not mix files from different versions in one server session.
+- Serve one version-consistent, validated Social Stream Ninja runtime snapshot containing `actions.html` and its required relative assets. Development may use the configured Social Stream Ninja source root; packaged builds may use the app-managed/cache or packaged snapshot selected by the existing resolver. Do not mix files from different versions in one server session.
 - Serve registered media through opaque routes such as `/RANDOM_TOKEN/media/asset_f3a8...`.
 - Support `GET`, `HEAD`, byte ranges, seeking, and correct content types.
 - Disable directory listings.

@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="description" content="Recover settings from Social Stream links. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <meta name="description" content="Recover your Social Stream Ninja settings from existing dock and overlay links.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recover Social Stream settings</title>
+    <title>Recover Social Stream Ninja settings</title>
     <style>
         :root {
             --bg: #0f1720;
@@ -131,7 +131,7 @@
 <body>
     <main class="card">
         <h1>Recover settings from your links</h1>
-        <p>Paste your Social Stream links to create one settings file. Combine a dock, featured chat, alerts, and other overlays from the same session.</p>
+        <p>Paste your Social Stream Ninja links to create one settings file. Combine a dock, featured chat, alerts, and other overlays from the same session.</p>
         <label for="recoveryUrls">Your links <span class="small">(one per line)</span></label>
         <textarea id="recoveryUrls" data-private-copy rows="5" spellcheck="false" autocomplete="off" aria-describedby="inputHelp" placeholder="https://socialstream.ninja/dock.html?session=YOUR_ID&amp;color&#10;https://socialstream.ninja/featured.html?session=YOUR_ID&amp;fade"></textarea>
         <p id="inputHelp" class="small">Recovery reads links locally. Use Edit in gallery to keep all chat styling in the link.</p>
@@ -185,7 +185,7 @@
                 <button id="downloadBtn" type="button" disabled>Download settings file</button>
                 <button id="copyBtn" type="button" class="secondary" disabled>Copy JSON</button>
             </div>
-            <p class="small import-help">In the Social Stream menu, use <strong>Import settings</strong> to open the downloaded <code>.data</code> file. Importing replaces your saved settings; export your current settings first if you want to keep them.</p>
+            <p class="small import-help">In the Social Stream Ninja menu, use <strong>Import settings</strong> to open the downloaded <code>.data</code> file. Importing replaces your saved settings; export your current settings first if you want to keep them.</p>
             <details id="jsonDetails">
                 <summary>View settings JSON (includes private values)</summary>
                 <label for="output">Generated JSON</label>

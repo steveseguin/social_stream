@@ -15,8 +15,8 @@
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 
 		<meta content="utf-8" http-equiv="encoding" />
-		<title>Social Stream - Dashboard</title>
-		<meta name="title" content="Social Stream - Dashboard" />
+		<title>Social Stream Ninja - Dashboard</title>
+		<meta name="title" content="Social Stream Ninja - Dashboard" />
 		<link rel="icon" href="./favicon.ico" />
 		<link href="./thirdparty/NotoColorEmoji.ttf" as="font" type="font/ttf" crossorigin="anonymous" />
 		<meta name="robots" content="noindex">
@@ -3883,7 +3883,7 @@
 				upstreamCommands: true,
 				customChannel: false,
 				legacyBridgeRequired: true,
-				legacyBridgeReason: "Dock upstream commands still require the SocialStream bridge in server2-only mode."
+				legacyBridgeReason: "Dock upstream commands still require the Social Stream Ninja bridge in server2-only mode."
 			};
 			function versionAtLeast(value, minimum) {
 				var a = String(value || "").split(".");
@@ -8330,7 +8330,7 @@
 					message += " Open your AI Stage Overlay link with &tts in an OBS browser source.";
 				}
 				if (!peers.extension) {
-					message += " Answer/Roast need Social Stream on with Private Chat Bot enabled. The primary chat bot overlay toggle is not required.";
+					message += " Answer/Roast need Social Stream Ninja on with Private Chat Bot enabled. The primary chat bot overlay toggle is not required.";
 				}
 				if (typeof showDockActionNotice === "function") {
 					showDockActionNotice(message);
@@ -8349,8 +8349,8 @@
 				if (readItem) readItem.classList.toggle("context-menu__item--disabled", !peers.overlay);
 				if (answerItem) answerItem.classList.toggle("context-menu__item--disabled", !peers.extension);
 				if (roastItem) roastItem.classList.toggle("context-menu__item--disabled", !peers.extension);
-				if (answerItem) answerItem.title = peers.extension ? "" : "Requires Social Stream and Private Chat Bot enabled.";
-				if (roastItem) roastItem.title = peers.extension ? "" : "Requires Social Stream and Private Chat Bot enabled.";
+				if (answerItem) answerItem.title = peers.extension ? "" : "Requires Social Stream Ninja and Private Chat Bot enabled.";
+				if (roastItem) roastItem.title = peers.extension ? "" : "Requires Social Stream Ninja and Private Chat Bot enabled.";
 			}
 
 			function cohostHtmlToText(value, isHTML = true) {
@@ -10992,7 +10992,7 @@
 				if (!send2Extension({ action: "timeoutSourceUser", requestId: requestId, value: payload })) {
 					clearTimeout(pendingSourceTimeouts[requestId].timer);
 					delete pendingSourceTimeouts[requestId];
-					showDockActionNotice("Timed out in SSN only. Dock cannot reach Social Stream.");
+					showDockActionNotice("Timed out in SSN only. Dock cannot reach Social Stream Ninja.");
 				}
 			}
 

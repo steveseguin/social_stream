@@ -9,8 +9,8 @@ Use this page when a user uses an ambiguous SSN term such as "command", "plugin"
 | Term | Meaning | Use Next |
 | --- | --- | --- |
 | SSN | Social Stream Ninja, the free/open-source chat capture, overlay, API, TTS, AI, and automation ecosystem. | `01-product-map.md` |
-| Social Stream | Often used interchangeably with SSN; also refers to the `social_stream` repo/source. | `01-product-map.md` |
-| Standalone app | Electron desktop app from `ssapp` that manages source windows and loads Social Stream source files. | `04-standalone-app-architecture.md` |
+| Social Stream Ninja | The full product name. Use SSN for short. `social_stream` is the repository name. | `01-product-map.md` |
+| Standalone app | Electron desktop app from `ssapp` that manages source windows and loads Social Stream Ninja source files. | `04-standalone-app-architecture.md` |
 | Chrome extension | Browser extension surface for capturing platform pages through content scripts. | `03-extension-architecture.md` |
 | Lite | Smaller/simple web app surface. Not full SSN feature parity. | `02-installation-and-surfaces.md` |
 | Hosted pages | Pages served from `socialstream.ninja`, such as dock, featured, TTS, tools, and source pages. | `02-installation-and-surfaces.md` |

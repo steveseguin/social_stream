@@ -4463,8 +4463,10 @@ function updateAiOverlayGeneratedLinks(baseURL, streamID, password, versionParam
   const cohostElement = document.getElementById("cohost");
   const cohostLink = document.getElementById("cohostlink");
   if (cohostElement && typeof cohostElement.raw === "string" && cohostElement.raw) {
-    let cohostUrl = removeQueryParamWithValue(cohostElement.raw, "aioverlay");
-    cohostUrl = updateURL("aioverlay=" + encodeURIComponent(label), cohostUrl);
+    const cohostHashIndex = cohostElement.raw.indexOf("#");
+    const cohostHash = cohostHashIndex >= 0 ? cohostElement.raw.slice(cohostHashIndex).replace(/&aioverlay=[^&]*/g, "") : "";
+    let cohostUrl = removeQueryParamWithValue(cohostHashIndex >= 0 ? cohostElement.raw.slice(0, cohostHashIndex) : cohostElement.raw, "aioverlay");
+    cohostUrl = updateURL("aioverlay=" + encodeURIComponent(label), cohostUrl) + cohostHash;
     cohostElement.raw = cleanURL(cohostUrl);
     if (cohostLink) {
       displayPopupLink(cohostLink, cohostElement.raw, getGeneratedLinkDisplayUrl(cohostElement, cohostElement.raw));
