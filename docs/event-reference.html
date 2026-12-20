@@ -1528,7 +1528,7 @@
                             <tr>
                                 <td class="status-event"><code>user_banned</code></td>
                                 <td><code>moderation.banned</code> from the bridge/webhook, or Kick chat socket ban events.</td>
-                                <td>Metadata-only event for moderation widgets. <code>meta</code> includes username/display name, user ID, avatar/profile URL, moderator, reason, ban/timeout duration, and permanence.</td>
+                                <td>Metadata-only event for moderation widgets. <code>meta</code> identifies the affected user and indicates the timeout duration or permanent ban. The hosted Kick bridge omits the acting moderator and reason. Direct chat socket events may include them.</td>
                             </tr>
                         </tbody>
                     </table>

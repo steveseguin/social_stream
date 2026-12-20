@@ -2572,6 +2572,8 @@ function setChannelSlug(value, options = {}) {
 
     const changed = !sameValue || force;
     if (changed) {
+        if (state.bridge.source || state.bridge.retryTimer) disconnectBridge();
+        pendingBridgeEvents.length = 0;
         if (!sameValue) {
             state.rewardCaptureStartedAt = Date.now();
             state.seenRewardRedemptions.clear();
@@ -4727,6 +4729,7 @@ async function exchangeCodeForToken(code, verifier) {
         throw new Error('Kick bridge did not return an access token.');
     }
 
+    disconnectBridge();
     const now = Date.now();
     state.tokens = {
         ...(state.tokens || {}),
@@ -4768,6 +4771,7 @@ function isKickInvalidGrantError(data, text) {
 }
 
 function clearKickAuthState(reason = '') {
+    disconnectBridge();
     state.tokens = null;
     state.authUser = null;
     state.bridge.chatroomCacheWriteDisabled = false;
@@ -6613,6 +6617,52 @@ function syncBridgeChatMode() {
     }
 }
 
+// Native EventSource cannot send an Authorization header. The hosted
+// bridge writes one JSON data line per event, separated by blank lines.
+async function readKickBridgeStream(source, url, signal) {
+    const token = await ensureToken();
+    if (signal.aborted) return;
+    const response = await fetch(url, {
+        headers: { Accept: 'text/event-stream', Authorization: 'Bearer ' + token },
+        credentials: 'omit', redirect: 'error', cache: 'no-store', signal
+    });
+    if (signal.aborted) return;
+    if (response.status === 401 || response.status === 403) {
+        if (token !== state.tokens?.access_token) return connectBridge();
+        source.close();
+        state.bridge.source = null;
+        state.bridge.status = response.status === 403 ? 'forbidden' : 'unauthorized';
+        updateBridgeState();
+        log(response.status === 403
+            ? 'Sign in as the channel owner for Kick webhook alerts and backup chat.'
+            : 'Sign in to Kick again for webhook alerts and backup chat.', 'warning');
+        return;
+    }
+    if (response.status !== 200 || !response.body || !/^text\/event-stream\b/i.test(response.headers.get('content-type') || '')) {
+        return source.onerror();
+    }
+    source.onopen();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (!signal.aborted) {
+        const { done, value } = await reader.read();
+        if (signal.aborted) return;
+        if (done) {
+            // The bridge closes the old stream when its credential expires.
+            if (token !== state.tokens?.access_token) return connectBridge();
+            return source.onerror();
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+            if (signal.aborted) return;
+            if (line.startsWith('data:')) source.onmessage({ origin: url.origin, data: line.slice(5).trim() });
+        }
+    }
+}
+
 function connectBridge() {
     if (!state.tokens?.access_token) {
         log('Bridge requires sign-in.', 'info');
@@ -6635,20 +6685,32 @@ function connectBridge() {
             log('Bridge connected with noChat (Pusher handles chat).');
         }
         state.bridge.chatDisabled = pusherActive;
-        const source = new EventSource(bridgeUrl, { withCredentials: false });
+        const url = new URL(bridgeUrl, window.location.href);
+        const hosted = new URL(DEFAULT_CONFIG.bridgeUrl);
+        // Custom bridges retain their existing transport and never receive
+        // the hosted bridge's bearer credential.
+        const controller = url.origin === hosted.origin && url.pathname === hosted.pathname
+            ? new AbortController() : null;
+        if (controller && !state.channelId) return;
+        const source = controller
+            ? { close: () => controller.abort() }
+            : new EventSource(bridgeUrl, { withCredentials: false });
         state.bridge.source = source;
         state.bridge.status = 'connecting';
         kickViewerHeartbeat.isLive = null;
         updateBridgeState();
 
         source.onopen = () => {
+            if (state.bridge.source !== source) return;
             state.bridge.status = 'connected';
             state.bridge.lastErrorLoggedAt = Date.now();
             updateBridgeState();
             log('Connected to webhook bridge.');
+            if (controller) syncBridgeChatMode();
         };
 
         source.onerror = () => {
+            if (state.bridge.source !== source) return;
             const now = Date.now();
             const lastLogged = state.bridge.lastErrorLoggedAt || 0;
             const shouldLog = !lastLogged || now - lastLogged > 10000;
@@ -6676,7 +6738,7 @@ function connectBridge() {
         };
 
         source.onmessage = evt => {
-            if (!evt.data) return;
+            if (state.bridge.source !== source || !evt.data) return;
             try {
                 const packet = JSON.parse(evt.data);
                 if (kickAutoBan && kickAutoBan.enabled && state.bridge.source === source && !state.bridge.chatDisabled &&
@@ -6687,9 +6749,14 @@ function connectBridge() {
                 }
                 handleBridgeEvent(packet);
             } catch (err) {
-                console.error('Bridge message parse error', err, evt.data);
+                console.error('Bridge message parse error', err);
             }
         };
+        if (controller) {
+            readKickBridgeStream(source, url, controller.signal).catch(() => {
+                if (!controller.signal.aborted) source.onerror();
+            });
+        }
     } catch (err) {
         console.error('Bridge connection failed', err);
         log('Unable to connect to bridge: ' + err.message, 'error');
@@ -6911,6 +6978,9 @@ function updateBridgeState() {
     if (state.bridge.status === 'connected') {
         els.bridgeState.textContent = 'Bridge connected';
         els.bridgeState.className = 'status-chip';
+    } else if (state.bridge.status === 'forbidden' || state.bridge.status === 'unauthorized') {
+        els.bridgeState.textContent = state.bridge.status === 'forbidden' ? 'Bridge needs channel owner' : 'Bridge needs sign-in';
+        els.bridgeState.className = 'status-chip warning';
     } else if (state.bridge.status === 'connecting') {
         els.bridgeState.textContent = 'Bridge connecting';
         els.bridgeState.className = 'status-chip warning';
