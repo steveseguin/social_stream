@@ -1569,6 +1569,8 @@ function updateFullscreenControl() {
     return;
   }
   const active = isFullscreenActive();
+  document.body.classList.toggle('activity-fullscreen', active);
+  if (active) dismissSignOut();
   target.setAttribute('aria-pressed', String(active));
   target.dataset.state = active ? 'exit' : 'enter';
   target.title = active ? 'Exit full screen' : 'Full screen';
@@ -2231,6 +2233,14 @@ function initReadingControls() {
   sync();
 }
 
+// The modal lives outside Sources, so hiding the panel alone leaves it over chat.
+function dismissSignOut() {
+  const close = document.querySelector('#oauth-sign-out [data-close]');
+  if (!close) return false;
+  close.click();
+  return true;
+}
+
 function initMobileNav() {
   if (isActivityPopoutView || isStandaloneOverlay) return;
   const narrow = window.matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 500px) and (max-width: 1000px)');
@@ -2246,6 +2256,7 @@ function initMobileNav() {
   let panel = linkedPanel() || (startChat ? 'activity' : 'sources');
   const positions = {};
   function showPanel(id) {
+    if (narrow.matches && id !== 'sources') dismissSignOut();
     document.body.dataset.panel = id;
     elements.mobileNavButtons.forEach(button => {
       const current = button.dataset.mobileNavTarget === id;
@@ -2337,6 +2348,7 @@ async function processOAuthCallback(pluginMap) {
 }
 
 function setOverlaySetup(open) {
+  if (!open) dismissSignOut();
   document.body.classList.toggle('overlay-setup', open);
   document.getElementById('overlay-setup-bar').hidden = !open;
   if (!open) {
@@ -2350,7 +2362,9 @@ function setOverlaySetup(open) {
 function init() {
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.repeat) return;
-    if (reader && !document.getElementById('reader-sheet').hidden) {
+    if (dismissSignOut()) {
+      event.preventDefault();
+    } else if (reader && !document.getElementById('reader-sheet').hidden) {
       event.preventDefault();
       reader.close();
     } else if (activityState.fallbackFullscreen) {
@@ -2492,6 +2506,12 @@ function init() {
       }));
     }
     mountAllPlugins();
+    window.addEventListener('storage', event => {
+      if (event.key && !event.key.endsWith('.token')) return;
+      for (const plugin of plugins) {
+        if (plugin.signOutBtn) plugin.refreshStatus();
+      }
+    });
   } else {
     plugins = [];
   }

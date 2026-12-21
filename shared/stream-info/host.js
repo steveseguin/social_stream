@@ -19,7 +19,7 @@
 
 	function ask(tab, data) {
 		return new Promise(resolve => {
-			const timer = setTimeout(() => resolve(null), data.op === "list" ? 2000 : 26000);
+			const timer = setTimeout(() => resolve(null), data.op === "list" || data.op === "sync" ? 2000 : 26000);
 			const finish = result => { clearTimeout(timer); resolve(result || null); };
 			try {
 				const pending = chrome.tabs.sendMessage(tab.id, { ...data, type: "SSN_STREAM_INFO" }, result => {
@@ -28,6 +28,20 @@
 				if (pending && pending.catch) pending.catch(() => finish(null));
 			} catch (_) { finish(null); }
 		});
+	}
+
+	function sync(tab, row, afterSave = false) {
+		return ask(tab, { op: "sync", id: row.id, savedAt: row.savedAt, fields: row.fields, afterSave });
+	}
+
+	// The picker can be on a different video from the one renamed in a chat editor.
+	function updateBroadcastTitles(row, groups) {
+		if (!row?.broadcasts) return;
+		const channel = row.id.slice(0, row.id.lastIndexOf(":") + 1);
+		for (const video of row.broadcasts) {
+			const saved = video.id === row.video ? row : groups.get(channel + video.id)?.row;
+			if (saved) video.title = saved.fields.title;
+		}
 	}
 
 	async function targets(op, notices = new Set()) {
@@ -41,9 +55,10 @@
 			const row = answer.row;
 			const prior = groups.get(row.id);
 			if (!prior) {
-				groups.set(row.id, { tab: found[i], row, picker: row.broadcasts ? found[i] : null });
+				groups.set(row.id, { tab: found[i], row, picker: row.broadcasts ? found[i] : null, editors: [found[i]] });
 				return;
 			}
+			prior.editors.push(found[i]);
 			if (row.broadcasts) {
 				prior.picker = found[i];
 				prior.row.broadcasts = row.broadcasts;
@@ -58,9 +73,10 @@
 		answers.forEach((answer, i) => {
 			const item = answer?.row && groups.get(answer.row.id);
 			if (item && item.row.savedAt > answer.row.savedAt) {
-				ask(found[i], { op: "sync", id: item.row.id, savedAt: item.row.savedAt, fields: item.row.fields });
+				sync(found[i], item.row);
 			}
 		});
+		for (const item of groups.values()) updateBroadcastTitles(item.row, groups);
 		return groups;
 	}
 
@@ -74,12 +90,20 @@
 		if (saving.has(data.id)) return { error: "Another change is in progress." };
 		saving.add(data.id);
 		try {
-			const target = (await targets("list")).get(data.id);
+			const groups = await targets("list");
+			const target = groups.get(data.id);
 			if (!target) return { error: "Channel disconnected. Refresh first." };
 			const reply = await ask((data.op === "select" && target.picker) || target.tab, data);
-			if (reply?.row && data.op === "save" && target.row.broadcasts && !reply.row.broadcasts) {
-				reply.row.broadcasts = target.row.broadcasts;
+			if (reply?.row && data.op === "save") {
+				if (target.row.broadcasts && !reply.row.broadcasts) reply.row.broadcasts = target.row.broadcasts;
+				// Other editors need the confirmed fields before the next poll, even
+				// when a platform read still returns the title from before the save.
+				if (!reply.error && !reply.uncertain && ["kick", "twitch"].includes(reply.row.platform)) {
+					const peers = target.editors.filter(tab => tab.id !== target.tab.id);
+					await Promise.all(peers.map(tab => sync(tab, reply.row, true)));
+				}
 			}
+			updateBroadcastTitles(reply?.row, groups);
 			return reply || { uncertain: true };
 		} finally { saving.delete(data.id); }
 	}

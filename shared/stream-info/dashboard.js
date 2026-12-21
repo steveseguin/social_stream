@@ -3,8 +3,11 @@
 	const el = selector => document.querySelector(selector);
 	const names = { twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" };
 	const labels = { title: "Title", category: "Category", tags: "Tags", description: "Description" };
+	const mixed = { title: "Different titles", category: "Different categories", tags: "Different tags", description: "Different descriptions" };
 	const shared = { title: el("#si-title"), category: el("#si-game"), tags: el("#si-tags"), description: el("#si-desc") };
 	const records = new Map(), params = new URLSearchParams(location.search);
+	const previousSelection = new Map();
+	const excludedYouTubeOwners = new Set();
 	const extension = /^(chrome|moz)-extension:$/.test(location.protocol);
 	const app = !extension && params.has("app") && parent !== window;
 	const dock = !app && !extension;
@@ -74,14 +77,25 @@
 	function create(row) {
 		const node = el("#si-channel").content.firstElementChild.cloneNode(true);
 		const get = s => node.querySelector(s);
-		const item = { node, get, selected: !all().some(dirty), draft: {}, custom: new Set() };
+		// A different live or scheduled video can replace the current one on refresh.
+		const owner = row.platform === "youtube" ? row.id.split(":")[1] : null;
+		const include = !excludedYouTubeOwners.has(owner) && previousSelection.get(row.id) !== false && !all().some(dirty);
+		const item = { node, get, owner, selected: include, draft: {}, custom: new Set() };
 		const inputs = { title: get(".override"), tags: get(".own-tags input"), description: get(".own-description textarea"),
 			category: get(row.platform === "youtube" ? ".own-category select" : ".own-game input") };
 		item.inputs = inputs;
 		get(row.platform === "youtube" ? ".own-game" : ".own-category").remove();
 		get(".logo").src = "sources/images/" + row.platform + ".png";
 		get(".name b").textContent = names[row.platform];
-		get(".pick input").onchange = event => { item.selected = event.target.checked; feedback = ""; render(); };
+		get(".pick input").onchange = event => {
+			item.selected = event.target.checked;
+			if (owner) {
+				if (item.selected) excludedYouTubeOwners.delete(owner);
+				else excludedYouTubeOwners.add(owner);
+			}
+			feedback = "";
+			render();
+		};
 		get(".reveal").onclick = () => {
 			const extra = get(".specific");
 			extra.hidden = !extra.hidden;
@@ -89,8 +103,10 @@
 		};
 		Object.entries(inputs).forEach(([k, input]) => {
 			input.oninput = () => {
-				item.custom.add(k);
-				edit(item, k, input.value);
+				const keep = k === "category" && item.platform === "youtube" && !input.value;
+				if (keep) item.custom.delete(k);
+				else item.custom.add(k);
+				edit(item, k, keep ? item.fields[k] : input.value);
 				render();
 			};
 		});
@@ -112,9 +128,11 @@
 	function merge(row, confirmed) {
 		if (!row || !names[row.platform]) return;
 		const item = records.get(row.id) || create(row);
+		// Polling confirms the editor is still open. Only Refresh can verify an uncertain save.
+		item.online = true;
 		if (item.uncertain && !confirmed) return;
 		if (item.fields && item.savedAt !== row.savedAt) item.result = "";
-		Object.assign(item, row, { online: true, broadcasts: row.broadcasts });
+		Object.assign(item, row, { broadcasts: row.broadcasts });
 		for (const k of Object.keys(item.draft)) {
 			if (item.draft[k].value === row.fields[k]) delete item.draft[k];
 		}
@@ -132,11 +150,14 @@
 		check.disabled = disabled;
 		check.setAttribute("aria-label", "Include " + label);
 		get(".name small").textContent = item.label;
-		get(".current").textContent = item.fields.title || "(untitled)";
+		get(".current").textContent = (item.draft.title ? "Current: " : "") + (item.fields.title || "(untitled)");
+		get(".current").title = get(".current").textContent;
+		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
 		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
-		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : "");
+		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : changed ? " pending" : "");
 		const broadcast = item.broadcasts?.find(b => b.id === item.video);
+		if (!problem && !item.result && !changed && broadcast?.live) summary.classList.add("live");
 		const videoLabel = broadcast ? (broadcast.live ? "Live" : broadcast.start ? "Scheduled " + new Date(broadcast.start).toLocaleString() : "Scheduled") : "Video " + item.video;
 		summary.textContent = problem || item.result || (changed ? "Editing " + changed.toLowerCase() :
 			item.video ? videoLabel : item.fields.category || "Connected");
@@ -173,24 +194,40 @@
 			input.closest(".field").hidden = k !== "title" && !targets.some(item => supports(item, k));
 			input.disabled = working || !items.length;
 			input.dataset.edited = items.some(item => item.draft[k]);
-			input.placeholder = values.size > 1 ? "Different values. Leave unchanged" : !items.length ? "No shared targets" : "";
+			input.placeholder = values.size > 1 ? mixed[k] : !items.length ? "No shared targets" : "";
+			input.title = values.size > 1 ? "Leave unchanged to keep each channel's current value." : "";
 			fill(input, values.size === 1 ? value(items[0], k) : "");
 		}
-		const cap = Math.min(...recipients("title").map(i => i.limit));
+		const titleTargets = recipients("title");
+		const cap = Math.min(...titleTargets.map(i => i.limit));
 		el("#si-length").textContent = isFinite(cap) ? shared.title.value.length + " / " + cap : "";
+		const invalidTitle = shared.title.value.length > cap || titleTargets.some(item => item.draft.title && !item.draft.title.value.trim());
+		el("#si-length").classList.toggle("error", invalidTitle);
+		shared.title.setAttribute("aria-invalid", String(invalidTitle));
 		el("#si-games").textContent = Array.from(new Set(recipients("category").map(i => names[i.platform]))).join(", ");
 		el("#si-tagcount").textContent = recipients("tags").some(i => i.platform !== "joystick") ? "Up to 10, comma separated" : "Comma separated";
 		all().forEach(renderRow);
 		el("#empty").hidden = !!records.size;
+		const choosing = !dock && !records.size && !connect.hidden;
+		el(".si").classList.toggle("starting", !records.size);
+		el(".channel-head h2").textContent = choosing ? "Connect a channel" : "Channels";
+		el("#si-add").hidden = dock || choosing;
+		el("#si-add").setAttribute("aria-expanded", String(!connect.hidden));
 		update.hidden = !records.size;
 		if (records.size && feedback.startsWith("Finish signing")) feedback = "";
 		el(".common").hidden = !records.size;
 		el(".workspace").classList.toggle("empty", !records.size);
 		el(".footer").hidden = !records.size && !feedback;
-		el("#si-result").textContent = feedback || (batch.length ? batch.length + " to update" : hasEdits ? "Edits on unselected channels" : "");
+		const result = el("#si-result");
+		const blocked = batch.filter(warning).length;
+		const disconnected = all().some(item => dirty(item) && !item.online);
+		result.classList.toggle("warn", disconnected || !!blocked || !!(feedback && all().some(item => item.error || item.uncertain)));
+		result.textContent = feedback || (blocked ? blocked + " to review" : batch.length ? batch.length + " to update" :
+			disconnected ? "Reconnect to finish editing" :
+			hasEdits ? "Edits on unselected channels" : records.size ? targets.length + " of " + records.size + " selected" : "");
 		el("#si-undo").hidden = !hasEdits;
 		el("#si-undo").disabled = el("#refresh").disabled = working;
-		update.disabled = working || !batch.length || batch.some(warning);
+		update.disabled = working || !batch.length || blocked > 0;
 		update.textContent = batch.length && batch.every(item => item.error) ? "Retry failed" : "Update selected";
 	}
 	async function save(items) {
@@ -231,13 +268,14 @@
 			if (reply.error) throw new Error(reply.error);
 			if (!reply.row) throw new Error("Refresh to check the selected broadcast.");
 			merge(reply.row, true);
+			excludedYouTubeOwners.delete(item.owner);
 			for (const other of all()) {
-				if (other.video && other.id.split(":")[1] === item.id.split(":")[1]) {
+				if (other.video && other.owner === item.owner) {
 					other.selected = other.id === reply.row.id;
 				}
 			}
-			item.error = "";
-		} catch (error) { item.error = error.message; }
+			item.error = feedback = "";
+		} catch (error) { feedback = error.message; }
 		working = false;
 		refresh();
 	}
@@ -257,10 +295,16 @@
 			all().forEach(item => { item.online = false; });
 			reply.rows.forEach(row => merge(row, force));
 			for (const item of all()) {
-				if (!item.online && !dirty(item) && !item.uncertain) { item.node.remove(); records.delete(item.id); }
+				if (!item.online && !dirty(item) && !item.uncertain) {
+					// Don't pin a channel-wide opt-out to the old video after re-enabling it.
+					if (excludedYouTubeOwners.has(item.owner)) previousSelection.delete(item.id);
+					else previousSelection.set(item.id, item.selected);
+					item.node.remove();
+					records.delete(item.id);
+				}
 			}
 			status.textContent = reply.check?.length ? "Check the " + reply.check.map(platform => names[platform]).join(", ") + " editor for access." : "";
-			el("#empty").textContent = dock ? "Connect an account in Social Stream Ninja." : "Connect a channel to edit its stream details. You can keep using Standard chat.";
+			el("#empty").textContent = dock ? "Connect an account in Social Stream Ninja." : "Choose a platform to edit your stream details. You can keep using Standard chat.";
 			if (!records.size && !dock && !connect.childElementCount) showConnections();
 			render();
 		} catch (error) { if (current === version) status.textContent = error.message; }
@@ -272,7 +316,11 @@
 		connect.textContent = "";
 		function add(platform, label, owner) {
 			const button = document.createElement("button");
-			button.textContent = label;
+			const logo = document.createElement("img");
+			logo.className = "logo";
+			logo.alt = "";
+			logo.src = "sources/images/" + platform + ".png";
+			button.append(logo, label);
 			button.onclick = async () => {
 				button.disabled = true;
 				try {
@@ -306,7 +354,7 @@
 	update.onclick = () => save(selected());
 	el("#refresh").onclick = () => refresh(true);
 	el("#si-add").hidden = dock;
-	el("#si-add").onclick = () => { if (connect.hidden) showConnections(); else connect.hidden = true; };
+	el("#si-add").onclick = () => { if (connect.hidden) showConnections(); else connect.hidden = true; render(); };
 	el("#si-obs").hidden = dock;
 	el("#si-obs").onclick = () => {
 		const panel = el("#si-dock-setup");

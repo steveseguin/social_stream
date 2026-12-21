@@ -2905,6 +2905,20 @@ function syncKickScoutToken() {
     } catch (_) {}
 }
 
+function requestKickSignOut() {
+    if (!window.showOAuthSignOut) return signOut();
+    window.showOAuthSignOut('Kick', signOut, () => {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (_) { return null; }
+        if (!saved || saved.access_token !== state.tokens?.access_token) return null;
+        return {
+            accessToken: saved.access_token,
+            refreshToken: saved.refresh_token || undefined,
+            hosted: state.clientId === DEFAULT_CONFIG.clientId && getBridgeBaseUrl() === new URL(DEFAULT_CONFIG.bridgeUrl).origin
+        };
+    });
+}
+
 function signOut() {
     disconnectBridge();
     void disconnectLocalSocket();
@@ -3139,7 +3153,8 @@ function updateAuthStatus() {
             els.authState.innerHTML = `Signed in as <span class="status-emphasis">${safeDisplay}</span>${safeUsername ? ` <span class="status-subtle">(@${safeUsername})</span>` : ''}`;
         }
     } else {
-        els.authState.textContent = authed ? 'Signed in' : (waitingForRefresh ? 'Refreshing sign-in...' : 'OAuth not connected (optional for chat)');
+        els.authState.textContent = authed ? 'Signed in' : (waitingForRefresh ? 'Refreshing sign-in...' :
+            kickEditor?.only ? 'Not signed in' : 'OAuth not connected (optional for chat)');
     }
     els.authState.className = authed ? 'status-chip' : 'status-chip warning';
     // Hide auth-dependent status chips when not signed in
@@ -3194,7 +3209,7 @@ function bindEvents() {
         logKickWs('Sign-in button not found in DOM.', 'warning');
     }
     if (els.signOut) {
-        els.signOut.addEventListener('click', signOut);
+        els.signOut.addEventListener('click', requestKickSignOut);
     }
     const handleChannelConnect = () => {
         const inputSlug = els.channelInput ? els.channelInput.value.trim() : '';
@@ -3270,8 +3285,10 @@ function bindEvents() {
     if (els.updateStreamInfo) {
         els.updateStreamInfo.addEventListener('click', () => {
             setKickStreamDetailsStatus('Saving...');
-            updateKickStreamInfoFromInputs().then(() => {
-                setKickStreamDetailsStatus('Details saved.', 'success');
+            const saving = kickEditor ? kickEditor.saveLocal(updateKickStreamInfoFromInputs) : updateKickStreamInfoFromInputs();
+            saving.then(confirmed => {
+                if (confirmed) setKickStreamDetailsStatus('Details saved.', 'success');
+                else setKickStreamDetailsStatus('Kick did not confirm the changes. Reload to check.', 'error');
             }).catch((err) => {
                 console.error('Failed to update Kick stream info', err);
                 log(`Unable to update stream info: ${err.message}`, 'error');
@@ -4799,11 +4816,8 @@ async function exchangeCodeForToken(code, verifier) {
 
     disconnectBridge();
     const now = Date.now();
-    state.tokens = {
-        ...(state.tokens || {}),
-        ...data,
-        expires_at: now + (data.expires_in || 0) * 1000
-    };
+    // A new authorization must never inherit another account's refresh token.
+    state.tokens = { ...data, expires_at: now + (data.expires_in || 0) * 1000 };
     state.bridge.chatroomCacheWriteDisabled = false;
     persistTokens();
     scheduleTokenRefresh();
@@ -5011,10 +5025,17 @@ async function apiFetch(path, options = {}, retry = true, requiredToken = null) 
 let kickStreamTagsToken = null;
 let kickInfoGeneration = 0;
 let kickInfoSavedAt = 0;
+const KICK_INFO_CACHE_MS = 3000;
+function markKickInfoSaved() {
+    kickInfoGeneration++;
+    kickInfoSavedAt = Date.now();
+}
+
 const kickEditor = window.SSNStreamEditor?.('kick', {
     valid: () => !!kickStreamTagsToken && kickStreamTagsToken === state.tokens?.access_token && !isTokenExpired(),
-    refresh: refreshKickStreamInfo,
-    save: updateKickStreamInfoFromInputs
+    refresh: explicit => refreshKickStreamInfo(explicit ? null : kickEditor.snapshot()?.id),
+    afterSyncSave: markKickInfoSaved,
+    save: changes => updateKickStreamInfoFromInputs(changes, true)
 });
 
 // Result line beside the stream details buttons (absent on older page layouts).
@@ -5477,14 +5498,16 @@ async function fetchCurrentKickChannelInfo(owner) {
     return cached ? mergeKickChannelInfo(null, cached, preferredSlug) : null;
 }
 
-async function refreshKickStreamInfo() {
+async function refreshKickStreamInfo(expectedId) {
     const token = state.tokens?.access_token;
-    // Kick may return the pre-PATCH fields for a few seconds.
-    if (kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < 3000) return kickEditor.snapshot();
+    // Avoid stale display reads after a PATCH. A save must always check the owner and current fields.
+    if (!expectedId && kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < KICK_INFO_CACHE_MS) return kickEditor.snapshot();
     const generation = ++kickInfoGeneration;
     const owner = {};
     const channel = await fetchCurrentKickChannelInfo(owner);
     if (generation !== kickInfoGeneration || token !== state.tokens?.access_token) return null;
+    // A save check must not replace the draft with another owner's details.
+    if (expectedId && expectedId !== 'kick:' + owner.id + ':') return null;
     if (!channel) {
         throw new Error('Unable to load current Kick channel information.');
     }
@@ -5508,10 +5531,26 @@ async function resolveKickCategoryId(value, requireExact = false) {
     return match?.id ?? null;
 }
 
-async function updateKickStreamInfoFromInputs(changes) {
-    if (!changes && kickEditor?.busy) throw new Error('Another change is in progress.');
+// Check the response itself, without filling missing fields from the local cache.
+function matchesKickStreamUpdate(channel, payload, category) {
+    const values = extractKickStreamEditorValues(channel);
+    if (payload.stream_title && values.title !== payload.stream_title) return false;
+    if (payload.category_id) {
+        const id = channel.category?.id ?? channel.category_id;
+        if (id != null) {
+            if (Number(id) !== payload.category_id) return false;
+        } else if (values.category.toLowerCase() !== category.toLowerCase()) return false;
+    }
+    if (payload.custom_tags) {
+        const tags = channel.stream?.custom_tags;
+        if (!Array.isArray(tags) || tags.length !== payload.custom_tags.length ||
+            tags.some((tag, i) => tag !== payload.custom_tags[i])) return false;
+    }
+    return true;
+}
+
+async function updateKickStreamInfoFromInputs(fields, fromDashboard = false) {
     const row = kickEditor?.snapshot();
-    const fields = changes || (row && kickEditor.edits());
     const token = state.tokens?.access_token;
     const title = fields ? (fields.title || '').trim() : (els.streamTitle?.value || '').trim();
     const category = fields ? (fields.category || '').trim() : (els.streamCategory?.value || '').trim();
@@ -5527,7 +5566,7 @@ async function updateKickStreamInfoFromInputs(changes) {
         payload.stream_title = title;
     }
     if (category) {
-        const categoryId = await resolveKickCategoryId(category, !!changes);
+        const categoryId = await resolveKickCategoryId(category, fromDashboard);
         if (!categoryId) {
             throw new Error(`Unable to resolve Kick category: ${category}`);
         }
@@ -5544,14 +5583,33 @@ async function updateKickStreamInfoFromInputs(changes) {
         await apiFetch('/public/v1/channels', {
             method: 'PATCH',
             body: JSON.stringify(payload)
-        }, true, changes ? token : null);
+        }, true, fromDashboard ? token : null);
     } catch (error) {
-        if (!changes) throw error;
+        if (!fromDashboard) throw error;
         throw Object.assign(new Error(describeKickStreamDetailsError(error)), { uncertain: error instanceof TypeError });
     }
     if (token !== state.tokens?.access_token) return false;
-    kickInfoGeneration++;
-    kickInfoSavedAt = Date.now();
+    if (row) {
+        const generation = ++kickInfoGeneration;
+        // Kick can return the previous values just after PATCH. Retry the read
+        // once after the cache window, never the write.
+        for (let attempt = 0; attempt < 2; attempt++) {
+            if (attempt) await new Promise(resolve => setTimeout(resolve, KICK_INFO_CACHE_MS));
+            if (generation !== kickInfoGeneration || token !== state.tokens?.access_token) return false;
+            const owner = {};
+            const channel = await fetchCurrentKickChannelInfo(owner).catch(() => null);
+            if (generation !== kickInfoGeneration || token !== state.tokens?.access_token ||
+                !channel || !owner.id || row.id !== 'kick:' + owner.id + ':') return false;
+            if (!matchesKickStreamUpdate(channel, payload, category)) continue;
+            markKickInfoSaved();
+            updateKickStreamEditorFields(channel, owner);
+            log('Kick stream details updated.', 'info');
+            return true;
+        }
+        return false;
+    }
+    // Older source pages can submit directly without a Stream Info editor.
+    markKickInfoSaved();
     rememberKickStreamInfo({
         stream_title: title,
         category: category ? { name: category } : null
@@ -5564,20 +5622,12 @@ async function updateKickStreamInfoFromInputs(changes) {
     // Reflect submitted values immediately — the Kick API caches stale data
     // after a PATCH so an immediate re-fetch would overwrite the inputs with
     // old values.  After a short delay the cache should have cleared.
-    if (row) {
-        const saved = { ...row.fields };
-        if (title) saved.title = title;
-        if (category) saved.category = category;
-        if (payload.custom_tags) saved.tags = payload.custom_tags.join(', ');
-        kickEditor.loaded(row.id.split(':')[1], row.label, saved);
-    } else {
-        if (els.streamTitle && title) els.streamTitle.value = title;
-        if (els.streamCategory && category) els.streamCategory.value = category;
-    }
+    if (els.streamTitle && title) els.streamTitle.value = title;
+    if (els.streamCategory && category) els.streamCategory.value = category;
     updateKickStreamDetailsPreview();
     setTimeout(() => {
         refreshKickStreamInfo().catch(() => {});
-    }, 3000);
+    }, KICK_INFO_CACHE_MS);
     return true;
 }
 

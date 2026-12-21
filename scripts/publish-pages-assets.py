@@ -14,6 +14,15 @@ import urllib.request
 import urllib.parse
 
 FOLDERS = ("thirdparty", "audio", "overlays/scenery")
+# SSApp loads the background page and local AI workers from a static mirror
+# without the asset worker. Keep relative URLs working alongside the CDN manifest.
+MIRROR_ASSETS = {
+    "thirdparty/webmidi3.js", "thirdparty/sentiment.js", "thirdparty/lunr.js",
+    "thirdparty/xlsx.full.min.js", "thirdparty/vdoninja-sdk.js",
+    "thirdparty/transformersjs/transformers.web.min.js",
+    "thirdparty/transformersjs/ort/ort-wasm-simd-threaded.asyncify.mjs",
+    "thirdparty/transformersjs/ort/ort-wasm-simd-threaded.asyncify.wasm",
+}
 PREFIX = "pages-assets/v1/"
 BUCKET = "ssnlargefiles"
 PUBLIC = "https://largefiles.socialstream.ninja/"
@@ -73,6 +82,9 @@ def scan(site):
                 count += 1
             if not count:
                 raise ValueError(f"Empty asset directory {base}")
+        missing = MIRROR_ASSETS - files.keys()
+        if missing:
+            raise ValueError(f"Missing mirror assets in {edition}: {sorted(missing)}")
         manifests[edition] = files
     return objects, manifests
 
@@ -209,15 +221,19 @@ def write_manifests(manifests):
 
 
 def assemble(site, output, manifests):
-    # A separate tree keeps the full Pages build intact. Exclude only verified files.
-    exclude = {edition / name for edition, files in manifests.items() for name in files}
+    # Both editions share the static mirror's file limit. The translation builder
+    # has already embedded each page's text in its HTML. Keep runtime dictionaries.
+    exclude = set()
+    for edition, files in manifests.items():
+        exclude.update(edition / name for name in files if name not in MIRROR_ASSETS)
+        exclude.update(edition.glob("translations/site/*-pages/*.json"))
 
     def omitted(folder, names):
         return [name for name in names if Path(folder) / name in exclude]
 
     shutil.copytree(site, output, symlinks=True, ignore=omitted)
-    size = sum(p.stat().st_size for p in output.rglob("*") if p.is_file())
-    print(f"Pages output: {size:,} bytes")
+    sizes = [p.stat().st_size for p in output.rglob("*") if p.is_file()]
+    print(f"Pages output: {len(sizes):,} files, {sum(sizes):,} bytes")
 
 
 def main():

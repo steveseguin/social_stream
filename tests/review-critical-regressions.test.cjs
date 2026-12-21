@@ -619,6 +619,34 @@ for (const actionType of ['sendMessage', 'relay']) {
     });
 }
 
+test('MIDI hotkeys and note commands tolerate missing or delayed WebMidi', async () => {
+    const source = read('background.js');
+    const context = vm.createContext({ console, settings: { midi: { setting: true } }, isExtensionOn: true });
+    context.window = context;
+    vm.runInContext(source.slice(source.indexOf('const midiHotkeyInputs ='), source.indexOf('function midiHotkeysCommand(')), context);
+    await context.toggleMidi();
+    await context.triggerMidiNote(67);
+
+    const library = deferred();
+    const permission = deferred();
+    const packets = [];
+    context.ssappWebMidiReady = library.promise;
+    const hotkeys = context.toggleMidi();
+    const note = context.triggerMidiNote(67);
+    context.WebMidi = {
+        inputs: [], outputs: [{ send: packet => packets.push(Array.from(packet)) }],
+        enable: () => permission.promise, hasListener: () => false,
+        addListener: (type, handler) => { context.connected = handler; }
+    };
+    library.resolve();
+    await flush();
+    assert.equal(packets.length, 0);
+    permission.resolve();
+    await Promise.all([hotkeys, note]);
+    assert.equal(context.connected, context.onMidiHotkeyConnected);
+    assert.deepEqual(packets, [[0x90, 67, 127], [0x80, 67, 0]]);
+});
+
 test('MIDI note action preserves zero velocity using the bundled WebMidi library', async () => {
     const { system, context } = flowSystem();
     const packets = [];

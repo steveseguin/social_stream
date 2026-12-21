@@ -114,7 +114,7 @@
 		localStorage.removeItem(STORAGE_KEYS.videoId);
 		clearStoredState();
 		var state = getState();
-		setStatus("Signed out.", "signed-out");
+		updateAccountControls();
 		return state;
 	}
 
@@ -147,7 +147,7 @@
 		localStorage.setItem(STORAGE_KEYS.authSource, authSource);
 
 		var state = getState();
-		showSignedInStatus(state);
+		updateAccountControls();
 		try {
 			window.dispatchEvent(new CustomEvent("ssyoutubeauthready", { detail: state }));
 		} catch (_) {}
@@ -239,15 +239,33 @@
 		setStatus(needsWrite ? "Signed in with read-only access. Sign in again and approve write access to send replies." : "YouTube sign-in is ready.", "signed-in");
 	}
 
-	function initPage() {
+	var expiryTimer;
+	function updateAccountControls() {
 		var state = getState();
-		if (state.hasToken && !state.expired) {
+		var signedIn = state.hasToken && !state.expired;
+		var signOut = getEl("youtube-auth-signout");
+		if (signOut) {
+			signOut.hidden = !state.hasToken && !state.hasRefreshToken;
+			signOut.textContent = signedIn ? "Sign out" : "Clear saved sign-in";
+		}
+		clearTimeout(expiryTimer);
+		if (signedIn) {
 			showSignedInStatus(state);
+			expiryTimer = setTimeout(updateAccountControls, Math.min(state.expiresAt - Date.now(), 2147483647));
 		} else if (state.hasRefreshToken) {
 			setStatus("YouTube refresh token is saved.", "signed-in");
 		} else {
 			setStatus("Not signed in.", "signed-out");
 		}
+	}
+
+	function initPage() {
+		updateAccountControls();
+		window.addEventListener("storage", function (event) {
+			if (!event.key || event.key === STORAGE_KEYS.accessToken || event.key === STORAGE_KEYS.refreshToken || event.key === STORAGE_KEYS.expiry) {
+				updateAccountControls();
+			}
+		});
 
 		var signIn = getEl("youtube-auth-signin");
 		if (signIn) {
@@ -261,7 +279,10 @@
 		var signOut = getEl("youtube-auth-signout");
 		if (signOut) {
 			signOut.onclick = function () {
-				clear();
+				var state = getState();
+				if (!state.hasToken && !state.hasRefreshToken) return updateAccountControls();
+				if (window.showOAuthSignOut) window.showOAuthSignOut('YouTube', clear, undefined, !state.hasToken || state.expired);
+				else clear();
 			};
 		}
 

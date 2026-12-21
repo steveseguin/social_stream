@@ -577,6 +577,7 @@ try{
 	var lastBotSendAuthorizationError = '';
 	let currentChannelId = null;
 	let currentAuthUser = null;
+	let signOutGeneration = 0;
 	let twitchAutoBan;
 	function setupTwitchAutoBan() {
 		twitchAutoBan = window.createSourceAutoBan('twitch',
@@ -1138,6 +1139,7 @@ try{
 			return tokenRefreshPromise;
 		}
 		const refreshToken = getStoredRefreshToken();
+		const generation = signOutGeneration;
 		if (!refreshToken) {
 			lastTokenRefreshFailure = {
 				permanent: true,
@@ -1171,6 +1173,9 @@ try{
 				if (!data.access_token) {
 					throw new Error('Twitch refresh response did not include an access token.');
 				}
+				// A late refresh must not restore a login that was just removed.
+				if (generation !== signOutGeneration || !getStoredRefreshToken()) return null;
+				if (getStoredRefreshToken() !== refreshToken) return getStoredToken();
 				tokenRefreshRetryCount = 0;
 				lastTokenRefreshFailure = null;
 				setStoredToken(data.access_token, data.expires_in, data.refresh_token || refreshToken, data.scope, data.client_id || hostedClientId);
@@ -1178,7 +1183,8 @@ try{
 				return data.access_token;
 			} catch (error) {
 				const currentRefreshToken = getStoredRefreshToken();
-				if (currentRefreshToken && currentRefreshToken !== refreshToken) {
+				if (generation !== signOutGeneration || !currentRefreshToken) return null;
+				if (currentRefreshToken !== refreshToken) {
 					console.log('Twitch token was refreshed by another source window; using the newer stored token.');
 					tokenRefreshRetryCount = 0;
 					lastTokenRefreshFailure = null;
@@ -1469,7 +1475,8 @@ try{
 		// Set up event listeners
 		const signOutButton = document.getElementById('sign-out-button');
 		if (signOutButton) {
-			signOutButton.addEventListener('click', signOut);
+			// Run before the older page's local-only sign-out listener clears the token.
+			signOutButton.addEventListener('click', requestTwitchSignOut, true);
 		}
 
 		// Auth method selector setup
@@ -1564,8 +1571,10 @@ try{
 	}
 
 	async function verifyAndUseToken(token) {
+		const generation = signOutGeneration;
 		try {
 			const data = await validateToken(token);
+			if (generation !== signOutGeneration) return;
 			if (isTransientTokenValidationError(data)) {
 				tokenRefreshResumePending = true;
 				keepStoredTokenAfterTransientValidationFailure('startup', data);
@@ -1582,6 +1591,7 @@ try{
 				
 				// Fetch user badges and store them
 				const userInfo = await getUserInfo(data.login);
+				if (generation !== signOutGeneration) return;
 				if (userInfo) {
 					console.log("userInfo");
 					console.log(userInfo);
@@ -2112,12 +2122,14 @@ async function ensureChatClientInstance() {
 	}
 
 	async function validateToken(token, options = {}) {
+		const generation = signOutGeneration;
 		try {
 			const response = await fetch('https://id.twitch.tv/oauth2/validate', {
 				headers: {
 					'Authorization': `OAuth ${token}`
 				}
 			});
+			if (generation !== signOutGeneration) return null;
 			if (!response.ok) {
 				if (response.status === 401 || response.status === 403) {
 					if (options.allowRefresh !== false) {
@@ -2138,6 +2150,7 @@ async function ensureChatClientInstance() {
 				return createTransientTokenValidationError(response.status, `HTTP ${response.status}`);
 			}
 			const data = await response.json();
+			if (generation !== signOutGeneration) return null;
 			if (data.client_id) {
 				localStorage.setItem(TWITCH_TOKEN_CLIENT_ID_KEY, data.client_id);
 			}
@@ -2199,6 +2212,7 @@ async function ensureChatClientInstance() {
 		valid: row => streamToken === getStoredToken() && !!streamToken && row.id === 'twitch:' + currentChannelId + ':' &&
 			currentAuthUser?.user_id === currentChannelId && hasTwitchScope(currentAuthUser, 'channel:manage:broadcast'),
 		refresh: () => refreshChannelInformation(),
+		onSaved: () => reportStreamDetails('Stream details saved.', 'success'),
 		async save(fields) {
 			streamError = '';
 			const ok = await updateChannelInformation({ ...fields, channelId: currentChannelId }, true);
@@ -2208,6 +2222,7 @@ async function ensureChatClientInstance() {
 	});
 
 	async function connect() {
+		const generation = signOutGeneration;
 		let token = getStoredToken();
 		if (!token) {
 			console.error('No token available');
@@ -2217,10 +2232,12 @@ async function ensureChatClientInstance() {
 
 		await modulesReady;
 		await cleanupCurrentConnection();
+		if (generation !== signOutGeneration) return;
 
 		channel = channel.replace(/^#/, '');
 
 		const authUser = await validateToken(token);
+		if (generation !== signOutGeneration) return;
 		if (isTransientTokenValidationError(authUser)) {
 			tokenRefreshResumePending = true;
 			keepStoredTokenAfterTransientValidationFailure('connect', authUser);
@@ -2248,6 +2265,7 @@ async function ensureChatClientInstance() {
 		}
 		if (!channel && authUser.login) { channel = authUser.login; }
 		const channelInfo = await getUserInfo(channel);
+		if (generation !== signOutGeneration) return;
 		if (!channelInfo) {
 			console.log('Failed to get channel info');
 			return;
@@ -2256,6 +2274,7 @@ async function ensureChatClientInstance() {
 		username = authUser.login || username;
 
 		const badgeData = await fetchBadges(channelInfo.id);
+		if (generation !== signOutGeneration) return;
 		if (badgeData) {
 			globalBadges = badgeData.globalBadges;
 			channelBadges = badgeData.channelBadges;
@@ -2269,9 +2288,11 @@ async function ensureChatClientInstance() {
 
 		try {
 			const permissions = await checkUserPermissions(channelInfo.id, authUser.user_id);
+			if (generation !== signOutGeneration) return;
 			updateUIBasedOnPermissions(permissions);
 
 			const chat = await ensureChatClientInstance();
+			if (generation !== signOutGeneration) return;
 			const clientFactory = ensureClientFactory();
 
 			setWebsocketReadyState(WEBSOCKET_READY_STATE.CONNECTING);
@@ -2289,6 +2310,7 @@ async function ensureChatClientInstance() {
 				clientFactory
 			});
 
+			if (generation !== signOutGeneration) return;
 			const joined = chat.getState?.().joined === true;
 			setWebsocketReadyState(joined ? WEBSOCKET_READY_STATE.OPEN : WEBSOCKET_READY_STATE.CONNECTING);
 			updateChatConnectionStatus('connected');
@@ -2299,6 +2321,7 @@ async function ensureChatClientInstance() {
 
 			if (permissions && (permissions.canViewFollowers || permissions.isBroadcaster || permissions.isModerator)) {
 				await connectEventSub();
+				if (generation !== signOutGeneration) return;
 				
 				if (permissions.canViewFollowers) {
 					getFollowers(channelInfo.id);
@@ -2612,12 +2635,11 @@ async function ensureChatClientInstance() {
 			} else if (action === 'ad_schedule') {
 				await fetchAdSchedule();
 			} else if (action === 'update_channel_info') {
-				if (streamEditor?.busy) return reportStreamDetails('Another change is in progress.');
-				let edits;
-				try { edits = streamEditor?.snapshot() && streamEditor.edits(); }
-				catch (error) { return reportStreamDetails(error.message); }
-				const ok = await updateChannelInformation(edits ? { ...edits, channelId: payload.channelId } : payload || {});
-				if (!ok) console.warn('Channel update failed');
+				const submit = edits => updateChannelInformation(edits ? { ...edits, channelId: payload.channelId } : payload || {});
+				try {
+					const ok = streamEditor ? await streamEditor.saveLocal(submit) : await submit();
+					if (!ok) console.warn('Channel update failed');
+				} catch (error) { reportStreamDetails(error.message); }
 			} else if (action === 'refresh_channel_info') {
 				const generation = channelInformationGeneration + 1;
 				const info = await refreshChannelInformation();
@@ -2691,20 +2713,25 @@ async function ensureChatClientInstance() {
 	}
 
 
+	function requestTwitchSignOut(event) {
+		event.stopImmediatePropagation();
+		if (!window.showOAuthSignOut) return signOut();
+		window.showOAuthSignOut('Twitch', signOut, function () {
+			const accessToken = getStoredToken();
+			const active = sessionStorage.getItem('twitchOAuthToken');
+			if (active && active !== accessToken) return null;
+			return { accessToken, refreshToken: getStoredRefreshToken(), clientId: getStoredTokenClientId() };
+		});
+	}
+
 	function signOut() {
+		signOutGeneration++;
 		clearStoredToken();
 		localStorage.removeItem('twitchUserAlias');
 		sessionStorage.removeItem('twitchOAuthState');
 		sessionStorage.removeItem('twitchOAuthToken');
 		
-		if (chatClient) {
-			try {
-				chatClient.disconnect();
-			} catch (err) {
-				console.warn('Failed to disconnect Twitch chat client on sign out', err);
-			}
-			setWebsocketReadyState(WEBSOCKET_READY_STATE.CLOSED);
-		}
+		void cleanupCurrentConnection();
 		chatSendInFlight = false;
 		updateChatComposerState();
 		setChatSendStatus('', '', 0, 'connection');
@@ -5633,8 +5660,14 @@ async function cleanupCurrentConnection() {
 				return false;
 			}
 			const info = await refreshChannelInformation(true);
-			if (fromDashboard && !info) return false;
-			reportStreamDetails('Stream details saved.', 'success');
+			const categoryMismatch = requestBody.game_id && info && (info.categoryId
+				? String(info.categoryId) !== String(requestBody.game_id)
+				: info.category.trim().toLowerCase() !== category.toLowerCase());
+			if (!info || categoryMismatch) {
+				if (!fromDashboard) reportStreamDetails('Twitch did not confirm the changes. Reload to check.');
+				return false;
+			}
+			if (!streamEditor) reportStreamDetails('Stream details saved.', 'success');
 			return true;
 		} catch (error) {
 			if (fromDashboard) return false;

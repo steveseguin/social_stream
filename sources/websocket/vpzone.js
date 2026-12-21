@@ -778,8 +778,28 @@
 	function updateAuthChip() {
 		if (vpzoneAutoBan) vpzoneAutoBan.refresh();
 		if (!state.cfg.token) showChannelEditor(false);
-		if (state.tokens && state.tokens.access_token) {
-			chip(els.authChip, "Signed in", "good");
+		if (streamEditor?.only && els.authorize) {
+			els.authorize.textContent = state.tokens?.access_token ? "Sign in again" : "Sign in to VPZone";
+		}
+		renderAuthStatus();
+	}
+
+	var authExpiryTimer;
+	function renderAuthStatus() {
+		var saved = state.tokens && state.tokens.access_token;
+		var expires = saved && Number(state.tokens.expires_at);
+		var now = Date.now();
+		var expired = expires && expires <= now;
+		clearTimeout(authExpiryTimer);
+		if (expires > now) {
+			authExpiryTimer = setTimeout(renderAuthStatus, Math.min(expires - now, 2147483647));
+		}
+		if (els.clearAuth) {
+			els.clearAuth.hidden = !saved && !String(state.cfg.token || "").trim();
+			els.clearAuth.textContent = !saved ? "Clear token" : expired ? "Clear saved sign-in" : "Sign out";
+		}
+		if (saved) {
+			chip(els.authChip, expired ? "Sign-in expired" : "Signed in", expired ? "warn" : "good");
 			return;
 		}
 		chip(els.authChip, state.cfg.token ? "Token set" : "Not signed in", state.cfg.token ? "good" : "");
@@ -1114,11 +1134,7 @@
 		}).catch(function () {});
 	}
 
-	function updateChannelInfo(changes) {
-		if (!changes && streamEditor?.busy) return;
-		let fields;
-		try { fields = changes || (streamEditor?.snapshot() && streamEditor.edits()); }
-		catch (error) { log(error.message, "error"); return; }
+	function updateChannelInfo(fields) {
 		var channel = normalizeChannel(state.currentChannel || state.cfg.channel);
 		var token = String(state.cfg.token || "");
 		var body = {};
@@ -1132,15 +1148,22 @@
 			headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + token },
 			body: JSON.stringify(body),
 			authToken: token
-		}).then(function () {
+		}).then(async function () {
+			const info = await refreshChannelInfo();
+			if (fields && (!info || !streamEditor.snapshot() ||
+				(body.title && info.title !== body.title) ||
+				(body.category && String(info.category || "").trim().toLowerCase() !== body.category.toLowerCase()))) {
+				log("VPZone did not confirm the changes. Refresh to check.", "warn");
+				return null;
+			}
 			log("Stream title/category updated on VPZone.", "success");
-			return refreshChannelInfo();
+			return info;
 		}).catch(function (error) {
 			var message = (error && error.message) || String(error || "update failed");
 			if (error && error.status === 422) log("VPZone rejected the update (blocked content): " + message, "error");
 			else if (error && error.status === 403) log("Channel update needs the channel:write scope and channel ownership.", "error");
 			else log("Channel update failed: " + message, "error");
-			if (changes && error.status) throw new Error("VPZone rejected the update. Check channel:write access and the selected category.");
+			if (fields && error.status) throw new Error("VPZone rejected the update. Check channel:write access and the selected category.");
 		});
 	}
 
@@ -2051,7 +2074,12 @@
 		if (els.wsUrl) els.wsUrl.addEventListener("change", function () { els.wsUrl.value = normalizeWs(els.wsUrl.value); });
 		if (els.token) els.token.addEventListener("change", function () { state.cfg.token = String(els.token.value || ""); state.meUsername = null; updateAuthChip(); });
 		if (els.hideMetrics) els.hideMetrics.addEventListener("change", function () { state.cfg.hideMetrics = !!els.hideMetrics.checked; applyMetricsVisibility(); saveConfig(); });
-		if (els.updateChannel) els.updateChannel.addEventListener("click", function (event) { event.preventDefault(); syncUiToState(); updateChannelInfo(); });
+		if (els.updateChannel) els.updateChannel.addEventListener("click", function (event) {
+			event.preventDefault();
+			syncUiToState();
+			if (streamEditor) streamEditor.saveLocal(updateChannelInfo).catch(error => log(error.message, "error"));
+			else updateChannelInfo();
+		});
 		if (els.refreshChannel) els.refreshChannel.addEventListener("click", function (event) { event.preventDefault(); syncUiToState(); refreshChannelInfo(); });
 		if (els.syncDeleteMessages) els.syncDeleteMessages.addEventListener("change", function () {
 			var settings = getAdvancedControlSettings();

@@ -222,6 +222,7 @@ details[open] > summary::after { transform: translateY(-0.2rem) rotate(45deg); }
 .source-card__primary { font-size: 0.875rem; }
 .plugin-status { display: flex; align-items: center; gap: 0 0.5rem; flex-wrap: wrap; }
 .plugin-status .btn { margin-left: auto; }
+body.activity-fullscreen .source-sign-out { visibility: hidden; }
 .plugin-status .source-card__subtext + .source-card__subtext { flex-basis: 100%; order: 1; }
 .source-card__primary .btn { min-height: 2rem; padding: 0.3rem 0.7rem; }
 .source-card__primary .btn, .source-card__subtext, .source-card__error { margin-top: 0.5rem; }

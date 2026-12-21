@@ -19,7 +19,9 @@ pages use right-to-left layout with left-to-right code examples.
 translations and temporarily uses English for missing or invalid entries.
 Strict authoring checks still require every string to be translated.
 
-Translation catalogs are stored in this repository and served as static files.
+The builder embeds translated text in the generated HTML. The source catalogs
+in each language's `*-pages/` directory stay in this repository. The slim site
+build omits those inputs to keep both editions within the mirror's file limit.
 No online translation service runs during builds or visits.
 
 ## Build and preview

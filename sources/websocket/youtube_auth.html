@@ -8,6 +8,7 @@
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>YouTube Sign-In</title>
+	<link rel="stylesheet" href="../../shared/utils/oauthSignOut.css">
 	<style>
 		:root {
 			color-scheme: dark;
@@ -79,9 +80,10 @@
 		<div id="youtube-auth-status" aria-live="polite"></div>
 		<div class="actions">
 			<button id="youtube-auth-signin" type="button">Sign in with YouTube</button>
-			<button id="youtube-auth-signout" class="secondary" type="button">Sign out</button>
+			<button id="youtube-auth-signout" class="secondary" type="button" hidden>Sign out</button>
 		</div>
 	</main>
+	<script src="../../shared/utils/oauthSignOut.js"></script>
 	<script src="youtube_auth.js"></script>
 </body>
 </html>

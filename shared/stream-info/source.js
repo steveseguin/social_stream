@@ -18,27 +18,45 @@
 	// Runs with the existing editor. Only confirmed fields leave this window.
 	window.SSNStreamEditor = function (platform, adapter) {
 		const limits = { twitch: 140, kick: 140, youtube: 100, vpzone: 140, joystick: 255 };
-		let current = null, busy = false;
+		let current = null, busy = false, submitted = null;
 		const only = detailsOnly;
 		if (only) {
 			const setup = function () {
 				const panel = document.querySelector("#stream-details,#kick-stream-details");
 				if (panel) panel.open = true;
-				const style = document.createElement("style");
-				style.textContent = "#connect-btn, #disconnect-btn, #chat-compose, #viewer-chip, #socket-chip, #last-event-chip {display:none!important}";
-				if (platform === "kick") style.textContent += ".channel-picker-row, .channel-picker-hint, .status-row, .layout aside, .main-content > :not(#kick-stream-details) {display:none!important} .layout{display:block!important}";
-				if (platform === "twitch" || platform === "youtube") {
-					style.textContent += ".socket > :not(.channel-header):not(#stream-details):not(#quota-warning):not(.stream-info-note), .container > :not(.main-content), .channel-input-container > :not(#sign-out-button) {display:none!important} .container{display:block!important}";
-				}
+				document.body.dataset.streamInfo = platform;
+				// Compact chat mode hides the editor on Escape. This window has no chat to return to.
+				document.body.classList.remove("ss-compact-source");
+				const style = document.createElement("link");
+				style.rel = "stylesheet";
+				style.href = "../../shared/stream-info/editor.css";
 				document.head.appendChild(style);
-				const heading = document.createElement("p");
+				const name = { twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" }[platform];
+				const heading = document.createElement("div");
 				heading.className = "stream-info-note";
-				heading.textContent = "Stream Info / " + ({ twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" })[platform] + ". Keep this window open to edit from Social Stream Ninja.";
-				heading.style.cssText = "margin:0;padding:12px 16px;background:#17283b;color:white;font:14px/1.5 system-ui";
-				(document.querySelector(".channel-header") || panel || document.body.firstElementChild).before(heading);
-				if (platform === "kick") {
-					document.querySelector(".header-copy h1").textContent = "Kick";
-					document.querySelector(".header-copy .subtitle").textContent = "";
+				const logo = document.createElement("img");
+				logo.src = "../images/" + platform + ".png";
+				logo.alt = "";
+				logo.width = logo.height = 24;
+				const title = document.createElement("strong");
+				title.textContent = name + " Stream Info";
+				heading.append(logo, title, "Keep this window open for the dashboard.");
+				document.body.prepend(heading);
+				if (platform === "youtube") {
+					const subtitle = document.querySelector(".landing-subtitle");
+					if (subtitle) subtitle.textContent = "Choose Read and write to edit stream details.";
+				} else if (platform === "joystick" || platform === "vpzone") {
+					document.querySelector("#feed")?.closest(".card")?.classList.add("stream-info-chat");
+					document.querySelector("#connect-btn")?.parentElement.classList.add("stream-info-chat");
+					if (platform === "joystick") {
+						const guide = document.querySelector(".wrap > .card:first-child a");
+						if (guide) guide.parentElement.replaceChildren("Use a bot installed on your Joystick channel. ", guide);
+					} else {
+						const status = document.querySelector("#status-text");
+						if (status) status.textContent = "Edits apply to the signed-in channel.";
+						const account = document.querySelector("#channel-input")?.closest(".card")?.querySelector("h2");
+						if (account) account.textContent = "Account";
+					}
 				}
 			};
 			if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup, { once: true });
@@ -46,10 +64,19 @@
 		}
 		function input(name) { return document.getElementById("stream-" + name); }
 
+		function savedValue(name, text) {
+			if (name === "tags") return text.split(",").map(s => s.trim()).filter(Boolean).join(", ");
+			return name === "title" ? text.trim() : text;
+		}
+
 		function display(name, value, before) {
 			const field = input(name);
 			if (!field) return;
-			const dirty = before !== undefined && field.value !== before && field.value !== value;
+			// Accept formatting only for this save, never for a newer draft.
+			const accepted = submitted?.[name] === field.value && savedValue(name, field.value) === value;
+			// Reverting to the old value while a save is pending is also a new edit.
+			const editedDuringSave = submitted?.[name] !== undefined && field.value !== submitted[name];
+			const dirty = !accepted && before !== undefined && field.value !== value && (field.value !== before || editedDuringSave);
 			if (!dirty) {
 				field.value = value;
 				if (field._savedNotice) field._savedNotice.remove();
@@ -57,19 +84,23 @@
 				if (field._savedNotice) field._savedNotice.remove();
 				const note = document.createElement("div");
 				note.setAttribute("role", "status");
-				note.style.cssText = "font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere";
-				note.textContent = "Saved elsewhere: " + (value || "(empty)") + " ";
+				note.style.cssText = "font:13px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:8px 10px;border-left:3px solid #d49839;background:rgba(209,149,52,.1)";
+				note.textContent = "Saved elsewhere: " + (value || "(empty)");
+				const actions = document.createElement("div");
+				actions.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
 				["Use saved", "Keep my edit"].forEach(function (label, i) {
 					const button = document.createElement("button");
 					button.type = "button";
 					button.textContent = label;
+					button.style.cssText = "font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;padding:4px 9px;cursor:pointer";
 					button.onclick = function () {
 						if (!i) field.value = value;
 						note.remove();
 						field.dispatchEvent(new Event("input", { bubbles: true }));
 					};
-					note.appendChild(button);
+					actions.appendChild(button);
 				});
+				note.appendChild(actions);
 				field.after(note);
 				field._savedNotice = note;
 			}
@@ -83,6 +114,8 @@
 			Object.keys(fields).forEach(function (name) { display(name, fields[name], previous[name]); });
 			const preview = document.getElementById("stream-details-preview");
 			if (preview) preview.textContent = fields.title;
+			const broadcast = broadcasts?.find(item => item.id === video);
+			if (broadcast) broadcast.title = fields.title;
 			const savedAt = current && id === current.id && JSON.stringify(fields) === JSON.stringify(previous) ? current.savedAt : Date.now();
 			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, limit: limits[platform], only };
 			return current;
@@ -113,6 +146,53 @@
 		}
 
 		function snapshot() { return current && adapter.valid(current) ? current : null; }
+
+		function confirmSave(row, changes) {
+			if (snapshot()?.id !== row.id) return false;
+			for (const [name, text] of Object.entries(changes)) {
+				if (name === "category") continue; // Each adapter checks its resolved category ID or label.
+				if (current.fields[name] !== savedValue(name, text)) return false;
+			}
+			adapter.onSaved?.();
+			return true;
+		}
+
+		async function saveLocal(submit) {
+			if (busy) throw new Error("Another change is in progress.");
+			const row = snapshot();
+			if (!row) {
+				const result = await submit(null);
+				if (result) adapter.onSaved?.();
+				return result;
+			}
+			const changes = edits();
+			busy = true;
+			submitted = changes;
+			try {
+				// YouTube checks the snippet it already needs for its update.
+				if (platform !== "youtube" && Object.keys(changes).length) {
+					if (!await adapter.refresh() || snapshot()?.id !== row.id)
+						throw new Error("Could not verify this channel. Refresh first.");
+					for (const name of Object.keys(changes)) {
+						if (current.fields[name] !== row.fields[name] && current.fields[name] !== savedValue(name, changes[name]))
+							throw new Error("Details changed. Review your edits.");
+					}
+				}
+				const result = await submit(changes);
+				if (!result) return result;
+				if (!confirmSave(row, changes)) throw new Error("Save unconfirmed. Reload to check.");
+				// The platform may return a name for a verified category ID. Keep
+				// anything typed since this save started.
+				if (platform !== "youtube" && changes.category && input("category")?.value === changes.category) {
+					display("category", current.fields.category);
+				}
+				return result;
+			} finally {
+				submitted = null;
+				busy = false;
+			}
+		}
+
 		async function run(request) {
 			if (request.op === "list") {
 				const row = snapshot();
@@ -136,6 +216,7 @@
 					}
 					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts);
 					current.savedAt = request.savedAt;
+					if (request.afterSave && adapter.afterSyncSave) adapter.afterSyncSave();
 					return { row: current };
 				}
 				if (request.op === "select" && only && adapter.select) {
@@ -153,13 +234,7 @@
 						return { row: current, error: "Details changed. Review your edits." };
 				}
 				const result = await adapter.save(request.changes, verified);
-				if (!result || !snapshot() || row.id !== current.id) return { uncertain: true };
-				for (const [name, text] of Object.entries(request.changes)) {
-					if (name === "category") continue; // Some services return a label for a numeric ID.
-					const expected = name === "tags" ? text.split(",").map(s => s.trim()).filter(Boolean).join(", ") :
-						name === "title" ? text.trim() : text;
-					if (current.fields[name] !== expected) return { uncertain: true };
-				}
+				if (!result || !confirmSave(row, request.changes)) return { uncertain: true };
 				return { row: current };
 			} catch (error) {
 				return { error: error.message || "Could not update stream details.", uncertain: !!error.uncertain };
@@ -175,7 +250,7 @@
 				respond(request, result => window.dispatchEvent(new CustomEvent("ssnStreamInfoReply", { detail: { key, result } })));
 			});
 		}
-		return { only, loaded, edits, respond, snapshot, get busy() { return busy; } };
+		return { only, loaded, edits, saveLocal, respond, snapshot, get busy() { return busy; } };
 	};
 
 	window.SSNStreamEditor.only = detailsOnly;

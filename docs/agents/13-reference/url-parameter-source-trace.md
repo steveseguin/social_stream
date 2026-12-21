@@ -96,7 +96,7 @@ Use `dock.html` for the largest set of generated URL parameters.
 Source-checked families include:
 
 - connection: `session`, `s`, `id`, `password`, `server`, `server2`, `server3`, `localserver`, `label`
-- message layout: `compact`, `overlaymode`, `chatonly`, `hidemenu`, `showmenu`, `scale`, `padding`, `alignright`, `alignbottom`, `horizontal`, `rtl`
+- message layout: `compact`, `overlaymode`, `chatonly`, `hidemenu`, `showmenu`, `scale`, `padding`, `alignright`, `aligncenter`, `twolines`, `split`, `alignbottom`, `horizontal`, `rtl`
 - style: `darkmode`, `lightmode`, `transparent`, `chroma`, `font`, `googlefont`, colors, bubble styling, outline/glow/shadow options
 - filtering: source/user filters, bot/host filters, donation/member/event filters, private/public filtering, emoji-only filtering
 - queue and display state: `queueonly`, `pinnedonly`, `autoshow*`, `selfqueue`, save/reload/cache options

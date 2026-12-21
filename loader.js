@@ -46,6 +46,14 @@ async function loadScriptsInOrder() {
     const loadState = window.ssappBackgroundLoadState = { status: 'loading', currentScript: '', failures: [] };
     let onloadAtBrowserLoad = null;
     window.addEventListener('load', function () { onloadAtBrowserLoad = window.onload; }, { once: true });
+    // The optional script in background.html can be missing on the static mirror.
+    // Use SSApp's verified retries once, without delaying settings or imports.
+    if (ssappLoader && !window.WebMidi) {
+        window.ssappWebMidiReady = ssappLoader('./thirdparty/webmidi3.js').catch(error => {
+            console.warn('[MIDI] Could not load WebMidi:', error);
+        });
+    }
+
     // Core app scripts; SDK is now lazily loaded by background.js when needed
 
     const scripts = [

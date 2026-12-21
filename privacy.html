@@ -51,7 +51,7 @@
 </head>
 <body>
     <h1>Privacy Policy for Social Stream Ninja</h1>
-    <p><strong>Last Updated: September 8, 2026</strong></p>
+    <p><strong>Last Updated: December 21, 2026</strong></p>
 
     <p>Social Stream Ninja is open-source software for capturing, relaying, displaying, and automating live chat and related stream events. This policy applies to the Social Stream Ninja browser extension, the hosted Social Stream Ninja pages and overlays, the standalone desktop app commonly referred to as SSAPP, and the native Social Stream Ninja plugin for Elgato Stream Deck.</p>
 
@@ -84,7 +84,8 @@
 
     <h2>4. Local Storage and Device Storage</h2>
     <p>Social Stream Ninja stores a significant amount of working data locally on the user's device. Depending on the surface in use, this may include browser storage, localStorage, sessionStorage, IndexedDB, extension storage, Electron app storage, and optional files chosen by the user.</p>
-    <p>This local data may include settings, connected source details, cached channel or profile lookups, message history if the user enables it, and authentication/session data needed for enabled features.</p>
+    <p>This local data may include settings, connected source details, cached channel or profile lookups, and authentication/session data needed for enabled features.</p>
+    <p>The browser extension and standalone desktop app save captured chat messages and associated user information locally by default. This supports features such as chat history, first-time chatter detection and loyalty points. Users can disable this storage under "Chat history &amp; storage" by selecting "Disable the local message database".</p>
     <p>The standalone desktop app may also keep local recovery backups of settings and source storage on the device. Those local backups may include OAuth tokens or other session state so the app can restore a previous working session after restart or failure.</p>
     <p>The Stream Deck plugin stores its Social Stream Ninja session ID and connection preferences in Stream Deck's local plugin settings. Removing the plugin or clearing its settings removes that plugin configuration from Stream Deck.</p>
 
@@ -125,7 +126,10 @@
     <h2>9. Retention, Deletion, and User Control</h2>
     <p>Because much of Social Stream Ninja operates locally, retention usually depends on the user's device and configuration.</p>
     <ul>
-        <li>Local settings, caches, tokens, and backups may remain on the device until the user clears storage, removes sources, resets the app, deletes exported files, revokes tokens, or uninstalls the software.</li>
+        <li>Locally stored chat messages expire after 30 days by default. Expired messages are removed during periodic cleanup while the software is running. Users can override this limit to retain messages indefinitely.</li>
+        <li>Users can manually delete saved chat history using "Delete All History" in the local message database. Exported files must be deleted separately.</li>
+        <li>Local settings, saved logins, caches and backups may remain on the device after uninstalling the software to support future reinstalls.</li>
+        <li>Signing out, uninstalling the software and revoking third-party account permissions are separate actions. See <a href="docs/disconnect.html">how to revoke account access</a> for instructions.</li>
         <li>User-configured third-party destinations may keep copies of forwarded data under their own policies.</li>
         <li>Hosted helper services or APIs may log or retain technical request data according to their own practices. This policy does not guarantee any specific retention period for third-party services.</li>
     </ul>

@@ -10,6 +10,8 @@
     <link rel="icon" href="../images/kick.png" type="image/png">
     <link rel="stylesheet" href="kick.css?v=20261220-privacy">
     <link rel="stylesheet" href="websocket-responsive.css">
+    <link rel="stylesheet" href="../../shared/utils/oauthSignOut.css">
+    <script src="../../shared/utils/oauthSignOut.js"></script>
     <script src="../../shared/utils/sourceAutoBan.js"></script>
     <script src="kick-layout.js?v=20261220-privacy" defer></script>
 </head>
@@ -37,7 +39,7 @@
             </div>
             <div class="auth-row">
                 <button id="start-auth">Sign in with Kick</button>
-                <button id="sign-out" class="button-secondary">Sign out</button>
+                <button id="sign-out" class="button-secondary" style="display: none">Sign out</button>
                 <span id="auth-state" class="status-chip warning">Not signed in</span>
                 <label class="admin-toggle hidden" title="Turn off webhook alerts and backup chat in this profile. Direct chat stays available.">
                     <input type="checkbox" id="receive-webhook-alerts" checked>

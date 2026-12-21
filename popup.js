@@ -644,12 +644,29 @@ function setSpotifyAuthLabel(state) {
 	label.textContent = getTranslation(key, fallback);
 }
 
+let spotifySignOutExpiry;
+function showSpotifyAccountActions(connected, clearSaved = false) {
+	clearTimeout(spotifySignOutExpiry);
+	const button = document.getElementById('spotifySignOutButton');
+	const label = button.querySelector('[data-translate]');
+	document.getElementById('spotifyAuthStatus').style.display = connected ? 'inline' : 'none';
+	button.style.display = connected || clearSaved ? 'inline-block' : 'none';
+	label.dataset.translate = clearSaved ? 'clear-saved-sign-in' : 'spotify-sign-out';
+	label.textContent = getTranslation(label.dataset.translate, clearSaved ? 'Clear saved sign-in' : 'Sign Out');
+	button.title = clearSaved ? label.textContent : getTranslation('sign-out-of-spotify', 'Sign out of Spotify');
+}
+
 function updateSpotifyConnectionStatus(saved) {
 	const button = document.getElementById('spotifyAuthButton');
 	if (!button || !saved) return;
-	const connected = !!saved.spotifyAccessToken;
-	document.getElementById('spotifyAuthStatus').style.display = connected ? 'inline' : 'none';
-	document.getElementById('spotifySignOutButton').style.display = connected ? 'inline-block' : 'none';
+	const hasToken = !!saved.spotifyAccessToken;
+	// Spotify renews normal sessions. Only an access token without renewal ages out here.
+	const expiry = !saved.spotifyRefreshToken && Number(saved.spotifyTokenExpiry);
+	const connected = hasToken && (!expiry || expiry > Date.now());
+	showSpotifyAccountActions(connected, !connected && (hasToken || !!saved.spotifyRefreshToken));
+	if (connected && expiry) {
+		spotifySignOutExpiry = setTimeout(() => updateSpotifyConnectionStatus(saved), Math.min(expiry - Date.now(), 2147483647));
+	}
 	if (!button.disabled && (connected || saved.spotifyReconnectNeeded)) {
 		setSpotifyAuthLabel('reconnect');
 	}
@@ -665,8 +682,6 @@ function handleSpotifyAuthResultFromBackground(result) {
 		return;
 	}
 
-	const spotifyAuthStatus = document.getElementById('spotifyAuthStatus');
-	const spotifySignOutButton = document.getElementById('spotifySignOutButton');
 	const callbackDiv = document.getElementById('spotifyCallbackDiv');
 	const manualLinkContainer = document.getElementById('spotifyManualLinkContainer');
 	const manualLinkField = document.getElementById('spotifyManualAuthUrl');
@@ -715,12 +730,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	setSpotifyAuthLabel(result?.success ? 'reconnect' : 'connect');
 
 	if (result?.success) {
-		if (spotifyAuthStatus) {
-			spotifyAuthStatus.style.display = 'inline';
-		}
-		if (spotifySignOutButton) {
-			spotifySignOutButton.style.display = 'inline-block';
-		}
+		showSpotifyAccountActions(true);
 		if (callbackDiv) {
 			callbackDiv.style.display = 'none';
 		}
@@ -2166,6 +2176,14 @@ function getUsernameInput(type) {
   return document.getElementById(type) || document.querySelector(`[data-textsetting="${type}"], [data-textparam2="${type}"]`);
 }
 
+function saveUsernameEdit(input, entry, add) {
+  if (input.id !== 'blacklistusers') return updateSettings(input);
+  chrome.runtime.sendMessage({
+    cmd: 'saveSetting', type: 'textsetting', setting: 'blacklistusers',
+    value: input.value, blockEdit: { entry, add }
+  }, function () {});
+}
+
 function addUsername(username, type='blacklistusers') {
   const input = getUsernameInput(type);
   if (!input) return;
@@ -2191,7 +2209,7 @@ function addUsername(username, type='blacklistusers') {
     const search = editor && editor.querySelector('input[type="search"]');
     if (search) search.value = '';
     updateUsernameList(type);
-    updateSettings(input);
+    saveUsernameEdit(input, newEntry, true);
     if (editor) {
       const list = document.getElementById(type + 'List');
       list.scrollTop = list.scrollHeight;
@@ -2214,10 +2232,10 @@ function removeUsername(username, sourceType='', type='blacklistusers') {
   });
 
   if (index > -1) {
-    usernames.splice(index, 1);
+    const removed = usernames.splice(index, 1)[0];
     input.value = usernames.join(', ');
     updateUsernameList(type);
-    updateSettings(input);
+    saveUsernameEdit(input, removed, false);
     if (editor) {
       const search = editor.querySelector('input[type="search"]');
       const field = search && search.value ? search : document.getElementById('new' + type);
@@ -5216,6 +5234,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   } else {
     templateParams.delete("spotlightmotion");
   }
+  const allowVoiceCommands = document.getElementById("allowVoiceCommands30");
+  if (spotlight && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
+  else templateParams.delete("allowvoicecommands");
   if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
@@ -9270,6 +9291,12 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
             // Preserve imported links that explicitly combine transparency and chroma.
             'transparent': sync && 'chromacolor',
             'chromacolor': sync && 'transparent',
+            'aligncenter': ['alignright', 'split', 'inline', 'largeavatar', 'horizontal'],
+            'alignright': 'aligncenter',
+            'split': 'aligncenter',
+            'inline': 'aligncenter',
+            'largeavatar': 'aligncenter',
+            'horizontal': 'aligncenter',
             'includeprivate': 'privateonly',
             'privateonly': 'includeprivate',
             'nobeepmod': 'beeponlymod',
@@ -12107,9 +12134,17 @@ try {
 					updateSettings(picker, false);
 				}
 			}
-			if ((request.forPopup.chatPresetApplied || edit) &&
+			const blocked = request.forPopup.blockedUsers;
+			if ((request.forPopup.chatPresetApplied || edit || blocked) &&
 				(ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
-				if (edit) setChatPageBackground(edit.path, edit.value, false);
+				if (blocked) {
+					const input = getUsernameInput("blacklistusers");
+					document.getElementById("blacklistuserstoggle").checked = blocked.enabled;
+					if (input.value !== blocked.value) {
+						input.value = blocked.value;
+						updateUsernameList("blacklistusers");
+					}
+				} else if (edit) setChatPageBackground(edit.path, edit.value, false);
 				else showAppliedChatPreset(request.forPopup.chatPresetApplied);
 			}
             if (request.forPopup.settingsImported) {
@@ -17000,11 +17035,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					}).then(response => {
 						console.log("Manual callback result:", response);
 						if (response && response.success) {
-							spotifyAuthStatus.style.display = 'inline';
+							showSpotifyAccountActions(true);
 							setSpotifyAuthLabel('reconnect');
-						if (spotifySignOutButton) {
-							spotifySignOutButton.style.display = 'inline-block';
-							}
 							callbackDiv.style.display = 'none';
 							document.getElementById('spotifyCallbackInput').value = '';
 							showSpotifyAuthToast('success', 'Spotify Connected', 'Spotify callback completed successfully.');
@@ -17070,11 +17102,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					const manualLinkField = document.getElementById('spotifyManualAuthUrl');
 
 					if (response && response.success) {
-						spotifyAuthStatus.style.display = 'inline';
+						showSpotifyAccountActions(true);
 						setSpotifyAuthLabel('reconnect');
-						if (spotifySignOutButton) {
-							spotifySignOutButton.style.display = 'inline-block';
-						}
 
 						if (callbackDiv) {
 							callbackDiv.style.display = 'none';
@@ -17183,13 +17212,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Spotify Sign Out Button
 	if (spotifySignOutButton) {
 		spotifySignOutButton.addEventListener('click', function() {
-			if (confirm('Are you sure you want to sign out of Spotify?')) {
+			const clearSaved = !!spotifySignOutButton.querySelector('[data-translate="clear-saved-sign-in"]');
+			if (confirm(clearSaved ? 'Clear the saved Spotify sign-in?' : 'Are you sure you want to sign out of Spotify?')) {
 				// Send message to background script to clear Spotify tokens
 				sendSpotifyCommand({ cmd: "spotifySignOut" }).then(response => {
 					if (response && response.success) {
 						// Update UI
-						spotifyAuthStatus.style.display = 'none';
-						spotifySignOutButton.style.display = 'none';
 						setSpotifyAuthLabel('connect');
 						
 						updateSpotifyConnectionStatus({});
@@ -17204,10 +17232,9 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							}
 						}
 						
-						console.log('Successfully signed out of Spotify');
-						alert('Successfully signed out of Spotify');
+						alert(clearSaved ? 'Saved Spotify sign-in cleared.' : 'Successfully signed out of Spotify');
 					} else {
-						alert('Failed to sign out: ' + (response?.error || 'Unknown error'));
+						alert((clearSaved ? 'Could not clear saved sign-in: ' : 'Failed to sign out: ') + (response?.error || 'Unknown error'));
 					}
 				});
 			}
@@ -18424,7 +18451,7 @@ function openSpotlightChatPreview() {
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
     const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos", "stripmemberships",
-        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
+        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick", "allowvoicecommands",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
         "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
         "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];

@@ -3493,6 +3493,10 @@ details.wrapper[open] > .collapsible-text {
 									<span data-translate="membersttscommand">🤴 Only members can use the TTS command</span>
 								</div>
 
+								<div title="Read messages that sound like voice commands in English or Spanish. Hosts, moderators and VIPs are exempt from this filter." data-keywords="tts safety filter assistant Alexa Siri Google">
+									<label class="switch"><input type="checkbox" id="allowVoiceCommands1" data-param1="allowvoicecommands"><span class="slider round"></span></label>
+									<label for="allowVoiceCommands1" data-translate="allowvoicecommands">Allow risky voice commands</label>
+								</div>
 								<div data-keywords="no reflections echo avoid duplicates prevent reply playback self monitoring">
 									<label class="switch">
 										<input type="checkbox" data-param1="norelfectionstts" />
@@ -5051,12 +5055,19 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="message-appears-on-its-own-line-under-name"> ═ Message appears on its own line under name </span>
                                 </div>
-                                <div>
+                                <div title="Center each name above its message, like Movie Credits." data-keywords="centre centered centred alignment usernames messages movie credits">
+                                    <label class="switch">
+                                        <input type="checkbox" data-param1="aligncenter" aria-labelledby="dock-aligncenter-label" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span id="dock-aligncenter-label"><span class="popup-control-icon" aria-hidden="true">🎯</span><span data-translate="popup-center-align-chat">Center align chat</span></span>
+                                </div>
+                                <div title="Show names in the left column and messages in the right column.">
                                     <label class="switch">
                                         <input type="checkbox" data-param1="split" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="split-mode-messages-align-relative-to-center">✂️ Split mode (messages align relative to center) </span>
+                                    <span data-translate="split-mode-messages-align-relative-to-center">✂️ Split mode (two columns) </span>
                                 </div>
                                 <div title="Each message gets its own panel, and donations get a coloured card. Turn on Auto-hide message to make cards disappear after a set time.">
                                     <label class="switch">
@@ -6201,6 +6212,10 @@ details.wrapper[open] > .collapsible-text {
                             <!-- Global TTS Behavior Options -->
                             <div class="options_group tts-behavior-options">
                                 <h4><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-filters">TTS Filters</span></h4>
+                                <div title="Read messages that sound like voice commands in English or Spanish. Hosts, moderators and VIPs are exempt from this filter." data-keywords="tts safety filter assistant Alexa Siri Google">
+                                    <label class="switch"><input type="checkbox" id="allowVoiceCommands2" data-param2="allowvoicecommands"><span class="slider round"></span></label>
+                                    <label for="allowVoiceCommands2" data-translate="allowvoicecommands">Allow risky voice commands</label>
+                                </div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param2="ttsdonos" />
@@ -11401,6 +11416,10 @@ details.wrapper[open] > .collapsible-text {
 							<!-- Global TTS Behavior Options -->
 							<div class="options_group tts-behavior-options">
 								<h4><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-behaviours">TTS Behaviours</span></h4>
+								<div title="Read messages that sound like voice commands in English or Spanish. Hosts, moderators and VIPs are exempt from this filter." data-keywords="tts safety filter assistant Alexa Siri Google">
+									<label class="switch"><input type="checkbox" id="allowVoiceCommands10" data-param10="allowvoicecommands"><span class="slider round"></span></label>
+									<label for="allowVoiceCommands10" data-translate="allowvoicecommands">Allow risky voice commands</label>
+								</div>
 								<div>
 									<label class="switch">
 										<input type="checkbox" data-param10="readouturls" />
@@ -17273,6 +17292,10 @@ details.wrapper[open] > .collapsible-text {
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-ttsquick" type="number" data-textparam30="ttsquick" min="1" step="1" placeholder="Unlimited">
                                         <label for="spotlight-ttsquick" data-translate="spotlight-length">Character limit</label>
+                                    </div>
+                                    <div title="Read messages that sound like voice commands in English or Spanish. Hosts, moderators and VIPs are exempt from this filter." data-keywords="tts safety filter assistant Alexa Siri Google">
+                                        <label class="switch"><input type="checkbox" id="allowVoiceCommands30" data-param30="allowvoicecommands"><span class="slider round"></span></label>
+                                        <label for="allowVoiceCommands30" data-translate="allowvoicecommands">Allow risky voice commands</label>
                                     </div>
                                 </details>
                                 <a class="popup-guide-link" href="https://socialstream.ninja/docs/overlay-template-quick-start.html#spotlight-chat" target="_blank" rel="noopener" data-translate="ninja-setup-guide">Setup guide</a>

@@ -188,10 +188,17 @@ export class YoutubePlugin extends BasePlugin {
 
     const signOut = document.createElement('button');
     signOut.type = 'button';
-    signOut.className = 'btn btn--ghost';
-    signOut.textContent = 'Sign out';
-    signOut.addEventListener('click', () => this.signOut());
-    signOut.disabled = !this.token;
+    signOut.className = 'btn btn--ghost source-sign-out';
+    signOut.hidden = true;
+    signOut.addEventListener('click', () => {
+      if (!window.showOAuthSignOut) return this.signOut();
+      const saved = storage.get(TOKEN_KEY);
+      if (this.token?.accessToken !== saved?.accessToken) {
+        window.alert('YouTube sign-in changed. Reload this page before signing out.');
+        return;
+      }
+      window.showOAuthSignOut('YouTube', () => this.signOut(), () => storage.get(TOKEN_KEY), !this.isTokenValid());
+    });
 
     actions.appendChild(authButton);
     statusWrap.append(statusLabel, streamLabel, signOut);
@@ -314,8 +321,9 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   refreshStatus() {
+    const signedIn = this.updateSignOutButton(storage.get(TOKEN_KEY));
     if (this.statusLabel) {
-      if (this.token && !this.isTokenExpired()) {
+      if (signedIn) {
         const channelName = this.channelInfo?.title || 'Your channel';
         this.statusLabel.innerHTML = `Authorized as <strong>${safeHtml(channelName)}</strong>`;
 
@@ -350,19 +358,12 @@ export class YoutubePlugin extends BasePlugin {
       }
     }
 
-    if (this.signOutBtn) {
-      const signedIn = Boolean(this.token) && !this.isTokenExpired();
-      this.signOutBtn.disabled = !signedIn;
-      this.signOutBtn.hidden = !signedIn;
-    }
-
     if (this.authButton) {
-      const needsAuth = !this.isTokenValid();
-      this.authButton.hidden = !needsAuth;
+      this.authButton.hidden = signedIn;
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {
-      this.connectBtn.hidden = !this.isTokenValid() || this.state === 'connected' || this.state === 'connecting';
+      this.connectBtn.hidden = !signedIn || this.state === 'connected' || this.state === 'connecting';
       this.connectBtn.textContent = this.state === 'waiting' ? 'Check now' : 'Connect';
     }
   }
@@ -710,7 +711,8 @@ export class YoutubePlugin extends BasePlugin {
     }
 
     const expiresIn = parseInt(tokenResponse.expires_in, 10) || 0;
-    const refreshToken = tokenResponse.refresh_token || this.token?.refreshToken || null;
+    // An earlier sign-in may belong to a different Google account.
+    const refreshToken = tokenResponse.refresh_token || null;
     const scope = tokenResponse.scope || YT_SCOPES.join(' ');
 
     if (!tokenResponse.access_token) {
@@ -979,6 +981,7 @@ export class YoutubePlugin extends BasePlugin {
       throw this.createApiError(errBody, broadcastRes.status, 'liveBroadcasts');
     }
     const broadcastData = await broadcastRes.json();
+    if (signal?.aborted) return null;
     if (broadcastData.items && broadcastData.items.length) {
       const activeItems = broadcastData.items.filter(item =>
         item.status?.lifeCycleStatus === 'live' ||
@@ -1794,6 +1797,7 @@ export class YoutubePlugin extends BasePlugin {
       return;
     }
 
+    const token = this.token;
     const headers = {
       Authorization: `Bearer ${this.token.accessToken}`,
       Accept: 'application/json'
@@ -1829,6 +1833,7 @@ export class YoutubePlugin extends BasePlugin {
     }
 
     const data = await res.json();
+    if (token !== this.token) return;
     if (!Array.isArray(data.items) || data.items.length === 0) {
       return;
     }

@@ -768,6 +768,38 @@
 			}
 
 
+			body.aligncenter .highlight-chat {
+				display: block;
+				box-sizing: border-box;
+				text-align: center;
+				padding-left: 0;
+				padding-right: 0;
+			}
+
+			.aligncenter .hl-firstline,
+			.aligncenter .hl-firstline .hl-name {
+				justify-content: center;
+				flex-wrap: wrap;
+			}
+
+			.aligncenter .hl-firstline .hl-name {
+				min-width: 0;
+				max-width: calc(100% - 10px);
+				box-sizing: border-box;
+				overflow-wrap: anywhere;
+			}
+
+			body.aligncenter .hl-firstline .time-arrived {
+				margin: 0 5px;
+				padding: 0;
+				left: 0;
+			}
+
+			.aligncenter .hl-message.bubble {
+				margin: 0 5px;
+				padding-left: 12px;
+			}
+
 			.twoLines.alignright .hl-firstline {
 				display: flex;
 				margin: 3px 0 5px 0;
@@ -3936,8 +3968,9 @@
 			var applyCustomActions = false;
 			var showsource = true;
 			var compactmode = false;
+			var alignCenter = urlParams.has("aligncenter") && !urlParams.has("horizontal") && !urlParams.has("largeavatar");
 			// Specialized layouts own their row structure; inline flow only applies to the standard layout.
-			var inlinechat = urlParams.has("inline") &&
+			var inlinechat = urlParams.has("inline") && !alignCenter &&
 				!urlParams.has("compact") &&
 				!urlParams.has("overlaymode") &&
 				!urlParams.has("horizontal") &&
@@ -4801,12 +4834,13 @@
 			if (urlParams.has("largeavatar")) {
 				largeavatar = true;
 				getById("output").classList.add("largeavatar");
-			} else if (urlParams.has("twolines")) {
+			} else if (alignCenter || urlParams.has("twolines")) {
 				tainted = true;
 				twoLines = true;
 				document.documentElement.style.setProperty("--list-or-horizontal", "block");
 				document.documentElement.style.setProperty("--time-arrived-padding", "8px");
 				document.body.classList.add("twoLines");
+				if (alignCenter) document.body.classList.add("aligncenter");
 			}
 
 			var hideUnknownAvatar = false;
@@ -4815,7 +4849,7 @@
 			}
 
 			var splitMode = "";
-			if (urlParams.has("split")) {
+			if (!alignCenter && urlParams.has("split")) {
 				splitMode = " splitMode";
 			}
 			
@@ -5167,6 +5201,7 @@
 
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
+			let hideBlockedUsers = true;
 			const blockedAccountIds = new Map();
 			const blockedNames = new Map();
 
@@ -6270,7 +6305,7 @@
 				filtertid = filtertid.split(",").map(Number);
 			}
 			
-			if (urlParams.has("alignright")) {
+			if (!alignCenter && urlParams.has("alignright")) {
 				// document.documentElement.style.setProperty("--list-or-horizontal", "flex");
 				document.documentElement.style.setProperty("--flex-direction", "row-reverse");
 				//textDirection = "rtl";
@@ -9706,6 +9741,9 @@
 					} else if (data.action == "twitchTimeoutResult") {
 						handleSourceTimeoutResult(data);
 						return true;
+					} else if (data.action === "hideBlockedUsers" && typeof data.value === "boolean") {
+						hideBlockedUsers = data.value;
+						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
 					} else if (data.action == "clearOverlay") {
@@ -10908,7 +10946,9 @@
 			function isBlockedInDock(entries, type) {
 				if (!entries) return false;
 				const source = normalizeSourceControlType(type);
-				return entries.some(entry => entry.type === "*" || entry.type === source);
+				// View-only, helper and disconnected blocks are local to this Dock.
+				return entries.some(entry => (hideBlockedUsers || entry.username === null) &&
+					(entry.type === "*" || entry.type === source));
 			}
 
 			function blockUser(element) {
@@ -13479,6 +13519,10 @@
 					if (largeavatar) {
 						var node = createElementFromHTML('<div id="msg_' + safeDataId + '" ' + mid + ' data-menu="context-menu" class="highlight-chat' + expand + '" data-source-type="' + safeDataType + '">' + '<div class="hl-leftside">' + chatImg + showType + "</div>" + '<div class="hl-rightside' + larger + '">' + '<div class="hl-righttopline">' + chatname + channelSourceName + timeArrived  +  "<div class='queueid'></div>" + "</div>" + '<div class="hl-message">' + '<span class="hl-content" dir="' + textDirection + '" id="content_' + safeDataId + '">' + chatmessage + "</span>" + addImage + donationHTML + "</div>" + "</div></div>");
 					} else if (twoLines) {
+						if (alignCenter) {
+							chatname += timeArrived;
+							timeArrived = "";
+						}
 						var node = createElementFromHTML('<div id="msg_' + safeDataId + '" ' + mid + ' data-menu="context-menu" class="highlight-chat' + larger + expand + '" data-source-type="' + safeDataType + '">' + '<div class="hl-firstline">' + "" + "<div class='queueid'></div>" + showType + chatImg + chatname + '</div><div class="hl-message"><span class="hl-content" dir="' + textDirection + '" id="content_' + safeDataId + '">'+ timeArrived  + chatmessage + "</span>" + addImage + donationHTML + "</div></div>");
 					} else if (splitMode) {
 						var node = createElementFromHTML('<div id="msg_' + safeDataId + '" ' + mid + ' data-menu="context-menu" class="highlight-chat' + (horizontal ? "" : " split-row") + larger + expand + '" data-source-type="' + safeDataType + '">' + "<div class='queueid' title='Order in Queue, with 1 being next up.'></div>" + "<div class='leftside " + larger + "'>"  + showType  + chatImg + chatname + "</div>" + '<div class="hl-message hl-content" dir="' + textDirection + '" id="content_' + safeDataId + '">' + chatmessage + "</div>" + addImage + donationHTML + "</div>");

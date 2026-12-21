@@ -94,26 +94,22 @@ export class TwitchPlugin extends BasePlugin {
 
     const signOut = document.createElement('button');
     signOut.type = 'button';
-    signOut.className = 'btn btn--ghost';
-    signOut.textContent = 'Sign out';
-    signOut.addEventListener('click', () => this.signOut());
-    signOut.disabled = !this.token;
+    signOut.className = 'btn btn--ghost source-sign-out';
+    signOut.hidden = true;
+    signOut.addEventListener('click', () => {
+      if (!window.showOAuthSignOut) return this.signOut();
+      window.showOAuthSignOut('Twitch', () => this.signOut(), () => {
+        const saved = storage.get(TOKEN_KEY);
+        if (!saved || saved.accessToken !== this.token?.accessToken) return null;
+        return { accessToken: saved.accessToken, clientId: saved.clientId || storage.get(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID };
+      }, !this.isTokenValid());
+    });
 
     actions.appendChild(authButton);
 
     const statusWrap = document.createElement('div');
     statusWrap.className = 'plugin-status';
     statusWrap.append(statusLabel, channelStatus, signOut);
-    if (useProductionReturn(storage.get(CLIENT_ID_KEY, DEFAULT_CLIENT_ID))) {
-      const help = document.createElement('div');
-      help.className = 'source-card__subtext';
-      const link = document.createElement('a');
-      link.href = '/lite/';
-      link.textContent = 'Lite';
-      help.append('Twitch returns to ', link, '. Reopen beta after sign-in.');
-      statusWrap.appendChild(help);
-      this.signInHelp = help;
-    }
     container.appendChild(statusWrap);
     this.clientIdInput = null;
     this.channelInput = null;
@@ -152,8 +148,9 @@ export class TwitchPlugin extends BasePlugin {
   }
 
   refreshStatus() {
+    const signedIn = this.updateSignOutButton(storage.get(TOKEN_KEY));
     if (this.statusLabel) {
-      if (this.token && !this.isTokenExpired()) {
+      if (signedIn) {
         const name = this.identity?.display_name || this.identity?.login;
         this.statusLabel.innerHTML = name ? `Authorized as <strong>${safeHtml(name)}</strong>` : 'Authorized.';
         this.statusLabel.hidden = false;
@@ -174,20 +171,12 @@ export class TwitchPlugin extends BasePlugin {
       }
     }
 
-    if (this.signOutBtn) {
-      const signedIn = Boolean(this.token) && !this.isTokenExpired();
-      this.signOutBtn.disabled = !signedIn;
-      this.signOutBtn.hidden = !signedIn;
-      if (this.signInHelp) this.signInHelp.hidden = signedIn;
-    }
-
     if (this.authButton) {
-      const needsAuth = !this.isTokenValid();
-      this.authButton.hidden = !needsAuth;
+      this.authButton.hidden = signedIn;
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {
-      this.connectBtn.hidden = !this.isTokenValid() || this.state === 'connected';
+      this.connectBtn.hidden = !signedIn || this.state === 'connected';
     }
   }
 
@@ -261,6 +250,7 @@ export class TwitchPlugin extends BasePlugin {
 
     const tokenData = {
       accessToken: access,
+      clientId: storage.get(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID,
       tokenType: params.get('token_type') || 'Bearer',
       expiresAt: Date.now() + (expires - 60) * 1000
     };
