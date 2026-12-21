@@ -6,7 +6,7 @@
         if (new URLSearchParams(location.search).has('breaks')) {
             var workspace = null;
             var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'shared/monetization/breaks.css'; document.head.appendChild(css);
-            function failed() { status('Breaks could not load. Update Social Stream and reload this page.', 'error'); }
+            function failed() { status('Breaks could not load. Update Social Stream Ninja and reload this page.', 'error'); }
             var access = document.createElement('script'); access.src = 'shared/monetization/breaks-access.js'; access.onerror = failed;
             access.onload = function () {
                 var core = document.createElement('script'); core.src = 'shared/monetization/breaks-core.js'; core.onerror = failed;
@@ -53,7 +53,7 @@
         }
         function unavailable(message) { state = null; stateText.textContent = message; controls(); }
         function render(next) {
-            if (!next || !Array.isArray(next.items)) throw new Error(t('unknown', 'Product state unavailable. Update Social Stream.'));
+            if (!next || !Array.isArray(next.items)) throw new Error(t('unknown', 'Product state unavailable. Update Social Stream Ninja.'));
             var selected = select.value || (next.selected && next.selected.url) || (next.items[0] && next.items[0].url) || '';
             select.textContent = '';
             next.items.forEach(function (item) { var option = document.createElement('option'); option.value = item.url; option.textContent = item.name || item.url; select.appendChild(option); });
@@ -62,7 +62,7 @@
             }
             select.value = selected;
             state = next;
-            var labels = {offline:'Social Stream is off', disabled:'Products are disabled', hidden:'Products hidden', pinned:'Selected product', scheduled:'Scheduled product'};
+            var labels = {offline:'Social Stream Ninja is off', disabled:'Products are disabled', hidden:'Products hidden', pinned:'Selected product', scheduled:'Scheduled product'};
             stateText.textContent = t(next.mode, labels[next.mode] || 'Product state unavailable') + ((next.mode === 'pinned' || next.mode === 'scheduled') && next.selected ? ': ' + next.selected.name : '') + (next.remainingSeconds > 0 ? t('remaining', ' ({seconds}s remaining)', {seconds:next.remainingSeconds}) : '');
             controls();
         }

@@ -192,7 +192,7 @@
     } catch (e) {
         console.error(e);
     }
-    console.log("SOCIAL STREAM INJECTED");
+    console.log("Social Stream Ninja injected");
 
     var hasRun = false;
     document.addEventListener("DOMContentLoaded", function () {

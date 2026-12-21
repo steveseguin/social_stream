@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": "。ページ自身が受信したチャットを透明な背景に表示します。別のLiteタブ、ドック、中継接続は不要で、同じセッションのほかのオーバーレイには送信しません。",
     "1. Set up your overlay": "1. オーバーレイを設定する",
     "2. Choose your sources": "2. ソースを選ぶ",
-    "3. Use your existing Social Stream setup": "3. 既存のSocial Stream設定を使う",
+    "3. Use your existing Social Stream Ninja setup": "3. 既存のSocial Stream Ninja設定を使う",
     "A source is idle or shows an error": "ソースが待機状態かエラーになる",
     "Activity's": "Activityの",
     "Add it under OBS's": "OBSの次の項目から追加します：",

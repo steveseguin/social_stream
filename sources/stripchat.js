@@ -566,7 +566,7 @@
 		return null;
 	}
 
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var checkReady = setInterval(function () {
 		resetRoomIfChanged();
@@ -575,7 +575,7 @@
 			if (chatContainer !== currentChatContainer) {
 				currentChatContainer = chatContainer;
 				currentChatContainer.dataset.ssnMarked = "true";
-				console.log("Social Stream - Stripchat chat connected");
+				console.log("Social Stream Ninja - Stripchat chat connected");
 				if (!hasInitializedChat) {
 					primeChatContainer(chatContainer);
 					hasInitializedChat = true;

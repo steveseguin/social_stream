@@ -77,7 +77,7 @@ Use this branch when capture works but display does not:
 
 Use this branch when the user is in the Electron app:
 
-- Confirm the app is using the intended Social Stream source root, not an invalid folder or stale imported zip.
+- Confirm the app is using the intended Social Stream Ninja source root, not an invalid folder or stale imported zip.
 - If login is blocked inside the app, try the Chrome extension path or a WebSocket connector from the regular browser where possible.
 - For settings loss, avoid telling the user to clear app data first. Preserve settings/backups and inspect app storage behavior.
 - If a workflow works in Chrome but not in the app, suspect Electron login context, preload bridge, IPC, or app-specific platform handler differences.

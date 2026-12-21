@@ -535,7 +535,7 @@ try {
 		activeObserver.observe(target, config);
 	}
 	
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	var checkReady = setInterval(function(){
 		
@@ -544,7 +544,7 @@ try {
 			if (observedChatRoot === mainChat && activeObserver && mainChat.isConnected){
 				return;
 			}
-			console.log("Social Stream Start");
+			console.log("Social Stream Ninja Start");
 			observedChatRoot = mainChat;
 			onElementInserted(mainChat);
 		} 

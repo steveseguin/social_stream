@@ -98,7 +98,7 @@ Entries: 44.
 
 ### Layout
 
-Entries: 13.
+Entries: 15.
 
 | Parameter | Aliases | Values | Short Description |
 | --- | --- | --- | --- |
@@ -106,10 +106,11 @@ Entries: 13.
 | `horizontalreverse` | `horizontalreverse` | boolean | When horizontal is enabled, enters left-to-right mode so newest messages slide in from the left |
 | `alignbottom` | `alignbottom` | boolean | Makes messages start from bottom |
 | `alignright` | `alignright` | boolean | Aligns messages to the right side |
+| `aligncenter` | `aligncenter` | boolean | Centers each name above its message, with any visible icons and timestamp on the name line |
 | `rtl` | `rtl` | boolean | Enables right-to-left text direction |
 | `fixed` | `fixed` | boolean | Makes messages overlap each other |
 | `twolines` | `twolines` | boolean | Places messages on a separate line below usernames |
-| `split` | `split` | boolean | Enables split mode for message alignment |
+| `split` | `split` | boolean | Shows names and messages in separate columns |
 | `bubble` | `bubble` | boolean | Styles messages as chat bubbles |
 | `namebubble` | `namebubble` | boolean | Adds a separate rounded bubble behind usernames (bubble mode) |
 | `cards` | `cards` | boolean | Shows each message as its own card, with coloured cards for donations and members. Pair with `showtime` to make cards disappear after a set time |

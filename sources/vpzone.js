@@ -1172,7 +1172,7 @@
 		sendResponse(false);
 	});
 
-	console.log("Social Stream injected: VPZone");
+	console.log("Social Stream Ninja injected: VPZone");
 
 	currentChannelSlug = getChannelSlugFromUrl();
 	refreshSourceBranding();

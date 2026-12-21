@@ -443,7 +443,7 @@
 		} catch(e){}
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		try {

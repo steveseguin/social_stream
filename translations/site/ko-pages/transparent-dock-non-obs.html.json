@@ -11,7 +11,7 @@
     "Copy the updated Dock URL and replace the old URL in the app where you display it. If it is already open, reload it.": "업데이트된 도크 URL을 복사하여 표시용 앱의 기존 URL을 교체하세요. 이미 열려 있다면 다시 로드하세요.",
     "Green page background": "초록색 페이지 배경",
     "Hide menu bar": "메뉴 모음 숨기기",
-    "If the Dock URL is opened in MELD, the Social Stream desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "MELD, Social Stream 데스크톱 앱 또는 다른 브라우저 컨테이너에서 도크 URL을 열면 큰 회색 사각형과 하단 메뉴 모음이 나타날 수 있습니다. 도크는 작동 중이며 페이지 배경이 아직 투명하지 않은 상태입니다.",
+    "If the Dock URL is opened in MELD, the Social Stream Ninja desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "MELD, Social Stream Ninja 데스크톱 앱 또는 다른 브라우저 컨테이너에서 도크 URL을 열면 큰 회색 사각형과 하단 메뉴 모음이 나타날 수 있습니다. 도크는 작동 중이며 페이지 배경이 아직 투명하지 않은 상태입니다.",
     "If the Grey Box Remains": "회색 상자가 남아 있을 때",
     "Make the chat Dock transparent and hide its bottom menu when you are not using OBS.": "OBS를 사용하지 않을 때 채팅 도크를 투명하게 만들고 하단 메뉴를 숨기세요.",
     "OBS Browser Sources are transparent by default, so this manual setting is mainly needed for MELD, desktop overlay windows, and other non-OBS browser containers.": "OBS 브라우저 소스는 기본적으로 투명하므로, 이 수동 설정은 주로 MELD, 데스크톱 오버레이 창, 기타 OBS 외부 브라우저 컨테이너에서 필요합니다.",

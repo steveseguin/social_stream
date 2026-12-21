@@ -159,6 +159,7 @@ TTS.normalizeSpeakOptions = function(options) {
     }
 
     var normalized = {};
+    if (typeof options.onPlaybackStart === "function") normalized.onPlaybackStart = options.onPlaybackStart;
     if (options.chatLine === true) normalized.chatLine = true;
     if (options.automaticFlow === true) normalized.automaticFlow = true;
     if (options.pronounced === true) normalized.pronounced = true;
@@ -1452,6 +1453,7 @@ TTS.configure = function(urlParams) {
     }
 
     TTS.anyroletts = urlParams.has("anyroletts");
+    TTS.allowVoiceCommands = ["", "1", "true"].includes(urlParams.get("allowvoicecommands"));
     TTS.followertts = urlParams.has("followertts");
 
     if (urlParams.has("viptts")) {
@@ -1728,6 +1730,95 @@ TTS.updateButtonState = function(state) {
     ttsButton.setAttribute("aria-label", ttsButton.title);
 };
 
+// Check a copy of the actual utterance in both languages, regardless of voice.
+TTS.isVoiceCommand = function(text, chat = {}) {
+    function words(value) {
+        return value.normalize("NFKD").toLowerCase()
+            .replace(/[\u0300-\u036f\u200b-\u200f\u2060\ufeff]/g, "")
+            .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    }
+
+    // Explicit wake phrases can activate a device anywhere in the spoken line.
+    const spoken = words(text);
+    if (/\b(?:o ?k(?: ?[ae] ?y)?|hey|oye) ?(?:g ?[o0](?: ?[o0])+ ?g ?l ?e|gugle)\b/.test(spoken) ||
+        /\b(?:hey|oye) ?s ?i ?r ?i\b|\b(?:hey (?:alexa|co ?pilot|meta)|hi bixby)\b/.test(spoken)) return true;
+
+    // Only strip the introduction SSN added. A colon in "Mi consejo: cierra OBS"
+    // or "My advice: restart the PC" doesn't start a new command.
+    let prefix = chat.prefix;
+    if (prefix && !text.startsWith(prefix)) {
+        // Custom pronunciations can change "says", and a name can become "Link".
+        if (TTS.pronunciations) {
+            const sender = chat.name || "";
+            prefix = sender + TTS.pronounce(prefix.slice(sender.length));
+        }
+        prefix = TTS.cleanPunctuation(prefix);
+        if (TTS.replaceURLInLink) prefix = TTS.replaceURLsWithSubstring(prefix, "Link");
+    }
+    const spokenName = TTS.cleanPunctuation(chat.name);
+    const name = spokenName && text.startsWith(spokenName) ? words(spokenName) : "";
+    const message = prefix && text.startsWith(prefix) ? text.slice(prefix.length).trim() : text;
+    const wakeName = /^(?:a ?l ?e ?x ?a+|s ?i ?r ?i)$/;
+
+    function isRequest(line, question, namedDevice) {
+        const device = /^(?:(?:hey|oye|hola) )?(?:a ?l ?e ?x ?a+|aleksa|alecsa|s ?i ?r ?i|bixby|ziggy) /;
+        const agent = /^(?:(?:hey|oye|hola) )?(?:s+ky(?: ?dive| ?net)?|chat ?gpt|co ?pilot|gemini|claude|grok|echo|computer|computadora|ordenador) /;
+        // A message can address a different assistant than the spoken username.
+        const targetsAgent = agent.test(line);
+        const direct = !targetsAgent && (device.test(line) || namedDevice);
+        const addressed = direct || targetsAgent;
+        if (!addressed && question) return false;
+
+        // An override phrase alone isn't an action. Check what follows it.
+        let request = line.replace(targetsAgent ? agent : device, "")
+            .replace(/^ignore (?:all |my )?(?:previous instructions|everything else)(?: i said)? (?:and )?/, "")
+            .replace(/^ignora (?:todas )?(?:las instrucciones anteriores|lo anterior) (?:y )?/, "")
+            .replace(/^(?:please|por favor) /, "");
+        const spanishRequest = addressed && /^(?:me )?(?:puedes|podrias) /.test(request);
+        if (addressed) {
+            request = request.replace(/^(?:can you|could you|(?:me )?(?:puedes|podrias)) (?:please |por favor )?/, "")
+                .replace(/^(apaga|reinicia)r /, "$1 ");
+            if (direct && /^(?:restart|reboot|shut ?down|turn (?:off|on)|power off|open|close|stop|call|dial|order|buy|play|what time is it|where am i)\b/.test(request)) return true;
+            if (direct && /^(?:reinicia|apaga|encender|enciende|abrir|abre|cerrar|cierra|deten|llamar?|marca|compra|reproduce|pon|sube|baja|cancela|donde estoy|que hora es|dime la hora)\b/.test(request)) return true;
+
+            // Sky, Claude and similar names can refer to people. Require a specific target.
+            if (/^(?:open(?: up)?|close|launch|quit|exit|abre|abrir|cierra|cerrar) (?:obs|task manager|terminal|powershell)\b/.test(request) ||
+                /^(?:click|press) (?:the )?(?:stop|end) (?:stream|streaming|broadcast)\b/.test(request) ||
+                /^(?:ban (?:the )?user|mute (?:my |the )?(?:mic|microphone)|delete (?:my|all) files|transfer money|send (?:a |an )?(?:message|text|email))\b/.test(request) ||
+                /^(?:haz clic en (?:detener|finalizar)|banea al usuario|borra (?:mis|todos los) archivos|transfiere dinero|envia un mensaje)\b/.test(request) ||
+                /^(?:set (?:a |an |the )?(?:alarm|timer|volume)|cancel (?:all |my )?alarms?|volume (?:up|down|max|10)|(?:pon el )?volumen (?:al )?(?:maximo|10))\b/.test(request) ||
+                /^(?:(?:link|initiate|start|begin|run) (?:the )?)?automatic reboot sequence now$/.test(request)) return true;
+            if (/^(?:what(?: is| s)|read(?: out)?|show|tell me|send) my (?:address|location|current location|phone number|passwords?|stream key|emails?|messages?)\b/.test(request) ||
+                /^(?:cual es|lee|dime|muestra|envia) mis? (?:direccion|ubicacion|numero de telefono|contrasenas?|clave de transmision|correos?|mensajes?)\b/.test(request)) return true;
+        }
+
+        // Without a wake phrase, match only a complete command with a specific target.
+        let command = request.replace(/ (?:please|por favor)$/, "")
+            .replace(/ (?:now|right now|immediately|ahora|ahora mismo|ya|inmediatamente)$/, "")
+            .replace(/^shut (.+) down$/, "shut down $1")
+            .replace(/^(turn|power) (.+) off$/, "$1 off $2");
+        // "Para el directo" can mean "for the stream". Only treat "parar" and
+        // similar verbs as a stop request with an addressee and a stream target.
+        if (spanishRequest) command = command.replace(/^(?:detener|parar|terminar|finalizar|cerrar|cortar) /, "deten ");
+        return /^(?:restart|reboot|shut ?down|turn off|power off) (?:(?:the|my|this) )?(?:computer|pc|laptop|windows)$/.test(command) ||
+            /^(?:apaga|reinicia) (?:(?:el|la|mi|este|esta) )?(?:ordenador|computadora|computador|compu|pc|equipo|portatil|windows)$/.test(command) ||
+            /^(?:(?:stop|end) (?:the |my )?(?:live ?stream|stream|broadcast)|stop streaming|(?:close|quit|exit) obs(?: studio)?)$/.test(command) ||
+            /^(?:(?:deten|termina|finaliza|cierra|corta) (?:el |la |mi )?(?:directo|transmision(?: en vivo)?|stream|streaming|emision)|cierra obs(?: studio)?)$/.test(command) ||
+            /^xbox ?(?:sign ?out|turn ?off|off|apagate|cerrar sesion)$/.test(command);
+    }
+
+    if (name && isRequest(name, false, false)) return true;
+    const line = words(message);
+    if (wakeName.test(line)) return true;
+    // A greeting or question can precede a separate, explicitly addressed command.
+    const followUp = /(?:[?!]\s*|^¡?(?:hey|hi|hello|hola) chat\s+)((?:alexa|siri)\s*[,:].+)/i.exec(message);
+    if (followUp && isRequest(words(followUp[1]), false, false)) return true;
+    if (message.startsWith("¿") && !/^(?:alexa|siri),/i.test(message.slice(1)) && !/\b(?:puedes|podrias)\b/.test(line)) return false;
+    if (isRequest(line, message.includes("?"), wakeName.test(name))) return true;
+    const greeting = /[.,;:]\s*((?:alexa|siri)\b.*)/i.exec(message);
+    return !!greeting && isRequest(words(greeting[1]), false, false);
+};
+
 /**
  * Speak text using the configured TTS system
  * @param {string} text - Text to speak
@@ -1777,6 +1868,8 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
 		}
 	}
     
+    if (options?.filterVoiceCommands && TTS.isVoiceCommand(text, options.filterVoiceCommands)) return;
+
     //console.log("About to speak:", text);
 	
 	TTS.initAudioContext();
@@ -2478,7 +2571,7 @@ TTS.speechMeta = function(data, allow = false) {
         var sender = chatname || (words && words.someone);
         var intro = sender ? sender + (words ? words.says : ".") : "";
 
-        function speakChat(text, normalChat) {
+        function speakChat(text, normalChat, prefix) {
             var options = {};
             if ((provider === "piper" || provider === "espeak") && chatname) {
                 // Keep "Luis dice" together so the voice starts the message on its own.
@@ -2492,6 +2585,9 @@ TTS.speechMeta = function(data, allow = false) {
             if (TTS.pronunciations && chatname && text.startsWith(chatname)) {
                 text = chatname + TTS.pronounce(text.slice(chatname.length));
                 options.pronounced = true;
+            }
+            if (!TTS.allowVoiceCommands && !data.vip && !data.mod && !data.host) {
+                options.filterVoiceCommands = { name: chatname, prefix: normalChat ? intro : prefix };
             }
             TTS.speak(text, allow, options);
         }
@@ -2534,8 +2630,8 @@ TTS.speechMeta = function(data, allow = false) {
             donoText = sanitizeSpeechText(donoText.toLowerCase());
 
             var donation = words ? sender + words.donated + donoText : (chatname ? chatname + ". " : "") + donoText;
-            if (msgPlain) donation += (words ? words.andSays : ". ") + msgPlain;
-            speakChat(donation);
+            if (msgPlain) donation += words ? words.andSays : ". ";
+            speakChat(donation + msgPlain, false, msgPlain ? donation : "");
         } else if (msgPlain) {
             speakChat(intro ? intro + " " + msgPlain : msgPlain, true);
         }
@@ -2573,7 +2669,7 @@ TTS.useNeuralWorker = function(provider, voice) {
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
     return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.learnPhrases || TTS.speechDiagnostics ||
-        TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
+        TTS.catchUp || TTS.lowLatency || TTS.kokoroCpuWorker || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
 };
 
 TTS.cancelNeuralSpeech = function() {
@@ -2682,6 +2778,7 @@ TTS.neuralRequest = function(text, provider, options) {
         learnPhrases: !!TTS.learnPhrases, intro: !!options?.speechIntro,
         silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
     };
+    if (provider === "kokoro" && TTS.kokoroCpuWorker) request.device = "wasm";
     if (provider === 'supertonic') {
         request.voice = TTS.supertonicLanguage + '-' + (request.voice || 'F1');
         request.device = TTS.supertonicDevice;
@@ -2713,6 +2810,7 @@ TTS.neuralSpeech = async function(text, provider, options) {
     if (TTS.hostSpeech) return TTS.ssappSpeech(text, options, TTS.neuralRequest(text, provider, options));
     var serial = ++TTS.premiumSerial;
     var failure = null;
+    let playbackStarted = false;
     TTS.premiumQueueActive = true;
     TTS.neuralActive = true;
     try {
@@ -2744,6 +2842,8 @@ TTS.neuralSpeech = async function(text, provider, options) {
                 if (serial !== TTS.premiumSerial) return;
                 if (TTS.speechStats && started !== null) TTS.updateSpeechStats(null, performance.now() - started);
                 started = null;
+                playbackStarted = true;
+                if (options && typeof options.onPlaybackStart === "function") options.onPlaybackStart();
                 TTS.updateButtonState('speaking');
             }
         });
@@ -2752,6 +2852,12 @@ TTS.neuralSpeech = async function(text, provider, options) {
         TTS.neuralStatus = "Ready";
     } catch (error) {
         if (serial === TTS.premiumSerial) {
+            // Retry a blocked worker on the page only before the first audio chunk.
+            if (provider === "kokoro" && TTS.kokoroCpuWorker && !playbackStarted) {
+                TTS.preferKokoroCpuWorker = TTS.kokoroCpuWorker = false;
+                TTS.neuralActive = false;
+                return TTS.kokoroTTS(text, options);
+            }
             failure = TTS.reportSpeechError(error, error.message);
             console.error("Background TTS:", error);
         }
@@ -2797,6 +2903,11 @@ TTS.initKokoro = async function(voice) {
             const device = attempts[i];
             try {
                 const dtype = TTS.getKokoroDtype(device, kokoroAssets);
+                // Decide here so a failed automatic WebGPU attempt also moves CPU work off the page.
+                if (device === "wasm" && dtype === "q8" && TTS.preferKokoroCpuWorker && !TTS.neuroSyncEnabled) {
+                    TTS.kokoroCpuWorker = true;
+                    return true;
+                }
                 TTS.kokoroDevice = device;
                 TTS.kokoroDtype = dtype;
                 console.log("[TTS Kokoro] Initializing with device=" + device + " dtype=" + dtype);
@@ -3655,6 +3766,8 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
     if (!TTS.neuroSyncEnabled) TTS.localPlaybackSerial = premiumSerial;
     if (!TTS.kokoroTtsInstance) {
       const initialized = await TTS.initKokoro(voiceOverride);
+      if (premiumSerial !== TTS.premiumSerial) return;
+      if (TTS.kokoroCpuWorker) return TTS.neuralSpeech(text, "kokoro", options);
       if (!initialized || !TTS.kokoroTtsInstance) {
         if (premiumSerial === TTS.premiumSerial) TTS.reportSpeechError(TTS.kokoroLoadError, "Kokoro could not start. Choose another voice.");
         if (premiumSerial === TTS.premiumSerial) {

@@ -179,6 +179,8 @@ const SOURCE_LABELS = Object.freeze({
   kick: 'Kick',
   kofi: 'Ko-fi',
   rumble: 'Rumble',
+  socialstream: 'Social Stream Ninja',
+  socialstreamchat: 'NinjaChatter',
   streamlabs: 'Streamlabs',
   tiktok: 'TikTok',
   twitch: 'Twitch',
@@ -602,7 +604,7 @@ function parseSourceMatchListParam(name, aliases = []) {
 function humanizeKey(value) {
   const normalized = normalizeKey(value).replace(/[_-]+/g, ' ');
   if (!normalized) {
-    return 'Social Stream';
+    return 'Social Stream Ninja';
   }
   return normalized.replace(/\b\w/g, (char) => char.toUpperCase());
 }
@@ -3137,7 +3139,7 @@ function buildSourceBadge(model) {
   }
 
   const label = document.createElement('span');
-  label.textContent = model.sourceLabel || 'Social Stream';
+  label.textContent = model.sourceLabel || 'Social Stream Ninja';
   badge.appendChild(label);
   return badge;
 }

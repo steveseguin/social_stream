@@ -48,7 +48,7 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `blur` or `blurred` | number | Applies blur effect to messages (value in pixels) |
 | `noblur` | boolean | Disables blur rendering (including hidden-source blur and timed-out blur) |
 | `compact` or `overlaymode` | boolean | Enables compact mode with less spacing |
-| `inline` | boolean | In the standard row layout, keeps normal spacing while allowing the message to start beside the username and wrap naturally below. Specialized layouts such as `compact`, `horizontal`, `twolines`, `split`, `largeavatar`, and `bubble` take precedence |
+| `inline` | boolean | In the standard row layout, keeps normal spacing while allowing the message to start beside the username and wrap naturally below. Specialized layouts such as `compact`, `horizontal`, `twolines`, `aligncenter`, `split`, `largeavatar`, and `bubble` take precedence |
 | `padding` | number | Sets padding between messages in pixels |
 | `sidepadding` | number (0–99) | Adds padding to the left and right edges of dock chat; defaults to 8 pixels when enabled without a value. Off by default |
 | `largeavatar` | boolean | Shows larger user avatars on the left side |
@@ -99,10 +99,11 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `horizontalreverse` | boolean | When horizontal is enabled, enters left-to-right mode so newest messages slide in from the left |
 | `alignbottom` | boolean | Makes messages start from bottom |
 | `alignright` | boolean | Aligns messages to the right side |
+| `aligncenter` | boolean | Centers each name above its message, with any visible icons and timestamp on the name line |
 | `rtl` | boolean | Enables right-to-left text direction |
 | `fixed` | boolean | Makes messages overlap each other |
 | `twolines` | boolean | Places messages on a separate line below usernames |
-| `split` | boolean | Enables split mode for message alignment |
+| `split` | boolean | Shows names and messages in separate columns |
 | `bubble` | boolean | Styles messages as chat bubbles |
 | `namebubble` | boolean | Adds a separate rounded bubble behind usernames (bubble mode) |
 | `cards` | boolean | Shows each message as its own card, with coloured cards for donations and members. Pair with `showtime` to make cards disappear after a set time |
@@ -234,6 +235,7 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `voice` | string | Specifies TTS voice to use |
 | `ttscommand` | string | Custom command to trigger TTS (default: "!say") |
 | `ttscommandmembersonly` | boolean | Restricts TTS command to members only |
+| `allowvoicecommands` | flag | Read chat that sounds like an English or Spanish voice command. Hosts, moderators and VIPs bypass this filter by default. |
 | `simpletts` | boolean | Simplified TTS output without "says" phrases |
 | `readevents` | boolean | Enables TTS for stream events |
 | `readouturls` | boolean | Reads URLs instead of saying "link" |

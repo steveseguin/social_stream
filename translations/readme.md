@@ -1,4 +1,4 @@
-## Social Stream now has translations..
+## Social Stream Ninja now has translations..
 
 Choose **Eesti** in the menu’s language selector to use Estonian. Reopen the menu to apply the language change. Estonian uses `et` for interface translations and `et-EE` for speech providers that support it. Changing the interface language does not select a TTS voice; choose a matching voice in the [speech settings](../docs/tts-setup-guide.html).
 

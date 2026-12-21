@@ -143,7 +143,7 @@ assert(cohost.includes("history.replaceState"), "The hosted co-host should scrub
 assert(background.includes('request.cmd === "createOpenAIRealtimeClientSecret"'), "Extension/Desktop pages should be able to request a client secret directly");
 assert(guide.includes('href="ai-cohost-guide.html'), "The AI overview should link to the detailed co-host guide");
 assert(cohostGuide.includes("Listening (OpenAI WebRTC)"), "The co-host guide should identify the Realtime listening mode");
-assert(cohostGuide.includes("Your standard key stays in Social Stream."), "The co-host guide should explain where the standard key stays");
+assert(cohostGuide.includes("Your standard key stays in Social Stream Ninja."), "The co-host guide should explain where the standard key stays");
 assert(cohostGuide.includes("The co-host page only gets a short-lived pass."), "The co-host guide should explain temporary page access");
 
 console.log("OpenAI Realtime co-host contract passed.");

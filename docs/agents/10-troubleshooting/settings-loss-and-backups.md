@@ -81,7 +81,7 @@ Source-backed:
 - `Export Settings...` writes a JSON-like `.data` or `.json` file through `settings-backup.js`.
 - Export includes recognized cached fields: `streamID`, `password`, `state`, and `settings`.
 - Export can include selected local app settings, including source list state.
-- Import reads the file, validates recognized Social Stream settings, restores cached state/localStorage keys, and reloads the main app window.
+- Import reads the file, validates recognized Social Stream Ninja settings, restores cached state/localStorage keys, and reloads the main app window.
 - `tests/electron/settings-transfer-e2e.js` exercises a settings export/import round trip and checks that unrecognized localStorage keys are excluded.
 
 Use this for:

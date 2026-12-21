@@ -884,8 +884,11 @@
 		return { commerceState: controlState(), publicShop: shopState(), commerceLive: liveCommerce, patreon: patreonReceiver.snapshot(), shopify: shopifyReceiver.snapshot(), receiver: { enabled: !!settings.socketserver, on: !!isExtensionOn, connected: !!(typeof socketserver !== 'undefined' && socketserver && socketserver.readyState === 1), providers: providerActivity }, ninjaReceiver: ninjaReceiver.snapshot(), ebay: ebay.snapshot(), throne: { status: throneStatus, gifts: thronePrivate().gifts, webhook: thronePrivate().hook ? 'https://api.socialstream.ninja/v1/throne/webhook/' + thronePrivate().hook : '' }, config: cfg(), list: list(), tokenSaved: !!privateState.token, status: cfg().ninja.reliable ? ninjaReceiver.snapshot().status : status, canUndo: !!lastPurchase };
 	}
 	window.handleMonetizationRequest = function (request, sender) {
+		if (request.action === 'commerceControl' && request.command === 'breakSecure' && request.data?.streamInfo === true) {
+			return window.SSNStreamInfo.remote(request.data).catch(function () { return {}; });
+		}
 		var localBreaks = request.action === 'commerceControl' && request.command === 'breakSecure' && typeof request.session === 'string';
-		if (localBreaks && (request.session !== streamID || !isExtensionOn)) return Promise.resolve({ error: 'Open Breaks from the active Social Stream session.' });
+		if (localBreaks && (request.session !== streamID || !isExtensionOn)) return Promise.resolve({ error: 'Open Breaks from the active Social Stream Ninja session.' });
 		if (sender && sender.tab && sender.tab.id !== null && sender.tab.id !== undefined) {
 			var workspace = false;
 			try {

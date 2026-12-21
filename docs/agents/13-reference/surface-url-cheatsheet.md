@@ -236,7 +236,7 @@ Use `../08-platform-sources/websocket-source-pages.md` for grouped source-page b
 | Velora | `https://socialstream.ninja/sources/websocket/velora.html` | Velora source-page workflow. |
 | VPZone | `https://socialstream.ninja/sources/websocket/vpzone.html?channel=USERNAME` | VPZone API/source-page workflow. |
 | StageTEN | `https://socialstream.ninja/sources/websocket/stageten.html` | StageTEN source-page workflow. |
-| Social Stream chat | `https://socialstream.ninja/sources/websocket/socialstreamchat.html` | Internal/custom Social Stream chat source path; source-check before public recipes. |
+| NinjaChatter | `https://socialstream.ninja/sources/websocket/socialstreamchat.html` | Internal/custom NinjaChatter source path; source-check before public recipes. |
 
 Support notes:
 

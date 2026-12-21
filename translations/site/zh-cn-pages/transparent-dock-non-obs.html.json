@@ -10,7 +10,7 @@
     "Dark mode": "深色模式",
     "Green page background": "绿色页面背景",
     "Hide menu bar": "隐藏菜单栏",
-    "If the Dock URL is opened in MELD, the Social Stream desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "在 MELD、Social Stream 桌面应用或其他浏览器容器中打开停靠面板 URL 时，可能出现一个大灰色矩形和底部菜单栏。停靠面板正常运行；只是页面背景尚未透明。",
+    "If the Dock URL is opened in MELD, the Social Stream Ninja desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "在 MELD、Social Stream Ninja 桌面应用或其他浏览器容器中打开停靠面板 URL 时，可能出现一个大灰色矩形和底部菜单栏。停靠面板正常运行；只是页面背景尚未透明。",
     "If the Grey Box Remains": "如果灰框仍然存在",
     "Light mode": "浅色模式",
     "Make the chat Dock transparent and hide its bottom menu when you are not using OBS.": "不使用 OBS 时，让聊天停靠面板透明并隐藏底部菜单。",

@@ -197,7 +197,7 @@
 		function retry() {
 			if (settingsReady) return;
 			if (settingsAttempts < 5) settingsTimer = setTimeout(requestSettings, 1000);
-			else setStatus('Social Stream settings are unavailable. Reload this source.', 'error');
+			else setStatus('Social Stream Ninja settings are unavailable. Reload this source.', 'error');
 		}
 		try {
 			send({ getSettings: true }, function (response) {

@@ -4,7 +4,7 @@
  */
 // Derby: chat bets loyalty points on a race between little round racers. This page only shows the game: who is backing
 // which racer and what each would pay, then a race that ends in the order the host already decided, and who won what.
-// Bets, the result and the payouts all come from Social Stream through points-kit.js.
+// Bets, the result and the payouts all come from Social Stream Ninja through points-kit.js.
 // State used: lanes, pools, pot, entrants (side, stake), count, endsAt, seconds, status, result (side, order, seconds), winners.
 (function () {
 	'use strict';

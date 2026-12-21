@@ -61,7 +61,7 @@
 					</thead>
 					<tbody>
 						<tr>
-							<td data-label="I Want To"><span>Relay chat and supported commands between Social Stream pages without the normal remote transport</span></td>
+							<td data-label="I Want To"><span>Relay chat and supported commands between Social Stream Ninja pages without the normal remote transport</span></td>
 							<td data-label="Use"><span><a href="local-websocket-server-guide.html"><strong>Enable Local Server</strong></a></span></td>
 							<td data-label="Default Address"><span><code>ws://127.0.0.1:3003</code><br>Older upgraded installs may use <code>3000</code>.</span></td>
 						</tr>
@@ -73,7 +73,7 @@
 						<tr>
 							<td data-label="I Want To"><span>Run the complete desktop app on a Linux home server or VPS without a monitor</span></td>
 							<td data-label="Use"><span><a href="headless-server-guide.html"><strong>Headless SSApp hosting</strong></a></span></td>
-							<td data-label="Default Address"><span>No new public API; remote control uses the normal Social Stream session.</span></td>
+							<td data-label="Default Address"><span>No new public API; remote control uses the normal Social Stream Ninja session.</span></td>
 						</tr>
 						<tr>
 							<td data-label="I Want To"><span>Play an approved local audio, image, or video file in Event Flow</span></td>
@@ -86,10 +86,10 @@
 
 			<div class="guide-card">
 				<h2 id="read-section-2">1. Enable Local Server</h2>
-				<p>This File-menu option starts a room- and channel-aware WebSocket relay inside the desktop app. Supported Social Stream pages can use it to exchange chat and commands on the same computer. It is an alternative endpoint for page-specific server routing.</p>
+				<p>This File-menu option starts a room- and channel-aware WebSocket relay inside the desktop app. Supported Social Stream Ninja pages can use it to exchange chat and commands on the same computer. It is an alternative endpoint for page-specific server routing.</p>
 <figure class="guide-shot"><a href="images/guides/guide-local-server-file-menu.png"><img src="images/guides/guide-local-server-file-menu.png" width="390" height="561" alt="The local server is available from the desktop app menu." loading="lazy" decoding="async"></a><figcaption>The local server is available from the desktop app menu.</figcaption></figure>
 
-				<p>It does not host the Social Stream website, capture a platform by itself, or provide the HTTP automation API. Start with the <a href="local-websocket-server-guide.html">Enable Local Server guide</a>.</p>
+				<p>It does not host the Social Stream Ninja website, capture a platform by itself, or provide the HTTP automation API. Start with the <a href="local-websocket-server-guide.html">Enable Local Server guide</a>.</p>
 			</div>
 
 			<div class="guide-card">
@@ -101,7 +101,7 @@
 			<div class="guide-card">
 				<h2 id="read-section-4">3. Headless Home Server or VPS</h2>
 				<p>Headless mode runs the full Electron desktop app with its source windows hidden. On Linux it still needs a display backend such as Xvfb. This is useful when a dedicated computer should keep capturing chat without a monitor attached.</p>
-				<p>Headless mode does not create a public control API. Remote control uses Social Stream's normal WebRTC or WebSocket transport. See the <a href="headless-server-guide.html">headless hosting guide</a>.</p>
+				<p>Headless mode does not create a public control API. Remote control uses Social Stream Ninja's normal WebRTC or WebSocket transport. See the <a href="headless-server-guide.html">headless hosting guide</a>.</p>
 			</div>
 
 			<div class="guide-card">
@@ -113,7 +113,7 @@
 			<div class="guide-card">
 				<h2 id="read-section-6">Server Fallback Is Different</h2>
 				<p>Settings such as <strong>Send chat messages to API server</strong> and <strong>Dock sends its commands to Extension via server</strong> choose how chat and commands are routed. Their generated URL flags include <code>server</code>, <code>server2</code>, and <code>server3</code>.</p>
-				<p>Those settings normally use Social Stream's hosted WebSocket service. When a supported page also has <code>localserver</code>, it uses the desktop app's local relay instead. See <a href="sessions-passwords-relay-modes.html">Sessions, Passwords, Relay, and Server Modes</a> for the routing controls.</p>
+				<p>Those settings normally use Social Stream Ninja's hosted WebSocket service. When a supported page also has <code>localserver</code>, it uses the desktop app's local relay instead. See <a href="sessions-passwords-relay-modes.html">Sessions, Passwords, Relay, and Server Modes</a> for the routing controls.</p>
 				<div class="warning-note">
 					<p><strong>Use freshly generated links.</strong> Routing flags are page-specific. Do not copy a server flag from one page to another and assume it has the same meaning.</p>
 				</div>

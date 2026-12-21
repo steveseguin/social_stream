@@ -39,7 +39,7 @@
     "Missing chat, blank overlays, platform toggles, and permission checks.": "届かないチャット、空白のオーバーレイ、プラットフォームのスイッチ、権限の確認。",
     "Need support for a new platform or feature? Let us know!": "新しいプラットフォームや機能への対応が必要な場合は、お知らせください！",
     "Not all requested platforms can be supported. We prioritize platforms with significant user bases and those that are technically feasible to integrate.": "要望されたすべてのプラットフォームに対応できるわけではありません。ユーザー数が多く、技術的に連携可能なプラットフォームを優先します。",
-    "Only for a confirmed privilege mismatch between OBS and Social Stream.": "OBSとSocial Streamの権限レベルの不一致が確認された場合に限ります。",
+    "Only for a confirmed privilege mismatch between OBS and Social Stream Ninja.": "OBSとSocial Stream Ninjaの権限レベルの不一致が確認された場合に限ります。",
     "Or create a": "または、次を作成してください：",
     "Project Contributors": "プロジェクトの貢献者",
     "Provider connection, Primary bot controls, safe live testing, reply routing, and common failures.": "プロバイダー接続、Primaryボットの操作、安全なライブテスト、返信先の振り分け、よくある問題。",

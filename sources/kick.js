@@ -14,7 +14,7 @@
 		const newUrl = `${parsed.url.origin}/${localeSegment}popout/${encodedUsername}/chat${search}${hash}`;
 
 		if (newUrl !== url) {
-			console.log(`[Social Stream] Rewriting old Kick URL: ${url} -> ${newUrl}`);
+			console.log(`[Social Stream Ninja] Rewriting old Kick URL: ${url} -> ${newUrl}`);
 		}
 
 		return newUrl;
@@ -112,7 +112,7 @@
 		}
 	} catch (e) {
 		if (e.message !== 'Redirecting to new Kick URL format') {
-			console.error('[Social Stream] Error in URL rewrite:', e);
+			console.error('[Social Stream Ninja] Error in URL rewrite:', e);
 		} else {
 			return; // Stop execution for redirect
 		}
@@ -245,9 +245,9 @@
 		}
 		try {
 			if (typeof details !== "undefined") {
-				console.log("[Social Stream][Kick Debug] " + label, details);
+				console.log("[Social Stream Ninja][Kick Debug] " + label, details);
 			} else {
-				console.log("[Social Stream][Kick Debug] " + label);
+				console.log("[Social Stream Ninja][Kick Debug] " + label);
 			}
 		} catch (e) {}
 	}
@@ -411,7 +411,7 @@
 				reason: reason,
 				target: getKickDebugRowInfo(kickChatObserverTarget)
 			});
-			console.warn("[Social Stream] Kick chat transport looks idle; refreshed chat observer without reloading. Reason: " + reason);
+			console.warn("[Social Stream Ninja] Kick chat transport looks idle; refreshed chat observer without reloading. Reason: " + reason);
 			return;
 		}
 		if (now - kickTransportStartedAt < KICK_TRANSPORT_HARD_RELOAD_GRACE_MS) {
@@ -419,7 +419,7 @@
 				reason: reason,
 				ageMs: now - kickTransportStartedAt
 			});
-			console.warn("[Social Stream] Kick chat transport looks idle and chat target is missing; waiting before reload. Reason: " + reason);
+			console.warn("[Social Stream Ninja] Kick chat transport looks idle and chat target is missing; waiting before reload. Reason: " + reason);
 			return;
 		}
 		var history = readKickTransportReloadHistory(now);
@@ -435,7 +435,7 @@
 			reason: reason,
 			history: history
 		});
-		console.warn("[Social Stream] Kick chat transport stalled and chat target is missing; reloading source window. Reason: " + reason);
+		console.warn("[Social Stream Ninja] Kick chat transport stalled and chat target is missing; reloading source window. Reason: " + reason);
 		try {
 			window.location.reload();
 		} catch (e) {}
@@ -528,10 +528,10 @@
 					}
 				});
 				
-				console.log(`[Social Stream] Loaded ${cachedUserProfiles.size} cached user profiles from localStorage`);
+				console.log(`[Social Stream Ninja] Loaded ${cachedUserProfiles.size} cached user profiles from localStorage`);
 			}
 		} catch (e) {
-			console.error('[Social Stream] Error loading cached profiles:', e);
+			console.error('[Social Stream Ninja] Error loading cached profiles:', e);
 		}
 	}
 	
@@ -556,14 +556,14 @@
 			
 			localStorage.setItem(CACHE_KEY, JSON.stringify(data));
 		} catch (e) {
-			console.error('[Social Stream] Error saving cached profiles:', e);
+			console.error('[Social Stream Ninja] Error saving cached profiles:', e);
 			// If storage is full, clear old cache and try again
 			if (e.name === 'QuotaExceededError') {
 				localStorage.removeItem(CACHE_KEY);
 				try {
 					localStorage.setItem(CACHE_KEY, JSON.stringify({}));
 				} catch (e2) {
-					console.error('[Social Stream] Failed to clear cache:', e2);
+					console.error('[Social Stream Ninja] Failed to clear cache:', e2);
 				}
 			}
 		}
@@ -630,11 +630,11 @@
 				// Save cleaned data if any entries were removed
 				if (hasExpired) {
 					localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-					console.log('[Social Stream] Cleaned up expired cache entries');
+					console.log('[Social Stream Ninja] Cleaned up expired cache entries');
 				}
 			}
 		} catch (e) {
-			console.error('[Social Stream] Error cleaning up cache:', e);
+			console.error('[Social Stream Ninja] Error cleaning up cache:', e);
 		}
 	}
 	
@@ -1749,7 +1749,7 @@
 				}
 			}
 		} catch (e) {
-			console.error('[Social Stream] Error extracting authenticated username:', e);
+			console.error('[Social Stream Ninja] Error extracting authenticated username:', e);
 		}
 		
 		return null;
@@ -2546,7 +2546,7 @@
 	
 	var SevenTV = false;
 	
-	console.log("Social stream injected - " + (isPopoutChat ? "new popout" : "old chatroom"));
+	console.log("Social Stream Ninja injected - " + (isPopoutChat ? "new popout" : "old chatroom"));
 	kickDebugLog("startup", {
 		isPopoutChat: isPopoutChat,
 		isOldChatroom: isOldChatroom,

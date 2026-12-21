@@ -732,7 +732,7 @@ function toDataURL(blobUrl, callback) {
 		observer.observe(target, config);
 
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	function getRowsFromContainer(container){
 		var rows = [];

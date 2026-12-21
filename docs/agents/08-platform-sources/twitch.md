@@ -65,7 +65,7 @@ Confirmed behavior:
 - It supports Twitch, FFZ, BTTV, and 7TV badge/emote paths where the DOM/settings expose them.
 - Bits/Cheers populate `hasDonation` such as `500 bits` even when `data.event` may be empty in DOM mode.
 - Reply context is added unless `settings.excludeReplyingTo` is enabled.
-- Viewer counts use Social Stream's Twitch viewer proxy every 30 seconds when viewer/hype settings allow it.
+- Viewer counts use Social Stream Ninja's Twitch viewer proxy every 30 seconds when viewer/hype settings allow it.
 - DOM fallback supports limited system events such as reward cards, gift/sub text, hype train community highlights, Stream Together knocks, and viewer updates.
 
 Support setup:

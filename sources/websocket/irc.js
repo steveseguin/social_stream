@@ -63,4 +63,4 @@ chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(
     }
 });
 
-console.log("Social stream ninja injected");
+console.log("Social Stream Ninja injected");

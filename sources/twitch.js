@@ -2285,7 +2285,7 @@
 		}, 1000);
 	}
 
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var counter = 0;
 	var checkElement = ".chat-list--other, .chat-list--default, .chat-room__content";
@@ -2366,14 +2366,14 @@
 			
 			if (initialTarget) {
 				// just in case
-				console.log("Social Stream Start");
+				console.log("Social Stream Ninja Start");
 				clearInterval(checkReady);
 				setTimeout(function () {
-					console.log("Social Stream ready to go");
+					console.log("Social Stream Ninja ready to go");
 
 					let target = initialTarget.isConnected ? initialTarget : document.querySelector(checkElement);
 					if (!target) {
-						console.warn("Social Stream: chat container missing, retrying…");
+						console.warn("Social Stream Ninja: chat container missing, retrying…");
 						checkReady = startChatWatcher();
 						return;
 					}

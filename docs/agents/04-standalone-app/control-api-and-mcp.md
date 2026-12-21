@@ -4,7 +4,7 @@ Status: updated 2026-07-26 from `ssapp/bootstrap.js`, `ssapp/main.js`, `ssapp/re
 
 ## Purpose
 
-Use this page for how same-machine programs — scripts, local LLM agents, and MCP clients — observe and control the standalone app. For the operational workflow, use `../../skills/control-social-stream/SKILL.md`; this page is the implementation-level reference. Remote users and Stream Deck use Social Stream's existing WebRTC/WebSocket command path, not this API. For in-app AI chat features (Ollama, chatbots), use `../09-api-and-integrations/ai-features.md` — that is a separate surface.
+Use this page for how same-machine programs — scripts, local LLM agents, and MCP clients — observe and control the standalone app. For the operational workflow, use `../../skills/control-social-stream/SKILL.md`; this page is the implementation-level reference. Remote users and Stream Deck use Social Stream Ninja's existing WebRTC/WebSocket command path, not this API. For in-app AI chat features (Ollama, chatbots), use `../09-api-and-integrations/ai-features.md` — that is a separate surface.
 
 ## Architecture At A Glance
 
@@ -86,7 +86,7 @@ Gated by `--remote-control` plus `SSAPP_REMOTE_CONTROL_TOKEN`: `/ping`, `/queue-
 ## Do Not Overclaim
 
 - The control API is loopback-only and local-only; do not describe tunnelling it as the supported remote path.
-- Headless mode does not enable the API. Remote headless operation uses the existing Social Stream WebRTC/WebSocket dispatcher.
+- Headless mode does not enable the API. Remote headless operation uses the existing Social Stream Ninja WebRTC/WebSocket dispatcher.
 - The MCP adapter is not an SDK-based server and exposes no resources/prompts — tools only.
 - The settings allowlist is small by design; do not promise arbitrary settings control.
 - `/exec` exists in legacy mode (ISSUE-005); the "no arbitrary JS" claim only holds for the versioned `/api/v1/*` surface.

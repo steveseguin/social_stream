@@ -214,14 +214,14 @@ function toDataURL(blobUrl, callback) {
 		observer.observe(target, config);
 
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		var tmp = document.body.querySelector('.chat-messages');
 		if (tmp){
 			if (!tmp.marked){
 				tmp.marked=true;
-				console.log("social stream started");
+				console.log("Social Stream Ninja started");
 				setTimeout(function(ele){onElementInserted(ele, processMessage);},1000, tmp);
 				startListener();
 			}

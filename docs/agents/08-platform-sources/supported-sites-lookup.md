@@ -111,7 +111,7 @@ Support note: after enabling a toggle, reload the target site. If capture still 
 
 | Site | Setup |
 | --- | --- |
-| YouTube Static Comments | Click the SS control on YouTube, then select comments with the added buttons. |
+| YouTube Static Comments | Click the SSN control on YouTube, then select comments with the added buttons. |
 | X Static Posts | Click Enable Overlay in X, then manually select posts to display. |
 | Threads.net | Click the select/star-style control near the share icon to push a thread to dock. |
 

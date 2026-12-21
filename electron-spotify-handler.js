@@ -410,7 +410,7 @@ function runLoopbackOAuthSession({ authUrl, redirectUri, state }) {
                         <html>
                             <body>
                                 <h1>Success!</h1>
-                                <p>You can close this window and return to Social Stream.</p>
+                                <p>You can close this window and return to Social Stream Ninja.</p>
                                 <script>window.close();</script>
                             </body>
                         </html>

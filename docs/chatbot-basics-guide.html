@@ -68,7 +68,7 @@
                 <h2 id="setup">Set it up in 6 steps</h2>
                 <div class="guide-step-layout">
                     <ol class="guide-steps">
-                        <li>In Social Stream settings, open <strong>Chat Bots and AI services &rarr; Configure LLM Service Provider</strong>.</li>
+                        <li>In Social Stream Ninja settings, open <strong>Chat Bots and AI services &rarr; Configure LLM Service Provider</strong>.</li>
                         <li>Pick your AI (<a href="#provider">see below</a>) and fill in the boxes it shows.</li>
                         <li>Click <strong>Test selected chat bot</strong>. A real text reply should appear under the button.</li>
                         <li>Open <strong>Chat Bot - Primary</strong> and turn on <strong>Enable the LLM AI chat bot</strong>.</li>
@@ -120,7 +120,7 @@
                 </table>
                 <h3>Run the test</h3>
                 <ol class="guide-steps">
-                    <li>Turn Social Stream on and open your live chat source.</li>
+                    <li>Turn Social Stream Ninja on and open your live chat source.</li>
                     <li>From a <strong>second account</strong>, type a message in the real YouTube or Twitch chat. Check it shows up in the Dock.</li>
                     <li>From that account, send: <code>NinjaBot, reply with exactly: Hello</code></li>
                     <li>Send it once, then wait. A local AI may still be loading.</li>
@@ -139,7 +139,7 @@
                     <thead><tr><th>Overlay-only setting</th><th>What happens</th><th>You need</th></tr></thead>
                     <tbody>
                         <tr><td data-label="Overlay-only setting">On</td><td data-label="What happens">Replies show on the bot overlay only. Nothing is posted to chat.</td><td data-label="You need"><code>bot.html</code> open with the same session. Also needed for TTS.</td></tr>
-                        <tr><td data-label="Overlay-only setting">Off</td><td data-label="What happens">Replies still go to the overlay, and Social Stream also tries to post them in the chat they came from.</td><td data-label="You need">A chat source that supports sending, logged in and allowed to post, still open, with host chat not disabled. <code>bot.html</code> is optional.</td></tr>
+                        <tr><td data-label="Overlay-only setting">Off</td><td data-label="What happens">Replies still go to the overlay, and Social Stream Ninja also tries to post them in the chat they came from.</td><td data-label="You need">A chat source that supports sending, logged in and allowed to post, still open, with host chat not disabled. <code>bot.html</code> is optional.</td></tr>
                     </tbody>
                 </table>
                 <div class="guide-note"><strong>The bot name is not a new account.</strong> It's just added to the start of the reply. Replies post from the account you're logged in with, unless you set up account roles in the standalone app. For a separate Twitch bot account, see the <a href="twitch-bot-account-chatbot.html">Twitch Bot Account guide</a>.</div>
@@ -206,7 +206,7 @@
                     <thead><tr><th>Problem</th><th>Try this</th></tr></thead>
                     <tbody>
                         <tr><td data-label="Problem">Test button fails</td><td data-label="Try this">Read the error under the button. Check the address, API key, model name, that your local AI is running, firewall, and your provider's limits.</td></tr>
-                        <tr><td data-label="Problem">Connected, but the viewer's message isn't in the Dock</td><td data-label="Try this">Chat isn't being captured. Check Social Stream is on, the chat window is open and logged in, the right live chat is open, and your source filters.</td></tr>
+                        <tr><td data-label="Problem">Connected, but the viewer's message isn't in the Dock</td><td data-label="Try this">Chat isn't being captured. Check Social Stream Ninja is on, the chat window is open and logged in, the right live chat is open, and your source filters.</td></tr>
                         <tr><td data-label="Problem">Message is in the Dock, but no reply on the overlay</td><td data-label="Try this">Send it from the real platform chat, not the Dock. Then check the bot is on, the trigger word, moderators-only, the bot name, the rate limit, and your instructions. Turn on <strong>Do not screen out any of the bot's replies</strong> to test.</td></tr>
                         <tr><td data-label="Problem">Reply shows on the overlay, but not in chat</td><td data-label="Try this">Turn off overlay-only. Check that source can send, the account can post, the chat box is available, account roles, and <strong>Disable the host chat and block functions</strong>.</td></tr>
                         <tr><td data-label="Problem"><code>!bot</code> does nothing</td><td data-label="Try this">Use a plain-word trigger, or let that command through your command filter.</td></tr>
@@ -223,14 +223,14 @@
                 <ol class="guide-steps">
                     <li>Make a normal project API key on the <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API keys page</a>. Not an Admin key.</li>
                     <li>Make sure it's in the project you want billed, and it's allowed to make model requests.</li>
-                    <li>In Social Stream, pick <strong>ChatGPT API</strong>, paste the whole key, enter a model your project can use, and click <strong>Test selected chat bot</strong>.</li>
+                    <li>In Social Stream Ninja, pick <strong>ChatGPT API</strong>, paste the whole key, enter a model your project can use, and click <strong>Test selected chat bot</strong>.</li>
                 </ol>
                 <div class="warning-note"><strong>Never paste your key</strong> into a support message or diagnostic report.</div>
                 <table class="guide-table guide-table-stack">
                     <thead><tr><th>Error</th><th>What it means</th><th>Try this</th></tr></thead>
                     <tbody>
-                        <tr><td data-label="Error"><code>401 missing_scope</code> / <code>model.request</code></td><td data-label="What it means">The key isn't allowed to make model requests. <code>model.request</code> is an OpenAI permission, not something to type into Social Stream.</td><td data-label="Try this">Check it's a normal key in the right project with model requests allowed. If unsure, make a new key and replace the saved one.</td></tr>
-                        <tr><td data-label="Error"><code>401 invalid_api_key</code></td><td data-label="What it means">The key is wrong or gone.</td><td data-label="Try this">Look for a missing character or extra space. Check it wasn't deleted, it's in the right project, and Social Stream isn't using an old saved key.</td></tr>
+                        <tr><td data-label="Error"><code>401 missing_scope</code> / <code>model.request</code></td><td data-label="What it means">The key isn't allowed to make model requests. <code>model.request</code> is an OpenAI permission, not something to type into Social Stream Ninja.</td><td data-label="Try this">Check it's a normal key in the right project with model requests allowed. If unsure, make a new key and replace the saved one.</td></tr>
+                        <tr><td data-label="Error"><code>401 invalid_api_key</code></td><td data-label="What it means">The key is wrong or gone.</td><td data-label="Try this">Look for a missing character or extra space. Check it wasn't deleted, it's in the right project, and Social Stream Ninja isn't using an old saved key.</td></tr>
                         <tr><td data-label="Error"><code>429</code></td><td data-label="What it means">Out of quota, or too many requests.</td><td data-label="Try this">Check API billing and budget (separate from a ChatGPT subscription). Slow down or wait.</td></tr>
                     </tbody>
                 </table>
@@ -239,7 +239,7 @@
                     <summary>Still stuck?</summary>
                     <ul>
                         <li>If your browser auto-translates the OpenAI site and the key settings act strangely, switch to the original English page. This helped one user, but isn't a known cause of 401 errors.</li>
-                        <li>Copy the status, code, missing scope, and Request ID shown in Social Stream. Then send the in-app diagnostic report soon after. It leaves out API keys and prompts.</li>
+                        <li>Copy the status, code, missing scope, and Request ID shown in Social Stream Ninja. Then send the in-app diagnostic report soon after. It leaves out API keys and prompts.</li>
                         <li>If your key and project look right, give OpenAI support the Request ID and time.</li>
                     </ul>
                 </details>

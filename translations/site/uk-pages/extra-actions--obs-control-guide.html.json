@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(відфільтруйте до",
     ", and password matches. Port": ", а пароль збігається. Порт",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", залиште Social Stream і цільовий чат підключеними, а потім збережіть та ввімкніть сценарій",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", залиште Social Stream Ninja і цільовий чат підключеними, а потім збережіть та ввімкніть сценарій",
     ", plus values added by earlier flow nodes such as": ", а також значення, додані попередніми вузлами сценарію, як-от",
     ". It starts disabled and contains three branches in one flow:": ". Спочатку він вимкнений і містить три гілки в одному сценарії:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". Інакше OBS може продовжувати показувати вміст файлу замість тексту, надісланого Event Flow.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". Перемикач очікує події початку від OBS; завантаження під час уже активної трансляції не переводить його в ON. Перезапуск Social Stream також скидає перемикач в OFF.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". Перемикач очікує події початку від OBS; завантаження під час уже активної трансляції не переводить його в ON. Перезапуск Social Stream Ninja також скидає перемикач в OFF.",
     "1. Connect Flow Actions to OBS": "1. Підключіть Flow Actions до OBS",
     "2. Add OBS nodes to a flow": "2. Додайте вузли OBS до сценарію",
     "3. OBS triggers": "3. Тригери OBS",

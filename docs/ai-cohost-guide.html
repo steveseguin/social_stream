@@ -106,7 +106,7 @@
                 <p>This uses <strong>OpenAI Realtime</strong>, so you'll need an OpenAI API key. Other options are <a href="#other-voice">below</a>.</p>
                 <div class="guide-step-layout">
                     <ol class="guide-steps">
-                        <li>In the Social Stream popup, pick <strong>ChatGPT API</strong>, paste your OpenAI project API key, and click <strong>Test selected chat bot</strong>.</li>
+                        <li>In the Social Stream Ninja popup, pick <strong>ChatGPT API</strong>, paste your OpenAI project API key, and click <strong>Test selected chat bot</strong>.</li>
                         <li>Open the <code>cohost.html</code> link from the popup. Keep that link private.</li>
                         <li>Select <strong>OpenAI Realtime</strong>.</li>
                         <li>Pick the microphone you talk into. Keep <strong>Audio Response</strong> selected.</li>
@@ -127,7 +127,7 @@
                     <summary>More about OpenAI Realtime</summary>
                     <ul>
                         <li>It's billed to your OpenAI API account. It's separate from chatgpt.com and doesn't join a ChatGPT website or app conversation.</li>
-                        <li>Your standard key stays in Social Stream. The co-host page only gets a short-lived pass.</li>
+                        <li>Your standard key stays in Social Stream Ninja. The co-host page only gets a short-lived pass.</li>
                         <li>You don't need to turn on the Private Chat Bot option for this.</li>
                         <li>Replies are capped at 512 output tokens. <strong>Diagnostics</strong> shows total token use and how fast replies start.</li>
                         <li>If you talk over it, it stops and drops the unplayed audio.</li>
@@ -139,7 +139,7 @@
 
             <div class="guide-card">
                 <h2 id="chat-modes">How it uses your chat</h2>
-                <p>Open the co-host page with the same <code>session</code> as Social Stream and it can see your live chat. Choose how under <strong>Live Chat</strong>.</p>
+                <p>Open the co-host page with the same <code>session</code> as Social Stream Ninja and it can see your live chat. Choose how under <strong>Live Chat</strong>.</p>
                 <table class="guide-table guide-table-stack">
                     <thead><tr><th>Live Chat setting</th><th>What it does</th></tr></thead>
                     <tbody>
@@ -212,7 +212,7 @@
                 <h2 id="stream-controls">Let it control your stream</h2>
                 <p>The co-host can play Spotify, switch OBS scenes, or feature a chat message. All are off by default. OpenAI Realtime supports all three. SSN Configured LLM supports Spotify only. Other providers don't support these yet.</p>
                 <ol class="guide-steps">
-                    <li>In the Social Stream popup, turn on only the tools you want.</li>
+                    <li>In the Social Stream Ninja popup, turn on only the tools you want.</li>
                     <li>For OBS, type the exact scene names it may switch to, separated by commas. Keep <code>actions.html</code> connected to OBS, or use an OBS Browser Source with Full Permissions.</li>
                     <li>On <code>cohost.html</code>, open <strong>Co-host Stream Controls</strong> and turn on the same tools.</li>
                     <li>Ask it out loud, like &ldquo;switch to BRB&rdquo;, &ldquo;feature that last message&rdquo;, or &ldquo;clear the featured chat&rdquo;.</li>
@@ -226,8 +226,8 @@
                     <thead><tr><th>Problem</th><th>Try this</th></tr></thead>
                     <tbody>
                         <tr><td data-label="Problem">No Co-host menu in the Dock</td><td data-label="Try this">The stage overlay isn't open on the same session. The Primary chat bot overlay toggle doesn't affect this.</td></tr>
-                        <tr><td data-label="Problem">Answer or Light Roast is greyed out</td><td data-label="Try this">Turn on the Private Chat Bot option, and check Social Stream is running.</td></tr>
-                        <tr><td data-label="Problem">Answer, Light Roast, or SSN Configured LLM times out</td><td data-label="Try this">Check Social Stream is on, the session matches, Private Chat Bot is on, and your AI provider is reachable.</td></tr>
+                        <tr><td data-label="Problem">Answer or Light Roast is greyed out</td><td data-label="Try this">Turn on the Private Chat Bot option, and check Social Stream Ninja is running.</td></tr>
+                        <tr><td data-label="Problem">Answer, Light Roast, or SSN Configured LLM times out</td><td data-label="Try this">Check Social Stream Ninja is on, the session matches, Private Chat Bot is on, and your AI provider is reachable.</td></tr>
                         <tr><td data-label="Problem">Co-host page doesn't see chat</td><td data-label="Try this">Use the same <code>session</code> as the popup. Set Live Chat to anything but Off.</td></tr>
                         <tr><td data-label="Problem">It knows chat but stays quiet</td><td data-label="Try this">That's normal in Context only. Ask it what chat is saying, or <a href="#chat-modes">pick another mode</a>.</td></tr>
                         <tr><td data-label="Problem">Nothing shows in OBS</td><td data-label="Try this">Click <strong>Test overlay</strong> on the co-host page and check the line appears.</td></tr>
@@ -247,7 +247,8 @@
                     <summary>Mute and volume buttons</summary>
                     <ul>
                         <li><strong>Mute microphone</strong> stops sending your voice to the co-host.</li>
-                        <li><strong>Mute co-host voice</strong>, the volume slider, the output picker, and <strong>Stop speaking</strong> control what you hear.</li>
+                        <li><strong>Mute co-host voice</strong>, the volume slider and the output picker control audio on the co-host page.</li>
+                        <li><strong>Stop speaking</strong> also stops the current reply on the matching stage overlay.</li>
                         <li><strong>Mute shared system audio</strong> is separate, and only shows for providers that can use your screen.</li>
                     </ul>
                 </details>
@@ -259,7 +260,7 @@
                 <table class="guide-table guide-table-stack">
                     <thead><tr><th>I want to&hellip;</th><th>Add to the link</th></tr></thead>
                     <tbody>
-                        <tr><td data-label="I want to">Connect to my Social Stream (required)</td><td data-label="Add to the link"><code>?session=YOUR_SESSION_ID</code></td></tr>
+                        <tr><td data-label="I want to">Connect to my Social Stream Ninja (required)</td><td data-label="Add to the link"><code>?session=YOUR_SESSION_ID</code></td></tr>
                         <tr><td data-label="I want to">Have the overlay speak (Dock workflow)</td><td data-label="Add to the link"><code>&amp;tts</code> or <code>&amp;speak=1</code></td></tr>
                         <tr><td data-label="I want to">Force overlay speech even when the co-host page is talking (adds a second voice)</td><td data-label="Add to the link"><code>&amp;forcetts</code></td></tr>
                         <tr><td data-label="I want to">Set the overlay's label</td><td data-label="Add to the link"><code>&amp;label=cohost-overlay</code></td></tr>
@@ -277,7 +278,7 @@
                 <h2 id="how-it-works">How the pages talk (for developers)</h2>
                 <details class="guide-extra">
                     <summary>Message format and design notes</summary>
-                    <p>The Dock and overlay use the normal Social Stream session bridge. Messages are sent as <code>overlayNinja</code> payloads and targeted by label.</p>
+                    <p>The Dock and overlay use the normal Social Stream Ninja session bridge. Messages are sent as <code>overlayNinja</code> payloads and targeted by label.</p>
                     <div class="cohost-flow">
                         <p><strong>Read on Co-host:</strong> the Dock sends the chosen message straight to <code>cohost-overlay.html</code>.</p>
                         <p><strong>Answer / Light Roast:</strong> the Dock asks the private chat bot in the background, shows the draft in the Dock, and only sends it to the overlay after you click Speak.</p>

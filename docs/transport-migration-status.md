@@ -50,7 +50,7 @@ Control acknowledgement means the receiver callback received the packet, not ext
 
 ### Subsequent SSApp verification
 
-The real SSApp runtime loads the current Social Stream checkout through the existing test asset adapter. Tests use separate temporary profiles, fixture source windows and random session IDs. Production profiles, live source channels and app-wide compatibility settings were not changed.
+The real SSApp runtime loads the current Social Stream Ninja checkout through the existing test asset adapter. Tests use separate temporary profiles, fixture source windows and random session IDs. Production profiles, live source channels and app-wide compatibility settings were not changed.
 
 - Hosted relay suite: **14 cases passed**, including captured Event Flow actions, Poll controls, Credits, Hype, Timer/Ticker reload recovery, Map settings, negotiated controller replies, Giveaway Manager, independent route switches, explicit endpoint selection, reconnect and two session changes. Report: `%TEMP%/ssapp-server-controls-Q8PNrR/report.json`.
 - Mixed local relay/WebRTC suite: **passed**. A P2P-only Actions display receives commands while the relay is enabled; mirrored Poll voting counts one captured message once and accepts a second deliberate vote. Report: `%TEMP%/ssapp-server-controls-wDUWvM/report.json`.

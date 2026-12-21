@@ -33,7 +33,7 @@ The app connector can:
 - Use the legacy or polling connector path as compatibility mode.
 - Use an Electron signing window for local signer behavior.
 - Route messages through virtual app tabs with IDs based on `900000 + wssID`.
-- Forward app-native TikTok events through the same Social Stream background/dock path used by other source windows.
+- Forward app-native TikTok events through the same Social Stream Ninja background/dock path used by other source windows.
 - Suppress capture forwarding for inactive or reply-only TikTok connections.
 
 Support implication: "TikTok in the app" is not a single mode. Always identify the app mode and signing provider before comparing it to Chrome extension capture.
@@ -124,7 +124,7 @@ Observed behavior:
 - Virtual IDs are based on `900000 + wssID`.
 - Test harnesses mark the virtual view with `isTikTokVirtual`.
 - The virtual URL shape is TikTok live-like, using `https://www.tiktok.com/@username/live`.
-- Messages are forwarded to the Social Stream background frame as app-originated source messages.
+- Messages are forwarded to the Social Stream Ninja background frame as app-originated source messages.
 - App metadata can include source/session/account role details.
 
 Support implication: app-native TikTok capture can appear in downstream SSN surfaces like a normal source even when there is no normal TikTok browser tab doing DOM capture.

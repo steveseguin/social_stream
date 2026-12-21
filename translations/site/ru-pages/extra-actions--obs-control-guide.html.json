@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(фильтруйте по",
     ", and password matches. Port": ", а пароль совпадает. Порт",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", держите Social Stream и целевой чат подключёнными, затем сохраните и включите поток",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", держите Social Stream Ninja и целевой чат подключёнными, затем сохраните и включите поток",
     ", plus values added by earlier flow nodes such as": ", а также значения, добавленные предыдущими узлами потока, например",
     ". It starts disabled and contains three branches in one flow:": ". Изначально он выключен и содержит три ветки в одном потоке:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". Иначе OBS может продолжать показывать содержимое файла вместо текста, отправленного Event Flow.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". Переключатель ждёт события запуска OBS; загрузка во время уже идущего эфира не включает его. Перезапуск Social Stream также сбрасывает его в OFF.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". Переключатель ждёт события запуска OBS; загрузка во время уже идущего эфира не включает его. Перезапуск Social Stream Ninja также сбрасывает его в OFF.",
     "1. Connect Flow Actions to OBS": "1. Подключите Flow Actions к OBS",
     "2. Add OBS nodes to a flow": "2. Добавьте узлы OBS в поток",
     "3. OBS triggers": "3. Триггеры OBS",

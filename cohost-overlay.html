@@ -913,6 +913,7 @@
 		var position = urlParams.get("position") || "bottom-right";
 		var scale = parseFloat(urlParams.get("scale") || "1");
 		var hideAfter = parseInt(urlParams.get("hideafter") || "12000", 10);
+		var activeSpeech = null;
 		var ttsEnabled = urlParams.has("tts") || urlParams.get("speak") === "1";
 		var stayVisible = !urlParams.has("hideidle");
 		var outChannel = parseInt(urlParams.get("out") || urlParams.get("outchan") || "3", 10);
@@ -1042,7 +1043,7 @@
 			}, hideAfter);
 		}
 
-		function speak(text) {
+		function speak(text, source) {
 			if (!ttsEnabled || !text || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
 				if (text && !ttsEnabled) {
 					setStatus("text shown; add &tts or &speak=1 for audio");
@@ -1052,13 +1053,19 @@
 				return;
 			}
 			try {
+				activeSpeech = null;
 				window.speechSynthesis.cancel();
 				var utterance = new SpeechSynthesisUtterance(text);
+				activeSpeech = { utterance: utterance, source: source };
 				utterance.onend = function () {
+					if (!activeSpeech || activeSpeech.utterance !== utterance) return;
+					activeSpeech = null;
 					setEmotion(state.emotion, false);
 					setStatus("speech done");
 				};
 				utterance.onerror = function () {
+					if (!activeSpeech || activeSpeech.utterance !== utterance) return;
+					activeSpeech = null;
 					setEmotion("worried", false);
 					setStatus("speech failed");
 				};
@@ -1089,7 +1096,7 @@
 				if (meta.controllerAudio && !urlParams.has("forcetts")) {
 					setStatus("text shown; native co-host audio stays on the controller page");
 				} else {
-					speak(state.text);
+					speak(state.text, meta.source);
 				}
 			} else {
 				setStatus("text shown");
@@ -1169,6 +1176,11 @@
 				showStage();
 			} else if (command === "hide") {
 				hideStage();
+			} else if (command === "stop" && meta.source === "cohost" && activeSpeech && activeSpeech.source === "cohost") {
+				activeSpeech = null;
+				try { window.speechSynthesis.cancel(); } catch (e) {}
+				setEmotion(state.emotion, false);
+				setStatus("speech stopped");
 			} else if (command === "clear") {
 				clearBubble();
 			} else if (command === "setavatar") {

@@ -4,7 +4,7 @@ The web version of this guide, with a tabbed backend picker, lives at https://so
 
 Run a free model on your own computer, or plug in a paid API key. Then point the chat bot at it.
 
-Every option on this page is the same idea. A server runs a language model and answers requests. Social Stream Ninja sends it the chat message and your instructions, then posts the reply. The **Provider** setting only tells Social Stream which API style to speak. Ollama has its own native API. Almost everything else, local or cloud, speaks the OpenAI chat format, which is what **Custom API** is for.
+Every option on this page is the same idea. A server runs a language model and answers requests. Social Stream Ninja sends it the chat message and your instructions, then posts the reply. The **Provider** setting only tells Social Stream Ninja which API style to speak. Ollama has its own native API. Almost everything else, local or cloud, speaks the OpenAI chat format, which is what **Custom API** is for.
 
 ## Which setup is right for you?
 
@@ -128,13 +128,13 @@ vLLM allows all browser origins by default (`--allowed-origins` is `*`), so CORS
 If a server speaks the OpenAI chat format, Custom API can use it. The recipe is always the same.
 
 1. Start the server and find its address. Most listen on `http://localhost:PORT` and serve `/v1/chat/completions`.
-2. In Social Stream Ninja pick **Custom API**. The endpoint box accepts the base address, the address ending in `/v1`, or the full `/v1/chat/completions` URL. Social Stream fills in the rest.
+2. In Social Stream Ninja pick **Custom API**. The endpoint box accepts the base address, the address ending in `/v1`, or the full `/v1/chat/completions` URL. Social Stream Ninja fills in the rest.
 3. Set the model to one of the ids the server lists at `/v1/models`. Add an API key only if the server asks for one.
 4. Click **Test selected chat bot**. If the desktop app works but the extension or web version fails, see [Fix CORS and connection errors](#fix-cors-and-connection-errors).
 
 | Server | Endpoint to enter | Model | Notes |
 |---|---|---|---|
-| Jan | `http://localhost:1337` | The id Jan shows for the model | Start Jan's Local API Server. CORS is enabled by default; copy any configured API key into Social Stream. |
+| Jan | `http://localhost:1337` | The id Jan shows for the model | Start Jan's Local API Server. CORS is enabled by default; copy any configured API key into Social Stream Ninja. |
 | KoboldCpp | `http://localhost:5001` | Any name | Browser requests are allowed by default. |
 | LocalAI | `http://localhost:8080` | The model name from its gallery or config | Start it with `--cors` for browser-page requests. |
 | Ollama on another PC | `http://THAT-PC-IP:11434` | The tag from `ollama list` | Use the Ollama provider, not Custom API. That PC needs `OLLAMA_HOST=0.0.0.0`. |
@@ -148,16 +148,16 @@ Cloud models are fast and good, and nothing to maintain. The trade-off is that y
 2. In Social Stream Ninja pick that provider, paste the key, and leave the model box blank to use the default shown below, or type a model name.
 3. Click **Test selected chat bot**.
 
-| Provider in Social Stream | Get a key | Default model if blank | Notes |
+| Provider in Social Stream Ninja | Get a key | Default model if blank | Notes |
 |---|---|---|---|
 | ChatGPT API | https://platform.openai.com/ | `gpt-5.4-mini` | Also unlocks OpenAI Realtime for the voice co-host. Understands images. |
 | Gemini API | https://aistudio.google.com/ | `gemini-2.5-flash` | Has a free tier. Understands images. Gemini Live is available for the voice co-host. |
-| DeepSeek API | https://platform.deepseek.com/ | `deepseek-v4-flash` | Very cheap. Text only in Social Stream. |
+| DeepSeek API | https://platform.deepseek.com/ | `deepseek-v4-flash` | Very cheap. Text only in Social Stream Ninja. |
 | xAI API (Grok) | https://console.x.ai/ | `grok-4.3` | xAI Realtime is available for the voice co-host. |
 | Groq API | https://console.groq.com/ | `openai/gpt-oss-120b` | Very fast hosting of open models, with a free tier. Images only with its vision models. |
 | OpenRouter API | https://openrouter.ai/ | `openai/gpt-5.4-mini` | One key for hundreds of models, including Claude. Pick a fast one for chat. |
-| AWS Bedrock API | AWS console (access key, secret key, region) | `anthropic.claude-sonnet-5` | For people already on AWS. Text only in Social Stream. |
-| OpenCode API | https://opencode.ai/go?ref=8V3339P30P (referral link) | Auto, picks a free model | Free models are available. A Go subscription adds more. The model list loads inside Social Stream. |
+| AWS Bedrock API | AWS console (access key, secret key, region) | `anthropic.claude-sonnet-5` | For people already on AWS. Text only in Social Stream Ninja. |
+| OpenCode API | https://opencode.ai/go?ref=8V3339P30P (referral link) | Auto, picks a free model | Free models are available. A Go subscription adds more. The model list loads inside Social Stream Ninja. |
 | SSN Hosted Trial LLM | None needed | Server default | Free while the trial lasts, and may be rate limited or switched off. Good for a first test, not for relying on. |
 | Custom API | Any OpenAI-compatible cloud service | Whatever you type | Base URL, key, and model id from the service's docs. |
 
@@ -178,19 +178,19 @@ A chat bot has a few seconds to answer before the conversation moves on. You do 
 Download sizes are the ranges Ollama lists for each tag. You need roughly that much free GPU or unified memory, plus a few GB for context.
 
 - **Fits in GPU memory means fast.** After a test reply, run `ollama ps`. It should say `100% GPU`. If it shows CPU, pick a smaller model.
-- **Keep it loaded.** The first reply after a few idle minutes is slow because the model reloads from disk. Set Ollama keep-alive to `-1` in Social Stream, or turn off auto-unload in LM Studio.
-- **Skip thinking modes.** Reasoning adds seconds before the first word. Social Stream hides the reasoning text, but it still has to wait for it. Thinking settings vary by model and server. Social Stream uses the server's default thinking behavior for Ollama. If replies are too slow, choose a non-thinking model or configure a non-thinking default on your server. [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking).
+- **Keep it loaded.** The first reply after a few idle minutes is slow because the model reloads from disk. Set Ollama keep-alive to `-1` in Social Stream Ninja, or turn off auto-unload in LM Studio.
+- **Skip thinking modes.** Reasoning adds seconds before the first word. Social Stream Ninja hides the reasoning text, but it still has to wait for it. Thinking settings vary by model and server. Social Stream Ninja uses the server's default thinking behavior for Ollama. If replies are too slow, choose a non-thinking model or configure a non-thinking default on your server. [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking).
 - **Other families work too.** Qwen 3.5, Llama, Mistral, and Phi are all fine. Pick an instruction-tuned chat model (often marked `-it` or `instruct`) and paste its exact tag.
 - **Bigger is not safer.** A model that spills out of GPU memory can be ten times slower than one that fits. When in doubt, go one size down.
 
 ## Connect and test in Social Stream Ninja
 
-1. In Social Stream settings, open **Bots & AI → Chat Bots and AI services → Configure LLM Service Provider**.
+1. In Social Stream Ninja settings, open **Bots & AI → Chat Bots and AI services → Configure LLM Service Provider**.
 2. Under **Configure LLM**, pick your provider and fill in the endpoint, model, and key from your section above.
 3. Click **Test selected chat bot** and wait for a reply. The first reply can take a while when the model is still loading. Read any error that appears under the button. It usually names the problem.
 4. Open **Chat Bot - Primary** and turn on **Enable the LLM AI chat bot**.
 
-   ![Chat bot toggle in the Social Stream menu](https://github.com/user-attachments/assets/63f1f98f-adff-4faf-8d39-206d5a76d5af)
+   ![Chat bot toggle in the Social Stream Ninja menu](https://github.com/user-attachments/assets/63f1f98f-adff-4faf-8d39-206d5a76d5af)
 
 5. For your first live test, turn on **Bot replies ONLY go to the bot overlay page** and open the bot overlay link under **Overlay Page and TTS for Chat Bot**. Nothing is posted to your real chat until you turn that off.
 
@@ -210,7 +210,7 @@ CORS is a browser rule. A web page may only call another address if that server 
 
 ### Set OLLAMA_ORIGINS
 
-Use `chrome-extension://*,https://socialstream.ninja` to allow the extension and Social Stream website. A value of `*` allows requests from any website. Ollama only reads the variable when it starts, so always quit and reopen it afterwards.
+Use `chrome-extension://*,https://socialstream.ninja` to allow the extension and Social Stream Ninja website. A value of `*` allows requests from any website. Ollama only reads the variable when it starts, so always quit and reopen it afterwards.
 
 **Windows**
 
@@ -267,7 +267,7 @@ Social Stream Ninja sends pictures to the AI when a feature attaches them. The p
 - **Ollama:** every Gemma 4 size, Gemma 3 from 4B up, Qwen 2.5 VL, and LLaVA all accept images.
 - **LM Studio and llama.cpp:** use a vision model and make sure its `mmproj` file is loaded alongside it.
 - **vLLM:** serve a vision model such as Gemma 4.
-- **Hosted:** OpenAI, Gemini, and OpenRouter vision models accept images. Grok and Groq only with their vision models. DeepSeek and Bedrock are text only in Social Stream, so images are not sent to them.
+- **Hosted:** OpenAI, Gemini, and OpenRouter vision models accept images. Grok and Groq only with their vision models. DeepSeek and Bedrock are text only in Social Stream Ninja, so images are not sent to them.
 
 If the model is text only, the picture is dropped or the request fails, so check this before relying on it on stream.
 

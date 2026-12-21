@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(필터 대상:",
     ", and password matches. Port": ", 비밀번호가 일치하는지 확인하세요. 포트",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", Social Stream과 대상 채팅을 연결된 상태로 유지한 뒤 흐름을 저장하고 활성화하세요",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", Social Stream Ninja와 대상 채팅을 연결된 상태로 유지한 뒤 흐름을 저장하고 활성화하세요",
     ", plus values added by earlier flow nodes such as": ", 그리고 앞선 흐름 노드가 추가한 값도 지원합니다. 예:",
     ". It starts disabled and contains three branches in one flow:": "을 선택하세요. 처음에는 비활성화되어 있으며 하나의 흐름에 세 분기가 포함됩니다:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": "을 끄세요. 그렇지 않으면 OBS가 Event Flow에서 보낸 텍스트 대신 파일 내용을 계속 표시할 수 있습니다.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": "입니다. 스위치는 OBS 시작 이벤트를 기다립니다. 이미 방송 중일 때 로드해도 ON으로 바뀌지 않습니다. Social Stream을 다시 시작해도 스위치는 OFF로 초기화됩니다.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": "입니다. 스위치는 OBS 시작 이벤트를 기다립니다. 이미 방송 중일 때 로드해도 ON으로 바뀌지 않습니다. Social Stream Ninja를 다시 시작해도 스위치는 OFF로 초기화됩니다.",
     "1. Connect Flow Actions to OBS": "1. Flow Actions를 OBS에 연결",
     "2. Add OBS nodes to a flow": "2. 흐름에 OBS 노드 추가",
     "3. OBS triggers": "3. OBS 트리거",

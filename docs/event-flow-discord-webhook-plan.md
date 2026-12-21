@@ -92,7 +92,7 @@ The possible feedback loop when a catch-all webhook flow also captures its desti
 
 ## Files Changed
 
-Social Stream source:
+Social Stream Ninja source:
 
 - `actions/EventFlowSystem.js`
 - `actions/EventFlowEditor.js`
@@ -130,5 +130,5 @@ node tests/electron/eventflow-webhook-e2e.js
 
 Result: **passed**.
 
-The test launched SSApp with an isolated profile and the real Social Stream source checkout, created the built-in Discord flow through the Event Flow editor, saved a loopback webhook URL, ran the flow in the actual Electron runtime, and confirmed that exactly one HTTP request contained the expected message, username, and avatar values.
+The test launched SSApp with an isolated profile and the real Social Stream Ninja source checkout, created the built-in Discord flow through the Event Flow editor, saved a loopback webhook URL, ran the flow in the actual Electron runtime, and confirmed that exactly one HTTP request contained the expected message, username, and avatar values.
 

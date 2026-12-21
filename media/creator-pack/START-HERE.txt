@@ -46,7 +46,8 @@ EDITING AND BRAND DETAILS
 
 Use the name "Social Stream Ninja" (SSN for short).
 Tagline: All your chat. One place.
-Website: socialstream.ninja
+Link to https://socialstream.ninja/ in posts and video descriptions.
+For voiceovers, say "Social Stream Ninja dot com" (SocialStreamNinja.com).
 Colors: deep purple #160D2C, mint #72EFC9, pink #FF4F98, white #FFFFFF.
 Use the logo in its original proportions with clear space around it.
 Keep the name and website legible, especially in mobile crops.

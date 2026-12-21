@@ -68,7 +68,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `align` | Chat position / Alignment / Align reactions to | chatoverlaytemplate / optionparam30 / chatoverlaytemplate • captions / optionparam35 / captionsoverlay • reactions / optionparam27, param27 / reactions |
 | `align=center` | Center align alert box / Align overlay to the center / Align center | hypemeter / param4 / hypemeter • meta / param29 / hypetrain • meta / param24 / meta • multialerts / param25 / multialerts |
 | `alignbottom` | Messages start at bottom rather than top | dock / param1 / dock |
-| `aligncenter` | Align overlay to the center/middle | waitlist / param5 / waitlist |
+| `aligncenter` | Center align chat / Align overlay to the center/middle | dock / param1 / dock • waitlist / param5 / waitlist |
 | `alignright` | Messages align to the right-side / Right align alert box / Align overlay to the right-side / Align right | dock / param1 / dock • hypemeter / param4 / hypemeter • meta / param29 / hypetrain • meta / param24 / meta • multialerts / param25 / multialerts • overlay / param2 / overlay • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `aligntop` | Align comment to top | overlay / param2 / overlay |
 | `allmemberchat` | Only monthly featured messages from a YouTube are marked as a membership | global / setting-old |
@@ -81,6 +81,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `allowLLMSummary` | Users can trigger an AI chat !summary | ai / setting |
 | `allowmodlinks` | Allow links from mods | dock / param1 / dock • overlay / param2 / overlay |
 | `allowviplinks` | Allow links from VIPs | dock / param1 / dock • overlay / param2 / overlay |
+| `allowvoicecommands` | Allow risky voice commands | ai / param10 / chatbot • chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock • overlay / param2 / overlay |
 | `allwords` | Count words from all chat messages | wordcloud / param7 / wordcloud |
 | `altselect` | Must manually select via context-menu | dock / param1 / dock |
 | `alwaysRespondLLM` | Do not screen out any of the bot's replies | ai / setting |
@@ -1030,7 +1031,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `speed` | Float speed 1.00x / Float speed / Scroll speed x / Crawl speed (px/sec) / Scroll speed (px/sec) / Speed (relative) x | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / numbersetting13, param13 / credits • reactions / numbersetting27, param27 / reactions • ticker / numbersetting6, param6 / ticker |
 | `speed=2` | Double the emotes' movement speed | emoteswall / param3 / emoteswall |
 | `speedmode=time` | FPS-independent speed (recommended for OBS) | ticker / param6 / ticker |
-| `split` | Split mode (messages align relative to center) | dock / param1 / dock |
+| `split` | Split mode (two columns) | dock / param1 / dock |
 | `spotifyAnnounceFormat` | Announcement format | spotify / textsetting |
 | `spotifyAnnounceNewTrack` | Announce new tracks in overlays (not sent to platform chat) | spotify / setting |
 | `spotifyBotName` | Bot name for messages | spotify / textsetting |
@@ -1240,6 +1241,7 @@ Find a button by its label, action key or menu section. An action performs an op
 
 | Action binding | Operation | Button text or title | Menu section |
 | --- | --- | --- | --- |
+| id | `open-stream-info` | [Stream Info](feature-file-directory.md#stream-info) | global |
 | id | `disableButton` | Switch SSN on or off. The desktop app shows ON or OFF next to the service status. In the extension, choose Restart background tab if the background tab stops answering. | menu |
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | field | `game-search`, `game-category` | Search games by name, description or chat command and filter by category | Interactive Games |

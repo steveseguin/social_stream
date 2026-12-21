@@ -577,6 +577,7 @@ try{
 	var lastBotSendAuthorizationError = '';
 	let currentChannelId = null;
 	let currentAuthUser = null;
+	let signOutGeneration = 0;
 	let twitchAutoBan;
 	function setupTwitchAutoBan() {
 		twitchAutoBan = window.createSourceAutoBan('twitch',
@@ -1138,6 +1139,7 @@ try{
 			return tokenRefreshPromise;
 		}
 		const refreshToken = getStoredRefreshToken();
+		const generation = signOutGeneration;
 		if (!refreshToken) {
 			lastTokenRefreshFailure = {
 				permanent: true,
@@ -1171,6 +1173,9 @@ try{
 				if (!data.access_token) {
 					throw new Error('Twitch refresh response did not include an access token.');
 				}
+				// A late refresh must not restore a login that was just removed.
+				if (generation !== signOutGeneration || !getStoredRefreshToken()) return null;
+				if (getStoredRefreshToken() !== refreshToken) return getStoredToken();
 				tokenRefreshRetryCount = 0;
 				lastTokenRefreshFailure = null;
 				setStoredToken(data.access_token, data.expires_in, data.refresh_token || refreshToken, data.scope, data.client_id || hostedClientId);
@@ -1178,7 +1183,8 @@ try{
 				return data.access_token;
 			} catch (error) {
 				const currentRefreshToken = getStoredRefreshToken();
-				if (currentRefreshToken && currentRefreshToken !== refreshToken) {
+				if (generation !== signOutGeneration || !currentRefreshToken) return null;
+				if (currentRefreshToken !== refreshToken) {
 					console.log('Twitch token was refreshed by another source window; using the newer stored token.');
 					tokenRefreshRetryCount = 0;
 					lastTokenRefreshFailure = null;
@@ -1469,7 +1475,8 @@ try{
 		// Set up event listeners
 		const signOutButton = document.getElementById('sign-out-button');
 		if (signOutButton) {
-			signOutButton.addEventListener('click', signOut);
+			// Run before the older page's local-only sign-out listener clears the token.
+			signOutButton.addEventListener('click', requestTwitchSignOut, true);
 		}
 
 		// Auth method selector setup
@@ -1564,8 +1571,10 @@ try{
 	}
 
 	async function verifyAndUseToken(token) {
+		const generation = signOutGeneration;
 		try {
 			const data = await validateToken(token);
+			if (generation !== signOutGeneration) return;
 			if (isTransientTokenValidationError(data)) {
 				tokenRefreshResumePending = true;
 				keepStoredTokenAfterTransientValidationFailure('startup', data);
@@ -1577,10 +1586,12 @@ try{
 				setStoredToken(getStoredToken() || token);
 				username = data.login;
 				if (!channel) { channel = data.login; channelFromUrl = false; }
+				if (streamEditor?.only) return connect();
 				localStorage.setItem("twitchChannel", channel);
 				
 				// Fetch user badges and store them
 				const userInfo = await getUserInfo(data.login);
+				if (generation !== signOutGeneration) return;
 				if (userInfo) {
 					console.log("userInfo");
 					console.log(userInfo);
@@ -1889,9 +1900,10 @@ function ensureClientFactory() {
 			userId: details.userId || '',
 			avatarUrl: details.avatarUrl || '',
 			profileUrl: details.profileUrl || getTwitchProfileUrl(login),
-			moderator: details.moderator || '',
-			moderatorId: details.moderatorId || '',
-			reason: details.reason || '',
+			// Keep the widget fields without sharing moderator details or free-text reasons.
+			moderator: '',
+			moderatorId: '',
+			reason: '',
 			durationSeconds,
 			permanent,
 			bannedAt: toTimestampMs(details.bannedAt),
@@ -1957,7 +1969,7 @@ function ensureClientFactory() {
 				"delete": data
 			}, '*');
 		} catch(e) {
-			console.error('Error sending Twitch moderation delete to socialstream:', e);
+			console.error('Error sending Twitch moderation delete to Social Stream Ninja:', e);
 		}
 	}
 
@@ -2110,12 +2122,14 @@ async function ensureChatClientInstance() {
 	}
 
 	async function validateToken(token, options = {}) {
+		const generation = signOutGeneration;
 		try {
 			const response = await fetch('https://id.twitch.tv/oauth2/validate', {
 				headers: {
 					'Authorization': `OAuth ${token}`
 				}
 			});
+			if (generation !== signOutGeneration) return null;
 			if (!response.ok) {
 				if (response.status === 401 || response.status === 403) {
 					if (options.allowRefresh !== false) {
@@ -2136,6 +2150,7 @@ async function ensureChatClientInstance() {
 				return createTransientTokenValidationError(response.status, `HTTP ${response.status}`);
 			}
 			const data = await response.json();
+			if (generation !== signOutGeneration) return null;
 			if (data.client_id) {
 				localStorage.setItem(TWITCH_TOKEN_CLIENT_ID_KEY, data.client_id);
 			}
@@ -2192,7 +2207,21 @@ async function ensureChatClientInstance() {
 			return createTransientTokenValidationError(null, error && error.message ? error.message : String(error));
 		}
 	}
+	let streamToken, streamError;
+	const streamEditor = window.SSNStreamEditor?.('twitch', {
+		valid: row => streamToken === getStoredToken() && !!streamToken && row.id === 'twitch:' + currentChannelId + ':' &&
+			currentAuthUser?.user_id === currentChannelId && hasTwitchScope(currentAuthUser, 'channel:manage:broadcast'),
+		refresh: () => refreshChannelInformation(),
+		async save(fields) {
+			streamError = '';
+			const ok = await updateChannelInformation({ ...fields, channelId: currentChannelId }, true);
+			if (!ok && streamError) throw new Error(streamError);
+			return ok;
+		}
+	});
+
 	async function connect() {
+		const generation = signOutGeneration;
 		let token = getStoredToken();
 		if (!token) {
 			console.error('No token available');
@@ -2202,10 +2231,12 @@ async function ensureChatClientInstance() {
 
 		await modulesReady;
 		await cleanupCurrentConnection();
+		if (generation !== signOutGeneration) return;
 
 		channel = channel.replace(/^#/, '');
 
 		const authUser = await validateToken(token);
+		if (generation !== signOutGeneration) return;
 		if (isTransientTokenValidationError(authUser)) {
 			tokenRefreshResumePending = true;
 			keepStoredTokenAfterTransientValidationFailure('connect', authUser);
@@ -2222,8 +2253,18 @@ async function ensureChatClientInstance() {
 		twitchChatWriteAuthorized = hasTwitchScope(authUser, 'user:write:chat');
 		token = getStoredToken() || token;
 
+		if (streamEditor?.only) {
+			channel = username = authUser.login;
+			currentChannelId = authUser.user_id;
+			updateHeaderInfo(username, 'Stream Info');
+			showSocketInterface();
+			updateUIBasedOnPermissions(await checkUserPermissions(currentChannelId, currentChannelId));
+			await refreshChannelInformation();
+			return;
+		}
 		if (!channel && authUser.login) { channel = authUser.login; }
 		const channelInfo = await getUserInfo(channel);
+		if (generation !== signOutGeneration) return;
 		if (!channelInfo) {
 			console.log('Failed to get channel info');
 			return;
@@ -2232,6 +2273,7 @@ async function ensureChatClientInstance() {
 		username = authUser.login || username;
 
 		const badgeData = await fetchBadges(channelInfo.id);
+		if (generation !== signOutGeneration) return;
 		if (badgeData) {
 			globalBadges = badgeData.globalBadges;
 			channelBadges = badgeData.channelBadges;
@@ -2245,9 +2287,11 @@ async function ensureChatClientInstance() {
 
 		try {
 			const permissions = await checkUserPermissions(channelInfo.id, authUser.user_id);
+			if (generation !== signOutGeneration) return;
 			updateUIBasedOnPermissions(permissions);
 
 			const chat = await ensureChatClientInstance();
+			if (generation !== signOutGeneration) return;
 			const clientFactory = ensureClientFactory();
 
 			setWebsocketReadyState(WEBSOCKET_READY_STATE.CONNECTING);
@@ -2265,6 +2309,7 @@ async function ensureChatClientInstance() {
 				clientFactory
 			});
 
+			if (generation !== signOutGeneration) return;
 			const joined = chat.getState?.().joined === true;
 			setWebsocketReadyState(joined ? WEBSOCKET_READY_STATE.OPEN : WEBSOCKET_READY_STATE.CONNECTING);
 			updateChatConnectionStatus('connected');
@@ -2275,6 +2320,7 @@ async function ensureChatClientInstance() {
 
 			if (permissions && (permissions.canViewFollowers || permissions.isBroadcaster || permissions.isModerator)) {
 				await connectEventSub();
+				if (generation !== signOutGeneration) return;
 				
 				if (permissions.canViewFollowers) {
 					getFollowers(channelInfo.id);
@@ -2588,8 +2634,11 @@ async function ensureChatClientInstance() {
 			} else if (action === 'ad_schedule') {
 				await fetchAdSchedule();
 			} else if (action === 'update_channel_info') {
-				const ok = await updateChannelInformation(payload || {});
-				if (!ok) console.warn('Channel update failed');
+				const submit = edits => updateChannelInformation(edits ? { ...edits, channelId: payload.channelId } : payload || {});
+				try {
+					const ok = streamEditor ? await streamEditor.saveLocal(submit) : await submit();
+					if (!ok) console.warn('Channel update failed');
+				} catch (error) { reportStreamDetails(error.message); }
 			} else if (action === 'refresh_channel_info') {
 				const generation = channelInformationGeneration + 1;
 				const info = await refreshChannelInformation();
@@ -2663,20 +2712,25 @@ async function ensureChatClientInstance() {
 	}
 
 
+	function requestTwitchSignOut(event) {
+		event.stopImmediatePropagation();
+		if (!window.showOAuthSignOut) return signOut();
+		window.showOAuthSignOut('Twitch', signOut, function () {
+			const accessToken = getStoredToken();
+			const active = sessionStorage.getItem('twitchOAuthToken');
+			if (active && active !== accessToken) return null;
+			return { accessToken, refreshToken: getStoredRefreshToken(), clientId: getStoredTokenClientId() };
+		});
+	}
+
 	function signOut() {
+		signOutGeneration++;
 		clearStoredToken();
 		localStorage.removeItem('twitchUserAlias');
 		sessionStorage.removeItem('twitchOAuthState');
 		sessionStorage.removeItem('twitchOAuthToken');
 		
-		if (chatClient) {
-			try {
-				chatClient.disconnect();
-			} catch (err) {
-				console.warn('Failed to disconnect Twitch chat client on sign out', err);
-			}
-			setWebsocketReadyState(WEBSOCKET_READY_STATE.CLOSED);
-		}
+		void cleanupCurrentConnection();
 		chatSendInFlight = false;
 		updateChatComposerState();
 		setChatSendStatus('', '', 0, 'connection');
@@ -2801,6 +2855,8 @@ async function ensureChatClientInstance() {
 
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		try {
+			if (request?.type === 'SSN_STREAM_INFO' && streamEditor) return streamEditor.respond(request, sendResponse);
+			if (streamEditor?.only) { sendResponse(false); return; }
 			if ("getSource" == request){sendResponse("twitch");	return;	}
 			if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
 				document.querySelector('#sendmessage').focus();
@@ -4327,7 +4383,7 @@ async function ensureChatClientInstance() {
 				// Handle response if needed
 			});
 		} catch(e) {
-			console.error('Error sending message to socialstream:', e);
+			console.error('Error sending message to Social Stream Ninja:', e);
 		}
 	}
 
@@ -5388,9 +5444,6 @@ async function cleanupCurrentConnection() {
 					username: event.user_login,
 					displayName: event.user_name,
 					userId: event.user_id,
-					moderator: event.moderator_user_name || event.moderator_user_login,
-					moderatorId: event.moderator_user_id,
-					reason: event.reason,
 					bannedAt: event.banned_at,
 					endsAt: event.ends_at,
 					permanent: event.is_permanent === true
@@ -5475,7 +5528,7 @@ async function cleanupCurrentConnection() {
 		}
 	}
 
-	async function resolveGameId(category) {
+	async function resolveGameId(category, requireExact = false) {
 		const query = (category || '').trim();
 		if (!query) {
 			return null;
@@ -5501,7 +5554,7 @@ async function cleanupCurrentConnection() {
 			}
 			const items = Array.isArray(data?.data) ? data.data : [];
 			const exactMatch = items.find((item) => (item?.name || '').toLowerCase() === query.toLowerCase());
-			return (exactMatch || items[0] || {}).id || null;
+			return (exactMatch || (!requireExact && items[0]) || {}).id || null;
 		} catch (error) {
 			console.error('resolveGameId error', error);
 			return null;
@@ -5512,8 +5565,9 @@ async function cleanupCurrentConnection() {
 	async function refreshChannelInformation(afterSave = false) {
 		const generation = ++channelInformationGeneration;
 		const channelId = currentChannelId;
+		const token = getStoredToken();
 		const channelInfo = await getCurrentChannelInformation();
-		if (!channelInfo || channelId !== currentChannelId || generation !== channelInformationGeneration) {
+		if (token !== getStoredToken() || !channelInfo || channelId !== currentChannelId || generation !== channelInformationGeneration) {
 			return null;
 		}
 		const payload = {
@@ -5524,17 +5578,25 @@ async function cleanupCurrentConnection() {
 			tags: channelInfo.tags,
 			afterSave
 		};
+		streamToken = token;
+		if (streamEditor) {
+			const fields = { title: payload.title, category: payload.category };
+			if (Array.isArray(payload.tags)) fields.tags = payload.tags.join(', ');
+			streamEditor.loaded(channelId, channel, fields);
+			payload.managed = true;
+		}
 		notifyPage('channel_info', payload);
 		return payload;
 	}
 
 	// Shows a stream details result under Recent Events and beside the editor's buttons.
 	function reportStreamDetails(message, state) {
+		if (state !== 'success') streamError = message;
 		addEvent(message);
 		notifyPage('stream_details_status', { message, state: state || 'error' });
 	}
 
-	async function updateChannelInformation(payload = {}) {
+	async function updateChannelInformation(payload = {}, fromDashboard = false) {
 		// A read started before this save must not replace the submitted fields.
 		channelInformationGeneration++;
 		try {
@@ -5563,7 +5625,7 @@ async function cleanupCurrentConnection() {
 				requestBody.title = title;
 			}
 			if (category) {
-				const gameId = await resolveGameId(category);
+				const gameId = await resolveGameId(category, fromDashboard);
 				if (!gameId) {
 					reportStreamDetails(`No Twitch category found for "${category}".`);
 					return false;
@@ -5596,10 +5658,12 @@ async function cleanupCurrentConnection() {
 				reportStreamDetails('Stream details not saved: ' + reason);
 				return false;
 			}
-			await refreshChannelInformation(true);
+			const info = await refreshChannelInformation(true);
+			if (fromDashboard && !info) return false;
 			reportStreamDetails('Stream details saved.', 'success');
 			return true;
 		} catch (error) {
+			if (fromDashboard) return false;
 			console.error('updateChannelInformation error', error);
 			reportStreamDetails('Stream details not saved: could not reach Twitch.');
 			return false;
@@ -5977,7 +6041,7 @@ async function cleanupCurrentConnection() {
 		} else if (permissions && !permissions.broadcastPermissionKnown) {
 			message = 'Could not check edit permission. You can still try saving.';
 		} else if (permissions && !permissions.canManageBroadcast) {
-			message = 'Sign out and sign in again to give Social Stream permission to edit stream details.';
+			message = 'Sign out and sign in again to give Social Stream Ninja permission to edit stream details.';
 		}
 		notifyPage('stream_details_access', {
 			canEdit: !permissions || !!permissions.isBroadcaster,

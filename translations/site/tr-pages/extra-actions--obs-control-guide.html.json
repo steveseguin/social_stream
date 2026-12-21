@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(şuna göre filtrele:",
     ", and password matches. Port": ", ve parola eşleşiyor. Şu bağlantı noktası:",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", Social Stream'i ve hedef sohbeti bağlı tutun, ardından akışı kaydedip etkinleştirin",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", Social Stream Ninja'yı ve hedef sohbeti bağlı tutun, ardından akışı kaydedip etkinleştirin",
     ", plus values added by earlier flow nodes such as": ", ayrıca önceki akış düğümlerinin eklediği şu gibi değerler:",
     ". It starts disabled and contains three branches in one flow:": ". Devre dışı başlar ve tek akışta üç dal içerir:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". Aksi halde OBS, Etkinlik Akışı'nın gönderdiği metin yerine dosya içeriğini göstermeyi sürdürebilir.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". Anahtar OBS başlangıç etkinliğini bekler; devam eden yayında yüklemek onu AÇIK yapmaz. Social Stream'i yeniden başlatmak da anahtarı KAPALI olarak sıfırlar.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". Anahtar OBS başlangıç etkinliğini bekler; devam eden yayında yüklemek onu AÇIK yapmaz. Social Stream Ninja'yı yeniden başlatmak da anahtarı KAPALI olarak sıfırlar.",
     "1. Connect Flow Actions to OBS": "1. Akış Eylemleri'ni OBS'ye bağlayın",
     "2. Add OBS nodes to a flow": "2. Akışa OBS düğümleri ekleyin",
     "3. OBS triggers": "3. OBS tetikleyicileri",

@@ -6,7 +6,7 @@ Status: heavy extraction pass from `ssapp/main.js`, `ssapp/preload.js`, `ssapp/s
 
 Document how standalone app source windows behave, why they can differ from the Chrome extension, and what agents should check before saying a source is "broken in the app."
 
-For Social Stream feature behavior, use `<social_stream repo>` as source of truth. For Electron shell behavior, source windows, app auth, local source loading, and state repair, use `<ssapp repo>`.
+For Social Stream Ninja feature behavior, use `<social_stream repo>` as source of truth. For Electron shell behavior, source windows, app auth, local source loading, and state repair, use `<ssapp repo>`.
 
 ## Source Anchors
 
@@ -32,7 +32,7 @@ The app has two related but different concepts:
 | Concept | Where It Lives | What It Means |
 | --- | --- | --- |
 | Source state | `ssapp/state.js` localStorage state, `sources` map, group state, session bindings | The user's saved source entry, target, URL, username, mode, visibility, mute, auto-activate, custom session, and platform flags. |
-| Source window | `ssapp/main.js` Electron `BrowserWindow` stored in `browserViews` | The actual running Electron window that loads a platform page or SSN source page and injects Social Stream source code. |
+| Source window | `ssapp/main.js` Electron `BrowserWindow` stored in `browserViews` | The actual running Electron window that loads a platform page or SSN source page and injects Social Stream Ninja source code. |
 | Preload bridge | `ssapp/preload.js` as `window.ninjafy` | App-side substitute for Chrome extension APIs. It forwards messages, exposes auth helpers, and provides app-specific APIs. |
 | Shared source script | `social_stream/sources/*` or `social_stream/sources/websocket/*` | The capture code used by both the extension and the app when compatible. |
 
@@ -55,7 +55,7 @@ Important source fields:
 | `isMuted` | Source-window audio mute state | Useful for app source pages that play audio or previews. |
 | `autoActivate` | Whether the source should be activated automatically | Recurring reopen complaints should check this first. |
 | `replyOnly` | App injection mode that drops normal capture forwarding but allows status/reply paths | Useful for send-only or response workflows. |
-| `supportsWSS` | Whether app believes the target has WebSocket/source-page support | Derived from known targets and Social Stream manifest inspection. |
+| `supportsWSS` | Whether app believes the target has WebSocket/source-page support | Derived from known targets and Social Stream Ninja manifest inspection. |
 | `customSession` | App session partition choice | Controls which Electron cookie/storage partition is used for the source window. |
 | `accountRole` | Normalized app role metadata | Forwarded into some app-side platform payload metadata. |
 
@@ -125,18 +125,18 @@ Support implication: source scripts often run through an app shim that mocks eno
 
 ## Source Script Injection
 
-The app can inject Social Stream source scripts from local files or remote/cached/bundled sources.
+The app can inject Social Stream Ninja source scripts from local files or remote/cached/bundled sources.
 
 Local source path behavior:
 
-- `--filesource` or a saved `localSourcePath` can point at a Social Stream source root.
+- `--filesource` or a saved `localSourcePath` can point at a Social Stream Ninja source root.
 - A valid root must contain `manifest.json`, `background.html`, `popup.html`, and `sources/twitch.js`.
 - Local source paths can be normal file paths or file URLs.
 - If local source files are missing, the app clears the saved local source path and retries with online/packaged scripts.
 
 Remote/cache/fallback behavior:
 
-- When local injection is not used, selected source files are loaded from the configured Social Stream branch or URL.
+- When local injection is not used, selected source files are loaded from the configured Social Stream Ninja branch or URL.
 - If remote fetch is unavailable, the app may use cache or bundled fallback and queue a warning toast.
 - Fallback use is a runtime recovery path, not the source of truth for documentation or edits.
 
@@ -187,7 +187,7 @@ Ask or infer these before debugging an app source issue:
 Use:
 
 ```text
-The app uses Electron source windows and app-specific bridge code, not the exact same browser profile as Chrome. Check the app source mode, Electron session/custom session, OAuth/login path, and whether local/remote source injection is using the expected Social Stream source files.
+The app uses Electron source windows and app-specific bridge code, not the exact same browser profile as Chrome. Check the app source mode, Electron session/custom session, OAuth/login path, and whether local/remote source injection is using the expected Social Stream Ninja source files.
 ```
 
 ### "The source keeps reopening."
@@ -198,7 +198,7 @@ Use:
 Check whether the source or group has auto-activate enabled, whether a saved source entry is being restored, and whether the app is reusing a live source window for the same source ID. If the source list is stale, try Clear All Sources before doing a full reset.
 ```
 
-### "The app is using the wrong version of Social Stream."
+### "The app is using the wrong version of Social Stream Ninja."
 
 Use:
 
