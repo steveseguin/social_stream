@@ -5051,12 +5051,19 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="message-appears-on-its-own-line-under-name"> ═ Message appears on its own line under name </span>
                                 </div>
-                                <div>
+                                <div title="Center each name above its message, like Movie Credits." data-keywords="centre centered centred alignment usernames messages movie credits">
+                                    <label class="switch">
+                                        <input type="checkbox" data-param1="aligncenter" aria-labelledby="dock-aligncenter-label" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span id="dock-aligncenter-label"><span class="popup-control-icon" aria-hidden="true">🎯</span><span data-translate="popup-center-align-chat">Center align chat</span></span>
+                                </div>
+                                <div title="Show names in the left column and messages in the right column.">
                                     <label class="switch">
                                         <input type="checkbox" data-param1="split" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="split-mode-messages-align-relative-to-center">✂️ Split mode (messages align relative to center) </span>
+                                    <span data-translate="split-mode-messages-align-relative-to-center">✂️ Split mode (two columns) </span>
                                 </div>
                                 <div title="Each message gets its own panel, and donations get a coloured card. Turn on Auto-hide message to make cards disappear after a set time.">
                                     <label class="switch">

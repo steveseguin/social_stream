@@ -9270,6 +9270,12 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
             // Preserve imported links that explicitly combine transparency and chroma.
             'transparent': sync && 'chromacolor',
             'chromacolor': sync && 'transparent',
+            'aligncenter': ['alignright', 'split', 'inline', 'largeavatar', 'horizontal'],
+            'alignright': 'aligncenter',
+            'split': 'aligncenter',
+            'inline': 'aligncenter',
+            'largeavatar': 'aligncenter',
+            'horizontal': 'aligncenter',
             'includeprivate': 'privateonly',
             'privateonly': 'includeprivate',
             'nobeepmod': 'beeponlymod',
