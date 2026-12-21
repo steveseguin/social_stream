@@ -209,6 +209,27 @@ export class BasePlugin {
     return null;
   }
 
+  // YouTube and Twitch keep expired credentials available for removal in Options.
+  updateSignOutButton(saved) {
+    const expiresAt = Number(this.token?.expiresAt);
+    const signedIn = Boolean(this.token?.accessToken && Number.isFinite(expiresAt) && this.isTokenValid());
+    const button = this.signOutBtn;
+    if (!button) return signedIn;
+    const container = signedIn ? this.statusLabel.parentNode : this.settingsNode;
+    button.hidden = !container || !this.token || !(saved?.accessToken || saved?.refreshToken) ||
+      saved.accessToken !== this.token.accessToken || saved.refreshToken !== this.token.refreshToken;
+    button.textContent = signedIn ? 'Sign out' : 'Clear saved sign-in';
+    if (!button.hidden && button.parentNode !== container) container.appendChild(button);
+
+    // Update an open tab when the login expires, without touching capture or storage.
+    clearTimeout(this.signOutExpiryTimer);
+    if (signedIn) {
+      const delay = Math.min(expiresAt - Date.now(), 2147483647);
+      this.signOutExpiryTimer = setTimeout(() => this.refreshStatus(), delay);
+    }
+    return signedIn;
+  }
+
   toggleSettings(forceState) {
     if (!this.settingsNode || !this.settingsToggle || this.settingsToggle.disabled) {
       return;

@@ -24,21 +24,39 @@
 			const setup = function () {
 				const panel = document.querySelector("#stream-details,#kick-stream-details");
 				if (panel) panel.open = true;
-				const style = document.createElement("style");
-				style.textContent = "#connect-btn, #disconnect-btn, #chat-compose, #viewer-chip, #socket-chip, #last-event-chip {display:none!important}";
-				if (platform === "kick") style.textContent += ".channel-picker-row, .channel-picker-hint, .status-row, .layout aside, .main-content > :not(#kick-stream-details) {display:none!important} .layout{display:block!important}";
-				if (platform === "twitch" || platform === "youtube") {
-					style.textContent += ".socket > :not(.channel-header):not(#stream-details):not(#quota-warning):not(.stream-info-note), .container > :not(.main-content), .channel-input-container > :not(#sign-out-button) {display:none!important} .container{display:block!important}";
-				}
+				document.body.dataset.streamInfo = platform;
+				// Compact chat mode hides the editor on Escape. This window has no chat to return to.
+				document.body.classList.remove("ss-compact-source");
+				const style = document.createElement("link");
+				style.rel = "stylesheet";
+				style.href = "../../shared/stream-info/editor.css";
 				document.head.appendChild(style);
-				const heading = document.createElement("p");
+				const name = { twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" }[platform];
+				const heading = document.createElement("div");
 				heading.className = "stream-info-note";
-				heading.textContent = "Stream Info / " + ({ twitch: "Twitch", kick: "Kick", youtube: "YouTube", joystick: "Joystick.TV", vpzone: "VPZone" })[platform] + ". Keep this window open to edit from Social Stream Ninja.";
-				heading.style.cssText = "margin:0;padding:12px 16px;background:#17283b;color:white;font:14px/1.5 system-ui";
-				(document.querySelector(".channel-header") || panel || document.body.firstElementChild).before(heading);
-				if (platform === "kick") {
-					document.querySelector(".header-copy h1").textContent = "Kick";
-					document.querySelector(".header-copy .subtitle").textContent = "";
+				const logo = document.createElement("img");
+				logo.src = "../images/" + platform + ".png";
+				logo.alt = "";
+				logo.width = logo.height = 24;
+				const title = document.createElement("strong");
+				title.textContent = name + " Stream Info";
+				heading.append(logo, title, "Keep this window open for the dashboard.");
+				document.body.prepend(heading);
+				if (platform === "youtube") {
+					const subtitle = document.querySelector(".landing-subtitle");
+					if (subtitle) subtitle.textContent = "Choose Read and write to edit stream details.";
+				} else if (platform === "joystick" || platform === "vpzone") {
+					document.querySelector("#feed")?.closest(".card")?.classList.add("stream-info-chat");
+					document.querySelector("#connect-btn")?.parentElement.classList.add("stream-info-chat");
+					if (platform === "joystick") {
+						const guide = document.querySelector(".wrap > .card:first-child a");
+						if (guide) guide.parentElement.replaceChildren("Use a bot installed on your Joystick channel. ", guide);
+					} else {
+						const status = document.querySelector("#status-text");
+						if (status) status.textContent = "Edits apply to the signed-in channel.";
+						const account = document.querySelector("#channel-input")?.closest(".card")?.querySelector("h2");
+						if (account) account.textContent = "Account";
+					}
 				}
 			};
 			if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup, { once: true });
@@ -64,19 +82,23 @@
 				if (field._savedNotice) field._savedNotice.remove();
 				const note = document.createElement("div");
 				note.setAttribute("role", "status");
-				note.style.cssText = "font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere";
-				note.textContent = "Saved elsewhere: " + (value || "(empty)") + " ";
+				note.style.cssText = "font:13px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:8px 10px;border-left:3px solid #d49839;background:rgba(209,149,52,.1)";
+				note.textContent = "Saved elsewhere: " + (value || "(empty)");
+				const actions = document.createElement("div");
+				actions.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
 				["Use saved", "Keep my edit"].forEach(function (label, i) {
 					const button = document.createElement("button");
 					button.type = "button";
 					button.textContent = label;
+					button.style.cssText = "font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;padding:4px 9px;cursor:pointer";
 					button.onclick = function () {
 						if (!i) field.value = value;
 						note.remove();
 						field.dispatchEvent(new Event("input", { bubbles: true }));
 					};
-					note.appendChild(button);
+					actions.appendChild(button);
 				});
+				note.appendChild(actions);
 				field.after(note);
 				field._savedNotice = note;
 			}
@@ -131,7 +153,7 @@
 			busy = true;
 			try {
 				// YouTube checks the snippet it already needs for its update.
-				if ((platform === "twitch" || platform === "kick") && Object.keys(changes).length) {
+				if (platform !== "youtube" && Object.keys(changes).length) {
 					if (!await adapter.refresh() || snapshot()?.id !== row.id)
 						throw new Error("Could not verify this channel. Refresh first.");
 					for (const name of Object.keys(changes)) {
@@ -140,7 +162,14 @@
 					}
 				}
 				submitted = changes;
-				return await submit(changes);
+				const result = await submit(changes);
+				// The platform may return a name for a verified category ID. Keep
+				// anything typed since this save started.
+				if (result && platform !== "youtube" && changes.category &&
+					input("category")?.value === changes.category && snapshot()?.id === row.id) {
+					display("category", current.fields.category);
+				}
+				return result;
 			} finally {
 				submitted = null;
 				busy = false;
@@ -190,7 +219,7 @@
 				const result = await adapter.save(request.changes, verified);
 				if (!result || !snapshot() || row.id !== current.id) return { uncertain: true };
 				for (const [name, text] of Object.entries(request.changes)) {
-					if (name === "category") continue; // Some services return a label for a numeric ID.
+					if (name === "category") continue; // Each adapter checks its resolved category ID or label.
 					if (current.fields[name] !== savedValue(name, text)) return { uncertain: true };
 				}
 				return { row: current };

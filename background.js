@@ -6561,6 +6561,19 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 			const existingSetting = settings[request.setting];
 			const previousBlocks = request.setting === "blacklistusers" && existingSetting?.textsetting;
+			if (request.setting === "blacklistusers" && request.type === "textsetting" && request.blockEdit) {
+				// A Dock or moderation rule may have added a block since the popup last rendered.
+				const entries = (previousBlocks || "").split(",").map(entry => entry.trim()).filter(Boolean);
+				const { entry, add } = request.blockEdit;
+				if (typeof entry === "string" && entry.trim()) {
+					if (add === true && !entries.some(item => item.toLowerCase() === entry.toLowerCase())) entries.push(entry);
+					if (add === false) {
+						const index = entries.indexOf(entry);
+						if (index !== -1) entries.splice(index, 1);
+					}
+				}
+				request.value = entries.join(", ");
+			}
 			const isObjectSetting = existingSetting && typeof existingSetting === "object" && !Array.isArray(existingSetting);
 			const valueIsEmpty = request.value === "" || request.value === null || request.value === undefined;
 			const isToggleField = typedSetting && SETTINGS_OBJECT_TOGGLE_PATTERN.test(request.type);
@@ -6654,8 +6667,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				},
 				function () {
 					const storageError = chrome.runtime.lastError;
-					if (previousBlocks && !storageError && isExtensionOn) {
-						notifyRemovedBlocks(previousBlocks);
+					if (!storageError && (request.setting === "blacklistusers" || request.setting === "blacklistuserstoggle")) {
+						notifyBlockedUsersChanged(request.setting === "blacklistuserstoggle");
+						if (isExtensionOn && previousBlocks) notifyRemovedBlocks(previousBlocks);
 					}
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
 						messagePopup({chatBackgroundEdit});
@@ -18214,6 +18228,16 @@ function parseBlockedUsers(value) {
 	}).filter(user => user.username);
 }
 
+function notifyBlockedUsersChanged(syncToggle) {
+	const enabled = !!settings.blacklistuserstoggle;
+	// The Dock already knows its blocks. Only the popup needs the saved list.
+	if (syncToggle && isExtensionOn) broadcastDockControl({ action: "hideBlockedUsers", value: enabled });
+	const update = { blockedUsers: { value: settings.blacklistusers?.textsetting || "", enabled } };
+	// Direct popup replies aren't merged into SSApp's persisted state.
+	if (isSSAPP) ipcRenderer.send("fromBackgroundPopupResponse", { forPopup: update });
+	else messagePopup(update);
+}
+
 function notifyRemovedBlocks(previous) {
 	// Compare with the current list in case the user was blocked again while saving.
 	const remaining = new Map();
@@ -18278,13 +18302,12 @@ function blockUser(data, syncToSource = true) {
 		if (!isAlreadyBlocked) {
 			// Update blacklist settings
 			settings.blacklistusers.textsetting += (settings.blacklistusers.textsetting ? "," : "") + userToBlock.username + ":" + userToBlock.type;
-			chrome.storage.local.set({ settings: settings });
-			// Check for errors in chrome storage operations
-			if (chrome.runtime.lastError) {
-				console.error("Error updating settings:", chrome.runtime.lastError.message);
-			}
-		} else if (resave) {
-			chrome.storage.local.set({ settings: settings });
+		}
+		if (!isAlreadyBlocked || resave) {
+			chrome.storage.local.set({ settings }, function () {
+				if (chrome.runtime.lastError) console.error("Error updating settings:", chrome.runtime.lastError.message);
+				else notifyBlockedUsersChanged(resave);
+			});
 		}
 
 		if (isExtensionOn) {

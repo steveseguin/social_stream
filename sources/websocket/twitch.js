@@ -5659,7 +5659,13 @@ async function cleanupCurrentConnection() {
 				return false;
 			}
 			const info = await refreshChannelInformation(true);
-			if (fromDashboard && !info) return false;
+			const categoryMismatch = requestBody.game_id && info && (info.categoryId
+				? String(info.categoryId) !== String(requestBody.game_id)
+				: info.category.trim().toLowerCase() !== category.toLowerCase());
+			if (!info || categoryMismatch) {
+				if (!fromDashboard) reportStreamDetails('Twitch did not confirm the changes. Reload to check.');
+				return false;
+			}
 			reportStreamDetails('Stream details saved.', 'success');
 			return true;
 		} catch (error) {

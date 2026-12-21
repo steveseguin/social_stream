@@ -1157,7 +1157,7 @@
     "disable-host-chat": "🚫🗨️ Wyłącz funkcje czatu prowadzącego i blokowania ",
     "disable-kick-chat": " Wyłącz chat Kick ",
     "disable-riverside-chat": " Wyłącz Riverside ",
-    "disable-store-messages-in-local-database": " 🚫🗄️ Wyłącz lokalną baza danych wiadomości <a href=\"./chathistory.html\" id=\"chathistory\" style=\"color:lightblue\" target=\"blank\"></a> ",
+    "disable-store-messages-in-local-database": " 🚫🗄️ Wyłącz <a href=\"./chathistory.html\" id=\"chathistory\" style=\"color:lightblue\" target=\"blank\">lokalną bazę danych wiadomości</a> ",
     "disable-text-outlining": "🔳 Wyłącz nakreślenie tekstu ",
     "disable-youtube-chat": " Wyłącz chat na YouTube ",
     "discord": "Discord",

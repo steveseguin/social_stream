@@ -188,8 +188,8 @@ export class YoutubePlugin extends BasePlugin {
 
     const signOut = document.createElement('button');
     signOut.type = 'button';
-    signOut.className = 'btn btn--ghost';
-    signOut.textContent = 'Sign out';
+    signOut.className = 'btn btn--ghost source-sign-out';
+    signOut.hidden = true;
     signOut.addEventListener('click', () => {
       if (!window.showOAuthSignOut) return this.signOut();
       const saved = storage.get(TOKEN_KEY);
@@ -197,9 +197,8 @@ export class YoutubePlugin extends BasePlugin {
         window.alert('YouTube sign-in changed. Reload this page before signing out.');
         return;
       }
-      window.showOAuthSignOut('YouTube', () => this.signOut(), () => storage.get(TOKEN_KEY));
+      window.showOAuthSignOut('YouTube', () => this.signOut(), () => storage.get(TOKEN_KEY), !this.isTokenValid());
     });
-    signOut.disabled = !this.token;
 
     actions.appendChild(authButton);
     statusWrap.append(statusLabel, streamLabel, signOut);
@@ -322,8 +321,9 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   refreshStatus() {
+    const signedIn = this.updateSignOutButton(storage.get(TOKEN_KEY));
     if (this.statusLabel) {
-      if (this.token && !this.isTokenExpired()) {
+      if (signedIn) {
         const channelName = this.channelInfo?.title || 'Your channel';
         this.statusLabel.innerHTML = `Authorized as <strong>${safeHtml(channelName)}</strong>`;
 
@@ -358,19 +358,12 @@ export class YoutubePlugin extends BasePlugin {
       }
     }
 
-    if (this.signOutBtn) {
-      const signedIn = Boolean(this.token);
-      this.signOutBtn.disabled = !signedIn;
-      this.signOutBtn.hidden = !signedIn;
-    }
-
     if (this.authButton) {
-      const needsAuth = !this.isTokenValid();
-      this.authButton.hidden = !needsAuth;
+      this.authButton.hidden = signedIn;
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {
-      this.connectBtn.hidden = !this.isTokenValid() || this.state === 'connected' || this.state === 'connecting';
+      this.connectBtn.hidden = !signedIn || this.state === 'connected' || this.state === 'connecting';
       this.connectBtn.textContent = this.state === 'waiting' ? 'Check now' : 'Connect';
     }
   }

@@ -2506,6 +2506,12 @@ function init() {
       }));
     }
     mountAllPlugins();
+    window.addEventListener('storage', event => {
+      if (event.key && !event.key.endsWith('.token')) return;
+      for (const plugin of plugins) {
+        if (plugin.signOutBtn) plugin.refreshStatus();
+      }
+    });
   } else {
     plugins = [];
   }

@@ -16,12 +16,12 @@
 			url: "https://myaccount.google.com/connections"
 		},
 		Twitch: {
-			notice: "Revoking access cancels this login. To remove the app from your Twitch account, use Twitch Connections.",
+			notice: "Revoking access ends only this login. Unlink the app in Twitch Connections.",
 			settings: "Twitch Connections",
 			url: "https://www.twitch.tv/settings/connections"
 		},
 		Kick: {
-			notice: "The Kick bridge asks Kick to revoke this login and stop automatic renewal. To remove the app, use Kick Connections.",
+			notice: "Revoking access also stops renewal. Unlink the app in Kick Connections.",
 			settings: "Kick Connections",
 			url: "https://kick.com/settings/connections"
 		}
@@ -69,7 +69,7 @@
 		}
 	}
 
-	window.showOAuthSignOut = function (platform, signOut, readSession = youtubeSession) {
+	window.showOAuthSignOut = function (platform, signOut, readSession = youtubeSession, clearSaved = false) {
 		if (document.getElementById("oauth-sign-out")) return;
 		const provider = providers[platform];
 		const session = readSession();
@@ -95,11 +95,16 @@
 		const title = dialog.querySelector("h2");
 		const detail = dialog.querySelector("p");
 		title.textContent = "Sign out of " + platform + "?";
+		if (clearSaved) {
+			title.textContent = "Clear saved " + platform + " sign-in?";
+			local.textContent = "Clear here";
+			remove.textContent = "Clear and revoke access";
+		}
 		detail.textContent = provider.notice;
 		link.href = provider.url;
-		link.textContent = "Check " + provider.settings;
+		link.textContent = "Unlink the app in " + provider.settings;
 		if (platform === "Kick" && !session.hosted) {
-			detail.textContent = "For a custom Kick connection, remove the app in Kick Connections.";
+			detail.textContent = "Custom connections must be revoked on Kick.";
 			remove.remove();
 			link.hidden = false;
 		}
@@ -127,17 +132,14 @@
 			}
 			const request = revoke(platform, session);
 			signOut(true);
-			title.textContent = "Signed out here";
-			detail.textContent = "Requesting removal of access...";
+			title.textContent = clearSaved ? "Saved sign-in cleared" : "Signed out here";
+			detail.textContent = "Requesting revocation...";
 			const sent = await request;
 			if (platform === "YouTube") {
-				detail.textContent = sent
-					? "Request sent. Check your Google Account to confirm access was removed."
-					: "Could not send the request. Remove access in your Google Account.";
+				detail.textContent = sent ? "Request sent." : "Could not send the request.";
+				link.textContent = sent ? "Check access in your Google Account" : "Remove access in your Google Account";
 			} else {
-				detail.textContent = sent
-					? "Access revoked for this login. You can remove the app in " + provider.settings + "."
-					: "Could not confirm revocation. Remove access in " + provider.settings + ".";
+				detail.textContent = sent ? "Access revoked for this login." : "Could not confirm revocation.";
 			}
 			link.hidden = false;
 		};

@@ -2511,6 +2511,7 @@ function updateAuthUI() {
     }
     if (els.signOut) {
         els.signOut.hidden = !state.tokens?.access_token;
+        els.signOut.textContent = authed && state.profileStatus !== 'auth-error' ? 'Sign out' : 'Clear saved sign-in';
     }
     if (els.setupNotice) {
         els.setupNotice.hidden = authed && state.profileStatus !== 'auth-error';
@@ -2543,7 +2544,7 @@ function updateAuthUI() {
         els.mismatchCopy.textContent = `This source is set up for @${state.requestedChannel}, but you’re signed in as @${actualChannel}. Nothing is being captured until they match. If @${state.requestedChannel} is correct, sign out here, then sign in with that account. If Velora automatically returns to @${actualChannel}, sign out in the separate Velora sign-in window first. If @${actualChannel} is correct, close this source and add it again as @${actualChannel} in Social Stream Ninja.`;
     }
     if (els.switchAccount && channelMismatch) {
-        els.switchAccount.textContent = 'Sign out of this Velora account';
+        els.switchAccount.textContent = authed ? 'Sign out of this Velora account' : 'Clear saved sign-in';
     }
     if (els.profileErrorNotice) {
         els.profileErrorNotice.hidden = channelMismatch || (!state.authError && state.profileStatus !== 'error' && !(accountReady && state.socketStatus === 'error'));

@@ -8,10 +8,10 @@
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/disconnect.html">
-    <meta property="og:title" content="Disconnect Social Stream Ninja">
+    <meta property="og:title" content="Revoke Social Stream Ninja's account access">
     <meta property="og:description" content="Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Disconnect Social Stream Ninja</title>
+    <title>Revoke Social Stream Ninja's account access</title>
     <meta name="description" content="Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="css/styles.css">
@@ -32,6 +32,7 @@
     <style>
         .visual-guide .container { max-width: 94rem; }
         .visual-guide .page-hero { padding-bottom: 2.4rem; }
+        .visual-guide .page-hero p { max-width: 68rem; }
         .visual-guide .guide-section { padding-top: 2.4rem; }
         .accounts { margin: 1.6rem 0; }
         .accounts > div {
@@ -47,11 +48,12 @@
         .accounts dt a::after { content: "↗"; font-size: 1.7rem; }
         .accounts dt img { flex: none; object-fit: contain; }
         .accounts dd { margin: 0; line-height: 1.55; }
-        .accounts dd a { text-decoration: underline; }
+        .guide-card p a, .accounts dd a { text-decoration: underline; }
         .visual-guide .guide-step-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); row-gap: 1.6rem; }
         .visual-guide .guide-shot { margin: 0; padding: 0; border: 0; }
         .visual-guide .guide-step-layout h3 { margin-top: 0; color: var(--text-primary); }
         .visual-guide .guide-step-layout p:last-child { margin-bottom: 0; }
+        .signout-intro { grid-column: 1 / -1; }
         .meta-signout { grid-column: 1 / -1; padding-top: 1.5rem; border-block-start: 1px solid var(--border-color); }
         .visual-guide .guide-shot img { width: 100%; }
         @media (max-width: 780px) {
@@ -69,8 +71,8 @@
     <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
     <section class="page-hero">
         <div class="container">
-            <h1>Disconnect Social Stream Ninja</h1>
-            <p>Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).</p>
+            <h1>Revoke Social Stream Ninja's account access</h1>
+            <p>Uninstalling Social Stream Ninja (SSN) can leave account permissions in place. Use the links below to remove them without reinstalling SSN.</p>
         </div>
     </section>
     <main class="guide-section">
@@ -103,22 +105,38 @@
                 <p>Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.</p>
             </section>
             <section class="guide-card guide-step-layout" id="sign-out">
+                <div class="signout-intro">
+                    <h2>Sign out on this device</h2>
+                    <p>If you already revoked access on the platform, you don't need to sign out separately. SSN may still show your account until it checks again.</p>
+                </div>
                 <div>
-                    <h2>Sign out in SSN</h2>
+                    <h3 translate="no">YouTube / Twitch / Kick</h3>
                     <p>Select "Sign out" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. "Disconnect" stops capture but keeps your login.</p>
+                    <p>If your Lite login expired, open Options and select "Clear saved sign-in".</p>
                 </div>
                 <figure class="guide-shot"><a href="images/guides/disconnect-lite.png"><img src="images/guides/disconnect-lite.png" width="712" height="360" alt="YouTube sign-out button in Lite" loading="lazy"></a></figure>
                 <div>
                     <h3>Sign out here</h3>
                     <p>Forgets this login locally. The app keeps its permissions.</p>
                     <h3>Sign out and revoke access</h3>
-                    <p>Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.</p>
+                    <p>Signs you out here immediately and asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to unlink the app.</p>
                 </div>
                 <figure class="guide-shot"><a href="images/guides/disconnect-youtube.png"><img src="images/guides/disconnect-youtube.png" width="712" height="580" alt="Options for signing out of YouTube" loading="lazy"></a></figure>
                 <div class="meta-signout">
                     <h3 translate="no">Facebook / Instagram</h3>
                     <p>In the Facebook window, use "Sign out". In the Instagram window, use "Clear sign-in". Remove permissions through Facebook above.</p>
                 </div>
+            </section>
+            <section class="guide-card" id="history">
+                <h2>What happens to saved chat?</h2>
+                <p>Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. SSN removes expired messages when the database opens and daily while running.</p>
+                <p>To clear history for all sources, open "Chat history & storage", click "local message database" and choose "Delete All History". This also resets first-time chatter and last activity records. Delete exported files separately.</p>
+                <p><a href="chat-history-guide.html#storage">How to stop saving chat history</a></p>
+            </section>
+            <section class="guide-card" id="privacy">
+                <h2>Privacy summary</h2>
+                <p>Signing in doesn't upload your saved chat history to SSN. Hosted services and integrations may receive sign-in data or live messages. SSN doesn't sell your data.</p>
+                <p><a href="../privacy.html">For current details, see the privacy policy.</a></p>
             </section>
         </div>
     </main>

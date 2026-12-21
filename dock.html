@@ -5201,6 +5201,7 @@
 
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
+			let hideBlockedUsers = true;
 			const blockedAccountIds = new Map();
 			const blockedNames = new Map();
 
@@ -9740,6 +9741,9 @@
 					} else if (data.action == "twitchTimeoutResult") {
 						handleSourceTimeoutResult(data);
 						return true;
+					} else if (data.action === "hideBlockedUsers" && typeof data.value === "boolean") {
+						hideBlockedUsers = data.value;
+						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
 					} else if (data.action == "clearOverlay") {
@@ -10942,7 +10946,9 @@
 			function isBlockedInDock(entries, type) {
 				if (!entries) return false;
 				const source = normalizeSourceControlType(type);
-				return entries.some(entry => entry.type === "*" || entry.type === source);
+				// View-only, helper and disconnected blocks are local to this Dock.
+				return entries.some(entry => (hideBlockedUsers || entry.username === null) &&
+					(entry.type === "*" || entry.type === source));
 			}
 
 			function blockUser(element) {

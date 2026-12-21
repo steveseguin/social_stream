@@ -17,7 +17,7 @@
             margin: 0;
             padding: 20px;
         }
-        .auth-button, .sign-out-button, .connect-button {
+        .auth-button, .connect-button {
             background-color: #9146FF;
             color: white;
             padding: 8px 12px;
@@ -30,12 +30,6 @@
         }
         .auth-button:hover, .connect-button:hover {
             background-color: #7D3CD0;
-        }
-        .sign-out-button {
-            background-color: #f44336;
-        }
-        .sign-out-button:hover {
-            background-color: #d32f2f;
         }
         .auth-method-selector {
             margin-top: 12px;
@@ -385,7 +379,6 @@
                             <button id="connect-button" class="connect-button">Connect</button>
                         </div>
                     </div>
-                    <button id="sign-out-button" class="sign-out-button">Sign Out</button>
                 </div>
 
                 <!-- Stats section -->
@@ -504,20 +497,6 @@
 			document.body.classList.toggle('hide-metrics', !!document.getElementById('hide-metrics')?.checked);
 		}
 
-		function signOut() {
-			localStorage.removeItem('twitchOAuthToken');
-			localStorage.removeItem('twitchChannel');
-			localStorage.removeItem('twitchUserAlias');
-			sessionStorage.removeItem('twitchOAuthState');
-			sessionStorage.removeItem('twitchOAuthToken');
-
-			updateHeaderInfo(null, null);
-			document.querySelectorAll('.socket').forEach(ele=>ele.classList.add('hidden'))
-			document.querySelector('.auth').classList.remove('hidden');
-			document.querySelector('#textarea').innerHTML = '';
-
-			console.log('Signed out successfully');
-		}
 		
 		function updateHeaderInfo(username, channelName) {
 			const currentUserElement = document.getElementById('current-user');
@@ -532,11 +511,6 @@
 		}
 
         document.addEventListener('DOMContentLoaded', function() {
-            const signOutButton = document.getElementById('sign-out-button');
-            if (signOutButton) {
-                signOutButton.addEventListener('click', signOut);
-            }
-
             const authLink = document.getElementById('auth-link');
             if (authLink) {
                 authLink.addEventListener('click', function(e) {
