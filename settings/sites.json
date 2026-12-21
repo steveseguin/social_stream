@@ -151,5 +151,6 @@
   "younow": {"name": "YouNow", "kind": "username", "example": "https://www.younow.com/USERNAME"},
   "youtube": {"name": "YouTube", "aliases": "YouTube Live YT youtu.be", "kind": "setup", "guide": "youtube-setup-guide.html"},
   "zapstream": {"name": "Zap.stream", "kind": "stream", "example": "https://zap.stream/..."},
-  "zoom": {"name": "Zoom", "group": "meetings", "kind": "meeting", "example": "https://example.zoom.us/j/123456789", "hint": "Copy the meeting link from the invitation. Join in the web app and open chat."}
+  "zoom": {"name": "Zoom", "group": "meetings", "kind": "meeting", "example": "https://example.zoom.us/j/123456789", "hint": "Copy the meeting link from the invitation. Join in the web app and open chat."},
+  "zylfr": {"name": "Zylfr", "kind": "popout", "example": "https://zylfr.online/c/CHANNEL?popout=chat", "hint": "Pop out the chat and copy the popout address."}
 }
