@@ -152,8 +152,8 @@ The generated category list below comes from `SETTINGS_CATEGORY_INFO` and curren
 | Trigger MIDI note on command | 1 | MIDI command integration. Requires local/browser MIDI support. |
 | Message doubling / echos / duplicates / relayed | 6 | Duplicate/relay behavior. Check this before treating duplicate chat as a bug. |
 | Other filters | 21 | Message filtering and suppression. Top area to inspect for "missing messages". |
-| Blocked / Allowed Users | 4 | User allow/deny lists. Check exact username matching behavior before detailed answers. |
-| Assign roles/classes to certain users | 9 | VIP/mod/custom class behavior. Often affects styling/filtering. |
+| Blocked and approved users | 4 | Hide messages from specific users or show only approved users. |
+| User roles and display names | 9 | Assign user roles and filter messages by role. |
 | YouTube API | 1 | YouTube API-specific feature. Usually not the same as DOM chat capture. |
 | Opened in new tab | 5 | Source behavior when opened as tab. |
 | Opened in new window | 6 | Source behavior when opened as window. |

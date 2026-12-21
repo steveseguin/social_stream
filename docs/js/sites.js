@@ -1336,6 +1336,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			notes: 'Captures individual messages in grouped and compact chat, avatars, name colors, badges, and emotes.'
 		},
 		{
+			name: 'Vidstur',
+			icon: 'vidstur.png',
+			description: 'Video and live streaming platform with live chat.',
+			type: 'standard',
+			instructions: `<ul><li>Open https://vidstur.com/live/USERNAME. The tab can stay in the background.</li></ul>`,
+			notes: 'Captures new messages after the page opens, with avatars and verified or artist badges. Messages removed by a moderator are removed here too. Viewer counts are available. Chat replays on past streams are not captured.'
+		},
+		{
 			name: 'Castyr',
 			icon: 'castyr.png',
 			description: 'Live streaming platform with standalone pop-out chat.',

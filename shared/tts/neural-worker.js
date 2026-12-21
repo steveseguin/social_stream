@@ -1,6 +1,7 @@
 // Local neural speech. Executable dependencies are packaged; remote requests are model data only.
 import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } from '../../thirdparty/neural-tts/runtime.js';
 import '../utils/hostedAssets.js';
+import '../ai/kokoroAssetCatalog.js';
 import { splitText, chunksToWav, groupSentences } from './pcm.js';
 
 let ort, cpuRuntime, cpuThreads = 1;
@@ -12,7 +13,8 @@ env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.wasmPaths = speechAssets;
 env.allowLocalModels = false;
 const kokoroRevision = '1939ad2a8e416c0acfeecc08a694d14ef25f2231';
-const kokoroModel = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const kokoroAssets = self.SSNKokoroAssets;
+const kokoroModel = kokoroAssets.modelId;
 const kokoroBase = 'https://huggingface.co/' + kokoroModel + '/resolve/' + kokoroRevision + '/';
 let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedLanguage;
 const voices = new Map();
@@ -20,21 +22,33 @@ let reportProgress;
 let languageModule, languageResult, kittenDictionary;
 
 async function loadKokoroTokenizer() {
-    // Transformers first probes tokenizer_config.json on "main" even when
-    // the two actual files are pinned. Use the cached revision for that
-    // probe too, so a local dock can restart without a network connection.
-    const template = env.remotePathTemplate;
+    const host = env.remoteHost;
+    const fetchFile = env.fetch;
     try {
-        if (self.location.protocol === 'file:') env.remotePathTemplate = '{model}/resolve/' + kokoroRevision + '/';
-        return await AutoTokenizer.from_pretrained(kokoroModel, { revision: kokoroRevision });
+        env.remoteHost = kokoroAssets.getRemoteHost();
+        // Existing offline installations can still have the pinned tokenizer.
+        env.fetch = async function(url, options) {
+            if (String(url).startsWith(kokoroAssets.getResolveBase())) {
+                try {
+                    const saved = await caches.match(kokoroBase + String(url).split('/').pop());
+                    if (saved) return saved;
+                } catch (_) {}
+            }
+            return fetchFile(url, options);
+        };
+        return await AutoTokenizer.from_pretrained(kokoroModel);
     } catch (error) {
-        if (self.location.protocol === 'file:' && error.message === 'Failed to fetch') {
-            throw new Error('Kokoro needs a download. Connect to the internet and play this voice again.');
-        }
+        if (error.message === 'Failed to fetch') throw new Error('Kokoro tokenizer download failed. Check your connection and try again.');
         throw error;
     } finally {
-        env.remotePathTemplate = template;
+        env.fetch = fetchFile;
+        env.remoteHost = host;
     }
+}
+
+async function loadKokoroVoice(voice, progress) {
+    const url = kokoroAssets.getVoiceUrl(voice, null, new URL('../../thirdparty/neural-tts/', import.meta.url));
+    return asset(url, progress, null, kokoroBase + 'voices/' + voice + '.bin', 522240);
 }
 
 async function runtime(file) {
@@ -52,13 +66,16 @@ async function runtime(file) {
     return response.arrayBuffer();
 }
 
-async function asset(url, progress, loading) {
+async function asset(url, progress, loading, previousUrl, expectedBytes) {
     // A proxy can return an error page with HTTP 200. Older caches may
     // already contain one, including entries saved without response headers.
     function usable(bytes) {
         if (!bytes.byteLength) return false;
-        const prefix = new Uint8Array(bytes, 0, Math.min(128, bytes.byteLength));
-        return !/^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(new TextDecoder().decode(prefix));
+        const prefix = new Uint8Array(bytes, 0, Math.min(512, bytes.byteLength));
+        // Some proxy pages start with one or more HTML comments. Keep the
+        // check bounded, including for cached bytes without response headers.
+        const text = new TextDecoder().decode(prefix).replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/, '');
+        return !/^<(?:!doctype\s+html|html|head|body)\b/i.test(text);
     }
     function read(response) {
         if (!loading || !response.body) return response.arrayBuffer();
@@ -70,22 +87,38 @@ async function asset(url, progress, loading) {
         }), { signal: loading.signal });
         return new Response(stream).arrayBuffer();
     }
+    function checkCancelled() {
+        if (loading?.signal.aborted) throw loading.signal.reason;
+    }
     let cache;
     try {
+        checkCancelled();
         cache = await caches.open('ssn-neural-tts-v1');
-        const stored = await cache.match(url);
-        if (stored) {
+        checkCancelled();
+        for (const key of [url, previousUrl]) {
+            if (!key) continue;
+            const stored = await cache.match(key);
+            checkCancelled();
+            if (!stored) continue;
             const bytes = await read(stored);
-            if (usable(bytes)) return bytes;
+            checkCancelled();
+            if ((!expectedBytes || bytes.byteLength === expectedBytes) && usable(bytes)) return bytes;
+            if (!expectedBytes) break;
+            await cache.delete(key);
+            checkCancelled();
         }
     } catch (error) {
         if (loading?.signal.aborted) throw error;
     }
+    checkCancelled();
     progress({ message: 'Downloading speech model or voice…' });
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            response = await fetch(url, loading && { signal: loading.signal });
+            checkCancelled();
+            const options = expectedBytes ? { cache: 'no-store' } : undefined;
+            response = await fetch(url, loading ? { ...options, signal: loading.signal } : options);
+            checkCancelled();
             if (response.ok || response.status < 500) break;
         } catch (error) {
             if (loading?.signal.aborted) throw error;
@@ -98,13 +131,18 @@ async function asset(url, progress, loading) {
     // Elsewhere keep writing concurrently with the inference reader.
     const buffered = String(url).startsWith('https://') &&
         (self.location.protocol === 'file:' || /\bOBS\//i.test(self.navigator?.userAgent));
-    const saving = cache && !buffered && cache.put(url, response.clone()).catch(() => {});
+    const saving = cache && !expectedBytes && !buffered && cache.put(url, response.clone()).catch(() => {});
     const bytes = await read(response);
+    checkCancelled();
+    // Check small voice files before saving. Keep streaming large models as before.
+    if (expectedBytes && bytes.byteLength !== expectedBytes) throw new Error('Invalid Kokoro voice data');
     if (!usable(bytes)) {
         if (saving) await saving.then(() => cache.delete(url)).catch(() => {});
         throw new Error('Speech download was empty or returned a web page. Check the connection and try again.');
     }
-    if (cache && buffered) cache.put(url, new Response(bytes)).catch(() => {});
+    if (cache && (buffered || (expectedBytes && /^https?:/.test(url)))) {
+        cache.put(url, new Response(bytes)).catch(() => {});
+    }
     return bytes;
 }
 
@@ -252,8 +290,25 @@ async function readDesktopWeights(model, loadId, getBytes) {
     const controller = new AbortController();
     const loading = { signal: controller.signal, lastRead: performance.now() };
     let busy = false;
+    let idleTimer;
+    let idleError;
+    const noProgressMs = 30000;
+    const stopped = new Promise(resolve => {
+        loading.signal.addEventListener('abort', resolve, { once: true });
+    });
+    function checkIdle() {
+        const remaining = noProgressMs - (performance.now() - loading.lastRead);
+        if (remaining > 0) {
+            idleTimer = setTimeout(checkIdle, remaining);
+            return;
+        }
+        if (loading.signal.aborted) return;
+        idleError = new Error('No speech model data received for 30 seconds. Check the connection and try again.');
+        controller.abort(idleError);
+    }
+    idleTimer = setTimeout(checkIdle, noProgressMs);
     const timer = setInterval(async () => {
-        if (busy) return;
+        if (busy || loading.signal.aborted) return;
         busy = true;
         const stalled = performance.now() - loading.lastRead > 8000;
         const status = await desktopRequest({ model, loadId, stalled });
@@ -261,13 +316,32 @@ async function readDesktopWeights(model, loadId, getBytes) {
         busy = false;
     }, 400);
     try {
-        const bytes = await getBytes(loading);
+        // Cache Storage can ignore AbortSignal while it looks up a response.
+        // Stop waiting, then let asset() discard any late result before fetching.
+        const bytes = await Promise.race([getBytes(loading), stopped]);
+        clearTimeout(idleTimer);
+        if (idleError) throw idleError;
+        if (loading.signal.aborted) return { status: loading.signal.reason };
         // Another dock might have finished between the last poll and this read.
         return { bytes, status: await desktopRequest({ model, loadId }) };
     } catch (error) {
-        if (loading.signal.aborted) return { status: loading.signal.reason };
+        if (loading.signal.aborted && !idleError) return { status: loading.signal.reason };
         // Release the failed read. A waiting dock can still supply this line.
         clearInterval(timer);
+        clearTimeout(idleTimer);
+        if (idleError) {
+            let releaseTimer;
+            try {
+                const status = await Promise.race([
+                    desktopRequest({ model, loadId, stalled: true }).catch(() => null),
+                    new Promise(resolve => { releaseTimer = setTimeout(resolve, 1000); })
+                ]);
+                if (status?.pending || status?.ready) return { status, error: idleError };
+            } finally {
+                clearTimeout(releaseTimer);
+            }
+            throw idleError;
+        }
         let status = await desktopRequest({ model, loadId, stalled: true });
         if (status?.loadId === loadId) {
             await new Promise(resolve => setTimeout(resolve, 1000));
@@ -276,6 +350,7 @@ async function readDesktopWeights(model, loadId, getBytes) {
         if (status?.pending || status?.ready) return { status, error };
         throw error;
     } finally {
+        clearTimeout(idleTimer);
         clearInterval(timer);
     }
 }
@@ -454,7 +529,7 @@ async function openCompactVoice(options, provider, alternate, optimizeMini = fal
             import('./compact-engines.js'), onnx ? inferenceRuntime(provider !== 'wasm', options.nativeCpu) : null
         ]);
         const create = alternate ? source => createSession(source, 'wasm', engine, backend, false, alternate) : createSession;
-        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
+        return loadCompactVoice(options, (url, previousUrl) => asset(url, reportProgress, null, previousUrl), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
             optimizeMini ? browserGraph(backend, engine, provider) : undefined);
     }
     // Piper and automatic Swahili need eSpeak. Start the independent model
@@ -636,8 +711,9 @@ async function initialize(options, progress, recovery) {
             throw new Error('This GPU cannot use FP16. Choose Automatic or Full quality.');
         }
         const load = async () => {
-            const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
-            const weights = loading => asset(kokoroBase + 'onnx/' + name, reportProgress, loading);
+            // Keep the old URL as a cache key for previously downloaded models.
+            const previous = kokoroBase + kokoroAssets.getModelFile(dtype);
+            const weights = loading => asset(kokoroAssets.getModelUrl(dtype), reportProgress, loading, previous);
             const [backend, bytes] = await Promise.all([
                 inferenceRuntime(device === 'webgpu', true),
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights()
@@ -659,7 +735,8 @@ async function initialize(options, progress, recovery) {
                 }
                 if (device !== 'webgpu' || options.device === 'webgpu') throw error;
                 device = 'wasm';
-                dtype = options.dtype === 'auto' ? 'q8' : options.dtype;
+                // Match the inference-time fallback: the CPU voice cannot use FP16.
+                dtype = ['auto', 'fp16'].includes(options.dtype) ? 'q8' : options.dtype;
                 progress({ message: 'GPU unavailable; loading the CPU voice…' });
                 return load();
             }
@@ -669,7 +746,7 @@ async function initialize(options, progress, recovery) {
         const voice = options.voice || 'af_aoede';
         const [graph, encoder, style] = await Promise.allSettled([
             openGraph(), tokenizer || loadKokoroTokenizer(),
-            kokoroVoice.test(voice) ? asset(kokoroBase + 'voices/' + voice + '.bin', progress) : null
+            kokoroVoice.test(voice) ? loadKokoroVoice(voice, progress) : null
         ]);
         if (graph.status === 'rejected') throw graph.reason;
         if (encoder.status === 'rejected' || style.status === 'rejected') {
@@ -845,7 +922,7 @@ async function synthesize(text, options, progress, emit) {
         const encoded = tokenizer(phonemes, { truncation: false }).input_ids;
         if (encoded.dims[encoded.dims.length - 1] > 510) return false;
         const ids = new ort.Tensor('int64', encoded.data, encoded.dims);
-        if (!voices.has(voice)) voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
+        if (!voices.has(voice)) voices.set(voice, new Float32Array(await loadKokoroVoice(voice, progress)));
         const offset = 256 * Math.min(Math.max(encoded.dims[1] - 2, 0), 509);
         const style = voices.get(voice).slice(offset, offset + 256);
         feeds = { input_ids: ids, style: new ort.Tensor('float32', style, [1, 256]), speed: new ort.Tensor('float32', [options.speed], [1]) };
@@ -904,7 +981,7 @@ self.onmessage = async function(event) {
             if (options.engine === 'kokoro') {
                 const voice = options.voice || 'af_aoede';
                 if (/^[a-z][fm]_[a-z]+$/.test(voice) && !voices.has(voice)) {
-                    voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
+                    voices.set(voice, new Float32Array(await loadKokoroVoice(voice, progress)));
                 }
             } else if (options.engine === 'kitten') {
                 const voice = kittenConfig.config.voice_aliases[options.voice] || options.voice;

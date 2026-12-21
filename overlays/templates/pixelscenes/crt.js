@@ -1186,6 +1186,7 @@
 			for (x = 1; x < sc[2] - 1; x++) {
 				y = Math.sin(x * 0.55 + ph) * a;
 				if (wild > 0) { y = y * (1 - wild) + wild * (Math.sin(x * 1.7 + t * 23) * 4 + Math.sin(x * 0.31 - t * 9) * 3); }
+				if (SSO.mic) y = SSO.mic.wave(x / sc[2],0) * a;
 				yy = Math.round(cy + y);
 				if (yy < sc[1] + 1) { yy = sc[1] + 1; } else if (yy > sc[1] + sc[3] - 2) { yy = sc[1] + sc[3] - 2; }
 				R.px(sc[0] + x, yy, scopeCol);

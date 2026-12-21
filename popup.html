@@ -5658,19 +5658,14 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-hostbot-options" />
-                    <label class="collapsible-label" for="wrapper-hostbot-options"><span data-translate="identify-hosts-blocked">🦸 Identify hosts, mods, bots, VIPs, and blocked users</span></label>
+                    <label class="collapsible-label" for="wrapper-hostbot-options"><span><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="popup-dock-roles">User roles in the dock</span></span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
-                                <a class="options-link rounded_area" href="#botnamesext" title="Jump to the new way to specify host/bot names.">
-                                    <span data-translate="replacement">🔗 jump to section to specify host/bot/privileged users..</span>
-                                </a>
-                                <br />
-                                <br />
-								<p>
-									<i>Note:</i> Bots referenced here are third-party stream bot and not in reference to our own local LLM bots.
-								</p>
-								<br />
+                                <div class="popup-guide-link popup-user-links">
+                                    <a class="popup-launch-link" href="#newblacklistusers" data-translate="white-black-list">Blocked and approved users</a>
+                                    · <a class="popup-launch-link" href="#newhostnamesext" data-translate="special-user-types">User roles and display names</a>
+                                </div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="hidebotnames" />
@@ -8952,13 +8947,14 @@ details.wrapper[open] > .collapsible-text {
                                     <img class="icon" src="./sources/images/tiktok.png" alt="" />
                                     <label for="disable-tiktok-likes" id="disable-tiktok-likes-label" data-translate="disable-tiktok-like-capture">Disable TikTok like capture</label>
                                 </div>
-                                <div title="Send current platform like totals to docks, WebSocket, and custom consumers. This is required for YouTube WebSocket like totals. YouTube uses API polling; SSApp TikTok updates are throttled.">
+                                <div title="Send like totals to docks, overlays and the API. YouTube and eBay Live poll for totals. TikTok sends periodic updates.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="captureliketotals" />
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />
                                     <img class="icon" src="./sources/images/tiktok.png" style="display: inline-block;" />
+                                    <img class="icon" src="./sources/images/ebay.png" style="display: inline-block;" />
                                     <span> <span data-translate="reaction-send-totals">Send platform like totals</span> </span>
                                 </div>
 								<div title="Do not treat coin-bought items as gifts on Tiktok, such as roses">
@@ -10162,60 +10158,96 @@ details.wrapper[open] > .collapsible-text {
                 </div>
             </div>
 
+			<div class="wrapper beginner-basic" data-panel-section="global">
+				<div class="collapsible">
+					<input type="checkbox" class="collapsible-input" id="wrapper-blocked-users-options" />
+					<label class="collapsible-label" for="wrapper-blocked-users-options">
+						<span><span class="popup-control-icon" aria-hidden="true">🚫</span><span data-translate="white-black-list">Blocked and approved users</span></span>
+					</label>
+					<div class="collapsible-text">
+						<div class="options">
+							<div class="options_group streaming_chat popup-settings-panel">
+								<div class="popup-user-list popup-toggle-row" data-search-row data-keywords="block unblock banned blacklist blocked users">
+									<label class="switch">
+										<input type="checkbox" id="blacklistuserstoggle" data-setting="blacklistuserstoggle" />
+										<span class="slider round"></span>
+									</label>
+									<label class="popup-user-label" for="blacklistuserstoggle" title="Hide messages in SSN without banning anyone on the platform."><span class="popup-control-icon" aria-hidden="true">🚫</span><span data-translate="blocked-users">Hide blocked users</span></label>
+									<input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
+								</div>
+								<div class="popup-user-list popup-toggle-row popup-subsection" data-search-row data-keywords="allowed users allowlist whitelist show only the specified users approved list">
+									<label class="switch">
+										<input type="checkbox" id="whitelistuserstoggle" data-setting="whitelistuserstoggle" />
+										<span class="slider round"></span>
+									</label>
+									<label class="popup-user-label" for="whitelistuserstoggle" title="Only show messages from people on this list. The block list still applies."><span class="popup-control-icon" aria-hidden="true">✅</span><span data-translate="only-allow-specified-users">Show only approved users</span></label>
+									<input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
 			<div class="wrapper" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-privhostbot-options-ext" />
 					<label class="collapsible-label" for="wrapper-privhostbot-options-ext">
-						<span data-translate="identify-hosts-blocked">🦸 Identify hosts, mods, bots, VIPs, and blocked users</span>
+						<span><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="special-user-types">User roles and display names</span></span>
 					</label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div class="options_group streaming_chat">
-								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="white-black-list">Blocked / Allowed Users:</span></h3>
-
-								<div>
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="whitelistuserstoggle" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
-                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
-										🤍 <span data-translate="only-allow-specified-users">Show only the specified users (approved list)</span>
-                                    </div>
-                                </div>
-
-
-								<div>
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="blacklistuserstoggle" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
-                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
-										🔮 <span data-translate="blocked-users">Blocked users</span> — <span data-translate="unblock-user-help">remove a username to unblock that user</span>
-                                    </div>
-                                </div>
-
-								<h3><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="special-user-types">Assign roles/classes to certain users</span></h3>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
-										🤖 <span data-translate="hostbot-names">Identify by name who are <b>bots</b></span>
-									</div>
+							<div class="options_group streaming_chat popup-settings-panel">
+								<section class="popup-user-list" data-search-row data-keywords="identify the hosts' name streamer broadcaster">
+									<label class="popup-user-label" for="newhostnamesext"><span class="popup-control-icon" aria-hidden="true">🎙️</span><span data-translate="hostnamesext">Hosts</span></label>
+									<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are mods">
+									<label class="popup-user-label" for="newmodnamesext"><span class="popup-control-icon" aria-hidden="true">🛡️</span><span data-translate="modnamesext">Moderators</span></label>
+									<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are bots third party chat bots">
+									<label class="popup-user-label" for="newbotnamesext"><span class="popup-control-icon" aria-hidden="true">🤖</span><span data-translate="hostbot-names">Bots</span></label>
+									<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are VIPs">
+									<label class="popup-user-label" for="newviplistusers"><span class="popup-control-icon" aria-hidden="true">⭐</span><span data-translate="viplistusers">VIPs</span></label>
+									<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="privileged admin users admins">
+									<label class="popup-user-label" for="newadminnames"><span class="popup-control-icon" aria-hidden="true">👑</span><span data-translate="admin-names">Privileged users</span></label>
+									<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
+								</section>
+								<h4 class="popup-subsection"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="popup-user-visibility">Message visibility</span></h4>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidehostsext" data-setting="hidehostsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidehostsextLabel" for="hidehostsext" data-keywords="filter out messages for listed hosts"><span class="popup-control-icon" aria-hidden="true">🎙️</span><span data-translate="popup-hide-host-messages">Hide host messages</span></label>
 								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
-										👩‍🏫 <span data-translate="modnamesext">Identify by name who are <b>mods</b></span>
-									</div>
+								<div class="popup-toggle-row" title="Hides platform-detected moderators and users in your moderator list. Detected moderators are hidden even if the list is empty.">
+									<label class="switch">
+										<input type="checkbox" id="hidemodsext" data-setting="hidemodsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hide-moderator-messages-label" for="hidemodsext"><span class="popup-control-icon" aria-hidden="true">🛡️</span><span data-translate="do-not-show-mod-messages">Hide moderator messages</span></label>
 								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
-										⭐ <span data-translate="viplistusers">Identify by name who are <b>VIPs</b></span>
-									</div>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidebotsext" data-setting="hidebotsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidebotsextLabel" for="hidebotsext" data-keywords="filter out messages for listed bots"><span class="popup-control-icon" aria-hidden="true">🤖</span><span data-translate="popup-hide-bot-messages">Hide bot messages</span></label>
 								</div>
-								<h3 id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidebotnamesext" data-setting="hidebotnamesext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidebotnamesextLabel" for="hidebotnamesext" data-keywords="delete names for specified bots"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="delete-names-for-specified-host-or-bots">Hide bot names</span></label>
+								</div>
+								<h4 class="popup-subsection" id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="popup-display-names">Display names</span></h4>
 								<div class="popup-toggle-row" title="Show both names in docks and overlays when a source supplies a different username, for example: 알렌 (allenhklee). Names that differ only in capitalization are shown once. Custom display-name aliases take priority." data-keywords="localized display name username secondary name all platforms Twitch Korean Japanese Chinese">
 									<label class="switch">
 										<input type="checkbox" id="showDisplayNameUsername" data-setting="showdisplaynameusername" />
@@ -10223,65 +10255,22 @@ details.wrapper[open] > .collapsible-text {
 									</label>
 									<label id="showDisplayNameUsernameLabel" for="showDisplayNameUsername"><span class="popup-control-icon" aria-hidden="true">👤</span> Show display name (username)</label>
 								</div>
-								<p>Show a preferred name in docks and overlays without changing the original message identity.</p>
-								<div class="isolate">
-									<div id="userDisplayAliasesList" class="username-list-container"></div>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="stripatext" data-setting="stripatext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="stripatextLabel" for="stripatext" data-translate="remove-at-from-names">@🚫 Remove @ from display names</label>
+								</div>
+								<section class="popup-user-list" data-search-row data-keywords="aliases custom user display names">
 									<div id="addUserDisplayAliasContainer" class="add-username-container">
-										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" />
-										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" />
+										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" aria-label="Username or user ID" />
+										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" aria-label="Display as" />
 										<select id="newUserDisplayAliasType"><option value="" selected data-translate="all-sources">All sources</option></select>
-										<button type="button" id="addUserDisplayAlias"><span class="popup-control-icon" aria-hidden="true">➕</span>Add</button>
+										<button type="button" id="addUserDisplayAlias" data-translate="captions-add">Add</button>
 									</div>
-								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
-										👑 <span data-translate="admin-names"><b>Privileged</b> (admin) users</span>
-									</div>
-								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
-										🕺 <span data-translate="hostnamesext">Identify the <b>hosts'</b> name</span>
-									</div>
-								</div>
-								<br />
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidebotnamesext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="delete-names-for-specified-host-or-bots">🤖🔤 Delete names for specified bots</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidebotsext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="do-not-show-bot-messages">🤖🚫 Filter out messages for listed bots</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidehostsext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="do-not-show-host-messages">🙍🚫 Filter out messages for listed hosts</span>
-								</div>
-								<div title="Hides platform-detected moderators and users in your moderator list. Detected moderators are hidden even if the list is empty.">
-									<label class="switch">
-										<input type="checkbox" data-setting="hidemodsext" aria-labelledby="hide-moderator-messages-label" />
-										<span class="slider round"></span>
-									</label>
-									<span id="hide-moderator-messages-label" data-translate="do-not-show-mod-messages">🤖🚫 Hide moderator messages</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="stripatext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="remove-at-from-names">@🚫 Remove @ from display names</span>
-								</div>
-
+									<div id="userDisplayAliasesList" class="username-list-container"></div>
+								</section>
 							</div>
 						</div>
 					</div>
@@ -13171,7 +13160,7 @@ details.wrapper[open] > .collapsible-text {
 								<div class="isolate">
 									<div class="viewer-count-order" data-viewer-count-order data-search-row data-search-label="Viewer count order" data-keywords="viewer count platform source order sort reorder arrange drag icons"></div>
 								</div>
-								<div class="textInputContainer">
+								<div class="textInputContainer" style="width: 100%;">
 									<select class="textInput" id="hype-display-style" data-optionparam4="style">
 										<optgroup label="Original styles">
 										<option value="default">Default</option>
@@ -13203,30 +13192,50 @@ details.wrapper[open] > .collapsible-text {
 									</select>
 									<label for="hype-display-style" data-translate="display-style">Display Style</label>
 								</div>
-								<img id="hype-style-preview" class="popup-style-preview" src="themes/previews/viewers/default.webp" width="300" height="72" loading="lazy" alt="Example viewer and chatter counts">
+								<iframe id="hype-style-preview" class="popup-style-preview" title="Example counts" width="300" height="112" tabindex="-1"></iframe>
 								<details class="popup-subsection">
 									<summary>🎨 Layout and appearance</summary>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-layout" data-optionparam4="viewerlayout">
-											<option value="">Style default</option>
-											<option value="fit">Shrink to fit</option>
-											<option value="wrap">Wrap into rows</option>
-											<option value="grid">Grid</option>
-											<option value="vertical">Vertical list</option>
-											<option value="ticker">Scroll when needed</option>
-											<option value="rotate">Rotate one at a time</option>
-											<option value="fixed">Keep chosen size</option>
-										</select>
-										<label for="hype-layout">Layout</label>
+									<div class="popup-toggle-row" title="Hide the eye beside viewer counts in styles that use it." data-keywords="viewer count eye symbol eyeball">
+										<label class="switch"><input type="checkbox" id="hype-hide-eye" data-param4="hideviewereye" /><span class="slider round"></span></label>
+										<label for="hype-hide-eye">Hide eye icon</label>
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-spacing" data-optionparam4="viewerspacing">
-											<option value="">Style default</option>
-											<option value="tight">Tight</option>
-											<option value="normal">Normal</option>
-											<option value="airy">Airy</option>
-										</select>
-										<label for="hype-spacing">Platform spacing</label>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<input class="textInput" title="Count text size" data-keywords="viewer count text size font" id="hype-text-size" type="number" min="8" max="128" placeholder="Default" data-textparam4="viewertextsize" />
+											<label for="hype-text-size">Text size (px)</label>
+										</div>
+										<div class="textInputContainer">
+											<input class="textInput" title="Platform icon size" data-keywords="platform icon size logo" id="hype-icon-size" type="number" min="8" max="128" placeholder="Default" data-textparam4="viewericonsize" />
+											<label for="hype-icon-size">Icon size (px)</label>
+										</div>
+										<div class="textInputContainer" title="Space between the platform icon and its count. Clear to use the style default." data-keywords="viewer count number spacing logo">
+											<input class="textInput" id="hype-icon-gap" type="number" min="0" max="128" placeholder="Default" data-textparam4="viewericongap" />
+											<label for="hype-icon-gap">Icon gap (px)</label>
+										</div>
+									</div>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-layout" data-optionparam4="viewerlayout">
+												<option value="">Style default</option>
+												<option value="fit">Shrink to fit</option>
+												<option value="wrap">Wrap into rows</option>
+												<option value="grid">Grid</option>
+												<option value="vertical">Vertical list</option>
+												<option value="ticker">Scroll when needed</option>
+												<option value="rotate">Rotate one at a time</option>
+												<option value="fixed">Keep chosen size</option>
+											</select>
+											<label for="hype-layout">Layout</label>
+										</div>
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-spacing" data-optionparam4="viewerspacing" title="For original styles, choose a layout to set the space between platforms.">
+												<option value="">Style default</option>
+												<option value="tight">Tight</option>
+												<option value="normal">Normal</option>
+												<option value="airy">Airy</option>
+											</select>
+											<label for="hype-spacing">Platform spacing</label>
+										</div>
 									</div>
 									<div class="colorInputRow">
 										<div class="textInputContainer">
@@ -13235,25 +13244,27 @@ details.wrapper[open] > .collapsible-text {
 										</div>
 										<input type="color" class="colorPicker" id="hype-accent-palette" data-color="hype-accent" value="#79d9ff" aria-label="Choose viewer style accent color" />
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-columns" data-optionparam4="viewercolumns">
-											<option value="" data-translate="tts-neural-automatic">Automatic</option>
-											<option value="2">2</option>
-											<option value="3">3</option>
-											<option value="4">4</option>
-											<option value="6">6</option>
-										</select>
-										<label for="hype-columns">Grid columns</label>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-columns" data-optionparam4="viewercolumns">
+												<option value="" data-translate="tts-neural-automatic">Automatic</option>
+												<option value="2">2</option>
+												<option value="3">3</option>
+												<option value="4">4</option>
+												<option value="6">6</option>
+											</select>
+											<label for="hype-columns">Grid columns</label>
+										</div>
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-motion" data-optionparam4="viewermotion">
+												<option value="">Normal</option>
+												<option value="slow">Slow</option>
+												<option value="fast">Fast</option>
+											</select>
+											<label for="hype-motion">Scroll / rotation speed</label>
+										</div>
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-motion" data-optionparam4="viewermotion">
-											<option value="">Normal</option>
-											<option value="slow">Slow</option>
-											<option value="fast">Fast</option>
-										</select>
-										<label for="hype-motion">Scroll / rotation speed</label>
-									</div>
-									<p>New styles fit the OBS Browser Source area automatically. Use Scale multiplier below to set their maximum size. Spacing applies to new styles or a selected layout.</p>
+									<p>Clear a size or gap to use the style default. For smaller OBS sources, choose Shrink to fit.</p>
 								</details>
 								<div title="Set the top-right viewer count bar background color in topbar/dock style. Supports hex, rgba, and named colors.">
 									<label class="switch">
@@ -13310,12 +13321,12 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div>
                                     <label class="switch">
-                                        <input type="checkbox" data-param4="opacity" />
+                                        <input type="checkbox" data-param4="opacity" aria-label="Enable page opacity" />
                                         <span class="slider round"></span>
                                     </label>
                                     <span>
                                         👻 Page opacity
-                                        <input type="range" id="hype-opacity-range" min="0" max="1" step="0.05" value="0.3" style="width: 150px;" data-numbersetting4="opacity" data-range-display="hype-opacity-display" />
+                                        <input type="range" id="hype-opacity-range" aria-label="Page opacity" min="0" max="1" step="0.05" value="0.3" style="width: 150px;" data-numbersetting4="opacity" data-range-display="hype-opacity-display" />
                                         <span class="range-value" id="hype-opacity-display">0.30</span>
                                     </span>
                                 </div>
@@ -17130,6 +17141,10 @@ details.wrapper[open] > .collapsible-text {
                                         <label class="switch"><input type="checkbox" id="spotlight-nobadges" data-param30="nobadges" aria-labelledby="spotlight-nobadges-label"><span class="slider round"></span></label>
                                         <label id="spotlight-nobadges-label" for="spotlight-nobadges" data-translate="popup-url-hide-badges">Hide badges</label>
                                     </div>
+                                    <div class="popup-toggle-row" title="Hide Subscriber, Member and similar labels beside names.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-stripmemberships" data-param30="stripmemberships" aria-labelledby="spotlight-stripmemberships-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-stripmemberships-label" for="spotlight-stripmemberships" data-translate="popup-url-hide-member-labels">Hide membership labels</label>
+                                    </div>
                                     <div class="popup-toggle-row" title="Hide the original message above replies.">
                                         <label class="switch"><input type="checkbox" id="spotlight-stripreplyto" data-param30="stripreplyto" aria-labelledby="spotlight-stripreplyto-label"><span class="slider round"></span></label>
                                         <label id="spotlight-stripreplyto-label" for="spotlight-stripreplyto" data-translate="spotlight-quotes">Hide reply quotes</label>
@@ -17375,7 +17390,7 @@ details.wrapper[open] > .collapsible-text {
 										🏷️ Hide chat badges
 									</label>
 								</div>
-								<div id="compact-clean-membership-option" style="display: none;">
+								<div id="compact-clean-membership-option">
 									<label class="switch">
 										<input id="popup-30-stripmemberships" type="checkbox" data-param30="stripmemberships" aria-labelledby="compact-clean-hide-membership-labels" />
 										<span class="slider round"></span>

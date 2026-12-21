@@ -51,6 +51,9 @@ jobs:
       - name: Prepare Firefox build
         run: |
           set -euo pipefail
+          if ! command -v mogrify >/dev/null; then
+            sudo apt-get install -y --no-install-recommends imagemagick
+          fi
           chmod +x scripts/prepare-firefox.sh
           ./scripts/prepare-firefox.sh
 
@@ -112,9 +115,14 @@ jobs:
               --source-dir "$FIREFOX_BUILD_DIR" \
               --artifacts-dir "$ARTIFACTS_DIR" \
               --amo-metadata "scripts/amo-metadata.json" \
-              $TIMEOUT_ARG; then
+              $TIMEOUT_ARG 2>&1 | tee "$RUNNER_TEMP/firefox-sign.log"; then
               echo "Submission to AMO succeeded!"
               break
+            fi
+
+            if grep -Eq 'Firefox Add-on Distribution Agreement|Version [^"]+ already exists\.' "$RUNNER_TEMP/firefox-sign.log"; then
+              echo "::error::Mozilla requires an account or version change before resubmission."
+              exit 1
             fi
 
             if (( attempt >= max_attempts )); then

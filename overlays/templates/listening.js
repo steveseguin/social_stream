@@ -48,10 +48,10 @@
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: scenes[0].id,
 				options: scenes.map(function (s) { return [s.id, s.name]; }) },
 			{ key: "sync", label: "Beat source", type: "select", group: "Music", default: "scene",
-				options: [["scene", "Scene tempo"], ["tempo", "Set BPM"], ["mic", "Microphone"], ["share", "Tab or system audio"], ["off", "Off"]],
-				help: "For audio, choose Open or use Interact in OBS. Move the pointer over the scene and click the audio button. Include audio when sharing." },
+				options: [["scene", "Scene tempo"], ["tempo", "Set BPM"], ["mic", "Microphone"], ["app", "SSApp microphone"], ["share", "Tab or system audio"], ["off", "Off"]],
+				help: "Use Open or OBS Interact to start direct mic or shared audio." },
 			{ key: "bpm", label: "Beats per minute", type: "range", group: "Music", default: 90, min: 40, max: 200, step: 1, show: { sync: "tempo" } },
-			{ key: "strength", label: "Pulse strength", type: "range", group: "Music", default: 1, min: 0.1, max: 2, step: 0.1, show: { sync: ["scene", "tempo", "mic", "share"] } },
+			{ key: "strength", label: "Pulse strength", type: "range", group: "Music", default: 1, min: 0.1, max: 2, step: 0.1, show: { sync: ["scene", "tempo", "mic", "app", "share"] } },
 			{ key: "speed", label: "Motion speed", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 },
 			K.frameRateField()
 		],
@@ -80,6 +80,10 @@
 			var stage = K.scene(root, { transparent: true, fps: 30, paced: true, variableFps: "listening" });
 			var read, bpm = c.sync === "tempo" ? c.bpm : scene.bpm;
 			if (reactive && !ctx.preview && (c.sync === "mic" || c.sync === "share")) read = audioInput(root, c.sync);
+			if (c.sync === "app" && SSO.mic) read = function (beat) {
+				beat.bass = Math.max(SSO.mic.band(1,24),SSO.mic.band(2,24),SSO.mic.band(3,24));
+				beat.high = Math.max(SSO.mic.band(6,24),SSO.mic.band(9,24),SSO.mic.band(14,24));
+			};
 			var beat = { bass: 0, high: 0 };
 			var draw = effects(stage.g, scene, beat, art);
 			var wLast, hLast, lastCue = 0, painted = false;

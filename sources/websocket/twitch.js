@@ -1880,6 +1880,7 @@ function ensureClientFactory() {
 			}
 		}
 		const permanent = details.permanent === true || (!durationSeconds && !details.endsAt);
+		twitchAutoBan?.report?.(durationSeconds || details.endsAt ? 'timeout' : 'ban', details.userId, displayName || login, durationSeconds, true);
 		const meta = {
 			platform: 'twitch',
 			action: durationSeconds || details.endsAt ? 'timeout' : 'ban',
@@ -2001,8 +2002,9 @@ function ensureClientFactory() {
 			pushDeleteMessage(deletePayload, username);
 		});
 
-		client.on('ban', function(chan, username) {
+		client.on('ban', function(chan, username, reason, tags) {
 			const chatname = getRememberedTwitchDisplayName(username);
+			if (!activeSubscriptions.has('channel.ban')) twitchAutoBan?.report?.('ban', tags?.['target-user-id'], chatname || username, 0, true);
 			if (chatname || (settings.pluralmind && username)) {
 				const deletePayload = { type: 'twitch', chatname: chatname };
 				if (settings.pluralmind && username) {
@@ -2013,8 +2015,9 @@ function ensureClientFactory() {
 			}
 		});
 
-		client.on('timeout', function(chan, username) {
+		client.on('timeout', function(chan, username, reason, duration, tags) {
 			const chatname = getRememberedTwitchDisplayName(username);
+			if (!activeSubscriptions.has('channel.ban')) twitchAutoBan?.report?.('timeout', tags?.['target-user-id'], chatname || username, duration, true);
 			if (chatname || (settings.pluralmind && username)) {
 				const deletePayload = { type: 'twitch', chatname: chatname };
 				if (settings.pluralmind && username) {
@@ -2453,7 +2456,8 @@ async function ensureChatClientInstance() {
 		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), (stillEnabled, duration) =>
 			banUserById(sender, duration || 0, 'Social Stream Ninja moderation', moderator =>
 				stillEnabled() && token === getStoredToken() && room === String(currentChannelId) &&
-				sender !== String(moderator.user_id) && hasTwitchScope(moderator, 'moderator:manage:banned_users')));
+				sender !== String(moderator.user_id) && hasTwitchScope(moderator, 'moderator:manage:banned_users')),
+			undefined, false, tags['display-name'] || payload.username || payload.chatname);
 	}
 
 	async function handleNormalizedWatchStreak(payload) {
@@ -2574,7 +2578,7 @@ async function ensureChatClientInstance() {
 		try {
 			if (action === 'ban') {
 				const ok = await banUser(payload?.login, payload?.seconds || 0, payload?.reason || '');
-				if (!ok) console.warn('Ban/timeout failed');
+				if (!ok) addEvent('Twitch did not confirm the ' + (payload?.seconds ? 'timeout' : 'ban') + '. Check the username and moderation permissions.');
 			} else if (action === 'unban') {
 				const ok = await unbanUser(payload?.login);
 				if (!ok) console.warn('Unban failed');
@@ -2896,7 +2900,7 @@ async function ensureChatClientInstance() {
 		if (request.control === 'banCommand') {
 			if (!isAdvancedControlEnabled('syncBlockUsers')) return { ok: false, message: 'Twitch ban sync is off.' };
 			const result = await runTwitchBanCommand(payload);
-			addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
+			if (!result.ok) addEvent(result.message);
 			return result;
 		}
 		if (request.control === 'pinMessage' || request.control === 'unpinMessage') {
@@ -2940,9 +2944,8 @@ async function ensureChatClientInstance() {
 				: login
 					? await banUser(login, 0, 'Blocked from Social Stream Ninja')
 					: false;
-			if (ok) {
-				addEvent(`Synced dock block to Twitch: ${login || userId}`);
-			}
+			if (!ok) addEvent('Twitch did not confirm the ban. Check the username and moderation permissions.');
+			else if (userId) twitchAutoBan?.report?.('ban', userId, payload.username || login);
 			return ok;
 		}
 		return false;
@@ -4174,6 +4177,7 @@ async function ensureChatClientInstance() {
 
 	function addEvent(text) {
 		const eventslist = document.getElementById('events-list');
+		if (!eventslist) return;
 		const event = document.createElement('div');
 		event.className = 'event-item';
 		event.textContent = text;
@@ -5391,7 +5395,6 @@ async function cleanupCurrentConnection() {
 					endsAt: event.ends_at,
 					permanent: event.is_permanent === true
 				});
-				addEvent(`Ban: ${event.user_name || event.user_login}`);
 				break;
 
 			case 'stream.online':
@@ -5716,7 +5719,7 @@ async function cleanupCurrentConnection() {
 				if (response.status === 429) message = 'Twitch rate limit reached. Try again later.';
 				return { ok: false, message: message };
 			}
-			addEvent('Synced dock timeout to Twitch: ' + (payload.username || userId) + ' (' + duration + 's)');
+			twitchAutoBan?.report?.('timeout', userId, payload.username || payload.chatname, duration);
 			return { ok: true };
 		} catch (error) {
 			return { ok: false, unconfirmed: true, message: 'No confirmation received from Twitch. Check Twitch before trying again.' };
@@ -5757,7 +5760,10 @@ async function cleanupCurrentConnection() {
 				method: 'POST', headers: { 'Client-ID': getTwitchApiClientId(), 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
 				body: JSON.stringify({ data: { user_id: String(userId), reason: 'Banned by Event Flow command ' + payload.command } })
 			});
-			if (response.ok) return { ok: true };
+			if (response.ok) {
+				twitchAutoBan?.report?.('ban', userId, username);
+				return { ok: true };
+			}
 			const error = await response.json().catch(() => ({}));
 			let reason = error.message || 'Twitch returned HTTP ' + response.status;
 			if (response.status === 401) reason = 'Reconnect Twitch to grant ban/timeout permission.';
@@ -5797,7 +5803,9 @@ async function cleanupCurrentConnection() {
 		try {
 			const userId = await getUserIdByLogin(login);
 			if (!userId) return false;
-			return banUserById(userId, duration, reason);
+			const ok = await banUserById(userId, duration, reason);
+			if (ok) twitchAutoBan?.report?.(duration ? 'timeout' : 'ban', userId, login, duration);
+			return ok;
 		} catch(e) { console.error('banUser error', e); return false; }
 	}
 

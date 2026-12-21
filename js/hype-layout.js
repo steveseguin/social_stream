@@ -1,4 +1,17 @@
 (function () {
+    function applyCountAppearance(params, parent) {
+        if (params.has("hideviewereye")) parent.classList.add("hide-viewer-eye");
+        function pixels(key, property, minimum) {
+            var value = (params.get(key) || "").trim();
+            if (!value || !isFinite(value)) return;
+            parent.style.setProperty("--" + property, Math.max(minimum, Math.min(128, Number(value))) + "px");
+            parent.classList.add(property);
+        }
+        pixels("viewertextsize", "viewer-text-size", 8);
+        pixels("viewericonsize", "viewer-icon-size", 8);
+        pixels("viewericongap", "viewer-icon-gap", 0);
+    }
+
     // Presentation only: the existing overlay continues to own every source/count node.
     window.SSNHypeLayout = function (options) {
         var params = options.params;
@@ -11,7 +24,9 @@
         var layout = params.get("viewerlayout");
         var layouts = ["fixed", "fit", "wrap", "grid", "vertical", "ticker", "rotate"];
         var hasLayout = layouts.indexOf(layout) !== -1;
-        if (!parent || !track || (!isNew && !hasLayout)) return;
+        if (!parent || !track) return;
+        applyCountAppearance(params, parent);
+        if (!isNew && !hasLayout) return;
 
         if (!hasLayout) {
             layout = design === "cards" ? "grid" : design;
@@ -27,6 +42,8 @@
         if (Object.prototype.hasOwnProperty.call(gaps, params.get("viewerspacing"))) {
             parent.style.setProperty("--viewer-gap", gaps[params.get("viewerspacing")]);
         }
+        // The popup shows a still sample without starting layout observers or animation.
+        if (options.preview) return layout;
         var pace = params.get("viewermotion");
         var speed = pace === "slow" ? 22 : pace === "fast" ? 70 : 40;
         var interval = pace === "slow" ? 10000 : pace === "fast" ? 3000 : 6000;

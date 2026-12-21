@@ -403,7 +403,12 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     const classic = options.fallback && engine === 'piper' && ['is_IS-bui-medium', 'no_NO-talesyntese-medium'].includes(voice);
     if (!classic && !Object.prototype.hasOwnProperty.call(catalog, voice)) throw new Error('Choose a valid voice for this model.');
     const data = catalog[voice]?.[1];
-    const load = (file, name = engine) => download('https://huggingface.co/' + models[name] + file);
+    const load = (file, name = engine) => {
+        const upstream = 'https://huggingface.co/' + models[name] + file;
+        if (name !== 'piper') return download(upstream);
+        const hosted = 'https://largefiles.socialstream.ninja/piper/piper-voices/' + file.split('/').pop();
+        return download(hosted, upstream).catch(() => download(upstream));
+    };
     if (engine === 'phonon') return phonon(load, voice, runtime, catalog);
     if (engine === 'mesm') return mesm(load, voice, runtime);
 
