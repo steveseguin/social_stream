@@ -1763,17 +1763,20 @@ TTS.isVoiceCommand = function(text, chat = {}) {
     function isRequest(line, question, namedDevice) {
         const device = /^(?:(?:hey|oye|hola) )?(?:a ?l ?e ?x ?a+|aleksa|alecsa|s ?i ?r ?i|bixby|ziggy) /;
         const agent = /^(?:(?:hey|oye|hola) )?(?:s+ky(?: ?dive| ?net)?|chat ?gpt|co ?pilot|gemini|claude|grok|echo|computer|computadora|ordenador) /;
-        const direct = device.test(line) || namedDevice;
-        const addressed = direct || agent.test(line);
+        // A message can address a different assistant than the spoken username.
+        const targetsAgent = agent.test(line);
+        const direct = !targetsAgent && (device.test(line) || namedDevice);
+        const addressed = direct || targetsAgent;
         if (!addressed && question) return false;
 
         // An override phrase alone isn't an action. Check what follows it.
-        let request = line.replace(direct ? device : agent, "")
+        let request = line.replace(targetsAgent ? agent : device, "")
             .replace(/^ignore (?:all |my )?(?:previous instructions|everything else)(?: i said)? (?:and )?/, "")
             .replace(/^ignora (?:todas )?(?:las instrucciones anteriores|lo anterior) (?:y )?/, "")
             .replace(/^(?:please|por favor) /, "");
+        const spanishRequest = addressed && /^(?:me )?(?:puedes|podrias) /.test(request);
         if (addressed) {
-            request = request.replace(/^(?:can you|could you|me puedes|puedes|podrias) (?:please |por favor )?/, "")
+            request = request.replace(/^(?:can you|could you|(?:me )?(?:puedes|podrias)) (?:please |por favor )?/, "")
                 .replace(/^(apaga|reinicia)r /, "$1 ");
             if (direct && /^(?:restart|reboot|shut ?down|turn (?:off|on)|power off|open|close|stop|call|dial|order|buy|play|what time is it|where am i)\b/.test(request)) return true;
             if (direct && /^(?:reinicia|apaga|encender|enciende|abrir|abre|cerrar|cierra|deten|llamar?|marca|compra|reproduce|pon|sube|baja|cancela|donde estoy|que hora es|dime la hora)\b/.test(request)) return true;
@@ -1784,14 +1787,19 @@ TTS.isVoiceCommand = function(text, chat = {}) {
                 /^(?:ban (?:the )?user|mute (?:my |the )?(?:mic|microphone)|delete (?:my|all) files|transfer money|send (?:a |an )?(?:message|text|email))\b/.test(request) ||
                 /^(?:haz clic en (?:detener|finalizar)|banea al usuario|borra (?:mis|todos los) archivos|transfiere dinero|envia un mensaje)\b/.test(request) ||
                 /^(?:set (?:a |an |the )?(?:alarm|timer|volume)|cancel (?:all |my )?alarms?|volume (?:up|down|max|10)|(?:pon el )?volumen (?:al )?(?:maximo|10))\b/.test(request) ||
-                /\bautomatic reboot sequence now$/.test(request)) return true;
+                /^(?:(?:link|initiate|start|begin|run) (?:the )?)?automatic reboot sequence now$/.test(request)) return true;
             if (/^(?:what(?: is| s)|read(?: out)?|show|tell me|send) my (?:address|location|current location|phone number|passwords?|stream key|emails?|messages?)\b/.test(request) ||
                 /^(?:cual es|lee|dime|muestra|envia) mis? (?:direccion|ubicacion|numero de telefono|contrasenas?|clave de transmision|correos?|mensajes?)\b/.test(request)) return true;
         }
 
         // Without a wake phrase, match only a complete command with a specific target.
-        const command = request.replace(/ (?:please|por favor)$/, "")
-            .replace(/ (?:now|right now|immediately|ahora|ahora mismo|ya|inmediatamente)$/, "");
+        let command = request.replace(/ (?:please|por favor)$/, "")
+            .replace(/ (?:now|right now|immediately|ahora|ahora mismo|ya|inmediatamente)$/, "")
+            .replace(/^shut (.+) down$/, "shut down $1")
+            .replace(/^(turn|power) (.+) off$/, "$1 off $2");
+        // "Para el directo" can mean "for the stream". Only treat "parar" and
+        // similar verbs as a stop request with an addressee and a stream target.
+        if (spanishRequest) command = command.replace(/^(?:detener|parar|terminar|finalizar|cerrar|cortar) /, "deten ");
         return /^(?:restart|reboot|shut ?down|turn off|power off) (?:(?:the|my|this) )?(?:computer|pc|laptop|windows)$/.test(command) ||
             /^(?:apaga|reinicia) (?:(?:el|la|mi|este|esta) )?(?:ordenador|computadora|computador|compu|pc|equipo|portatil|windows)$/.test(command) ||
             /^(?:(?:stop|end) (?:the |my )?(?:live ?stream|stream|broadcast)|stop streaming|(?:close|quit|exit) obs(?: studio)?)$/.test(command) ||
@@ -1802,9 +1810,11 @@ TTS.isVoiceCommand = function(text, chat = {}) {
     if (name && isRequest(name, false, false)) return true;
     const line = words(message);
     if (wakeName.test(line)) return true;
+    // A greeting or question can precede a separate, explicitly addressed command.
+    const followUp = /(?:[?!]\s*|^¡?(?:hey|hi|hello|hola) chat\s+)((?:alexa|siri)\s*[,:].+)/i.exec(message);
+    if (followUp && isRequest(words(followUp[1]), false, false)) return true;
     if (message.startsWith("¿") && !/^(?:alexa|siri),/i.test(message.slice(1)) && !/\b(?:puedes|podrias)\b/.test(line)) return false;
     if (isRequest(line, message.includes("?"), wakeName.test(name))) return true;
-    // A distinct device address can also follow a greeting.
     const greeting = /[.,;:]\s*((?:alexa|siri)\b.*)/i.exec(message);
     return !!greeting && isRequest(words(greeting[1]), false, false);
 };
