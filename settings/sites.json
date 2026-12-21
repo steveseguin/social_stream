@@ -86,6 +86,7 @@
   "picarto": {"name": "Picarto.tv", "kind": "username", "example": "https://picarto.tv/chatpopout/USERNAME/public"},
   "piczel": {"name": "Piczel.tv", "kind": "chat", "example": "https://piczel.tv/chat/USERNAME", "hint": "Open the chat pop-out or the watch page with chat visible."},
   "pilled": {"name": "Pilled.net", "kind": "popout", "example": "https://pilled.net/livechat/12345", "hint": "Pop out the chat and copy the /livechat/ or /comment/ link."},
+  "pogden": {"name": "Pogden", "kind": "popout", "example": "https://www.pogden.com/en/popout/chat/CHANNEL", "hint": "Use the chat popout and copy its address."},
   "portal": {"name": "Portal", "kind": "stream", "example": "https://portal.abs.xyz/stream/..."},
   "prime": {"name": "Prime", "kind": "popout", "example": "https://prime.gs/USERNAME?chat_popout=1"},
   "pumpfun": {"name": "Pump.fun", "kind": "stream", "example": "https://pump.fun/coin/..."},
