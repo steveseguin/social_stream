@@ -11,8 +11,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PAGES = ['view.html', 'editor.html', 'index.html'];
-const TAGGED = /((?:src|href)=")([^"?:]+\.(?:js|css))\?v=([0-9a-f]+)(")/g;
+const PAGES = ['view.html', 'editor.html', 'index.html', 'audio.html'];
+const TAGGED = /((?:src|href)=")([^"?:]+\.(?:js|css))\?v=([0-9a-f]+)"( data-download-hash="[^"]*")?/g;
 
 function viewerVersion(studio) {
 	const viewer = fs.readFileSync(path.join(studio, 'view.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -28,10 +28,10 @@ function stamp(root, check) {
 	const studio = path.join(root, 'overlays');
 	const tags = {};
 	const stale = [];
-	function tagOf(script) {
+	function digestOf(script) {
 		if (!(script in tags)) {
 			const file = path.resolve(studio, script);
-			tags[script] = fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10) : null;
+			tags[script] = fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest() : null;
 		}
 		return tags[script];
 	}
@@ -39,11 +39,16 @@ function stamp(root, check) {
 		const file = path.join(studio, page);
 		// latin1 keeps every byte, and the file's own line endings, exactly as they are.
 		const before = fs.readFileSync(file, 'latin1');
-		const after = before.replace(TAGGED, (all, head, script, old, tail) => {
-			const tag = tagOf(script);
-			if (!tag || tag === old) { return all; }
+		const after = before.replace(TAGGED, (all, head, script, old, download) => {
+			const digest = digestOf(script);
+			if (!digest) { return all; }
+			const tag = digest.toString('hex').slice(0, 10);
+			// Only the editor's download fetches use integrity checks. Hosted scripts keep their normal loading rules.
+			const tail = download ? ' data-download-hash="sha256-' + digest.toString('base64') + '"' : '';
+			const updated = head + script + '?v=' + tag + '"' + tail;
+			if (updated === all) { return all; }
 			stale.push(page + ': ' + script + ' ' + old + ' -> ' + tag);
-			return head + script + '?v=' + tag + tail;
+			return updated;
 		});
 		if (after !== before && !check) { fs.writeFileSync(file, after, 'latin1'); }
 	}

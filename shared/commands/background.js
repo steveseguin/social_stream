@@ -12,6 +12,8 @@
     var seen = new Map(), ignored = new Set(), uses = {};
     var lastUse = 0, saveTimer = null, dirty = {};
     var BUILT_IN = ['!sticker', '!stickers', '!points', '!leaderboard', '!rewards', '!spend'];
+    var MANUAL_HOLD = 24 * 60 * 60 * 1000;
+    var manualHost = core.makeId('m');
     var db = null;
     var revision = core.makeId('v'), editQueue = Promise.resolve();
 
@@ -67,6 +69,7 @@
         }
     }
     var loading = load();
+    editQueue = loading;
     // Counts and the "seen in chat" list change often, so they are written a few seconds later, together.
     function later(key) {
         dirty[key] = true;
@@ -120,6 +123,11 @@
         Object.keys(g).forEach(function (key) { if (key !== 'commands') out[key] = g[key]; });
         out.count = g.commands.length;
         out.active = g.commands.reduce(function (sum, c) { return sum + (c.on ? 1 : 0); }, 0);
+        if (g.commands.length && (g.id === 'vtManual' || g.commands.some(function (c) { return c.manual; }))) {
+            var prices = g.commands.map(function (c) { return core.price(g, c); });
+            out.prices = { min: Math.min.apply(null, prices), max: Math.max.apply(null, prices) };
+            out.onlyManual = g.commands.every(function (c) { return c.manual; });
+        }
         return out;
     }
 
@@ -383,23 +391,32 @@
         }
         if (!hit) { sawUnlisted(parsed.word, type); return null; }
         if (!hit.group.on || !hit.command.on || !core.listens(hit.group, type)) return null;
-        return { group: hit.group.id, command: hit.command.id, reply: hit.command.reply, replyWord: hit.command.reply ? parsed.word : '',
+        return { group: hit.group.id, command: hit.command.id, manual: hit.command.manual, word: parsed.word,
+            price: hit.command.manual ? core.price(hit.group, hit.command) : null,
+            reply: hit.command.manual ? '' : hit.command.reply, replyWord: !hit.command.manual && hit.command.reply ? parsed.word : '',
             sourceTabId: tab && tab.id, rest: parsed.rest, tabUrl: tab && tab.url || '',
             sendTo: hit.group.sendTo.filter(function (target) { return target !== type; }), at: now };
     }
+    // Two platforms can supply the same message ID while both commands are waiting on a flow.
+    function claimKey(message) { return JSON.stringify([message.type, message.id]); }
     function claim(message, tab) {
         var entry = decide(message, tab);
         if (!entry || entry.hide) return entry;
         if (message.id === undefined || message.id === null) return null;
         if (claims.size > 500) claims.forEach(function (item, key) { if (Date.now() - item.at > 60000) claims.delete(key); });
-        claims.set(message.id, entry);
+        claims.set(claimKey(message), entry);
         return entry;
     }
+    // The flow sees the message between claim and run. Keep its charge and skip the new manual reward.
+    function markSpent(message) {
+        var entry = message && claims.get(claimKey(message));
+        if (entry && entry.manual) entry.spent = true;
+    }
     function run(message) {
-        if (!message || message.id === undefined || message.id === null) return;
-        var entry = claims.get(message.id);
+        if (!claims.size || !message || message.id === undefined || message.id === null) return;
+        var key = claimKey(message), entry = claims.get(key);
         if (!entry) return;
-        claims.delete(message.id);
+        claims.delete(key);
         execute(entry, message).catch(function (error) { console.warn('Chat command failed:', error); });
     }
     // "Hide chat commands" drops the message before anything else sees it. A listed command
@@ -436,6 +453,7 @@
     function refusal(c, reason, a, b) {
         if (reason === 'gap' || reason === 'wait') return c.name + ' is ready in ' + a + (a === 1 ? ' second.' : ' seconds.');
         if (reason === 'points') return c.name + ' costs ' + a + ' points. You have ' + b + '.';
+        if (reason === 'soldOut') return c.name + ' · ' + (settings.translation && settings.translation.innerHTML && settings.translation.innerHTML['vt-sold-out'] || 'Sold out');
         if (reason === 'limit') return c.name + ' has reached its limit for this stream.';
         if (reason === 'viewerLimit') return 'you have used all your turns for this stream.';
         if (reason === 'overlay') return c.name + ' is not available right now. No points spent.';
@@ -686,12 +704,32 @@
         if (replying) await replying;
         return result;
     }
+    // Points Actions runs separately, during message storage. Leave it in charge of its own words,
+    // even if an action was added or switched back on after this trigger was saved.
+    async function manualConflict(names) {
+        var active = await window.pointsActions.getCommands();
+        return names.find(function (name) {
+            return name === state.config.menu || BUILT_IN.indexOf(name) !== -1 ||
+                /^!(ticket|guess|answer|bet|spin|slots|duel|accept|decline)$/.test(name) ||
+                active.some(function (action) { return action.commandName.toLowerCase() === name; });
+        });
+    }
+    function occupied(word) { return fail(word + ' is already used by another command.'); }
+    async function receiptKey(id) {
+        if (id.length <= 600) return id;
+        var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+        return 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+    }
     async function execute(entry, message) {
         if (!isExtensionOn || !state.ready || state.config.paused || !message.chatname) return;
         var version = pauseVersion;
         if (entry.menu) { sendMenu(entry, message); return; }
         var g = groupById(entry.group), c = g && g.commands.find(function (item) { return item.id === entry.command; });
-        if (!g || !c || !g.on || !c.on) return;
+        if (!g || !c || !g.on || !c.on || !!entry.manual !== !!c.manual) return;
+        if (c.manual) {
+            if (message.history || message.replay || message.reload || message.reflection || (message.meta && message.meta.economyTest)) return;
+            if (entry.spent || await manualConflict([entry.word])) { note(message, c, 'occupied'); return; }
+        }
         var now = Date.now(), type = String(message.type).toLowerCase();
         // After a long quiet spell the next command starts a new stream's counts.
         if (lastUse && now - lastUse > 6 * 3600000) gate.resetCounts();
@@ -713,31 +751,69 @@
         var hold = gate.begin(g, viewer, now, { waits: host || who === 'mod', limits: host });
         if (!hold.ok) { note(message, c, hold.reason, hold.seconds ? String(hold.seconds) : ''); reply(message, viewer, refusal(c, hold.reason, hold.seconds)); return; }
         // Where it goes was settled when the message arrived. A change made since can only take a chat away.
-        var wantsMedia = !!(c.sound || c.image), targets = (entry.sendTo || []).filter(function (target) { return target !== type && g.sendTo.indexOf(target) !== -1; });
+        var wantsMedia = !c.manual && !!(c.sound || c.image), targets = (entry.sendTo || []).filter(function (target) { return target !== type && g.sendTo.indexOf(target) !== -1; });
         var replyText = c.reply && c.reply === entry.reply ? c.reply : '';
-        if (!wantsMedia && !targets.length && !replyText) { hold.cancel(); return; }
+        if (!c.manual && !wantsMedia && !targets.length && !replyText) { hold.cancel(); return; }
         if (wantsMedia && overlayState() === 'off') { hold.cancel(); note(message, c, 'overlay', 'offline'); reply(message, viewer, refusal(c, 'overlay')); return; }
         var cost = host ? 0 : core.price(g, c), system = null, operationId = '', spent = false, done = false, failure = '', why = '';
         var runId = 'command-' + Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
         try {
-            if (cost > 0) {
-                if (!pointsOn()) { hold.cancel(); note(message, c, 'pointsOff'); return; }
+            if (cost > 0 || c.manual) {
+                if (cost && !pointsOn()) { hold.cancel(); note(message, c, 'pointsOff'); return; }
                 await window.pointsSystemReady();
                 system = window.pointsSystem;
+                if (c.manual && nativeId === null && typeof giveawayMessageKey === 'function') nativeId = giveawayMessageKey(message);
+                var manual = null;
                 operationId = nativeId !== null ? 'command-' + JSON.stringify([type, nativeId, c.id]) : runId;
-                // Keep ordinary receipt keys compatible. Long source IDs must also fit the wallet's 600-character limit.
-                if (operationId.length > 600) {
-                    var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(operationId));
-                    operationId = 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+                if (c.manual) {
+                    manual = { name: c.name, text: core.text(entry.rest, 500), rewardId: c.id, quantity: c.quantity };
+                    if (nativeId !== null) {
+                        // A new command with the same name must not charge the original chat message again.
+                        var messageKey = 'command-' + JSON.stringify([type, nativeId]);
+                        var prefix = 'redemption:' + messageKey.slice(0, -1) + ',';
+                        manual.previous = IDBKeyRange.bound(prefix, prefix + '\uffff');
+                        // Leave room for any valid command ID. A long ID has to be hashed without the command.
+                        if (messageKey.length + 43 > 600) {
+                            if (operationId.length > 600) manual.previous = 'redemption:' + await receiptKey(operationId);
+                            operationId = messageKey;
+                        }
+                    }
+                    if (cost && typeof giveawayMessageIdentity === 'function') {
+                        var source = giveawayMessageIdentity(message);
+                        if (source && source.length <= 600) manual.claimKey = SSNGiveawayService.sourceKey(source);
+                    }
+                }
+                if (operationId.length > 600) operationId = await receiptKey(operationId);
+                if (manual) {
+                    // An Event Flow can delay a message while the operator edits its reward.
+                    var current = lookup.get(entry.word);
+                    if (!current || current.command !== c || current.group !== g || !core.listens(g, type) || cost > entry.price) {
+                        hold.cancel();
+                        return;
+                    }
                 }
                 // Media waits for its display. Text may need to try each destination in turn before one confirms.
                 var holdMs = wantsMedia ? 120000 : 45000 * Math.max(1, targets.length);
-                var debit = await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
+                var debit = c.manual ? await system.pointRedemption(message.chatname, message.type, cost, operationId, 'reserve', MANUAL_HOLD, manual)
+                    : await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
+                if (debit.occupied) { hold.cancel(); note(message, c, 'occupied'); return; }
                 if (debit.duplicate) { hold.cancel(); return; }
                 if (!debit.success) {
                     hold.cancel();
+                    if (debit.soldOut) {
+                        note(message, c, 'soldOut');
+                        reply(message, viewer, refusal(c, 'soldOut'));
+                        return;
+                    }
                     note(message, c, 'points', String(cost));
                     reply(message, viewer, refusal(c, 'points', cost, Math.max(0, Math.floor(Number(debit.available) || 0))));
+                    return;
+                }
+                if (c.manual) {
+                    done = true;
+                    uses[c.id] = (uses[c.id] || 0) + 1;
+                    later('uses');
+                    if (cost && window.requestPointsLeaderboardBroadcast) window.requestPointsLeaderboardBroadcast('command', { immediate: true });
                     return;
                 }
                 spent = true;
@@ -835,9 +911,9 @@
         var starters = {};
         core.starters.forEach(function (s) {
             var hit = lookup.get(s.name);
-            if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !!(hit.command.sound || hit.command.image) };
+            if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !hit.command.manual && !!(hit.command.sound || hit.command.image) };
         });
-        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, revision: revision,
+        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, canManual: true, canLimitRewards: true, revision: revision,
             points: !!pointsOn(), overlay: overlayState(), canCopyObs: !!defaultObsSource(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
             allCommands: { twitch: !!settings.forwardcommands2twitch, kick: !!settings.forwardcommands2kick, youtube: !!settings.forwardcommands2youtube } };
     }
@@ -923,12 +999,15 @@
         var starter = core.starters.find(function (s) { return s.name === value.starter; });
         var name = starter ? starter.name : core.name(value.name);
         var isReply = value.starter === 'reply', replyText = isReply ? core.text(value.reply, 500) : '';
+        var manual = value.starter === 'manual';
+        if (manual && (!name || !Number.isSafeInteger(value.cost) || value.cost < 0 || value.cost > 1000000)) return fail('Enter a command and a point price from 0 to 1000000.');
+        if (manual && await manualConflict([name])) return occupied(name);
         if (isReply && (!name || !replyText)) return fail('Enter a command and the reply viewers should see.');
-        if (!starter && !isReply && (value.starter !== 'forward' || !dest || !name)) return fail('Choose a command and the chat your bot reads.');
+        if (!starter && !isReply && !manual && (value.starter !== 'forward' || !dest || !name)) return fail('Choose a command and the chat your bot reads.');
         if (taken.has(name)) return fail(name + ' is already listed. Find it to edit it.');
         var sendTo = value.starter === 'forward' ? [dest] : [];
-        var groupName = isReply ? 'Chat replies' : starter ? 'Sounds' : 'Bot commands';
-        var groupId = isReply ? 'vtReplies' : starter ? 'vtSounds' : 'vtBot' + dest.replace(/-/g, 'H').replace(/_/g, 'U');
+        var groupName = manual ? core.text(value.groupName, 60) || 'Manual rewards' : isReply ? 'Chat replies' : starter ? 'Sounds' : 'Bot commands';
+        var groupId = manual ? 'vtManual' : isReply ? 'vtReplies' : starter ? 'vtSounds' : 'vtBot' + dest.replace(/-/g, 'H').replace(/_/g, 'U');
         var prior = groupById(groupId);
         if (sendTo.length && !prior && state.groups.some(function (g) { return g.name === groupName; })) groupName += ' (' + dest + ')';
         if (prior && (prior.sendTo.join() !== sendTo.join() || !prior.on)) return fail('Open ' + prior.name + ' to add this command with its current settings.');
@@ -936,7 +1015,9 @@
         var g = prior || core.group({ id: groupId, name: groupName, sendTo: sendTo });
         if (!prior) g.order = state.groups.reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
         var base = value.beta === true ? 'https://socialstream.ninja/beta/' : 'https://socialstream.ninja/';
-        var cmd = core.command({ name: name, reply: replyText, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        var cmd = core.command({ name: name, manual: manual, cost: manual ? value.cost : null, quantity: manual ? value.quantity : null,
+            reply: replyText, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        if (!cmd) return fail('Enter a whole quantity of zero or more.');
         g = Object.assign({}, g, { commands: g.commands.concat(cmd) });
         await writeGroups([g]);
         if (prior) state.groups[state.groups.indexOf(prior)] = g;
@@ -945,14 +1026,122 @@
         rebuild();
         return { ok: true, group: summary(g), command: row(cmd) };
     }
+    // Keep the IDs used by the wallet, along with the rules for requesting each reward.
+    // A points backup never imports sounds, bot replies or forwarding destinations.
+    function rewardGroup(g) {
+        var group = { id: g.id, name: g.name, on: g.on, who: g.who, chats: g.chats, cost: g.cost,
+            gap: g.gap, wait: g.wait, maxStream: g.maxStream, maxViewer: g.maxViewer, commands: [] };
+        g.commands.forEach(function (c) {
+            if (c.manual) group.commands.push({ id: c.id, name: c.name, also: c.also, label: c.label, cost: c.cost, quantity: c.quantity });
+        });
+        return group;
+    }
+    async function backupRewards() {
+        await loading;
+        if (!state.ready) throw new Error('Could not read manual rewards.');
+        return state.groups.map(rewardGroup).filter(function (g) { return g.commands.length; });
+    }
+    function restoreRewards(groups, saveWallet) {
+        return queueEdit(async function () {
+            if (!state.ready) throw new Error('Could not open manual rewards.');
+            var invalid = new Error('Invalid manual rewards in backup.');
+            if (!Array.isArray(groups) || groups.length > core.LIMITS.groups) throw invalid;
+            var ids = new Set(), names = new Set(taken), additions = [], count = total(), order = 0;
+            state.groups.forEach(function (g) {
+                ids.add(g.id);
+                order = Math.max(order, g.order || 0);
+                g.commands.forEach(function (c) { ids.add(c.id); });
+            });
+            groups.forEach(function (item) {
+                if (!item || !core.validId(item.id) || !Array.isArray(item.commands) || !item.commands.length || item.commands.length > core.LIMITS.perGroup) throw invalid;
+                var g = core.group(Object.assign({}, item, { sendTo: [], sendArgs: false }));
+                // Defaults are fine for a new group, but a damaged backup must not drop a restriction or a price.
+                if (['name', 'on', 'who', 'cost', 'gap', 'wait', 'maxStream', 'maxViewer'].some(function (key) { return g[key] !== item[key]; }) ||
+                    JSON.stringify(g.chats) !== JSON.stringify(item.chats)) throw invalid;
+                item.commands.forEach(function (row) {
+                    if (!row || !core.validId(row.id)) throw invalid;
+                    var c = core.command({ id: row.id, name: row.name, also: row.also, label: row.label,
+                        cost: row.cost, quantity: row.quantity, manual: true, on: false });
+                    if (!c || c.name !== row.name || c.cost !== row.cost || c.quantity !== row.quantity ||
+                        JSON.stringify(c.also) !== JSON.stringify(row.also)) throw invalid;
+                    g.commands.push(c);
+                });
+                var prior = groupById(g.id);
+                // Recovery can resume after the commands were saved but before the wallet marker was cleared.
+                if (prior && JSON.stringify(rewardGroup(prior)) === JSON.stringify(rewardGroup(g))) return;
+                if (ids.has(g.id)) throw new Error('The backup conflicts with an existing command group. Use a fresh host.');
+                ids.add(g.id);
+                g.commands.forEach(function (c) {
+                    if (ids.has(c.id)) throw invalid;
+                    ids.add(c.id);
+                    [c.name].concat(c.also).forEach(function (name) {
+                        if (names.has(name)) throw new Error(name + ' is already listed. Use a fresh host.');
+                        names.add(name);
+                    });
+                });
+                count += g.commands.length;
+                if (count > core.LIMITS.total || state.groups.length + additions.length >= core.LIMITS.groups) throw invalid;
+                g.order = ++order;
+                additions.push(g);
+            });
+            var result = saveWallet && await saveWallet();
+            if (additions.length) {
+                try { await writeGroups(additions); }
+                catch (error) { throw new Error('Points recovered. Restart SSN to retry restoring manual rewards.'); }
+                if (result) result.rewards = count - total();
+                state.groups = state.groups.concat(additions);
+                manualHost = core.makeId('m');
+                rebuild();
+            }
+            return result;
+        });
+    }
     // Group changes from two open dashboards must see each other's committed edits.
+    function queueEdit(work) {
+        var result = editQueue.then(work);
+        editQueue = result.catch(function () {});
+        return result;
+    }
     function handle(value) {
         if (value && ['enableStarter', 'changeFound', 'saveGroup', 'deleteGroup', 'moveGroup', 'addCommands', 'saveCommand', 'setCommands', 'moveCommands', 'deleteCommands'].indexOf(value.op) !== -1) {
-            var result = editQueue.then(function () { return handleRequest(value); });
-            editQueue = result.catch(function () {});
-            return result;
+            return queueEdit(function () { return handleRequest(value); });
         }
         return handleRequest(value);
+    }
+    // Read the wallet only when the open page needs a fresh list. Decisions use the original
+    // receipt, even after a rename, price change or deletion of the command.
+    async function manualRequests(previous, page) {
+        await window.pointsSystemReady();
+        var system = window.pointsSystem, version = manualHost + ':' + (system.manualRevision || 0);
+        if (previous === version) return {};
+        // Other open managers need the new limits only when an operator edits stock.
+        var quantities;
+        if (previous.split(':')[0] !== manualHost) {
+            quantities = Object.create(null);
+            state.groups.forEach(function (g) {
+                g.commands.forEach(function (c) { if (c.manual && c.quantity != null) quantities[c.id] = c.quantity; });
+            });
+        }
+        var claimed = Object.create(null);
+        var requests = system.manualRevision ? (await system.pendingRedemptions(null, claimed)).filter(function (r) { return r.manual && r.expiresAt > Date.now(); }) : [];
+        requests.sort(function (a, b) { return a.expiresAt - b.expiresAt; });
+        var size = 20, last = Math.max(0, Math.ceil(requests.length / size) - 1);
+        page = core.number(page, 0, 0, last);
+        return { manualVersion: version, quantities: quantities, claimed: claimed, page: page, last: last, waiting: requests.length, requests: requests.slice(page * size, (page + 1) * size).map(function (r) {
+            return { id: r.id, viewer: r.username, chat: r.type, amount: r.amount, name: r.manual.name, text: r.manual.text, expires: r.expiresAt };
+        }) };
+    }
+    async function settleRequest(value) {
+        if (typeof value.id !== 'string' || !value.id.startsWith('redemption:command-') ||
+            (value.action !== 'complete' && value.action !== 'refund')) return fail('Invalid reward.');
+        await window.pointsSystemReady();
+        var system = window.pointsSystem, receipt = (await system.pendingRedemptions(value.id))[0];
+        if (!receipt || !receipt.manual) return { ok: true, settled: false };
+        var result = await system.pointRedemption(receipt.username, receipt.type, receipt.amount, value.id.slice(11), value.action, undefined, receipt.manual);
+        if (result.duplicate) return { ok: true, settled: false };
+        note({ chatname: receipt.username, type: receipt.type }, receipt.manual, result.action === 'complete' ? 'completed' : receipt.amount ? 'refunded' : 'dismissed');
+        if (receipt.amount && window.requestPointsLeaderboardBroadcast) window.requestPointsLeaderboardBroadcast('command', { immediate: true });
+        return { ok: true, settled: result.action };
     }
     async function handleRequest(value) {
         await loading;
@@ -968,8 +1157,10 @@
                 return { ok: true, source: value.session === streamID ? defaultObsSource() : '' };
             case 'status':
                 var since = Number(value.since) || 0;
-                return { ok: true, paused: state.config.paused, overlay: overlayState(), canCopyObs: !!defaultObsSource(), points: !!pointsOn(), seen: seen.size, seq: activitySeq,
-                    activity: activity.filter(function (item) { return item.seq > since; }) };
+                var manual = typeof value.manualVersion === 'string' ? await manualRequests(value.manualVersion, value.manualPage) : {};
+                return Object.assign({ ok: true, paused: state.config.paused, overlay: overlayState(), canCopyObs: !!defaultObsSource(), points: !!pointsOn(), seen: seen.size, seq: activitySeq,
+                    activity: activity.filter(function (item) { return item.seq > since; }) }, manual);
+            case 'settleManual': return settleRequest(value);
             case 'commands':
                 g = groupById(value.group);
                 if (!g) return fail('That group is gone.');
@@ -1049,6 +1240,11 @@
                     c.also.forEach(function (extra) { names.add(extra); });
                     added.push(c);
                 });
+                for (var manualCommand of added) {
+                    if (!manualCommand.manual) continue;
+                    var conflict = await manualConflict([manualCommand.name].concat(manualCommand.also));
+                    if (conflict) return occupied(conflict);
+                }
                 if (added.length) {
                     await replaceCommands(g, g.commands.concat(added));
                     added.forEach(function (c) { if (seen.delete(c.name)) later('seen'); });
@@ -1059,13 +1255,19 @@
                 var prior = g && g.commands.find(function (c) { return c.id === value.id; });
                 if (!prior) return fail('That command is gone.');
                 var next = core.command(value.command, prior);
+                if (!next && value.command && value.command.quantity != null) return fail('Enter a whole quantity of zero or more.');
                 if (!next) return fail('Use a name like !roar.');
                 var busy = clash([next.name].concat(next.also), prior.id);
                 if (busy) return fail(busy.name + ' is already in ' + busy.group + '.');
+                if (next.manual && next.on) {
+                    var blocked = await manualConflict([next.name].concat(next.also));
+                    if (blocked) return occupied(blocked);
+                }
                 var commands = g.commands.slice();
                 commands[commands.indexOf(prior)] = next;
                 await replaceCommands(g, commands);
-                return { ok: true, command: row(next), was: was, revision: revision };
+                if (prior.quantity !== next.quantity) manualHost = core.makeId('m');
+                return { ok: true, command: row(next), group: summary(g), was: was, revision: revision };
             case 'setCommands':
                 g = groupById(value.group);
                 if (!g) return fail('That group is gone.');
@@ -1160,6 +1362,7 @@
         }
     }
 
-    window.ssnCommands = { claim: claim, run: run, hidden: hidden, returned: returned, copy: copy, retainTabs: retainTabs, receipt: receipt, relay: relay, handle: handle,
-        ready: function () { return loading; } };
+    window.ssnCommands = { claim: claim, run: run, markSpent: markSpent, hidden: hidden, returned: returned, copy: copy, retainTabs: retainTabs, receipt: receipt, relay: relay, handle: handle,
+        backupRewards: backupRewards, restoreRewards: restoreRewards, ready: function () { return loading; } };
+    if (window.pointsSystem && window.pointsSystem.resumeRewards) loading = window.pointsSystem.resumeRewards();
 })();

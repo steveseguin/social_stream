@@ -20,6 +20,7 @@ const loadedMessageIds = new Set();
 const knownTypes = new Set();
 let filterDebounceHandle = null;
 const historyUrlParams = new URLSearchParams(window.location.search);
+let historyOptions = {};
 const snapshotMode = historyUrlParams.get('ssappSnapshot') === '1';
 let snapshotMessages = null;
 let snapshotArchive = null;
@@ -35,6 +36,7 @@ if (snapshotMode) {
     window.addEventListener('message', event => {
         if (event.source !== window.parent || !event.data || event.data.type !== 'ssapp-chat-history-snapshot') return;
         const snapshot = event.data.snapshot || {};
+        historyOptions = { notes: event.data.notes, labels: event.data.labels };
         snapshotMessages = Array.isArray(snapshot.messages) ? snapshot.messages : [];
         unlimitedDBEnabled = snapshot.unlimitedDB === true;
         snapshotMessages.sort(compareMessagesNewestFirst);
@@ -310,6 +312,7 @@ function loadUnlimitedDBSetting() {
                         finish(false);
                         return;
                     }
+                    historyOptions.labels = response.settings.translation?.miscellaneous;
                     finish(isHistorySettingEnabled(response.settings.unlimitedDB));
                 });
             } catch (error) {
@@ -332,12 +335,26 @@ function loadUnlimitedDBSetting() {
                     readFromRuntime();
                     return;
                 }
-                finish(isHistorySettingEnabled(result.settings && result.settings.unlimitedDB));
+                historyOptions.labels = result.settings?.translation?.miscellaneous;
+                finish(isHistorySettingEnabled(result.settings?.unlimitedDB));
             });
         } catch (error) {
             readFromRuntime();
         }
     });
+}
+
+function matchesHistoryName(message, term) {
+    if (String(message.chatname ?? '').toLowerCase().includes(term)) return true;
+    const login = String(message.username ?? '').trim().toLowerCase();
+    if (!login) return false;
+    return login.includes(term) || (term.length > 1 && term.startsWith('@') && login.startsWith(term.slice(1)));
+}
+
+function historyHandle(message) {
+    const login = String(message.username ?? '').trim().replace(/^@/, '');
+    const name = String(message.chatname ?? '').trim().replace(/^@/, '');
+    return login && login.toLowerCase() !== name.toLowerCase() ? '@' + login : '';
 }
 
 function messageMatchesFilters(message, activeFilters = filters) {
@@ -346,18 +363,15 @@ function messageMatchesFilters(message, activeFilters = filters) {
 
     if (activeFilters.search) {
         const term = activeFilters.search;
-        const matchesGlobal = String(message.chatname == null ? '' : message.chatname).toLowerCase().includes(term) ||
+        const matchesGlobal = matchesHistoryName(message, term) ||
             String(message.userid == null ? '' : message.userid).toLowerCase().includes(term) ||
             String(message.type == null ? '' : message.type).toLowerCase().includes(term) ||
             String(message.chatmessage == null ? '' : message.chatmessage).toLowerCase().includes(term);
         if (!matchesGlobal) return false;
     }
 
-    if (activeFilters.username) {
-        if (!String(message.chatname == null ? '' : message.chatname).toLowerCase().includes(activeFilters.username)) {
-            return false;
-        }
-    }
+    if (activeFilters.viewer && !HistoryActions.matches(message, activeFilters.viewer)) return false;
+    if (activeFilters.username && !matchesHistoryName(message, activeFilters.username)) return false;
 
     if (activeFilters.keyword) {
         if (!String(message.chatmessage == null ? '' : message.chatmessage).toLowerCase().includes(activeFilters.keyword)) {
@@ -617,6 +631,7 @@ function mergeMessages(newMessages, direction) {
 }
 
 function renderMessages(fresh, direction) {
+    if (window.HistoryActions) HistoryActions.dismiss();
     if (direction === 'initial' || !messagesContainer.firstElementChild?.classList.contains('message-wrapper')) {
         messagesContainer.textContent = '';
     }
@@ -648,6 +663,7 @@ function renderMessages(fresh, direction) {
                 <div class="message-content">
                     <div class="message-header">
                         <span class="user-name">${(window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(message.chatname || 'Anonymous') : fallbackEscapeHtml(message.chatname || 'Anonymous'))}</span>
+                        <bdi class="user-handle">${escapeHtml(historyHandle(message))}</bdi>
                         ${message.type ? `<img src="https://socialstream.ninja/sources/images/${message.type}.png" alt="${message.type}" class="type-image" data-error-hide="self">` : ''}
                         <span class="timestamp">${formatTimestamp(message.timestamp)}</span>
                     </div>
@@ -666,6 +682,7 @@ function renderMessages(fresh, direction) {
         img.addEventListener('error', handleImageError);
     });
     const rows = Array.from(template.content.children);
+    if (window.HistoryActions) rows.forEach((row, i) => HistoryActions.decorate(row, fresh[i]));
     if (direction === 'up') messagesContainer.prepend(...rows);
     else messagesContainer.append(...rows);
 }
@@ -750,6 +767,13 @@ async function loadMoreMessages(direction) {
 
 function handleImageError(event) {
     const img = event.target;
+    if (img.classList.contains('type-image') && img.alt) {
+        const source = document.createElement('span');
+        source.className = 'source-name';
+        source.textContent = img.alt;
+        img.replaceWith(source);
+        return;
+    }
     img.style.display = 'none';
     if (img.classList.contains('avatar') && img.src !== 'https://socialstream.ninja/sources/images/unknown.png') {
         img.src = 'https://socialstream.ninja/sources/images/unknown.png';
@@ -976,6 +1000,7 @@ function setDefaultExportDates() {
 
 function clearFilters() {
     filters.search = '';
+    filters.viewer = null;
     filters.username = '';
     filters.keyword = '';
     filters.type = '';
@@ -1047,7 +1072,8 @@ function requestHistoryClear() {
 }
 
 async function clearSavedHistory() {
-    if (!window.confirm('Permanently delete all saved message history? This also resets first-time chatter and last-activity history.')) {
+    const noteHint = document.getElementById('history-notes') ? '\n' + HistoryActions.text('keep') : '';
+    if (!window.confirm('Permanently delete all saved message history? This also resets first-time chatter and last-activity history.' + noteHint)) {
         return;
     }
     clearHistoryButton.disabled = true;
@@ -1074,11 +1100,16 @@ searchInput.addEventListener('input', () => {
 });
 
 typeFilter.addEventListener('change', () => {
+    if (filters.viewer) {
+        filters.viewer = null;
+        filters.username = usernameFilter.value.trim().toLowerCase();
+    }
     filters.type = typeFilter.value.trim().toLowerCase();
     debounceFilters();
 });
 
 usernameFilter.addEventListener('input', () => {
+    filters.viewer = null;
     filters.username = usernameFilter.value.trim().toLowerCase();
     debounceFilters();
 });
@@ -1141,10 +1172,15 @@ const databaseReady = snapshotMode
     })
     : initDatabase();
 
-Promise.all([databaseReady, loadUnlimitedDBSetting()])
+const settingsReady = loadUnlimitedDBSetting();
+Promise.all([databaseReady, settingsReady])
     .then(([result]) => {
         db = result;
         setDefaultExportDates();
         return resetAndLoadMessages();
     })
     .catch(error => console.error('Error initializing app:', error));
+
+if (window.HistoryActions) {
+    settingsReady.then(() => HistoryActions.mount(historyOptions)).catch(() => {});
+}

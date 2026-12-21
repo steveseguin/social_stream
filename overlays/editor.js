@@ -8,7 +8,15 @@ document.addEventListener("DOMContentLoaded", function () {
 	var params = new URLSearchParams(location.search);
 	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
+	// The viewer also accepts hand-written scales outside the slider's usual range.
+	var scaleField = def.fields.find(function (field) { return field.key === "scale"; });
+	var savedScale = parseFloat(params.get("scale"));
+	if (scaleField && isFinite(savedScale) && savedScale > 0) {
+		scaleField.min = Math.min(scaleField.min, savedScale);
+		scaleField.max = Math.max(scaleField.max, savedScale);
+	}
 	var cfg = SSO.readConfig(def);
+	if (scaleField && savedScale <= 0) { cfg.scale = 1; }
 	// Older editor bookmarks carry the actual frame settings as well as a numeric gallery position.
 	if (gallery && def.id === "frame") {
 		var filters = new URLSearchParams(gallery);
@@ -47,6 +55,9 @@ document.addEventListener("DOMContentLoaded", function () {
 	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
 	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
 	var still = def.still || null;
+	var downloadButton = $("downloadOverlay");
+	// Cached copies of the editor and core can predate HTML downloads.
+	var downloadPack = downloadButton && SSO.viewerPacks && document.querySelector('script[data-download~="' + def.id + '"]');
 	// strip: on a phone, panels are shown in one row at a size that can be read; the row is swiped sideways.
 	var strip = false, stillCount = 0;
 	function narrow() { return window.innerWidth <= 860; }
@@ -64,7 +75,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	var mine = readMine();
 	var sizeTouched = !still && (params.has("w") || params.has("h"));
 	var extra = new URLSearchParams();
-	var extraKeys = ["css", "b64css", "cssb64", "scale"];
+	var extraKeys = ["css", "b64css", "cssb64"];
+	if (!scaleField) { extraKeys.push("scale"); }
 	if (def.fields.some(function (field) { return field.key === "session"; })) {
 		extraKeys = extraKeys.concat(["server", "server2", "server3", "localserver", "localserverport", "lanonly"]);
 	}
@@ -161,6 +173,14 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
+		if (field.group === "Microphone" && ((def.id === "moment" && cfg.kind !== "hype") || (trigger && (cfg.session || "").trim()))) return false;
+		if (def.micBurst && cfg.ssnmic && !(trigger && (cfg.session || "").trim()) && (def.id !== "moment" || cfg.kind === "hype")) {
+			if (["onload","onshow","every","replay","when","interval","gap"].indexOf(field.key) >= 0) return false;
+			if (def.id !== "moment" && (field.live || field.key === "caption" || field.key === "label")) return false;
+			if ((def.id === "skyfall" || def.id === "fireworks") && field.key === "mode") return false;
+			if (def.id === "coins3d" && field.key === "length") return true;
+			if (def.id === "fireworks" && field.show && field.show.mode) return field.show.mode === "show";
+		}
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
 		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
 		if (trigger && (cfg.session || "").trim()) {
@@ -600,8 +620,22 @@ document.addEventListener("DOMContentLoaded", function () {
 			var help = document.createElement("div");
 			help.className = "help";
 			help.textContent = field.help;
+			if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
+				var setup = document.createElement("a");
+				setup.href = "../docs/animated-stream-backgrounds.html#obs-microphone";
+				setup.target = "_blank"; setup.rel = "noopener";
+				setup.textContent = "OBS setup";
+				help.appendChild(document.createTextNode(" "));
+				help.appendChild(setup);
+			}
 			wrap.appendChild(help);
 		}
+		if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
+			var test = document.createElement("div");
+			test.id = "mic-test";
+			wrap.appendChild(test);
+		}
+		if (field.tip) wrap.title = field.tip;
 		if (field.listen || field.listenClip) {
 			wrap.classList.add("with-listen");
 			var listen = document.createElement("button");
@@ -622,7 +656,116 @@ document.addEventListener("DOMContentLoaded", function () {
 		return wrap;
 	}
 
+	// The editor owns the input. Rebuilding the preview can never open a mic or an OBS socket.
+	var micTest, testSource;
+	function setupMic(settings) {
+		var host = $("mic-test");
+		if (host && SSO.micConfig) settings = SSO.micConfig(def,settings);
+		var source = host && settings.ssnmic ? settings.ssninput : null;
+		if (source === testSource && (!source || micTest)) {
+			if (micTest) micTest.configure(settings);
+			return;
+		}
+		testSource = source;
+		if (micTest) {
+			SSO.testMic = null;
+			micTest.dispose();
+			micTest = null;
+		}
+		if (!host) return;
+		host.innerHTML = "";
+		var help = host.parentNode.querySelector(".help");
+		if (!source) {
+			if (def.id === "listening") help.firstChild.nodeValue = "Use Open or OBS Interact to start direct mic or shared audio.";
+			return;
+		}
+		help.firstChild.nodeValue = source === "app" ? "In SSApp, open File > Overlay microphone and start sharing." :
+			source === "obs" ? "Use your local OBS WebSocket password." :
+			source === "share" ? "Choose a tab or screen and include audio." : "Direct mic access in OBS may need a startup flag.";
+		var result = "", calibration;
+		var meter = document.createElement("meter");
+		meter.setAttribute("aria-label","Input level");
+		meter.min = -80; meter.max = 0; meter.value = -80;
+		var status = document.createElement("div");
+		status.className = "help";
+		status.setAttribute("role","status");
+		var tune = document.createElement("button");
+		tune.className = "btn small"; tune.type = "button"; tune.textContent = "Calibrate";
+		tune.title = "Measure two seconds of room noise, then speak for three seconds";
+		var tools = document.createElement("div");
+		tools.className = "row";
+		tools.appendChild(meter);
+		tools.appendChild(tune);
+		tools.hidden = true;
+		tune.onclick = function () {
+			calibration = calibration ? null : { start:performance.now(), quiet:[], voice:[] };
+			tune.textContent = calibration ? "Cancel" : "Calibrate";
+			result = "";
+		};
+		function measure(db) {
+			var age = performance.now() - calibration.start;
+			if (age < 2000) {
+				if (age > 300) calibration.quiet.push(db);
+				return "Stay quiet for " + Math.ceil((2000-age)/1000) + "s";
+			}
+			if (age < 5000) {
+				calibration.voice.push(db);
+				return "Speak normally for " + Math.ceil((5000-age)/1000) + "s";
+			}
+			function percentile(list) {
+				list.sort(function (a,b) { return a-b; });
+				return list[Math.floor(list.length * .85)];
+			}
+			var noise = percentile(calibration.quiet), speech = percentile(calibration.voice);
+			calibration = null;
+			tune.textContent = "Calibrate";
+			if (!(speech > noise + 9 && speech > -60)) return "Too little difference. Try again closer to the mic.";
+			var gate = Math.max(-75,Math.min(-15,Math.round(noise + 6)));
+			var gain = Math.round(.85 / (Math.pow(10,speech/20) - Math.pow(10,gate/20)));
+			cfg.ssngate = gate;
+			cfg.ssngain = Math.min(60,Math.max(1,gain));
+			["ssngain","ssngate"].forEach(function (key) {
+				var slider = $("f-" + key);
+				slider.value = slider.nextElementSibling.value = cfg[key];
+			});
+			update();
+			return "Calibrated. Speak to check the result.";
+		}
+		micTest = SSNMic.start(settings,function (mic,peak) {
+			if (mic.live !== !!SSO.testMic && micTest === mic) {
+				SSO.testMic = mic.live ? mic : null;
+				update(true);
+			}
+			if (!mic.live) {
+				calibration = null;
+				tune.textContent = "Calibrate";
+				tools.hidden = true;
+				status.textContent = result = "";
+				return;
+			}
+			var waiting = (source === "app" || source === "obs") && !mic.connected;
+			tools.hidden = waiting;
+			meter.value = Math.max(-80,20 * Math.log10(mic.raw || .0001));
+			if (waiting) {
+				calibration = null;
+				tune.textContent = "Calibrate";
+				result = "";
+			} else if (calibration) result = measure(meter.value);
+			var message = waiting ? (source === "app" ? "Waiting for SSApp..." : "Choose an active OBS input.") : result || "Live preview";
+			if (status.textContent !== message) status.textContent = message;
+			try {
+				var viewer = $("preview").contentWindow.SSO;
+				if (viewer && viewer.mic === mic && viewer.testPaint) viewer.testPaint(mic,peak);
+			} catch (e) {}
+		},host);
+		host.appendChild(tools);
+		host.appendChild(status);
+	}
+	window.addEventListener("pagehide",function () { setupMic({}); });
+	window.addEventListener("pageshow",function (event) { if (event.persisted && $("mic-test")) update(true); });
+
 	function buildForm() {
+		setupMic({});
 		var form = $("form");
 		form.innerHTML = "";
 		var groups = {};
@@ -638,9 +781,25 @@ document.addEventListener("DOMContentLoaded", function () {
 			lg.textContent = g;
 			fs.appendChild(lg);
 			groups[g].forEach(function (f) { fs.appendChild(control(f)); });
+			if (g === "Sound" && window.SSNSound && SSNSound.audioLink && groups[g].some(function (f) { return f.listen === "music" || f.listen === "ambience"; })) {
+				var link = document.createElement("a");
+				link.href = "../audio-library.html#music";
+				link.target = "_blank"; link.rel = "noopener";
+				link.className = "btn small"; link.textContent = "Music and ambience";
+				fs.appendChild(link);
+				var audio = document.createElement("button");
+				audio.id = "copyAudio"; audio.type = "button"; audio.className = "btn small";
+				audio.textContent = "Copy audio link";
+				audio.title = "Loop just the selected music and ambience in another OBS Browser Source";
+				audio.onclick = function () {
+					copyLink(SSNSound.audioLink(SSNSound.scene(def.id, cfg), SSO.micConfig ? SSO.micConfig(def,cfg) : cfg, viewerBase), "Audio link copied. Paste it into an OBS Browser Source.");
+				};
+				fs.appendChild(audio);
+			}
 			form.appendChild(fs);
 		});
 		refreshVisibility();
+		if (visible({group:"Microphone"})) setupMic(cfg);
 	}
 	function refreshVisibility() {
 		def.fields.forEach(function (f) {
@@ -702,7 +861,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	function currentSize() {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
-		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
+		var scale = cfg.scale || 1;
+		return [SSO.clamp(Math.round(size[0] || base[0] * scale), 50, 7680), SSO.clamp(Math.round(size[1] || base[1] * scale), 20, 4320)];
 	}
 	var actualSize = false;
 	$("zoom").addEventListener("click", function () {
@@ -770,6 +930,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {
 			settings = Object.assign({}, cfg, { image: "" });
 		}
+		if (settings.ssnmic && !visible({group:"Microphone"})) {
+			settings = Object.assign({}, settings, { ssnmic:"" });
+		}
+		setupMic(settings);
 		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
 		var preset = $("sizePreset");
@@ -789,10 +953,17 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 			displayQuery = display.toString();
 		}
+		if ($("copyAudio")) $("copyAudio").style.display = cfg.ssnmusic || cfg.ssnambience ? "" : "none";
 		var link = viewerBase + "?" + displayQuery;
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
 		$("open").href = link;
+		if (downloadButton) {
+			downloadButton.hidden = !canDownload(settings);
+			// Older Studio styles give every .btn a display value, even when hidden.
+			downloadButton.classList.toggle("btn", !downloadButton.hidden);
+			downloadButton.parentNode.classList.toggle("downloadable", !downloadButton.hidden);
+		}
 		var liveAlert = trigger && (cfg.session || "").trim();
 		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
 		var alertHint = "";
@@ -809,7 +980,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			((settings.ssnmic && settings.ssninput === "app" || def.id === "listening" && settings.sync === "app") ? " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>." : settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
 			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
@@ -854,7 +1025,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 		}
 		if (still) { stillButtons(); }
-		var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + "&preview";
+		var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + (SSO.testMic ? "&preview=mic" : "&preview");
 		if (still) {
 			// Channel art can hold a lot of text. Its settings ride after the #, which no server is sent, so the link can
 			// always be opened again however long it gets. What the preview page reads from the query itself (scale, css)
@@ -983,6 +1154,244 @@ document.addEventListener("DOMContentLoaded", function () {
 		event.clipboardData.setData("text/plain", liveLink);
 		event.preventDefault();
 	});
+
+	// ---------- single-file OBS browser sources ----------
+	function canDownload(settings) {
+		return downloadPack && location.protocol !== "file:" && !still && !def.libs && !def.alertTrigger &&
+			!("session" in settings) && !("password" in settings) && !extra.get("css") && !extra.get("b64css") && !extra.get("cssb64") &&
+			!settings.ssnmic && !settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
+			settings.picture !== "custom" && settings.style !== "peelclub";
+	}
+	var failedResources = new Set(), failedDownloadLink = "", activeDownload = null;
+	var downloadLabel = downloadButton && downloadButton.textContent;
+	// Editing the overlay changes its link, but the same cached file may still need replacing.
+	async function resource(attempt, url, read, font, integrity) {
+		var key = integrity ? url.split("?")[0] : url;
+		try {
+			var response = await fetch(url, {
+				mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer",
+				redirect: "error", integrity: integrity || "", signal: attempt.controller.signal,
+				cache: attempt.reload || failedResources.has(key) || url === attempt.refreshViewer ? "reload" : "default"
+			});
+			if (!response.ok) { throw new Error("Could not load " + url); }
+			var result = await read(response);
+			if (activeDownload === attempt) { failedResources.delete(key); }
+			return result;
+		} catch (error) {
+			if (!attempt.controller.signal.aborted) { failedResources.add(error.scriptFile || key); }
+			throw error;
+		}
+	}
+	function dataURL(attempt, url, font) {
+		return resource(attempt, url, function (response) { return readAsset(response, font); }, font);
+	}
+	async function readAsset(response, font) {
+		var blob = await response.blob();
+		if (!blob.size) { throw new Error("Missing asset"); }
+		// The preview can decode valid assets served as text. Check the bytes before saving them.
+		if (/^text\//.test(blob.type)) {
+			blob = new Blob([blob], { type: font ? "application/octet-stream" : "image/webp" });
+		}
+		if (font) { await new FontFace("StudioDownload", await blob.arrayBuffer()).load(); }
+		var data = await new Promise(function (resolve, reject) {
+			var reader = new FileReader();
+			reader.onload = function () { resolve(reader.result); };
+			reader.onerror = reject;
+			reader.readAsDataURL(blob);
+		});
+		if (!font) {
+			var image = new Image();
+			image.src = data;
+			await image.decode();
+		}
+		return data;
+	}
+	// A cut-off response can end at a complete rule for another alphabet. Time readouts need U+0030 through U+0039.
+	function coversDigits(rules) {
+		var digits = new Set();
+		for (var i = 0; i < rules.length; i++) {
+			var ranges = rules[i].style.getPropertyValue("unicode-range");
+			if (!ranges) { return true; }
+			ranges.split(",").forEach(function (range) {
+				var bounds = range.trim().slice(2).split("-");
+				var first = parseInt(bounds[0].replace(/\?/g, "0"), 16);
+				var last = parseInt((bounds[1] || bounds[0]).replace(/\?/g, "f"), 16);
+				for (var code = Math.max(first, 0x30); code <= Math.min(last, 0x39); code++) { digits.add(code); }
+			});
+			if (digits.size === 10) { return true; }
+		}
+		return false;
+	}
+	async function fontCSS(attempt, css, name, needsDigits) {
+		var text = await css.text();
+		// CSS parsing silently closes unfinished rules. A partial sheet can omit the letters or digits we need.
+		var range = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(css.headers.get("Content-Range"));
+		if ((range && (Number(range[1]) !== 0 || Number(range[2]) + 1 !== Number(range[3]))) ||
+			!text.replace(/\/\*[\s\S]*?\*\//g, "").trim().endsWith("}")) {
+			throw new Error("Incomplete font stylesheet: " + name);
+		}
+		var sheet = new CSSStyleSheet();
+		sheet.replaceSync(text);
+		var rules = Array.from(sheet.cssRules).filter(function (rule) {
+			if (rule.type !== CSSRule.FONT_FACE_RULE) { return false; }
+			var family = rule.style.getPropertyValue("font-family").replace(/^["']|["']$/g, "");
+			return family.toLowerCase() === name.toLowerCase();
+		});
+		if (!rules.length || (needsDigits && !coversDigits(rules))) { throw new Error("Missing font: " + name); }
+		var files = {};
+		// Keep each weight and character range, sharing the download when they use the same font.
+		var faces = await Promise.all(rules.map(async function (rule) {
+			var face = rule.style;
+			var src = face.getPropertyValue("src").match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)/);
+			if (!src) { throw new Error("Missing font file"); }
+			if (!files[src[1]]) { files[src[1]] = dataURL(attempt, src[1], true); }
+			face.setProperty("src", 'url("' + await files[src[1]] + '")');
+			return rule.cssText;
+		}));
+		return faces.join("\n");
+	}
+	async function embedFonts(attempt, doc, settings) {
+		// Titles and recap cards use separate fonts for the cutout letters, even with the system font selected.
+		var cutouts = settings.fx === "ransom" && (def.id === "title" || def.id === "recap");
+		if (!settings.font && !cutouts) { return; }
+		var fonts = cutouts ? SSO.ransomFonts(def.id === "title" ? SSO.lines(settings.text) : [settings.title]) : new Set();
+		if (settings.font) { fonts.add(settings.font); }
+		var needsDigits = (def.id === "clock" && ["analog", "dial", "led", "lcd"].indexOf(settings.style) === -1) ||
+			def.id === "worldclocks" || def.id === "countdown" || def.id === "stopwatch";
+		var css = await Promise.all(Array.from(fonts, function (name) {
+			return resource(attempt, SSO.fontURL(name), function (sheet) { return fontCSS(attempt, sheet, name, needsDigits); }, true);
+		}));
+		var style = doc.createElement("style");
+		style.id = "sso-embedded-font";
+		style.textContent = css.join("\n").replace(/</g, "\\3c ");
+		doc.head.appendChild(style);
+	}
+	async function embedScript(attempt, script) {
+		var src = script.getAttribute("src");
+		// Fetch checks the stamped bytes even on HTTP pages without crypto.subtle.
+		var code = await resource(attempt, src, async function (file) {
+			var text = await file.text();
+			if (!text || /^\s*</.test(text)) { throw new Error("Missing script"); }
+			return text;
+		}, false, script.dataset.downloadHash);
+		script.removeAttribute("src");
+		script.removeAttribute("data-download-hash");
+		script.textContent = code.replace(/<\/script/gi, "<\\/script");
+	}
+	function requiredScripts(settings) {
+		var main = downloadPack.getAttribute("src").split("?")[0];
+		var required = ["frame-governor.js", "core.js", "templates/engines.js", "templates/fxkit.js", main, "view.js"];
+		// These styles extend the goal and scorecard menus after text.js registers them.
+		if ((def.id === "manualgoal" && /^lk-/.test(settings.style)) || (def.id === "infocard" && /^lk-/.test(settings.layout))) {
+			required.push("templates/looks.js");
+		}
+		// A missing editor script cannot tell us which files the download needs.
+		if (def.id === "clock" && ["cat", "cottage", "space", "arcade", "railway"].indexOf(settings.style) !== -1) {
+			required.push("templates/clock-art.js");
+		}
+		if (def.id === "corners") {
+			document.querySelectorAll('script[src^="templates/corner"]').forEach(function (script) {
+				required.push(script.getAttribute("src").split("?")[0]);
+			});
+		}
+		return required;
+	}
+	function scriptError(file) {
+		var error = new Error("Missing or mismatched viewer script: " + file);
+		error.scriptFile = file.split("?")[0];
+		return error;
+	}
+	async function readViewer(viewer, query, required) {
+		// Start from the matching viewer, not the preview DOM with sample data and running animations.
+		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
+		var root = doc.getElementById("sso-root");
+		root.dataset.settings = query;
+		doc.querySelector('link[rel="icon"]').href = "data:,";
+		// Only the viewer runtime and the selected template scripts belong in a silent local file.
+		doc.querySelectorAll("script").forEach(function (script) {
+			if (!/^(frame-governor|core|view)\.js(\?|$)/.test(script.getAttribute("src"))) { script.remove(); }
+		});
+		var template = doc.getElementById("overlay-packs");
+		var packs = SSO.viewerPacks(template, new URLSearchParams(query), downloadPack.getAttribute("src"));
+		if (required.indexOf("templates/looks.js") !== -1) {
+			var looks = template.content.querySelector('script[src^="templates/looks.js?"]');
+			if (looks) { packs.push(looks); }
+		}
+		packs.forEach(function (pack) { template.before(pack); });
+		template.remove();
+		required.forEach(function (file) {
+			var selector = 'script[src^="' + file + '?"]';
+			var embedded = doc.querySelector(selector);
+			var local = document.querySelector(selector);
+			if (!embedded || (local && local.getAttribute("src") !== embedded.getAttribute("src"))) {
+				throw scriptError(file);
+			}
+		});
+		doc.querySelectorAll("script[src]").forEach(function (script) {
+			if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(script.dataset.downloadHash)) {
+				throw scriptError(script.getAttribute("src"));
+			}
+		});
+		return doc;
+	}
+	async function overlayFile(attempt) {
+		var query = new URL(attempt.link).search;
+		var settings = SSO.readConfig(def, query);
+		var required = requiredScripts(settings);
+		var url = "view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content;
+		// The viewer supplies script versions. Refresh it if we still need a script that failed.
+		if (required.some(function (file) { return failedResources.has(file); })) { attempt.refreshViewer = url; }
+		var doc = await resource(attempt, url, function (viewer) { return readViewer(viewer, query, required); });
+		var pending = Array.from(doc.querySelectorAll("script[src]"), function (script) { return embedScript(attempt, script); });
+		pending.push(embedFonts(attempt, doc, settings));
+		if (settings.picture && settings.strength) {
+			pending.push(dataURL(attempt, "photos/" + settings.picture + ".webp").then(function (data) { doc.getElementById("sso-root").dataset.picture = data; }));
+		}
+		await Promise.all(pending);
+		return new Blob(["<!DOCTYPE html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+	}
+	async function downloadOverlay() {
+		if (!canDownload(cfg) || downloadButton.disabled) { return; }
+		var size = currentSize();
+		if (activeDownload) {
+			failedDownloadLink = activeDownload.link;
+			activeDownload.controller.abort();
+		}
+		var attempt = {
+			link: liveLink, controller: new AbortController(),
+			reload: failedDownloadLink === liveLink
+		};
+		activeDownload = attempt;
+		downloadButton.textContent = downloadLabel;
+		downloadButton.disabled = true;
+		// A slow download can still finish. Only stop it if the user retries.
+		var retryTimer = setTimeout(function () {
+			downloadButton.textContent = "Retry download";
+			downloadButton.disabled = false;
+		}, 20000);
+		try {
+			var blob = await overlayFile(attempt);
+			if (activeDownload !== attempt) { return; }
+			failedDownloadLink = "";
+			saveBlob(blob, "ssn-" + def.id + "-" + size.join("x") + ".html");
+			toast("In OBS, check Local file and select the downloaded HTML.");
+		} catch (error) {
+			if (activeDownload !== attempt) { return; }
+			// One failed asset can leave the other requests occupying every connection.
+			attempt.controller.abort();
+			failedDownloadLink = attempt.link;
+			console.warn("Overlay download failed", error);
+			toast("Could not download the overlay. Try again or use Copy link.");
+		} finally {
+			clearTimeout(retryTimer);
+			if (activeDownload === attempt) {
+				activeDownload = null;
+				downloadButton.textContent = downloadLabel;
+				downloadButton.disabled = false;
+			}
+		}
+	}
+	if (downloadPack) { downloadButton.addEventListener("click", downloadOverlay); }
 
 	// ---------- still pictures (channel art): downloads in place of an OBS link ----------
 	var stillRow = null, stillWarn = null, stillKey = null, stillBusy = false, crcTable = null, checkSeq = 0, checkTimer = 0, lateChecks = 0;

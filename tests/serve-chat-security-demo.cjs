@@ -11,7 +11,8 @@ const bootstrap = '/tests/fixtures/chat-security-demo/bootstrap.js';
 function relayCode() {
   return [
     section('background.js', 'function getUserDisplayAliasEntries()', 'function getCommandAliases('),
-    section('background.js', 'async function processIncomingMessage(', 'async function handleRuntimeMessage('),
+    section('background.js', 'function chatterHistoryActive()', 'function returningChatEnabled('),
+    section('background.js', 'let globalWordPolicy = null;', 'async function handleRuntimeMessage('),
     section('background.js', 'async function applyBotActions(', 'function loadScript(url)'),
     section('background.js', 'async function sendToDestinations(', 'async function replayMessagesFromTimestamp('),
     section('background.js', 'function sendDataP2P(', 'var users = ')

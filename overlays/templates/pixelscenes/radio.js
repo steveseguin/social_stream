@@ -672,6 +672,11 @@
 				nod = Math.sin(t * 7.2) > 0.55 ? 1 : 0;
 				onAir = 0;
 			}
+			if (SSO.mic) {
+				onAir = SSO.mic.level > .05 ? 1 : 0;
+				if (onAir) { pose = "mic"; a = "talk"; nod = SSO.mic.level > .55 ? 1 : 0; }
+				else if (pose === "mic") { pose = "sit"; a = "rest"; }
+			}
 			sp = D.body[pose]; R.spr(sp, x + sp.x, y + sp.y, oIn);
 			sp = D.head[pose]; R.spr(sp, x + sp.x, y + sp.y + nod, oIn);
 			// the turntables turning: the label's mark goes round
@@ -687,7 +692,7 @@
 			sp = D.arm[a]; R.spr(sp, x + sp.x + hdx, y + sp.y, oArm);
 			// level meters: busy while a record plays, jumping when the fader comes up
 			for (k = 0; k < 2; k++) {
-				h = 1 + Math.round((noise(t * 6, k * 3, 4) * 0.8 + (b > 3.4 && b < 4.6 ? 0.5 : 0)) * 3);
+				h = SSO.mic ? Math.round(SSO.mic.level * 4) : 1 + Math.round((noise(t * 6, k * 3, 4) * 0.8 + (b > 3.4 && b < 4.6 ? 0.5 : 0)) * 3);
 				R.rect(S.meter[k], S.meter[2] - h + 1, 1, h, green, Z_DESK + 1);
 				if (h > 2) { R.px(S.meter[k], S.meter[2] - 2, amber, Z_DESK + 1); }
 				if (h > 3) { R.px(S.meter[k], S.meter[2] - 3, red, Z_DESK + 1); }

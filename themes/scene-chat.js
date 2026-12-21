@@ -61,9 +61,9 @@
             var age = (now-lastArrival) / 1000;
             if (previous && animate) elapsed += Math.min(.15, (now-previous)/1000);
             previous = now;
-            painter(elapsed, animate ? Math.exp(-Math.max(0,age)*.85) : 0);
+            painter(elapsed, animate ? Math.max(window.ssnMicInput ? window.ssnMicInput.level : 0,Math.exp(-Math.max(0,age)*.85)) : 0);
             canvas.style.visibility = 'visible';
-            if (animate && (age < 5.5 || motion === 'ambient')) {
+            if (animate && (age < 5.5 || motion === 'ambient' || window.ssnMicInput && window.ssnMicInput.level > 0)) {
                 timer = setTimeout(function () { timer = 0; request = requestAnimationFrame(draw); }, interval);
             } else { previous = 0; }
         }
@@ -102,6 +102,9 @@
             if (painter && hasRows && !stopped) { sizeCanvas(); wake(); }
         }
         window.addEventListener('resize', resize);
+        function connectMic() { if (window.ssnMicInput) window.ssnMicInput.wake = wake; }
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", connectMic);
+        else connectMic();
         function preferenceChanged() { cancel(); sync(false); }
         if (reduced.addEventListener) reduced.addEventListener('change',preferenceChanged);
         else if (reduced.addListener) reduced.addListener(preferenceChanged);

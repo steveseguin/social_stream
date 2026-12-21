@@ -606,7 +606,7 @@
 			g.save(); g.shadowColor = G.col2; g.shadowBlur = 8; g.strokeStyle = G.col2; g.lineWidth = Math.max(2, wd * 0.6); g.lineCap = "round";
 			g.setLineDash([Math.min(60, st.per * 0.05), st.per]); g.lineDashOffset = -(t * 260) % st.per; loop(g, G, m); g.stroke(); g.restore();
 			// a little level meter in the bottom-right corner
-			var n = 7, sw = 4 + wd * 0.5, sh = 6 + wd * 0.8, gap = 2, lit = Math.floor(t * 2.5) % (n + 2), bx = G.x + G.w - wd * 1.7 - 2 - st.Lc * 0.42 - n * (sw + gap) - 8, by = G.y + G.h - wd * 1.7 - 2 - sh;
+			var n = 7, sw = 4 + wd * 0.5, sh = 6 + wd * 0.8, gap = 2, lit = SSO.mic ? Math.round(SSO.mic.level * n) : Math.floor(t * 2.5) % (n + 2), bx = G.x + G.w - wd * 1.7 - 2 - st.Lc * 0.42 - n * (sw + gap) - 8, by = G.y + G.h - wd * 1.7 - 2 - sh;
 			if (bx > G.x + st.Lc * 0.5) { for (i = 0; i < n; i++) { g.fillStyle = i < lit ? G.col2 : alpha(G.col, 0.28); g.fillRect(bx + i * (sw + gap), by, sw, sh); } }
 			// corner pips blink in turn
 			corners(G, wd * 3.6 + 6).forEach(function (k, j) { g.fillStyle = Math.floor(t * 2) % 4 === j ? G.col2 : alpha(G.col, 0.5); g.fillRect(k[0] - 2 - wd * 0.2, k[1] - 2 - wd * 0.2, 4 + wd * 0.4, 4 + wd * 0.4); });

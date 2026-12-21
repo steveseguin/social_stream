@@ -42,7 +42,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `accentby` | Accent colors | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `activelinks` | Make URLs in chat clickable links | dock / param1 / dock • overlay / param2 / overlay |
 | `addkarma` | Add sentiment scores to messages | global / setting |
-| `adminnames` | Privileged (admin) users | global / textsetting |
+| `adminnames` | Privileged users | global / textsetting |
 | `admintts` | Only privilleged users can have messages read | dock / param1 / dock |
 | `aiAutoTranslate` | Enable auto translate | ai / setting |
 | `aiAutoTranslateBlockMode` | Drop messages when translation fails or cannot keep up | ai / setting |
@@ -147,8 +147,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `blacklist` | Replace common swear words with asterixis | global / setting |
 | `blacklistblockmessages` | Block messages that contain swear words | global / setting |
 | `blacklistname` | Replace common bad words in user names | global / setting |
-| `blacklistusers` | Blocked users | global / textsetting |
-| `blacklistuserstoggle` | Blocked users | global / setting |
+| `blacklistusers` | Hide blocked users | global / textsetting |
+| `blacklistuserstoggle` | Hide blocked users | global / setting |
 | `blockChannelPointRelays` | Block channel point redemptions from relays | global / setting |
 | `blockedwords` | Contains text or name | dock / param1, textparam1 / dock |
 | `blocklistedwords` | Block listed words | global / setting |
@@ -157,7 +157,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `blur` | Just blur messages from hidden sources | dock / param1 / dock |
 | `board` | Board name (for separate scenes) | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `bolder` | Increase text outline by 50% | dock / param1 / dock |
-| `botnamesext` | Identify by name who are bots | global / textsetting |
+| `botnamesext` | Bots | global / textsetting |
 | `botreplyaccountroles` | Send bot replies through these SSApp account roles | global / textsetting |
 | `botReplyMessageFull` | Trigger only if full message matches exactly | global / setting |
 | `bottriggerwords` | List of words to trigger bot | ai / textsetting |
@@ -492,9 +492,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hideavatars` | Hide avatars | chatoverlaytemplate / param30 / chatoverlaytemplate |
 | `hidebadges` | Hide chat badges | chatoverlaytemplate / param30 / chatoverlaytemplate |
 | `hidebotnames` | Delete names for bots | dock / param1 / dock |
-| `hidebotnamesext` | Delete names for specified bots | global / setting |
+| `hidebotnamesext` | Hide bot names | global / setting |
 | `hidebots` | Filter out messages for listed bots / Hide emotes from bots / Hide bot messages (dock still shows them) / Hide bots | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock • emoteswall / param3 / emoteswall |
-| `hidebotsext` | Filter out messages for listed bots | global / setting |
+| `hidebotsext` | Hide bot messages | global / setting |
 | `hidecategories` | Hide category headers (Donors, Chatters, etc.) | credits / param13 / credits |
 | `hidecategorytag` | Hide category tag | eventsdashboard / param17 / eventsdashboard |
 | `hidecertainbadges` | Remove commonly unwanted badges | global / setting |
@@ -520,7 +520,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hidegiphytrigger` | Hide the GIF trigger word or sentence | global / setting |
 | `hidehostnames` | Delete names for hosts | dock / param1 / dock |
 | `hidehosts` | Filter out messages for listed hosts | dock / param1 / dock |
-| `hidehostsext` | Filter out messages for listed hosts | global / setting |
+| `hidehostsext` | Hide host messages | global / setting |
 | `hidehypetrain` | Hide Hype Trains | eventsdashboard / param17 / eventsdashboard |
 | `hidemedia` | Hide GIF / media attachments | multialerts / param25 / multialerts |
 | `hidememberships` | Hide subscriptions, memberships and milestones | eventsdashboard / param17 / eventsdashboard |
@@ -560,6 +560,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hidetwitch` | Hide Twitch messages (other sources allowed) | dock / param1 / dock • overlay / param2 / overlay |
 | `hideunknownavatar` | Hide unknown avatar placeholder image | dock / param1 / dock |
 | `hideViewerCountSources` | Hide viewer counts from these sources | dock / textsetting |
+| `hideviewereye` | Hide eye icon | hypemeter / param4 / hypemeter |
 | `hideviewerplatforms` | Hide per-platform viewer rows (keep total only) | meta / param24 / meta |
 | `hideyourlinks` | Blur full URLs | global / setting |
 | `highlightchanges` | Highlight score changes | scoreboard / param21 / scoreboard |
@@ -574,7 +575,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hostedLLMModel` | Hosted LLM model override | ai / textsetting |
 | `hostedLLMToken` | Hosted LLM token override | ai / textsetting |
 | `hostFirstSimilarOnly` | Hide duplicate messages from 'hosts' | global / setting |
-| `hostnamesext` | Identify the hosts' name | global / textsetting |
+| `hostnamesext` | Hosts | global / textsetting |
 | `hosttts` | Only hosts can have messages read | dock / param1 / dock |
 | `hype` | Show Hype Train progress bar / Count memberships, subscriptions, and donations as points | meta / param24 / meta • tipjar / param12 / tipjar |
 | `hypehighlights` | Hype Train | chatoverlaytemplate / param30 / chatoverlaytemplate |
@@ -696,7 +697,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `minvalue=5` | Hide donations under $5 | eventsdashboard / param17 / eventsdashboard |
 | `mode` | Timer mode | timer / optionparam26 / timer |
 | `modLLMonly` | Will respond to Moderators only | ai / setting |
-| `modnamesext` | Identify by name who are mods | global / textsetting |
+| `modnamesext` | Moderators | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / stickers, custom media, gifts, donation choices and shared sets (`alertpack`, textparam25), `beep` and `beepvolume` |
@@ -1185,14 +1186,17 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `viewerbarbg` | Custom viewer bar background color / Viewer bar background color | dock / param1, textparam1 / dock • eventsdashboard / param17, textparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter |
 | `viewercolumns` | Grid columns | hypemeter / optionparam4 / hypemeter |
 | `viewerCountOrder` |  | dock / textsetting |
+| `viewericongap` | Icon gap (px) | hypemeter / textparam4 / hypemeter |
+| `viewericonsize` | Icon size (px) | hypemeter / textparam4 / hypemeter |
 | `viewerlayout` | Layout | hypemeter / optionparam4 / hypemeter |
 | `viewermilestone` | Viewer milestone interval | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `viewermotion` | Scroll / rotation speed | hypemeter / optionparam4 / hypemeter |
 | `viewers` | Show viewer updates | meta / param24 / meta |
 | `viewersonly` | Show only viewer counts | hypemeter / param4 / hypemeter |
 | `viewerspacing` | Platform spacing | hypemeter / optionparam4 / hypemeter |
+| `viewertextsize` | Text size (px) | hypemeter / textparam4 / hypemeter |
 | `viewonly` | View-only mode. (Can't chat, pin, or feature) | dock / param1 / dock |
-| `viplistusers` | Identify by name who are VIPs | global / textsetting |
+| `viplistusers` | VIPs | global / textsetting |
 | `viptts` | Only VIP marked users can have messages read | dock / param1 / dock |
 | `voice11` | ElevenLabs Voice ID | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
 | `voiceedge` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
@@ -1217,8 +1221,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `warn` | Warn at s / Warn at | timer / numbersetting26, param26 / timer |
 | `webhookrelay` | Relay incoming webhooks | global / setting |
 | `whatsapp` | Capture WhatsApp chat | global / setting |
-| `whitelistusers` | Show only the specified users (approved list) | global / textsetting |
-| `whitelistuserstoggle` | Show only the specified users (approved list) | global / setting |
+| `whitelistusers` | Show only approved users | global / textsetting |
+| `whitelistuserstoggle` | Show only approved users | global / setting |
 | `wordcloud` | Enable | wordcloud / setting |
 | `width` | Chat width (px) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `xaiApiKey` | xAI API Key | ai / textsetting |

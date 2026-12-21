@@ -185,6 +185,27 @@
 		var channel = "", key = "", policy = {}, matcher = null, opened = Date.now();
 		var toggle, words, spellings, split, sample, result, saved, tracker;
 		var recentMessages = new Map();
+		var service = { kick: "Kick", twitch: "Twitch", youtube: "YouTube" }[platform];
+		var confirmations = new Map();
+
+		// The API response and the chat event can arrive in either order. Pair them
+		// only in the pop-out feed. Neither one controls message delivery or retries.
+		function report(action, userId, name, duration, fromChat) {
+			var target = name || userId || "a viewer";
+			var now = Date.now();
+			if (userId) {
+				var key = JSON.stringify([channel, String(userId), action === "ban", Number(duration) || 0]);
+				var previous = confirmations.get(key);
+				if (previous && previous.fromChat !== !!fromChat && now - previous.time < 10000) {
+					confirmations.delete(key);
+					return;
+				}
+				if (confirmations.size >= 100) confirmations.delete(confirmations.keys().next().value);
+				confirmations.set(key, { time: now, fromChat: !!fromChat });
+			}
+			var length = duration ? " for " + duration + "s" : "";
+			log(service + (action === "ban" ? " banned " + target : " timed out " + target + length) + ".");
+		}
 
 		function syncEnabled(action) {
 			var input = document.getElementById(action === "ban" ? "sync-block-users" : "sync-timeout-users");
@@ -198,12 +219,35 @@
 				if (!valid()) return false;
 				var receiptKey = ruleKey + ":attempts", now = Date.now();
 				var recent = JSON.parse(localStorage.getItem(receiptKey) || "[]").filter(function (row) { return row.until > now; });
-				if (recent.some(function (row) {
+				var previous = recent.find(function (row) {
 					return (row.id === id || row.sender === sender) && ((row.action || "ban") === "ban" || (action === "mute" && row.duration === duration));
-				})) return false;
-				recent.push({ id: id, sender: sender, action: action, duration: duration, until: now + (action === "mute" ? Math.min(125000, duration * 1000) : 125000) });
+				});
+				if (previous) {
+					if (platform === "kick" && previous.id !== id && action === "ban") {
+						log("Kick ban skipped for " + sender + ". A recent ban attempt is still on record.", "warning");
+					}
+					return false;
+				}
+				var attempt = { id: id, sender: sender, action: action, duration: duration, until: now + (action === "mute" ? Math.min(125000, duration * 1000) : 125000) };
+				recent.push(attempt);
 				localStorage.setItem(receiptKey, JSON.stringify(recent));
-				return true;
+				return attempt;
+			});
+		}
+
+		// A failed Kick room lookup precedes the ban request. Keep the message ID
+		// reserved across tabs, but allow a new message from the same sender.
+		async function releaseUnsentBan(origin, attempt) {
+			var ruleKey = "ssn:autoBan:" + platform + ":" + origin;
+			await navigator.locks.request(ruleKey, function () {
+				var receiptKey = ruleKey + ":attempts";
+				var recent = JSON.parse(localStorage.getItem(receiptKey) || "[]");
+				var row = recent.find(function (item) {
+					return item.action === "ban" && item.id === attempt.id && item.sender === attempt.sender && item.until === attempt.until;
+				});
+				if (!row) return;
+				delete row.sender;
+				localStorage.setItem(receiptKey, JSON.stringify(recent));
 			});
 		}
 
@@ -223,16 +267,25 @@
 			}
 			try {
 				if (!valid()) return { ok: false, message: "The message expired or the channel changed." };
-				if (!await reserve(entry.origin, id, entry.sender, action, duration, valid) || !valid()) {
+				var attempt = await reserve(entry.origin, id, entry.sender, action, duration, valid);
+				if (!attempt || !valid()) {
 					return { ok: false, message: "Action already requested or no longer active." };
 				}
 				var ok = await entry.ban(valid, action === "mute" ? duration : 0);
-				if (ok === true) log((action === "mute" ? "Muted " : "Banned ") + entry.sender + " from SSN.");
-				if (ok === true) return { ok: true };
+				if (platform === "kick" && ok && ok.message) {
+					if (action === "ban" && ok.roomUnverified) await releaseUnsentBan(entry.origin, attempt);
+					log(ok.message, "warning");
+					return { ok: false, message: ok.message };
+				}
+				if (ok === true) {
+					if (service) report(action, entry.sender, entry.name, action === "mute" ? duration : 0);
+					else log((action === "mute" ? "Muted " : "Banned ") + entry.sender + " from SSN.");
+					return { ok: true };
+				}
 				log("Moderation not confirmed for " + entry.sender + ". Check the channel's moderation log.");
 				return { ok: false, message: "The platform did not confirm the moderation action." };
 			} catch (_) {
-				log("Moderation not confirmed for " + entry.sender + ". Check the channel before retrying.");
+				log("Moderation not confirmed for " + (entry.name || entry.sender) + ". Check the channel before retrying.");
 				return { ok: false, unconfirmed: true, message: "No moderation confirmation received. Check the channel." };
 			}
 		}
@@ -291,6 +344,7 @@
 			if (next === channel) return;
 			channel = next;
 			recentMessages.clear();
+			confirmations.clear();
 			key = "ssn:autoBan:" + platform + ":" + channel;
 			if (sample) sample.value = "";
 			load();
@@ -332,32 +386,43 @@
 
 		// Reserve before sending, including across two tabs watching the same channel.
 		// Keep uncertain attempts until the originating message is too old to act on.
-		async function check(origin, id, sender, text, sent, ban, scope, polled) {
+		async function check(origin, id, sender, text, sent, ban, scope, polled, name) {
 			if (channel !== String(origin) || !id || !sender || typeof text !== "string" || !Number.isFinite(sent)) return;
 			id = String(id);
 			sender = String(sender);
 			var now = Date.now();
 			if ((syncEnabled("ban") || syncEnabled("mute")) && sent >= opened && sent <= now + 5000 && now - sent < 120000 && !recentMessages.has(id)) {
 				if (recentMessages.size >= 4096) recentMessages.delete(recentMessages.keys().next().value);
-				recentMessages.set(id, { origin: String(origin), sender: sender, sent: sent, ban: ban });
+				recentMessages.set(id, { origin: String(origin), sender: sender, name: name, sent: sent, ban: ban });
 			}
 			if (!matcher) return;
 			var rule = policy, ruleKey = key, ruleValue = saved;
-			function stillEnabled() {
+			function currentMessage() {
 				var now = Date.now();
-				return policy === rule && String(getChannel() || "") === String(origin) && sent >= Math.max(opened, rule.since) &&
-					sent <= now + 5000 && now - sent < 120000 && localStorage.getItem(ruleKey) === ruleValue;
+				return sent >= Math.max(opened, rule.since) && sent <= now + 5000 && now - sent < 120000;
+			}
+			function stillEnabled() {
+				return policy === rule && String(getChannel() || "") === String(origin) && currentMessage() && localStorage.getItem(ruleKey) === ruleValue;
 			}
 			async function banSender(valid) {
 				function allowed() { return stillEnabled() && (!valid || valid()); }
 				try {
-					if (!allowed()) return;
+					if (!allowed()) {
+						if (platform === "kick" && !currentMessage()) {
+							log("Kick auto-ban skipped for " + (name || sender) + ". Check the message time and system clock.", "warning");
+						}
+						return;
+					}
 					var reserved = await reserve(origin, id, sender, "ban", 0, allowed);
 					if (!reserved || !allowed()) return;
 					var ok = await ban(allowed);
-					if (ok === true) log("Auto-ban confirmed for " + sender + ".");
-					else if (ok === false) log("Auto-ban was not confirmed for " + sender + ". Check this channel's moderation log and permissions.");
-				} catch (_) { log("Auto-ban was not confirmed for " + sender + ". Check this channel's moderation log."); }
+					if (platform === "kick" && ok && ok.message) {
+						if (ok.roomUnverified) await releaseUnsentBan(origin, reserved);
+						log(ok.message, "warning");
+					} else if (ok === true && service) report("ban", sender, name);
+					else if (ok === true) log("Auto-ban confirmed for " + sender + ".");
+					else if (ok === false) log("Auto-ban was not confirmed for " + (name || sender) + ". Check this channel's moderation log and permissions.");
+				} catch (_) { log("Auto-ban was not confirmed for " + (name || sender) + ". Check this channel's moderation log."); }
 			}
 			try {
 				if (tracker && stillEnabled()) {
@@ -367,6 +432,8 @@
 			} catch (_) { log("Could not check the auto-ban words."); }
 		}
 		return {
+			report: report,
+			matches: function (text) { return !!matcher && typeof text === "string" && !!matcher(text); },
 			refresh: refresh, check: check, moderate: moderate, get enabled() { return !!matcher || syncEnabled("ban") || syncEnabled("mute"); },
 			forgetSplit: function (id) { if (id == null) recentMessages.clear(); else recentMessages.delete(String(id)); if (tracker) tracker.forget(id); },
 			ignoreSplitSender: function (sender) { if (tracker) tracker.ignoreSender(sender); },

@@ -17,6 +17,13 @@ dialog{max-width:1100px;width:95vw;padding:38px 14px 14px;border:1px solid var(-
 .game-options select,.game-options input[type=number] { width:98px; font:inherit; padding:6px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
 .game-options input[type=number] { max-width:42%; flex-shrink:0; }
 .game-options input[type=number]::placeholder { color:var(--muted); opacity:1; }
+.game-options .mic-option[hidden] { display:none; }
+.game-options .mic-option { flex-wrap:wrap; }
+.game-options .mic-option select { width:53%; min-width:min(100%,166px); }
+@media (max-width:365px) {
+    .game-options .mic-option { gap:4px; font-size:13px; }
+    .game-options .mic-option select { min-width:min(100%,152px); }
+}
 .game-options select[name=pack] { width:122px; }
 .game-options input:invalid { outline:2px solid #e66b58; }
 .game-audio { display:flex; align-items:center; gap:10px; }

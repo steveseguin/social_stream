@@ -77,7 +77,7 @@
 		music[id] = category + " · " + name;
 		tempos[id] = bpm;
 		soundtracks.push({
-			id:"music-" + id, name:name, category:category, bpm:bpm, duration:duration, art:art,
+			id:"music-" + id, loop:"music", track:id, name:name, category:category, bpm:bpm, duration:duration, art:art,
 			description:description, tags:["stream music", "instrumental", "loop", bpm + " bpm", tags],
 			url:file("music", id)
 		});
@@ -119,6 +119,36 @@
 	soundtrack("copper-sun", "Copper Sun", "Afro House", 119, 258, 8, "Marimba and cello trade phrases over congas and a relaxed bass groove.", "night shift dj club electronic afrohouse warm sunset lounge percussion warmup A minor");
 	soundtrack("rooftop-rain", "Rooftop Rain", "Afro House", 122, 252, 9, "Layered hand drums, wooden mallets and a piano melody that returns on vibes.", "night shift dj club electronic afrohouse percussion darbuka dance break D minor");
 	soundtrack("marula-sky", "Marula Sky", "Afro House", 123, 265, 43, "Harp and marimba weave through rolling triplets on bongos and congas.", "night shift dj club electronic afrohouse percussion dance warm uplifting G dorian");
+	// Include the short scene loops and listening-room records in the standalone library.
+	var durations = { afterglow:113, "blue-hour":94, cabinet:92, credits:97, frost:87, horizon:104, lanterns:91,
+		amberwood:96, cloverleaf:118, folio:107, limoncello:111, lotus:128, lull:148, mesa:83, peach:94, roots:96,
+		seaglass:103, terrace:85, tidal:91, updraft:93, marigold:75, midnight:83, moss:110, nightline:78, open:103,
+		orbit:128, quarters:85, relay:90, stages:98, sunroom:82, windows:101 };
+	Object.keys(tempos).forEach(function (id) {
+		var title = id.replace(/^listen-/, "");
+		if (!durations[title]) return;
+		if (!music[id]) music[id] = title.charAt(0).toUpperCase() + title.slice(1);
+		soundtracks.push({ id:"music-"+id, loop:"music", track:id, name:music[id], category:"Scene music", bpm:tempos[id], duration:durations[title],
+			art:14, tags:["scene", "music", "loop", id], description:"Instrumental loop from Overlay Studio.", url:file("music",id) });
+	});
+	Object.keys(ambience).forEach(function (id) {
+		soundtracks.push({ id:"ambience-"+id, loop:"ambience", track:id, name:ambience[id], category:"Ambience", art:41,
+			duration:/^(brook|forest|glasshouse|hearth|night|rain|surf)$/.test(id) ? 39 : 31,
+			tags:["scene", "ambience", "background", "loop", id], description:"Looping background sound.", url:file("ambience",id) });
+	});
+	function audioLink(profile, config, page) {
+		var url = new URL("audio.html", page || new URL("../../overlays/view.html", base));
+		if (/^(file|\w+-extension):$/.test(url.protocol)) url = new URL("../../overlays/audio.html", hosted);
+		["music", "ambience"].forEach(function (kind) {
+			var key = "ssn"+kind;
+			if (!config[key] || !profile[kind]) return;
+			url.searchParams.set(key, "1");
+			url.searchParams.set(key+"track", track(config,profile,kind));
+			url.searchParams.set(key+"vol", Math.round(level(config,kind)*100));
+		});
+		if (config.ssnduck && config.ssninput === "app" && config.ssnmic && config.ssnmusic) url.searchParams.set("ssnduck","app");
+		return url.href;
+	}
 	set(studio, "pixelcrossing", "train", "rail", "nightline");
 	set(studio, "pixelarrival", "station");
 	set(studio, "nightqueue city", "", "city", "nightline");
@@ -217,6 +247,7 @@
 	};
 
 	function scene(id, c) {
+		if (id === "audio") return studio.audio;
 		if (id === "listening") return listeningRooms[c.scene] || studio.listening;
 		var ref = studio[id] || {}, s = { sfx:ref.sfx, ambience:ref.ambience, music:ref.music };
 		var place = c.scene || c.backdrop || c.engine || c.world || "";
@@ -395,11 +426,13 @@
 		audio.volume = volume;
 		button.textContent = "Stop";
 		button.setAttribute("aria-pressed","true");
+		var unduck = kind === "music" && c.ssnduck && (c.ssnmic || c.sync === "app") && duckMusic(false,function (factor) { audio.volume = volume * factor; });
 		var timer = setTimeout(stop, 16000);
 		function stop() {
 			if (listening !== stop) return;
 			listening = null;
 			clearTimeout(timer);
+			if (unduck) unduck();
 			audio.pause();
 			button.textContent = label;
 			button.setAttribute("aria-pressed","false");
@@ -413,6 +446,142 @@
 	function audible() {
 		return visible && active && onScene && inCycle && foreground && !document.hidden &&
 			(!inRotation || (window.frameElement && window.frameElement.style.opacity === "1"));
+	}
+	// Ramp down quickly and return slowly between phrases. Ambient beds and cues stay independent.
+	function duckMusic(app, apply) {
+		var last = -Infinity, factor = 1, disconnect;
+		if (app && window.SSNMic) disconnect = SSNMic.followApp(function (volume) {
+			if (volume > .012) last = performance.now();
+		});
+		var timer = setInterval(function () {
+			var mic = window.SSO && (SSO.mic || SSO.testMic);
+			var talking = app ? performance.now() - last < 350 : mic && mic.live && mic.talking;
+			var target = talking ? .25 : 1;
+			if (factor === target) return;
+			factor += (target - factor) * (talking ? .38 : .095);
+			if (Math.abs(target - factor) < .005) factor = target;
+			apply(factor);
+		},40);
+		return function () { clearInterval(timer); if (disconnect) disconnect(); };
+	}
+
+	// The library preview and the OBS page use the same two players. Only catalog IDs are accepted.
+	function playlist(ids, options, changed, failed) {
+		var tracks = [], queue = [], current, following, fade = 0, factor = 1, timer, unduck;
+		var running = false, disposed = false, failures = 0;
+		var seconds = Math.max(0,Math.min(10,Number(options.fade) || 0));
+		var volume = level(options,"music");
+		ids.slice(0,soundtracks.length).forEach(function (id) {
+			var item = soundtracks.find(function (track) { return track.id === id; });
+			if (item && tracks.indexOf(item) < 0) tracks.push(item);
+		});
+		if (!tracks.length) return null;
+		function next() {
+			if (!queue.length) {
+				queue = tracks.slice();
+				if (options.shuffle) {
+					for (var i = queue.length - 1; i > 0; i--) {
+						var j = Math.floor(Math.random() * (i+1)), temp = queue[i];
+						queue[i] = queue[j]; queue[j] = temp;
+					}
+					if (current && queue[0] === current.track) queue.push(queue.shift());
+				}
+			}
+			var track = queue.shift(), audio = new Audio(track.url);
+			audio.volume = 0;
+			audio.loop = tracks.length === 1;
+			return { track:track, audio:audio };
+		}
+		function release(item) {
+			if (!item) return;
+			item.audio.ontimeupdate = item.audio.onended = item.audio.onerror = null;
+			item.audio.pause();
+			item.audio.removeAttribute("src");
+			item.audio.load();
+		}
+		function mix() {
+			current.audio.volume = volume * factor * (1-fade);
+			if (following) following.audio.volume = volume * factor * fade;
+		}
+		function play(item) {
+			playAudio(item.audio).then(function () {
+				if (disposed || (item !== current && item !== following)) return;
+				failures = 0;
+				item.audio.onerror = skip;
+			}).catch(skip);
+			function skip(error) {
+				if (disposed || !running || (item !== current && item !== following) || error.name === "AbortError") return;
+				if (++failures >= tracks.length || error.name === "NotAllowedError") {
+					pause();
+					if (failed) failed();
+				} else if (item === current) advance();
+				else { release(following); following = null; fade = 0; mix(); }
+			}
+		}
+		function advance() {
+			if (!running) return;
+			var pending = following;
+			release(current);
+			current = pending || next();
+			following = null;
+			fade = 0;
+			announce();
+			if (!pending) play(current);
+		}
+		function announce() {
+			mix();
+			current.audio.onended = advance;
+			if (changed) changed(current.track,current.audio);
+		}
+		function step() {
+			if (current.audio.ended) { advance(); return; }
+			// Streaming Ogg files may report Infinity until playback reaches the end.
+			var duration = current.audio.duration;
+			if (!isFinite(duration)) duration = current.track.duration;
+			var left = duration - current.audio.currentTime;
+			if (left <= seconds && !following) {
+				following = next();
+				play(following);
+			}
+			if (following) {
+				if (left > seconds) {
+					queue.unshift(following.track);
+					release(following);
+					following = null;
+					fade = 0;
+				} else if (following.audio.readyState >= 2) fade = Math.max(0,Math.min(1,1-left/seconds));
+				mix();
+			}
+		}
+		function pause() {
+			running = false;
+			clearInterval(timer);
+			current.audio.pause();
+			if (following) following.audio.pause();
+		}
+		function sync() {
+			if (disposed || running === audible()) return;
+			if (!audible()) { pause(); return; }
+			running = true;
+			play(current);
+			if (following) play(following);
+			if (tracks.length > 1 && seconds) timer = setInterval(step,50);
+		}
+		current = next();
+		announce();
+		if (options.duck) unduck = duckMusic(true,function (value) { factor = value; mix(); });
+		sync();
+		return {
+			sync:sync, next:advance,
+			volume:function (value) { volume = value; mix(); },
+			dispose:function () {
+				disposed = true;
+				pause();
+				if (unduck) unduck();
+				release(current);
+				release(following);
+			}
+		};
 	}
 	function stop() {
 		if (!player) return;
@@ -444,12 +613,17 @@
 		if (!chosen && !resultChosen && !gain && !enabled("ambience") && !enabled("music")) return;
 		var loops = [], effects = [], next = {}, last = -Infinity, ambientTimer, stopped = false;
 		var chairs = game && id === "musicalchairs", dancing = !chairs;
+		var unduck;
 		function loop(kind) {
 			if (!enabled(kind)) return;
 			var name = track(c,profile,kind);
 			var item = { kind:kind, audio:new Audio(file(kind,name)), playing:false };
 			item.audio.loop = true;
 			item.audio.volume = level(c,kind);
+			if (kind === "music" && c.ssnduck && (c.ssnmic || (id === "listening" && c.sync === "app") || id === "audio")) {
+				var volume = item.audio.volume;
+				unduck = duckMusic(id === "audio",function (factor) { item.audio.volume = volume * factor; });
+			}
 			if (id === "listening" && kind === "music" && ctx) ctx.soundtrack = { audio:item.audio, bpm:tempos[name] };
 			loops.push(item);
 		}
@@ -514,6 +688,7 @@
 			music:function (on) { dancing = on; update(); },
 			dispose:function () {
 				stopped = true;
+				if (unduck) unduck();
 				clearTimeout(ambientTimer);
 				update();
 				loops.forEach(function (item) { item.audio.removeAttribute("src"); item.audio.load(); });
@@ -522,8 +697,8 @@
 		update();
 	}
 	window.SSNSound = {
-		register:register, scene:scene, games:games, labels:labels, levels:levels,
-		soundtracks:soundtracks, playAudio:playAudio,
+		register:register, scene:scene, audioLink:audioLink, games:games, labels:labels, levels:levels,
+		soundtracks:soundtracks, playAudio:playAudio, playlist:playlist,
 		start:start, stop:stop, listen:listen, stopListen:stopListen,
 		clip:function (id,volume) { if (player) player.clip(id.slice(7),volume); },
 		cue:function (name,gap,rate) { if (player) player.cue(name,gap,rate); },
@@ -531,8 +706,27 @@
 		show:function (show) { onScene = show; sync(); },
 		cycle:function (show) { inCycle = show; sync(); }
 	};
+	if (script.dataset.loops != null) {
+		// An audio-only OBS source accepts named local loops, never an arbitrary media URL.
+		var config = {};
+		["music","ambience"].forEach(function (kind) {
+			var key = "ssn"+kind, id = params.get(key+"track");
+			if (Object.prototype.hasOwnProperty.call(kind === "music" ? music : ambience,id)) {
+				config[key+"track"] = id;
+				config[key+"vol"] = params.get(key+"vol");
+			}
+		});
+		studio.audio = { music:config.ssnmusictrack, ambience:config.ssnambiencetrack };
+		config.ssnduck = params.get("ssnduck") === "app";
+		if (params.has("ssnplaylist") && !params.has("preview") && !params.has("demo") && window.parent === window) {
+			player = playlist(params.get("ssnplaylist").split(","),{
+				fade:params.get("ssnfade"), shuffle:params.get("ssnshuffle") === "1",
+				ssnmusicvol:params.get("ssnmusicvol"), duck:config.ssnduck
+			});
+		} else start("audio",config);
+	}
 	if (script.dataset.game && script.dataset.game !== "rotation") start(script.dataset.game,{},null,true);
-	if (!params.has("ssnsfx") && !params.has("ssnambience") && !params.has("ssnmusic") &&
+	if (!params.has("ssnplaylist") && !params.has("ssnsfx") && !params.has("ssnambience") && !params.has("ssnmusic") &&
 		!["sound","landsound","winsound"].some(function (key) { return /^studio-/.test(params.get(key)); })) return;
 	window.addEventListener("obsSourceVisibleChanged",function (e) { visible = !e.detail || e.detail.visible !== false; sync(); });
 	window.addEventListener("obsSourceActiveChanged",function (e) { active = !e.detail || e.detail.active !== false; sync(); });

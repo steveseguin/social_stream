@@ -266,17 +266,17 @@ The default channel value is used if not specified
 
 ### Channel System Explained
 
-The channel system allows for more granular control over message routing:
+Choose channels from your client's perspective. Use separate connections for control and chat.
 
-- Channel 1: Main communication channel (default)
-- Channel 2: Typically used for dock.html communication
-- Channel 3: Often used for extension communication
-- Channel 4: Commonly used for featured.html communication
-- Channel 5: Used for waitlist.html communication
-- Channel 6: Reserved for future use
-- Channel 7: Reserved for future use
-- Channel 8: Reserved for future use
-- Channel 9: Reserved for future use
+| Client | Send on `out` | Listen on `in` |
+| --- | --- | --- |
+| Remote commands and replies | 1 | 2 |
+| Chat listener with upstream messages enabled | 3 | 4 |
+| Actions or Waitlist display | 5 | 6 |
+| Overlay control subscription | 1 or 3, as selected by the host | 7 |
+| Operator page on the chat relay | 3 | 16 |
+
+For [version 2 controls](docs/remote-control-protocol.md), start with `getCapabilities`. Use the advertised actions for the selected host. [Multistream](docs/remote-control-protocol.md#multistream-summary) supports shared status and separately paired presets.
 
 When specifying channels, you're defining which channels to receive messages from (IN_CHANNEL) and which to send messages to (OUT_CHANNEL). This allows different components of your setup to communicate on separate channels, reducing noise and improving organization.
 

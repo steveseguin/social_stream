@@ -74,7 +74,8 @@
         const lastEvent = document.getElementById("lastEvent");
         const noteStatus = document.getElementById("noteStatus");
         
-        let activeNotes = new Set();
+        const monitoredInputs = new WeakSet();
+        const activeNotes = new Map();
 
         function flashElement(element) {
             element.classList.add('flash');
@@ -91,45 +92,64 @@
             }
         }
 
-        WebMidi.inputs.forEach((input, index) => {
-            deviceName.textContent = input.name || `MIDI Device #${index + 1}`;
+        let displayedInput;
+        function showInput(input) {
+            if (displayedInput === input) return;
+            displayedInput = input;
+            deviceName.textContent = input
+                ? input.name || `MIDI Device #${WebMidi.inputs.indexOf(input) + 1}`
+                : "No device";
+        }
+
+        function monitorInput(input) {
+            if (!input || input.type !== "input") return;
+            showInput(input);
+
+            // WebMidi can reuse the same input and its listeners on reconnect.
+            if (monitoredInputs.has(input)) return;
+            monitoredInputs.add(input);
+
+            function showEvent(text) {
+                showInput(input);
+                lastEvent.textContent = text;
+                flashElement(lastEvent);
+            }
+
+            function noteKey(e) {
+                return `${input.id}:${e.message.channel}:${e.note.number}`;
+            }
 
             input.addListener('noteon', "all", e => {
-                activeNotes.add(`${e.note.name}${e.note.octave}`);
-                lastEvent.textContent = `Note ON: ${e.note.name}${e.note.octave} (${e.note.number})`;
-                flashElement(lastEvent);
+                activeNotes.set(noteKey(e), input.id);
+                showEvent(`Note ON: ${e.note.name}${e.note.octave} (${e.note.number})`);
                 updateNoteStatus();
             });
 
             input.addListener('noteoff', "all", e => {
-                activeNotes.delete(`${e.note.name}${e.note.octave}`);
-                lastEvent.textContent = `Note OFF: ${e.note.name}${e.note.octave} (${e.note.number})`;
-                flashElement(lastEvent);
+                activeNotes.delete(noteKey(e));
+                showEvent(`Note OFF: ${e.note.name}${e.note.octave} (${e.note.number})`);
                 updateNoteStatus();
             });
 
             input.addListener('controlchange', "all", e => {
-                lastEvent.textContent = `CC: ${e.controller.number} = ${e.value}`;
-                flashElement(lastEvent);
+                showEvent(`CC: ${e.controller.number} = ${e.value}`);
             });
 
             input.addListener('pitchbend', "all", e => {
-                lastEvent.textContent = `Pitch Bend: ${e.value}`;
-                flashElement(lastEvent);
+                showEvent(`Pitch Bend: ${e.value}`);
             });
-        });
+        }
 
-        WebMidi.addListener("connected", e => {
-            deviceName.textContent = e.port.name || `MIDI Device #${WebMidi.inputs.indexOf(e.port) + 1}`;
-        });
-
+        WebMidi.inputs.forEach(monitorInput);
+        WebMidi.addListener("connected", e => monitorInput(e.port));
         WebMidi.addListener("disconnected", e => {
-            if (WebMidi.inputs.length === 0) {
-                deviceName.textContent = "No device";
-                lastEvent.textContent = "None";
-                activeNotes.clear();
-                updateNoteStatus();
-            }
+            if (e.port.type !== "input") return;
+            activeNotes.forEach((id, key) => {
+                if (id === e.port.id) activeNotes.delete(key);
+            });
+            updateNoteStatus();
+            if (!WebMidi.inputs.includes(displayedInput)) showInput(WebMidi.inputs[0]);
+            if (!WebMidi.inputs.length) lastEvent.textContent = "None";
         });
     });
     </script>

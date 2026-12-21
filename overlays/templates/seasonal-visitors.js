@@ -22,7 +22,8 @@
 			{ name: 'Thanksgiving cranberry turkey', thumbnail: 'thumbs/cranberryturkey.webp', tags: ['autumn','holiday','cute'], values: { visitor: 'turkey' } }
 		],
 		render: function (root, c, ctx) {
-			var visitor = window.SSNSeasonalVisitor(root, { kind: c.visitor, side: c.side, size: c.size, interval: ctx.preview ? 9 : c.interval });
+			var visitor = window.SSNSeasonalVisitor(root, { kind: c.visitor, side: c.side, size: c.size, interval: ctx.micTrigger ? 0 : ctx.preview ? 9 : c.interval });
+			if (ctx.micTrigger) ctx.micTrigger(visitor.visit);
 			SSO.onCleanup(root, visitor.stop);
 		}
 	});

@@ -1271,11 +1271,11 @@ function decodeImportedCssParamValue(encodedValue) {
 	}
 }
 
-function getImportedParamCheckboxState(params, paramValue, allParamValues) {
+function getImportedParamCheckboxState(params, paramValue, allParamValues, targetId) {
 	var parts = String(paramValue || "").split("=");
 	var rawKey = parts.shift();
 	var expectedValue = parts.length ? parts.join("=") : null;
-	var effectiveKey = normalizeParamKey(rawKey);
+	var effectiveKey = normalizeParamKey(rawKey, targetId);
 	var values = params.getAll(effectiveKey);
 
 	if (!values.length) {
@@ -1388,6 +1388,11 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	var params = parsedUrl.searchParams;
+	if (targetId === 'hypemeter' && params.has('opacity')) {
+		var opacity = params.get('opacity') || '0.3';
+		if (!params.has('pageopacity') && parseFloat(opacity) > 0) params.set('pageopacity', opacity);
+		params.delete('opacity');
+	}
 	if (targetId === 'reactions') {
 		var minInput = document.getElementById('reactions-minlikes');
 		var minimum = validReactionMinimum(minInput, params.has('minlikes') ? params.get('minlikes') : minInput.defaultValue);
@@ -1411,7 +1416,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var loadedControlCount = 0;
 
 	checkboxes.forEach(function(element) {
-		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues);
+		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues, targetId);
 		if (nextChecked) {
 			loadedControlCount++;
 		}
@@ -1424,7 +1429,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var numberSelector = "[data-" + numberType + "]";
 	Array.prototype.slice.call(document.querySelectorAll(numberSelector)).forEach(function(element) {
 		var setting = element.dataset[numberType];
-		var effectiveKey = normalizeParamKey(setting);
+		var effectiveKey = normalizeParamKey(setting, targetId);
 		if (paramNum === 1 && !linkOwnedNumberKeys[effectiveKey]) {
 			return;
 		}
@@ -1817,6 +1822,7 @@ function miniTranslate(ele, ident = false, direct=false) {
 		var allPlaceholders = ele.querySelectorAll('[placeholder]');
 		allPlaceholders.forEach(function(ele2) {
 			translatePopupAttribute(ele2, "placeholder", translation.placeholders);
+			if (ele2.matches('.popup-user-list input[aria-label]')) ele2.setAttribute("aria-label", ele2.placeholder);
 		});
 		translatePopupAttribute(ele, "placeholder", translation.placeholders);
 	}
@@ -2060,7 +2066,7 @@ function getPopupSpeechVoices() {
 }
 
 function populateSystemVoiceDropdown(dropdown, voices) {
-    if (!dropdown || !voices || !voices.length) return;
+    if (!dropdown) return;
     const currentValue = dropdown.value;
     const selectedVoice = resolvePopupSystemVoice(voices, currentValue);
 
@@ -2072,11 +2078,11 @@ function populateSystemVoiceDropdown(dropdown, voices) {
         });
     }
 
-    const existingValues = new Set(Array.from(dropdown.options).map(option => option.value));
+    const options = new Map(Array.from(dropdown.options, option => [option.value, option]));
 
     voices.forEach(voice => {
         const voiceText = `${voice.name} (${voice.lang})`;
-        if (!existingValues.has(voice.code)) {
+        if (!options.has(voice.code)) {
             const option = document.createElement('option');
             option.textContent = voiceText;
             option.value = voice.code;
@@ -2084,9 +2090,32 @@ function populateSystemVoiceDropdown(dropdown, voices) {
             option.setAttribute('data-lang', voice.lang);
             option.setAttribute('data-name', voice.name);
             dropdown.appendChild(option);
-            existingValues.add(voice.code);
+            options.set(voice.code, option);
         }
     });
+
+    // Offer a language-only link when this computer has no matching voice.
+    // Another player opening the link can still prefer its own installed voice.
+    if (dropdown.id !== 'spotlight-voice') {
+        const localVoices = document.getElementById('espeakVoiceSelect');
+        for (const option of Array.from(localVoices?.options || [])) {
+            const lang = option.value;
+            const code = 'lang=' + lang;
+            const available = voices.some(v => popupSystemVoiceLanguageRank(v, lang, lang.split('-')[0]) < 2);
+            let local = options.get(code);
+            if (available && currentValue !== code) {
+                if (local) local.remove();
+                continue;
+            }
+            if (!local) {
+                local = new Option('', code);
+                dropdown.add(local);
+            }
+            local.textContent = option.textContent + (available ? '' : ' (eSpeak)');
+            local.dataset.lang = lang;
+            delete local.dataset.lazyStoredValue;
+        }
+    }
 
     if (selectedVoice) {
         dropdown.value = selectedVoice.code;
@@ -2097,7 +2126,6 @@ function populateSystemVoiceDropdown(dropdown, voices) {
 
 function populateSystemVoiceDropdowns() {
     const voices = getPopupSpeechVoices();
-    if (!voices.length) return voices;
 
     popupSpeechVoiceSelectIds.forEach(id => {
         populateSystemVoiceDropdown(document.getElementById(id), voices);
@@ -2159,8 +2187,16 @@ function addUsername(username, type='blacklistusers') {
   if (!usernames.some(entry => entry.toLowerCase() === newEntry.toLowerCase())) {
     usernames.push(newEntry);
     input.value = usernames.join(', ');
+    const editor = input.closest('.popup-user-list');
+    const search = editor && editor.querySelector('input[type="search"]');
+    if (search) search.value = '';
     updateUsernameList(type);
     updateSettings(input);
+    if (editor) {
+      const list = document.getElementById(type + 'List');
+      list.scrollTop = list.scrollHeight;
+      document.getElementById('new' + type).focus({ preventScroll: true });
+    }
   }
 }
 
@@ -2169,17 +2205,92 @@ function removeUsername(username, sourceType='', type='blacklistusers') {
   if (!input) return;
   
   const usernames = input.value.split(',').map(u => u.trim()).filter(u => u);
+  const editor = input.closest('.popup-user-list');
   const index = usernames.findIndex(entry => {
-    const [name, type] = entry.split(':');
-    return name === username && (!sourceType || type === sourceType);
+    const [name, source = ''] = entry.split(':');
+    // An all-sources row can coexist with a platform-specific row for the same name.
+    if (editor) return name.trim() === username && source.trim() === sourceType;
+    return name === username && (!sourceType || source === sourceType);
   });
-  
+
   if (index > -1) {
     usernames.splice(index, 1);
     input.value = usernames.join(', ');
     updateUsernameList(type);
     updateSettings(input);
+    if (editor) {
+      const search = editor.querySelector('input[type="search"]');
+      const field = search && search.value ? search : document.getElementById('new' + type);
+      field.focus({ preventScroll: true });
+    }
   }
+}
+
+// Keep the saved order, including the first host used by captions.
+function renderPopupUserList(list, entries) {
+  const alias = list.id === 'userDisplayAliasesList';
+  const unblock = list.id === 'blacklistusersList';
+  const action = unblock ? 'popup-unblock' : 'remove';
+  const removeText = getTranslation(action, unblock ? 'Unblock' : 'Remove');
+  const allSources = getTranslation('all-sources', 'All sources');
+  list.textContent = '';
+  entries.forEach(({name, sourceType}, index) => {
+    const row = document.createElement('div');
+    row.className = 'popup-user-row';
+    const label = document.createElement('span');
+    label.id = list.id + 'Name' + index;
+    label.textContent = name;
+    const source = document.createElement('span');
+    source.className = 'popup-user-source';
+    source.id = list.id + 'Source' + index;
+    if (!sourceType || sourceType === '*') {
+      source.dataset.translate = 'all-sources';
+      source.textContent = allSources;
+    } else {
+      const icon = document.createElement('img');
+      icon.className = 'icon';
+      icon.alt = '';
+      icon.addEventListener('error', () => icon.remove());
+      icon.src = './sources/images/' + encodeURIComponent(sourceType.toLowerCase()) + '.png';
+      source.append(icon, formatSourceLabel(sourceType));
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = list.id + 'Remove' + index;
+    button.setAttribute('aria-labelledby', [button.id, label.id, source.id].join(' '));
+    button.dataset.translate = action;
+    button.textContent = removeText;
+    if (alias) {
+      button.className = 'remove-user-display-alias';
+      button.dataset.index = index;
+    } else {
+      button.className = 'remove-username';
+      button.dataset.username = name;
+      button.dataset.sourceType = sourceType;
+    }
+    row.append(label, source, button);
+    list.appendChild(row);
+  });
+
+  const search = list.parentElement.querySelector('input[type="search"]');
+  if (search) {
+    search.hidden = entries.length <= 4;
+    if (search.hidden) search.value = '';
+    filterPopupUserList(search);
+  }
+}
+
+function filterPopupUserList(search) {
+  const query = search.value.trim().toLowerCase();
+  const list = document.getElementById(search.getAttribute('aria-controls'));
+  let matches = 0;
+  for (const row of list.children) {
+    row.hidden = !!query && !row.firstElementChild.textContent.toLowerCase().includes(query)
+      && !row.querySelector('.popup-user-source').textContent.toLowerCase().includes(query);
+    if (!row.hidden) matches++;
+  }
+  const count = list.parentElement.querySelector('.popup-user-count');
+  count.textContent = query ? matches + ' / ' + list.childElementCount : list.childElementCount;
 }
 
 function updateUsernameList(type = 'blacklistusers') {
@@ -2200,6 +2311,8 @@ function updateUsernameList(type = 'blacklistusers') {
       const sourceType = parts[1] || ''; 
       return { name, sourceType };
     });
+
+  if (input.closest('.popup-user-list')) return renderPopupUserList(list, usernames);
 
   list.innerHTML = usernames.map(({ name, sourceType }) => `
     <div class="username-tag">
@@ -2229,12 +2342,10 @@ function updateUserDisplayAliasesList() {
   const list = document.getElementById('userDisplayAliasesList');
   if (!list) return;
 
-  list.innerHTML = userDisplayAliases.map((entry, index) => `
-    <div class="username-tag">
-      <span>${escapeHtml(entry.identifier)} → ${escapeHtml(entry.displayName)}${entry.type ? `<span class="source-type"><img class="icon" src="./sources/images/${escapeHtml(entry.type)}.png" /></span>` : '<span class="source-type">All sources</span>'}</span>
-      <button class="remove-user-display-alias" data-index="${index}">×</button>
-    </div>
-  `).join('');
+  renderPopupUserList(list, userDisplayAliases.map(entry => ({
+    name: entry.identifier + ' → ' + entry.displayName,
+    sourceType: entry.type
+  })));
 }
 
 function saveUserDisplayAliases() {
@@ -3902,6 +4013,7 @@ function setupSourcePicker(select, allowCustom, label) {
         input.type = 'text';
         input.id = select.id + 'Custom';
         input.placeholder = 'Source type';
+        if (select.closest('.popup-user-list')) input.setAttribute('aria-label', input.placeholder);
         input.autocomplete = 'off';
         input.hidden = true;
         select.after(input);
@@ -4269,6 +4381,9 @@ function createTabsFromSettings(response) {
 
 var streamID = false;
 var lastResponse = false;
+// The Spotify command rows are filled from every settings response the background sends.
+var applySpotifyCommandSettings = null;
+var spotifyCommandSettingsSnapshot = null;
 var cohostAccessCapability = "";
 
 function getPopupVersionParam() {
@@ -4782,11 +4897,11 @@ function generatedAnchor(element) {
   let link = element.querySelector("a");
   if (!link) {
     link = document.createElement("a");
-    link.target = "_blank";
     link.id = element.id + "link";
     element.textContent = "";
     element.appendChild(link);
   }
+  link.target = "_blank";
   return link;
 }
 
@@ -4983,10 +5098,6 @@ function syncChatOverlayTemplateConfig(templatePath) {
   if (spotlightLook) {
     const presetLook = normalizedPath === "stream-chat.html" && new URL(templatePath, baseURL).searchParams.has("style");
     spotlightLook.closest(".textInputContainer").style.display = presetLook ? "none" : "";
-  }
-  const membershipOption = document.getElementById("compact-clean-membership-option");
-  if (membershipOption) {
-    membershipOption.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
   }
   const compactLight = document.getElementById("compact-light-option");
   const compactAvatar = document.getElementById("compact-avatar-option");
@@ -5471,13 +5582,102 @@ function syncStylePreview(select) {
 	// Classic and custom values from imported links have no preset image.
 	preview.hidden = !option || !option.value || !!option.dataset.lazyStoredValue;
 	if (preview.hidden) return;
+	if (!featured) return renderHypePreview(preview, select);
 
-	let name = option.value;
-	if (featured) {
-		name = name.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
-	}
-	const src = 'themes/previews/' + (featured ? 'featured/' : 'viewers/') + name + '.webp';
+	const name = option.value.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
+	const src = 'themes/previews/featured/' + name + '.webp';
 	if (preview.getAttribute('src') !== src) preview.src = src;
+}
+
+function setupHypePreview() {
+	const frame = document.getElementById('hype-style-preview');
+	const section = frame.closest('.hyper_meter');
+	const select = document.getElementById('hype-display-style');
+	const sync = () => syncStylePreview(select);
+	section.querySelectorAll('input[type="number"][data-textparam4]').forEach(field => {
+		field.addEventListener('change', () => {
+			if (field.value) field.value = Math.max(Number(field.min), Math.min(Number(field.max), Number(field.value)));
+		}, true);
+	});
+	// Load only the packaged styles and layout helper. No session or live overlay connection.
+	const observer = new IntersectionObserver(entries => {
+		if (!entries[0].isIntersecting) return;
+		observer.disconnect();
+		frame.addEventListener('load', () => {
+			sync();
+			frame.contentDocument.fonts.ready.then(sync);
+		}, { once: true });
+		frame.srcdoc = '<html class="viewer-sample"><link rel="stylesheet" href="hype-layout.css?v=2"><script src="js/hype-layout.js?v=2"></script>' +
+			'<body><div id="sample"><div id="hype"></div></div></body></html>';
+		new ResizeObserver(sync).observe(frame);
+	});
+	observer.observe(frame);
+	section.addEventListener('input', event => {
+		if (event.target.matches('[data-textparam4], #hype-scale-range, #hype-opacity-range')) sync();
+	});
+	section.addEventListener('change', sync);
+}
+
+function renderHypePreview(frame, select) {
+	const layout = frame.contentWindow && frame.contentWindow.SSNHypeLayout;
+	if (!layout || !frame.clientWidth || !frame.clientHeight) return;
+	const doc = frame.contentDocument;
+	const parent = doc.getElementById('sample');
+	const track = doc.getElementById('hype');
+	const params = new URLSearchParams();
+	const section = select.closest('.hyper_meter');
+	section.querySelectorAll('[data-optionparam4], [data-textparam4], [data-param4]:checked').forEach(field => {
+		params.set(field.dataset.optionparam4 || field.dataset.textparam4 || field.dataset.param4, field.value);
+	});
+	function color(key) {
+		if (!section.querySelector('[data-param4="' + key + '"]').checked) return '';
+		let value = (params.get(key) || '').trim();
+		if (/^[0-9a-f]{3,8}$/i.test(value)) value = '#' + value;
+		return CSS.supports('color', value) ? value : '';
+	}
+
+	const likes = params.get('counter') === 'likes' || params.get('counter') === 'both';
+	const viewers = likes ? params.get('counter') === 'both' : !params.has('chattersonly');
+	const chatters = !likes && (!params.has('viewersonly') || !viewers);
+	parent.className = 'style-' + select.value;
+	parent.removeAttribute('style');
+	const bar = color('viewerbarbg');
+	if (bar) {
+		parent.classList.add('has-custom-viewerbarbg');
+		parent.style.setProperty('--topbar-background', bar);
+	}
+	doc.body.style.backgroundColor = color('pagebg');
+	doc.body.style.opacity = params.has('opacity') ? document.getElementById('hype-opacity-range').value : '';
+	if (params.has('nooutline')) parent.style.textShadow = 'none';
+	track.className = viewers && (chatters || likes) ? '' : 'short';
+	track.textContent = '';
+	[['kick', 94, 6, 370], ['twitch', 221, 18, 805]].forEach(([type, audience, active, hearts]) => {
+		const row = doc.createElement('div');
+		row.className = 'sourceStatHolder';
+		const icon = doc.createElement('img');
+		icon.className = 'sourceicons';
+		icon.src = 'sources/images/' + type + '.png';
+		icon.alt = type;
+		row.appendChild(icon);
+		function count(key, value) {
+			const span = doc.createElement('span');
+			span.dataset[key] = 'true';
+			span.textContent = value;
+			row.appendChild(span);
+		}
+		if (viewers) count('viewers', audience);
+		if (chatters) count('chatters', active);
+		if (likes) count('likes', hearts);
+		track.appendChild(row);
+	});
+	const mode = layout({ params, parent, track, preview: true });
+	if (mode === 'vertical' || (mode === 'grid' && params.get('viewercolumns') === '1')) track.classList.add('viewer-column');
+	if (mode === 'rotate') track.lastElementChild.remove();
+	frame.classList.toggle('tall', track.classList.contains('viewer-column') || select.value === 'cards' || select.value === 'default');
+	const scale = params.has('scale') ? Number(document.getElementById('hype-scale-range').value) : 1;
+	const multiplier = select.value === 'minimal' ? 3 : select.value === 'compact' ? 2 : 1;
+	const fit = Math.min(scale * multiplier, (frame.clientWidth - 16) / parent.offsetWidth, (frame.clientHeight - 12) / parent.offsetHeight);
+	parent.style.transform = 'scale(' + fit + ')';
 }
 
 function applyFeaturedOverlayPreset(presetValue) {
@@ -6048,6 +6248,8 @@ function update(response, sync = true) {
 		if (response.cohostCapability) cohostAccessCapability = response.cohostCapability;
         if (response.settings) {
             popupPanelVisibility = (response.settings.popupPanelVisibility || {}).object || {};
+            spotifyCommandSettingsSnapshot = response.settings;
+            if (applySpotifyCommandSettings) applySpotifyCommandSettings(response.settings);
         }
         applyPopupBeginnerMode(getPopupBeginnerMode(response));
 
@@ -6944,7 +7146,7 @@ function revealPopupFeature(element) {
 	savePopupTabState();
 }
 
-function setupPopupTabs() {
+function setupPopupTabs(revealPopupSearchResult) {
 	var bar = document.getElementById('popupTabs');
 	var panel = document.querySelector('.container');
 	if (!bar || !panel) return;
@@ -7001,11 +7203,16 @@ function setupPopupTabs() {
 			savePopupTabState();
 		});
 	});
-	// In-page links (e.g. "#botnamesext") may point into another tab or a collapsed section.
+	// In-page links may point into another tab or a collapsed section.
 	document.addEventListener('click', function(event) {
 		var link = event.target.closest && event.target.closest('a[href^="#"]');
 		var target = link && link.getAttribute('href').length > 1 && document.getElementById(link.getAttribute('href').slice(1));
 		if (!target) return;
+		if (link.closest('.popup-user-links')) {
+			event.preventDefault();
+			revealPopupSearchResult({ element: target.closest('.popup-user-list'), wrapper: target.closest('.wrapper') });
+			return;
+		}
 		revealPopupFeature(target);
 		var group = target.closest('.wrapper');
 		var groupToggle = group && group.querySelector('input.collapsible-input');
@@ -8406,6 +8613,7 @@ async function readSsappChatHistorySnapshot() {
 }
 
 function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
+	const actionsUrl = new URL("./shared/history-actions.js", historyUrl).href;
 	const { pages = [], ...metadata } = snapshot;
 	const snapshotJson = JSON.stringify(metadata);
 	const snapshotLiteral = JSON.stringify(snapshotJson).replace(/</g, "\\u003c");
@@ -8427,11 +8635,13 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 		</head>
 		<body>
 			<iframe id="history-frame" title="Message Browser"></iframe>`, ...pages, `
+			<script src="${actionsUrl}"></script>
 			<script>
 				const snapshot = JSON.parse(${snapshotLiteral});
 				const frame = document.getElementById("history-frame");
 				const targetOrigin = ${JSON.stringify(targetOrigin)};
 				const pages = document.querySelectorAll("script.history-page");
+				let editor;
 				const sendSnapshot = acceptsPages => {
 					let data = snapshot;
 					if (pages.length && !acceptsPages) {
@@ -8440,7 +8650,7 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						for (const page of pages) messages.push(...JSON.parse(page.textContent));
 						data = { ...snapshot, messages };
 					}
-					frame.contentWindow.postMessage({ type: "ssapp-chat-history-snapshot", snapshot: data }, targetOrigin);
+					frame.contentWindow.postMessage({ type: "ssapp-chat-history-snapshot", snapshot: data, notes: !!editor, labels: editor?.labels }, targetOrigin);
 				};
 				window.addEventListener("message", event => {
 					if (event.source !== frame.contentWindow || !event.data) return;
@@ -8452,6 +8662,16 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						const page = Number.isInteger(index) && index >= 0 && index < pages.length ? pages[index] : null;
 						event.ports[0].postMessage(page ? page.textContent : null);
 						event.ports[0].close();
+					} else if (event.data.type === "ssapp-chat-history-note" && editor) {
+						if (targetOrigin !== "*" && event.origin !== targetOrigin) return;
+						if (event.data.list) return editor.list();
+						// Resolve just this row in the original snapshot. Never post a note to the iframe.
+						const { id, page } = event.data;
+						const rows = pages.length
+							? (Number.isInteger(page) && pages[page] ? JSON.parse(pages[page].textContent) : [])
+							: snapshot.messages;
+						const row = rows.find(message => message.id === id);
+						if (row) editor.open(row);
 					} else if (event.data.type === "ssapp-chat-history-clear") {
 						let ok = false;
 						try {
@@ -8470,7 +8690,16 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						}, targetOrigin);
 					}
 				});
-				frame.src = ${historyUrlLiteral};
+				(async () => {
+					try {
+						if (window.ssappHistoryNotes && window.HistoryActions) {
+							const config = await window.ssappHistoryNotes({ op: "init" });
+							if (config.available) editor = HistoryActions.editor(window.ssappHistoryNotes, config.labels);
+						}
+					} finally {
+						frame.src = ${historyUrlLiteral};
+					}
+				})();
 			</script>
 		</body>
 		</html>`], { type: "text/html" });
@@ -8514,7 +8743,10 @@ function setupSsappChatHistoryPanel() {
 		try {
 			const snapshot = await readSsappChatHistorySnapshot();
 			const blobUrl = URL.createObjectURL(createSsappChatHistorySnapshotDocument(historyUrl, snapshot));
-			window.open(blobUrl, "_blank");
+			// Older desktop builds still open the regular read-only snapshot.
+			let registered = false;
+			try { registered = await ipcRenderer.invoke("history:register", blobUrl + "#ssapp-history"); } catch (_) {}
+			window.open(registered ? blobUrl + "#ssapp-history" : blobUrl, "_blank");
 			setTimeout(() => URL.revokeObjectURL(blobUrl), 300000);
 		} catch (error) {
 			console.error("Unable to open the SSApp chat history:", error);
@@ -8794,7 +9026,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     const parts = paramValue.split('=');
     const keyOnly = parts[0]; // e.g., 'scale' or 'darkmode'
     const valueInAttr = parts.length > 1 ? parts[1] : undefined; // e.g., '0.77' or undefined
-    const effectiveKey = normalizeParamKey(keyOnly);
+    const effectiveKey = normalizeParamKey(keyOnly, targetId);
     const isDockChroma = paramType === 'param1' && effectiveKey === 'chroma';
     if (targetId === 'reactions' && keyOnly === 'minlikes' && ele.checked) {
         const input = document.getElementById('reactions-minlikes');
@@ -8858,7 +9090,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
                         targetElement.raw = removeQueryParamWithValue(targetElement.raw, 'voice');
                         // Add new parameters
                         targetElement.raw = updateURL(`lang=${langValue}`, targetElement.raw);
-                        targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
+                        if (voiceValue) targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
                     } else if (keyOnly === 'speechifylang') {
                         targetElement.raw = updateURL(`speechifylang=${langValue}`, targetElement.raw);
                         if (voiceValue) targetElement.raw = updateURL(`voicespeechify=${voiceValue}`, targetElement.raw);
@@ -9216,7 +9448,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
-    if (ele.id === 'hype-display-style') syncStylePreview(ele);
+    if (ele.id === 'hype-display-style' && !sync) syncStylePreview(ele);
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
         const capture = document.querySelector('input[data-setting="captureliketotals"]');
         if (capture && !capture.checked) capture.click();
@@ -9239,6 +9471,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     const paramNum = paramType.match(/\d+$/) ? paramType.match(/\d+$/)[0] : '';
     const preEleSelector = `[data-param${paramNum}='${paramValue}']`;
     const preEle = document.querySelector(preEleSelector);
+    let refreshVoice = false;
     
     if (ele.value && (!preEle || preEle.checked)) {
         // Remove any conflicting parameters first
@@ -9268,9 +9501,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
             } else if (paramNum === '' || paramNum === '1') {
                 handleTTSProviderVisibility(ele.value);
             }
-            // Supertonic options are generated dynamically. Refresh them after the provider
-            // is present in the link so provider cleanup keeps the language and device.
-            if (ele.value !== 'supertonic') refreshTtsProviderParamControls(paramNum || '1', ele.value);
+            // A refresh before ttsprovider is in the link removes the selected voice as inactive.
+            refreshVoice = !!window.SSNCompactVoices?.[ele.value] ||
+                ['supertonic', 'piper', 'espeak', 'kokoro', 'kitten', 'edge'].includes(ele.value);
+            if (!refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
         // Check if this is a select element with language/voice options
@@ -9292,9 +9526,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
                     targetElement.raw = updateURL(`speechifylang=${langValue}`, targetElement.raw);
                     if (voiceValue) targetElement.raw = updateURL(`voicespeechify=${voiceValue}`, targetElement.raw);
                 } else if (paramValue === 'lang' || paramValue === 'systemlang') {
-                    // System TTS uses generic lang and voice
+                    // A language-only selection must not carry over a previous voice.
+                    targetElement.raw = removeQueryParamWithValue(targetElement.raw, 'voice');
                     targetElement.raw = updateURL(`lang=${langValue}`, targetElement.raw);
-                    targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
+                    if (voiceValue) targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
                 } else if (paramValue.endsWith('lang')) {
                     // Generic handling for other *lang parameters
                     const prefix = paramValue.slice(0, -4);
@@ -9314,8 +9549,8 @@ function handleOptionParam(ele, targetId, paramType, sync) {
         }
     }
     
+    if (refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
     if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
-        refreshTtsProviderParamControls(paramNum || '1', ele.value);
         const suffix = paramNum === '1' ? '' : paramNum;
         for (const key of ['Adaptive', 'Expressive']) {
             const toggle = document.getElementById('tts' + key + suffix);
@@ -9835,7 +10070,8 @@ function getPercentFromChromaValue(chromaValue) {
     return Math.max(0, Math.min(100, percent));
 }
 
-function normalizeParamKey(key) {
+function normalizeParamKey(key, targetId) {
+    if (targetId === 'hypemeter' && key === 'opacity') return 'pageopacity';
     return key === 'chromaalpha' || key === 'chromacolor' ? 'chroma' : key;
 }
 
@@ -9894,7 +10130,7 @@ function handleNumberSetting(ele, sync) {
             (targetId === 'leaderboard' && (settingValue === 'updateinterval' || settingValue === 'rotateinterval'));
         if (isStandaloneNumber || (checkbox && checkbox.checked)) {
             const targetElement = document.getElementById(targetId);
-            const effectiveKey = normalizeParamKey(settingValue);
+            const effectiveKey = normalizeParamKey(settingValue, targetId);
             targetElement.raw = removeQueryParamWithValue(targetElement.raw, effectiveKey);
             let valueForParam = ele.value;
             if (settingValue === 'chromaalpha') {
@@ -11837,6 +12073,15 @@ try {
 			}
 
 			const edit = request.forPopup.chatBackgroundEdit;
+			const alertPreset = request.forPopup.alertPresetApplied;
+			if (ssapp && alertPreset && /^(follow|like|sub|dono|bits)style$/.test(alertPreset.key)) {
+				populateAlertPresets();
+				const picker = document.getElementById("multi-alert-" + alertPreset.key);
+				if (picker && Array.from(picker.options).some(option => option.value === alertPreset.value)) {
+					picker.value = alertPreset.value;
+					updateSettings(picker, false);
+				}
+			}
 			if ((request.forPopup.chatPresetApplied || edit) &&
 				(ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
 				if (edit) setChatPageBackground(edit.path, edit.value, false);
@@ -12430,7 +12675,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 { url: resolveBase + "tokenizer.json", cacheName: "transformers-cache", label: "tokenizer.json" },
                 { url: resolveBase + "tokenizer_config.json", cacheName: "transformers-cache", label: "tokenizer_config.json" },
                 { url: modelUrl, cacheName: "transformers-cache", label: modelFile },
-                { url: voiceUrl, cacheName: "kokoro-voices", label: voice + ".bin" }
+                // Extension and desktop packages already contain their local voices.
+                ...(/^https?:/.test(voiceUrl) ? [{ url: voiceUrl, cacheName: "kokoro-voices", label: voice + ".bin", bytes: 522240 }] : [])
             ]
         };
     },
@@ -12495,7 +12741,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             let cached = 0;
             for (const file of assetSet.files) {
                 const cache = await caches.open(file.cacheName);
-                if (await cache.match(file.url)) {
+                if (await this.hasKokoroAsset(cache, file)) {
                     cached++;
                 }
             }
@@ -12548,13 +12794,21 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         return bytes + " B";
     },
 
+    async hasKokoroAsset(cache, file) {
+        const stored = await cache.match(file.url);
+        if (!stored) return false;
+        if (!file.bytes || (await stored.arrayBuffer()).byteLength === file.bytes) return true;
+        await cache.delete(file.url);
+        return false;
+    },
+
     async fetchAndCacheKokoroAsset(file, signal, onProgress) {
         const cache = await caches.open(file.cacheName);
-        if (await cache.match(file.url)) {
+        if (await this.hasKokoroAsset(cache, file)) {
             return { skipped: true, loaded: 0, total: 0 };
         }
 
-        const response = await fetch(file.url, { signal });
+        const response = await fetch(file.url, file.bytes ? { signal, cache: "no-store" } : { signal });
         if (!response.ok) {
             throw new Error(`Download failed for ${file.label} (${response.status})`);
         }
@@ -12584,6 +12838,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             throw new DOMException("Download cancelled", "AbortError");
         }
 
+        if (file.bytes && blob.size !== file.bytes) throw new Error("Invalid Kokoro voice data");
         await cache.put(file.url, new Response(blob, {
             status: response.status,
             statusText: response.statusText,
@@ -12739,6 +12994,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             
             // System TTS settings
             system: {
+                languageEnabled: systemLanguageEnabled,
                 lang: systemLanguageEnabled ? systemLanguageSelect?.selectedOptions[0]?.dataset.lang || 'en-US' : 'en-US',
                 voice: systemLanguageEnabled ? systemLanguageSelect?.selectedOptions[0]?.dataset.name : null,
                 rate: getParam('rate') ? getNumber('rate', 1.0) : 1.0,
@@ -12901,8 +13157,18 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 .catch(error => this.showFeedback(error.message, 'error', section));
             return;
         }
+        if (provider === 'system') populateSystemVoiceDropdowns();
+        const settings = this.getSettings(section);
+        const voiceSelect = document.getElementById(provider + "VoiceSelect" + section);
+        const filter = document.getElementById(provider + "VoiceSelect" + section + "Language");
+        if (filter?.value && voiceSelect && localTtsVoiceLanguage(voiceSelect, voiceSelect.value) !== filter.value) {
+            this.showFeedback("Select a voice for " + filter.options[filter.selectedIndex].text + " first.", "warning", section);
+            voiceSelect.focus();
+            return;
+        }
         const testPhrase = getLocalTtsSample(provider,
-            document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
+            provider === 'system' ? settings.system.lang :
+                document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
             document.getElementById('piperVoiceSelect' + section)?.value,
             document.getElementById('espeakVoiceSelect' + section)?.value,
             document.getElementById('googleVoiceName' + section)?.value ||
@@ -12915,9 +13181,6 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(provider) || window.SSNCompactVoices?.[provider])) {
             this.showFeedback("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.", 'error', section, 0);
             return;
-        }
-        if (provider === "system") {
-            populateSystemVoiceDropdowns();
         }
         const serviceName = this.getServiceName(section);
         
@@ -12942,7 +13205,6 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         this.showFeedback(`Testing ${serviceName}...`, 'info', section, provider === 'kokoro' ? 0 : 5000);
         
         const originalOnEnded = this.audio?.onended;
-        const settings = this.getSettings(section);
 
         // Add success feedback after audio plays
         if (this.audio) {
@@ -13095,8 +13357,20 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             desktopBridge = desktopBridge || window.parent?.ninjafy || window.parent?.electronApi;
         } catch (_) {}
 
+        const language = String(settings.system.lang || '').toLowerCase();
+        const base = language.split('-')[0];
+        const local = Array.from(document.getElementById('espeakVoiceSelect')?.options || []);
+        const fallback = settings.system.languageEnabled &&
+            (local.find(o => o.value === language) || local.find(o => o.value.split('-')[0] === base));
+        const playFallback = () => {
+            this.lastDesktopSystemTts = { voice: "eSpeak", lang: settings.system.lang, fallback: true };
+            return this.espeakTTS(text, settings, section, fallback.value);
+        };
+        const voices = this.voices && this.voices.length ? this.voices : populateSystemVoiceDropdowns();
+        let matchingVoice = resolvePopupSystemVoice(voices, settings.system.voice, language);
+        const missing = !matchingVoice && !voices.some(v => popupSystemVoiceLanguageRank(v, language, base) < 2);
         if (ssapp && /Linux/i.test(navigator.platform || "") && !window.speechSynthesis?.getVoices().length) {
-            return this.espeakTTS(text, settings, section, settings.system.lang || "en");
+            return this.espeakTTS(text, settings, section, fallback?.value || settings.system.lang || "en");
         }
 
         if (ssapp && desktopBridge && typeof desktopBridge.systemTts === "function") {
@@ -13114,6 +13388,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     lang: response?.lang || ""
                 };
                 if (this.cancelRequested) return;
+                if (fallback && response?.lang && popupSystemVoiceLanguageRank(response, language, base) === 2 &&
+                    (!matchingVoice || popupSystemVoiceLanguageRank(matchingVoice, language, base) < 2)) {
+                    if (missing) return playFallback();
+                    throw new Error("No Windows voice for " + language);
+                }
 
                 const wavBuffer = response?.wavBuffer || response;
                 const audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
@@ -13139,6 +13418,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             }
         }
 
+        if (missing && fallback) return playFallback();
         if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
             throw new Error("System speech is unavailable here. Choose another TTS provider.");
         }
@@ -13149,19 +13429,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         utterance.volume = settings.volume;
         utterance.pitch = settings.system.pitch;
         
-        const voices = this.voices && this.voices.length ? this.voices : populateSystemVoiceDropdowns();
-        if (!voices || !voices.length) {
+        if (!voices.length) {
             throw new Error("No system voices are available yet. Retry, or choose another TTS provider.");
         }
-        let matchingVoice = resolvePopupSystemVoice(voices, settings.system.voice, settings.system.lang);
         if (!matchingVoice) {
             // Match TTS.findFallbackSystemVoice: use browser order, not the dropdown's default-first order.
             const availableVoices = window.speechSynthesis.getVoices().filter(voice =>
                 voice && voice.name && !voice.name.includes("Siri"));
-            const language = String(settings.system.lang || "").toLowerCase();
-            const languageBase = language.split("-")[0];
             matchingVoice = availableVoices.find(voice => String(voice.lang || "").toLowerCase() === language) ||
-                availableVoices.find(voice => languageBase && String(voice.lang || "").toLowerCase().split("-")[0] === languageBase) ||
+                availableVoices.find(voice => base && String(voice.lang || "").toLowerCase().split("-")[0] === base) ||
                 availableVoices.find(voice => voice.default) || availableVoices[0];
         }
         if (matchingVoice) {
@@ -13218,6 +13494,14 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }
     },
 	async kokoroTTS(text, settings, section = this.currentTtsSection || "") {
+        const token = {};
+        this.audioFetchToken = token;
+        const current = () => this.audioFetchToken === token && !this.cancelRequested;
+        const failed = error => {
+            if (!current()) return;
+            this.showFeedback(this.localSpeechError(error, "Kokoro audio could not play. Check your audio output."), "error", section, 0);
+            this.finishedAudio(section);
+        };
 		try {
             this.premiumQueueActive = true;
             this.cancelRequested = false;
@@ -13229,7 +13513,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					// Get WAV buffer directly from main process
 					
 					const wavBuffer = await ipcRenderer.invoke("tts", {text, settings: (settings?.kokoro || {} )});
-                    if (this.cancelRequested) {
+                    if (!current()) {
                         return;
                     }
 					
@@ -13241,7 +13525,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					this.activeAudioElement = audioElement;
                     this.activeAudioUrl = URL.createObjectURL(audioBlob);
 					audioElement.src = this.activeAudioUrl;
+					audioElement.onerror = failed;
 					audioElement.onended = () => {
+                        if (!current()) return;
                         this.showFeedback("Audio played here. Check OBS playback separately.", 'success', section);
                         this.finishedAudio(section);
                     };
@@ -13252,18 +13538,18 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					return;
 			  } catch (error) {
 				console.error("Error playing TTS:", error);
-				throw new Error("Error playing TTS. Try upgrading your app or perhaps your system ins't compatible");
+				throw error;
 			  }
 			}
 			
 			if (!kokoroTtsInstance) {
                 this.showFeedback("Loading Kokoro TTS. First use may download a large model and can take a while.", 'warning', section, 0);
 				const initialized = await initKokoro(true);
-                if (this.cancelRequested) {
+                if (!current()) {
                     return;
                 }
 				if (!initialized) {
-                    this.showFeedback("Kokoro could not load. Retry, or choose Piper for a lighter voice.", "error", section, 0);
+                    this.showFeedback(this.localSpeechError(kokoroLoadError, "Kokoro could not load. Retry, or choose Piper for a lighter voice."), "error", section, 0);
 					this.finishedAudio(section);
 					return;
 				}
@@ -13276,7 +13562,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 			
 			const audioElement = document.createElement("audio");
             this.activeAudioElement = audioElement;
+			audioElement.onerror = failed;
 			audioElement.onended = () => {
+                if (!current()) return;
                 this.showFeedback("Audio played here. Check OBS playback separately.", 'success', section);
                 this.finishedAudio(section);
             };
@@ -13288,13 +13576,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 			});
 
 			for await (const { audio } of stream) {
-                if (this.cancelRequested) {
+                if (!current()) {
                     return;
                 }
-				if (!audio) {
-					this.finishedAudio(section);
-					return;
-				}
+				if (!audio) throw new Error("Kokoro returned no audio.");
 				
 				const audioBlob = audio.toBlob();
                 if (this.activeAudioUrl) {
@@ -13310,16 +13595,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     this.setTestRunning(section, true, "Playing...");
 					await audioElement.play();
 				} catch (e) {
-					this.finishedAudio(section);
-					console.error(e);
-					errorlog("REMEMBER TO CLICK THE PAGE FIRST - audio won't play until you do");
+					failed(e);
+                    return;
 				}
 			}
-            if (!this.activeAudioUrl && !this.cancelRequested) {
-                this.finishedAudio(section);
-            }
+            if (!this.activeAudioUrl && current()) throw new Error("Kokoro returned no audio.");
 		} catch (e) {
+            if (!current()) return;
 			console.error("Kokoro TTS error:", e);
+            this.showFeedback(this.localSpeechError(e, "Kokoro could not generate speech. Try another voice."), "error", section, 0);
 			this.finishedAudio(section);
 		}
 	},
@@ -13367,9 +13651,23 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             await audio.play();
         } catch (error) {
             if (this.audioFetchToken !== token) return;
-            this.showFeedback("eSpeak: " + error.message, 'error', section);
+            console.error("eSpeak preview failed", error);
+            this.showFeedback(this.localSpeechError(error, "eSpeak could not generate speech. Try another voice."), 'error', section);
             this.finishedAudio(section);
         }
+    },
+
+    localSpeechError(error, fallback) {
+        const message = error && error.message || "";
+        if (error && error.name === "NotAllowedError") return "Audio blocked. Click Test to allow playback.";
+        if (/unknown voice|invalid voice|choose a valid .*voice|voice (?:"[^"]*" )?(?:not found|unavailable)|not included/i.test(message)) {
+            return "Voice unavailable. Choose another voice.";
+        }
+        if (/download|failed to fetch|networkerror|failed to load|could not load|invalid kokoro voice data/i.test(message)) {
+            return "Speech download failed. Check your connection and try again.";
+        }
+        if (error && error.name === "NotSupportedError") return "Audio could not play. Try another voice.";
+        return fallback;
     },
 
     async piperTTS(text, settings, section = "") {
@@ -13430,7 +13728,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             await audio.play();
         } catch (error) {
             if (this.localPiperTest !== token) return;
-            this.showFeedback("Piper: " + error.message, 'error', section, 0);
+            console.error("Piper preview failed", error);
+            this.showFeedback(this.localSpeechError(error, "Piper could not generate speech. Try another voice."), 'error', section, 0);
             this.finishedAudio(section);
         } finally {
             this.piperPreviewBusy = false;
@@ -14036,6 +14335,7 @@ var TextSplitterStream = null;
 var KokoroTTS = false;
 var kokoroDownloadInProgress  = null;
 var kokoroTtsInstance = null;
+var kokoroLoadError = null;
 
 function getKokoroAssets() {
 	return window.SSNKokoroAssets || {
@@ -14112,9 +14412,6 @@ async function initKokoro(browserOnly = false) {
 			let module;
 			if (location.protocol === 'chrome-extension:') {
 				module = await import('./thirdparty/kokoro-bundle.es.ext.js');
-			} else if (location.origin === 'https://beta.socialstream.ninja') {
-				const bundle = 'https://cache.socialstream.ninja/beta/thirdparty/kokoro-bundle.es.js';
-				module = await import(bundle);
 			} else {
 				module = await import('./thirdparty/kokoro-bundle.es.js');
 			}
@@ -14129,6 +14426,7 @@ async function initKokoro(browserOnly = false) {
 			kokoroDownloadInProgress = false;
 			return true;
 		} catch (error) {
+			kokoroLoadError = error;
 			console.error('Failed to initialize Kokoro:', error);
 			kokoroDownloadInProgress = false;
 			return false;
@@ -14369,6 +14667,7 @@ function reorderGlobalSettingsSections() {
 
     const commonSectionIds = [
         'wrapper-profiles-options',
+        'wrapper-blocked-users-options',
         'wrapper-privhostbot-options-ext',
         'wrapper-session-options',
         'wrapper-export-options'
@@ -14475,7 +14774,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
         });
     });
     setupPopupPanelEditor();
-    setupPopupTabs();
+    setupPopupTabs(revealPopupSearchResult);
     reorderGlobalSettingsSections();
     ensureLazySourcesLoaded();
 	setupDynamicCustomUrlControls();
@@ -14829,6 +15128,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	syncChatOverlayTemplateConfig(getSelectedChatOverlayTemplatePath());
 	moveHypetrainOptionsIntoMetaSection();
 
+	setupHypePreview();
 	attachOverlayPreviewControls('multialerts', [
 		{ id: 'multi-alert-preview-like', descriptor: () => buildMultiAlertPreviewDescriptor('like') },
 		{ id: 'multi-alert-preview-follow', descriptor: () => buildMultiAlertPreviewDescriptor('follow') },
@@ -14869,36 +15169,55 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	try {
 		
 		
-		const textInputs = document.querySelectorAll('.textInputContainer');
-		textInputs.forEach(container => {
-		  const input = container.querySelector('.textInput');
-		  if (!input) return;
-		  
-		  const id = input.id;
-		  if (userTypes.includes(id)) {
+		userTypes.forEach(id => {
+			const input = getUsernameInput(id);
+			if (!input) return;
+			const editor = input.closest('.popup-user-list');
+			const container = editor || input.closest('.textInputContainer');
+			if (!container) return;
 			input.classList.add('hidden');
-			
+
 			const listContainer = document.createElement('div');
 			listContainer.className = 'username-list-container';
 			listContainer.id = `${id}List`;
-			
+
 			const addContainer = document.createElement('div');
 			addContainer.className = 'add-username-container';
-			
 			addContainer.innerHTML = `
-				<input type="text" id="new${id}" placeholder="Add username">
+				<input type="text" id="new${id}" placeholder="${editor ? 'Username or user ID' : 'Add username'}">
 				<select id="new${id}Type"><option value="" selected data-translate="all-sources">All sources</option></select>
-				<button id="add${id}" data-translate="captions-add">Add</button>
+				<button type="button" id="add${id}" data-translate="captions-add">Add</button>
 			`;
-			
-			container.parentNode.classList.add("isolate");
-			container.parentNode.insertBefore(listContainer, container.nextSibling);
-			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
+
+			const label = container.querySelector('[data-translate]');
+			if (editor) {
+				const field = addContainer.querySelector('input');
+				field.autocomplete = 'off';
+				label.id = id + 'Label';
+				field.setAttribute('aria-labelledby', label.id);
+				if (editor.classList.contains('popup-toggle-row')) {
+					const count = document.createElement('span');
+					count.className = 'popup-user-count';
+					count.setAttribute('role', 'status');
+					const search = document.createElement('input');
+					search.type = 'search';
+					search.placeholder = 'Find by name or source';
+					search.setAttribute('aria-label', search.placeholder);
+					search.setAttribute('aria-controls', listContainer.id);
+					search.addEventListener('input', () => filterPopupUserList(search));
+					editor.append(count, addContainer, search, listContainer);
+				} else {
+					editor.append(addContainer, listContainer);
+				}
+			} else {
+				// Featured chat uses the original picker and tag layout.
+				container.parentNode.classList.add('isolate');
+				container.after(listContainer, addContainer);
+			}
 			const sourceInput = document.getElementById(`new${id}Type`);
-			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', container.querySelector('[data-translate]'));
-		  }
+			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', label);
 		});
-		
+
 		userTypes.forEach(type => {
 		  try {
 			document.getElementById(`${type}List`).addEventListener('click', (e) => {
@@ -15049,7 +15368,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		if (/^(script|style|template|option|br)$/i.test(element.tagName || '')) {
 			return true;
 		}
-		return !!(element.closest && element.closest('.link-help-content, option, script, style, template'));
+		return !!(element.closest && element.closest('.link-help-content, .popup-user-links, .popup-user-row, option, script, style, template'));
 	}
 
 	function addPopupSearchSynonyms(parts) {
@@ -15213,6 +15532,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		if (!element) {
 			return 'Open matching option';
 		}
+		if (element.matches('.popup-user-list')) {
+			const label = element.querySelector('.popup-user-label [data-translate]') || document.getElementById('userDisplayAliasesLabel');
+			return label.textContent.trim();
+		}
 		// A composite control (chips, pickers) names itself instead of listing its contents.
 		var explicitLabel = element.getAttribute('data-search-label');
 		if (explicitLabel) {
@@ -15315,7 +15638,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		}
 		if (gameQuery && openGameSearch) openGameSearch(gameQuery);
 		setPopupSearchMatch(target);
-		target.scrollIntoView({block: 'center'});
+		if (target.classList.contains('popup-user-list')) {
+			// Centering a long list can leave its controls under the sticky toolbar.
+			var start = target.previousElementSibling ? target : wrapper;
+			var offset = start.getBoundingClientRect().top - document.getElementById('popupSearchToolbar').getBoundingClientRect().bottom;
+			restorePopupScrollTop(getPopupScrollTop() + offset - 6);
+			target.querySelector('.add-username-container input').focus({ preventScroll: true });
+		} else {
+			target.scrollIntoView({block: 'center'});
+		}
 		if (target.id === 'copyFlowActionsObs') target.focus();
 		setTimeout(function() {
 			target.classList.remove('popup-search-match');
@@ -16452,16 +16783,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	// Spotify Command Permissions
+	let spotifyCommandSettingsLoaded = false;
 	function initSpotifyCommandSettings() {
 		const commandRows = document.querySelectorAll('.spotify-command-row');
 		if (!commandRows.length) return;
 
-		// Load saved settings
-		chrome.storage.local.get(['settings'], function(result) {
+		// Show the saved settings. They come from the background: the desktop app menu has no settings storage of its own.
+		applySpotifyCommandSettings = function(settings) {
 			// Settings stored as { json: string, object: parsed } - access .object
-			const permissions = result.settings?.spotifyCommandPermissions?.object || {};
-			const disabledCommands = result.settings?.spotifyDisabledCommands?.object || [];
-			const customTriggers = result.settings?.spotifyCommandTriggers?.object || {};
+			const permissions = settings?.spotifyCommandPermissions?.object || {};
+			const disabledCommands = Array.isArray(settings?.spotifyDisabledCommands?.object) ? settings.spotifyDisabledCommands.object : [];
+			const customTriggers = settings?.spotifyCommandTriggers?.object || {};
 
 			commandRows.forEach(row => {
 				const command = row.dataset.command;
@@ -16482,13 +16814,14 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					cb.checked = rolesToApply.includes(cb.value);
 				});
 
-				// Apply custom triggers (fallback to default command)
-				if (triggerInput) {
-					triggerInput.value = customTriggers[command] || triggerInput.value || command;
+				// Apply custom triggers (fallback to default command), leaving a name that is being typed alone
+				if (triggerInput && triggerInput !== document.activeElement) {
+					triggerInput.value = customTriggers[command] || command;
 				}
 			});
-
-		});
+			spotifyCommandSettingsLoaded = true;
+		};
+		if (spotifyCommandSettingsSnapshot) applySpotifyCommandSettings(spotifyCommandSettingsSnapshot);
 
 		// Save on change
 		commandRows.forEach(row => {
@@ -16527,6 +16860,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function saveSpotifyCommandSettings() {
+		// Until the saved values are shown the rows still hold defaults, and saving those would erase the real ones.
+		if (!spotifyCommandSettingsLoaded) return;
 		const commandRows = document.querySelectorAll('.spotify-command-row');
 		const permissions = {};
 		const disabledCommands = [];
@@ -17958,6 +18293,13 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
+    if (provider === 'system') {
+        const language = String(selectedVoice || '').toLowerCase().split(/[-_]/)[0];
+        const pack = Object.entries(window.SSNPiperVoices || {}).find(([key]) => key.startsWith(language + '_'));
+        if (pack?.[1][1]) return pack[1][1];
+        provider = 'espeak';
+        espeakVoice = /^pt[-_]pt$/i.test(selectedVoice) ? 'pt-PT' : language;
+    }
     if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper', 'supertonic'].includes(provider)) {
         const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
         if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
@@ -18009,6 +18351,10 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
     if (/^et(?:$|[_-])/i.test((provider === 'google' ? googleVoice : voice) || '')) return 'Tere! Aitäh, et liitusid vestlusega. Mida me täna mängime?';
     return 'The quick brown fox jumps over the lazy dog';
 }
+function localTtsVoiceLanguage(voices, id) {
+    const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
+    return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
+}
 function setupLocalTtsLanguageFilters() {
     document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"], select[id^="paradeeVoiceSelect"], select[id^="kittenminiVoiceSelect"], select[id^="sanoVoiceSelect"]').forEach(function(voices) {
         if (document.getElementById(voices.id + 'Language')) return;
@@ -18016,10 +18362,7 @@ function setupLocalTtsLanguageFilters() {
         filter.id = voices.id + 'Language';
         filter.setAttribute('aria-label', 'Filter voices by language');
         filter.style.cssText = 'display:block;max-width:100%;margin:6px 0';
-        const languageOf = function(id) {
-            const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
-            return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
-        };
+        const languageOf = id => localTtsVoiceLanguage(voices, id);
         const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish',
             cs: 'Czech', id: 'Indonesian', ko: 'Korean', zh: 'Mandarin Chinese', ne: 'Nepali', nl: 'Dutch',
             ro: 'Romanian', sw: 'Swahili', tr: 'Turkish', vi: 'Vietnamese' };
@@ -18055,7 +18398,7 @@ function openSpotlightChatPreview() {
     const live = new URL(link.raw || "stream-chat.html", window.location.href);
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
     const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
-        "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
+        "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos", "stripmemberships",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
         "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",

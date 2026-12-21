@@ -919,6 +919,10 @@
         }).catch(function () {});
         return true;
     };
+    window.getBreaksDisplayStatus = function () {
+        var board = privateState.breaks && privateState.breaks.active;
+        return board ? { visible: !!board.visible, highlighted: !!board.highlight, spots: board.spots.length } : null;
+    };
     // Public remote keys use the existing display-only whitelist. Never accept a private patch here.
     window.handleBreaksDisplayRequest = function (action) {
         var job = queue.then(async function () {
