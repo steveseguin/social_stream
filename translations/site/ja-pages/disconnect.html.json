@@ -1,0 +1,24 @@
+{
+  "strings": {
+    "Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.": "ログアウトと同時にアクセス権の取り消しをサービスにリクエストします。他の端末で Google に再ログインする必要が生じる場合があります。Twitch と Kick では上記のリンクからアカウントとアプリの連携を解除してください。",
+    "Choose a platform": "サービスを選ぶ",
+    "Disconnect Social Stream Ninja": "Social Stream Ninja の連携を解除する",
+    "Find the app in \"Connections\". Select \"Disconnect\" and confirm.": "「接続」でアプリを探し、「接続を解除」を選んで確認します。",
+    "Find the app you created for SSN and select \"Remove access\".": "SSN 用に作成したアプリを探し、「アクセス権を削除」を選びます。",
+    "Forgets this login locally. The app keeps its permissions.": "この環境に保存したログイン情報を削除します。アプリの権限は残ります。",
+    "If the app is missing, check Apps and websites.": "見つからない場合は「アプリとウェブサイト」を確認してください。",
+    "In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.": "Facebook の画面では「Sign out」、Instagram の画面では「Clear sign-in」を選びます。上記の Facebook リンクから権限を削除してください。",
+    "Options for signing out of YouTube": "YouTube のログアウト方法の選択画面",
+    "Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.": "一覧を再読み込みし、アクセス権が削除されたことを確認します。チャットページを開いたりチャンネル名を入力したりしただけなら、解除するアプリがない場合もあります。",
+    "Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).": "Social Stream Ninja (SSN) をアンインストールした後でも、アカウント設定でアクセス権を削除できます。",
+    "Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.": "YouTube、Twitch、Kick の WebSocket ウィンドウで「Sign out」を選びます。Lite では Sources から YouTube または Twitch を開きます。「Disconnect」はログイン状態を保ったまま取得を停止します。",
+    "Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.": "Google アカウントへのアクセス権を持つアプリを選びます。「詳細を表示」から「アクセス権を削除」を選び、確認します。",
+    "Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.": "SSN で使っていたアカウントにログインします。Social Stream Ninja または許可したアプリの名前を探します。ボット用の別アカウントがある場合は、そちらでも同じ操作を行います。",
+    "Sign out and revoke access": "ログアウトしてアクセス権を取り消す",
+    "Sign out here": "ここでログアウト",
+    "Sign out in SSN": "SSN でログアウトする",
+    "Under \"Other Connections\", select \"Disconnect\" next to the app and confirm.": "「その他の接続」でアプリの横の「接続を解除」を選び、確認します。",
+    "Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.": "Instagram の場合も、アクセスを許可した Facebook プロフィールを使います。「ビジネス統合」で「削除」を選び、確認します。",
+    "YouTube sign-out button in Lite": "Lite の YouTube ログアウトボタン"
+  }
+}

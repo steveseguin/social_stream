@@ -1,0 +1,24 @@
+{
+  "strings": {
+    "Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.": "يطلب أيضاً من المنصة سحب إذن الوصول. قد تطلب Google تسجيل الدخول من جديد على أجهزة أخرى. لإزالة التطبيق من حسابك على Twitch أو Kick، استخدم الروابط أعلاه.",
+    "Choose a platform": "اختر المنصة",
+    "Disconnect Social Stream Ninja": "إلغاء ربط Social Stream Ninja",
+    "Find the app in \"Connections\". Select \"Disconnect\" and confirm.": "ابحث عن التطبيق ضمن \"الاتصالات\". اختر \"قطع الاتصال\" وأكّد الإجراء.",
+    "Find the app you created for SSN and select \"Remove access\".": "ابحث عن التطبيق الذي أنشأته لاستخدامه مع SSN واختر \"إزالة إذن الوصول\".",
+    "Forgets this login locally. The app keeps its permissions.": "يحذف بيانات تسجيل الدخول المحفوظة محلياً. يحتفظ التطبيق بالأذونات.",
+    "If the app is missing, check Apps and websites.": "إذا لم تجد التطبيق، راجع التطبيقات ومواقع الويب.",
+    "In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.": "في نافذة Facebook اختر \"Sign out\"، وفي نافذة Instagram اختر \"Clear sign-in\". اسحب الأذونات عبر رابط Facebook أعلاه.",
+    "Options for signing out of YouTube": "خيارات تسجيل الخروج من YouTube",
+    "Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.": "حدّث القائمة للتأكد من سحب الإذن. إذا كنت قد فتحت صفحة الدردشة فقط أو أدخلت اسم قناة، فقد لا يكون هناك تطبيق لإزالته.",
+    "Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).": "يمكنك سحب الإذن بالوصول من إعدادات حسابك حتى بعد إزالة تطبيق Social Stream Ninja (SSN).",
+    "Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.": "اختر \"Sign out\" في نافذة WebSocket الخاصة بمنصة YouTube أو Twitch أو Kick. في Lite، افتح Sources للوصول إلى YouTube أو Twitch. يوقف \"Disconnect\" استقبال الرسائل مع إبقاء حسابك مسجّلاً.",
+    "Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.": "اختر التطبيق الذي يمكنه الوصول إلى حسابك على Google. اختر \"عرض التفاصيل\" ثم \"إزالة إذن الوصول\" وأكّد الإجراء.",
+    "Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.": "سجّل الدخول بالحساب الذي استخدمته مع SSN. ابحث عن Social Stream Ninja أو اسم التطبيق الذي منحته الإذن. كرر الخطوات لحساب البوت إذا كان له حساب مستقل.",
+    "Sign out and revoke access": "تسجيل الخروج وسحب إذن الوصول",
+    "Sign out here": "تسجيل الخروج هنا",
+    "Sign out in SSN": "تسجيل الخروج في SSN",
+    "Under \"Other Connections\", select \"Disconnect\" next to the app and confirm.": "ضمن \"الاتصالات الأخرى\"، اختر \"قطع الاتصال\" بجوار التطبيق وأكّد الإجراء.",
+    "Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.": "استخدم الملف الشخصي على Facebook الذي منحت الإذن من خلاله، حتى لو كان الإذن يخص Instagram. ضمن \"عمليات دمج الأعمال\"، اختر \"إزالة\" وأكّد الإجراء.",
+    "YouTube sign-out button in Lite": "زر تسجيل الخروج من YouTube في Lite"
+  }
+}

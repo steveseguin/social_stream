@@ -63,12 +63,13 @@
 	function start(c, update, inline) {
 		var source = c.ssninput, share = source === "share", obs = source === "obs";
 		var app = source === "app", voiceSince = 0;
+		var obsMic = !inline && window.obsstudio && (!source || source === "mic");
 		var memory = "ssn-input-" + (obs ? "obs" : "mic") + "-" + (params.get("t") || location.pathname);
 		var saved = "";
 		try { saved = localStorage.getItem(memory) || ""; } catch (e) {}
 		var state = { level:0, talking:false, live:false, bins:null, rate:0, history:new Float32Array(160) };
 		var visible = true, active = true;
-		var current, raf, last = 0, lastPeak = -Infinity, quietSince = 0, armed = true;
+		var current = null, raf, last = 0, lastPeak = -Infinity, quietSince = 0, armed = true;
 		var panel = document.createElement("div"), button = document.createElement("button");
 		var timer, password, picker = document.createElement("select");
 		var label = inline ? "Test input" : obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
@@ -77,6 +78,35 @@
 		button.style.cssText = picker.style.cssText = "min-width:0;max-width:100%;padding:5px 8px;border:1px solid #fff9;border-radius:5px;background:#14131d;color:white;font:600 13px system-ui;cursor:pointer;pointer-events:inherit";
 		picker.setAttribute("aria-label", obs ? "OBS audio input" : "Microphone");
 		picker.style.display = "none";
+		if (obsMic) {
+			// OBS Interact skips native popup menus. Expand the same select inside the source.
+			panel.style.alignItems = "flex-end";
+			button.style.flexShrink = "0";
+			button.style.maxWidth = "48%";
+			picker.style.colorScheme = "dark";
+			picker.style.overflowY = "auto";
+			picker.style.maxHeight = "calc(100vh - 12px)";
+			function expand(event) {
+				event.preventDefault();
+				picker.size = Math.min(5, picker.options.length);
+				picker.focus();
+				var selected = picker.options[picker.selectedIndex];
+				if (selected) selected.scrollIntoView({block:"nearest"});
+			}
+			picker.onmousedown = function (event) {
+				if (!event.button && picker.size <= 1) expand(event);
+			};
+			picker.onkeydown = function (event) {
+				if (event.key === "Escape") picker.blur();
+				else if (event.key === " " || event.key === "Enter" || (event.altKey && event.key === "ArrowDown")) {
+					if (picker.size <= 1) expand(event);
+					else picker.blur();
+				}
+			};
+			picker.onclick = function (event) { if (event.target !== picker) picker.blur(); };
+			picker.onblur = function () { picker.size = 1; };
+			window.addEventListener("blur",hide);
+		}
 		if (obs) {
 			password = document.createElement("input");
 			password.type = "password"; password.autocomplete = "off";
@@ -123,7 +153,12 @@
 			state.level = state.raw = state.rate = voiceSince = 0; state.bins = null; state.history.fill(0);
 			quietSince = 0; armed = true; lastPeak = -Infinity;
 			update(state, false);
-			picker.style.display = "none"; picker.textContent = "";
+			if (obsMic) {
+				picker.disabled = false;
+				if (!saved) picker.selectedIndex = 0;
+			} else {
+				picker.style.display = "none"; picker.textContent = "";
+			}
 			if (password) { password.value = ""; password.style.display = ""; }
 			button.textContent = message || label;
 			reveal();
@@ -206,7 +241,29 @@
 		}
 		function option(text, value) {
 			var item = document.createElement("option");
+			if (obsMic) item.style.cssText = "padding:4px 0;white-space:normal;overflow-wrap:anywhere";
 			item.textContent = text; item.value = value; picker.appendChild(item);
+		}
+		function listMicrophones(input, device, track) {
+			var devices = navigator.mediaDevices;
+			if (!devices || !devices.enumerateDevices) return;
+			devices.enumerateDevices().then(function (list) {
+				if (current !== input) return;
+				picker.textContent = "";
+				list.forEach(function (d) {
+					if (d.kind !== "audioinput" || (!input && (!d.label || !d.deviceId))) return;
+					option(d.label || "Microphone",d.deviceId);
+				});
+				picker.style.display = picker.options.length > 1 ? "" : "none";
+				if (picker.options.length > 1) {
+					picker.value = device || (track && track.getSettings && track.getSettings().deviceId) || picker.options[0].value;
+					if (!input && picker.selectedIndex < 0) {
+						option("Mic missing",device);
+						picker.lastChild.disabled = true;
+						picker.value = device;
+					}
+				}
+			}).catch(function () {});
 		}
 		// OBS exposes volume but no frequency bins. Use only the selected input's post-mute level.
 		async function mixer(input) {
@@ -263,6 +320,7 @@
 				if (!Audio || !devices || !(share ? devices.getDisplayMedia : devices.getUserMedia)) {
 					stop("Audio unavailable here"); return;
 				}
+				if (obsMic) picker.disabled = true;
 				input.context = new Audio();
 				var resumed = input.context.resume().then(function () { return true; },function () { return false; });
 				var constraints = { echoCancellation:false, noiseSuppression:false, autoGainControl:false };
@@ -295,15 +353,9 @@
 				state.rate = input.context.sampleRate / node.fftSize;
 				input.source = input.context.createMediaStreamSource(stream);
 				input.source.connect(node);
+				if (obsMic) picker.disabled = false;
 				ready();
-				if (!share && devices.enumerateDevices) devices.enumerateDevices().then(function (list) {
-					if (current !== input) return;
-					list.forEach(function (d) { if (d.kind === "audioinput") option(d.label || "Microphone",d.deviceId); });
-					if (picker.options.length > 1) {
-						picker.value = device || (track.getSettings && track.getSettings().deviceId) || picker.options[0].value;
-						picker.style.display = "";
-					}
-				}).catch(function () {});
+				if (!share) listMicrophones(input,device,track);
 			} catch (err) {
 				if (current === input && device && (err.name === "OverconstrainedError" || err.name === "NotFoundError")) {
 					saved = "";
@@ -316,8 +368,9 @@
 			var id = saved = picker.value;
 			try { localStorage.setItem(memory,id); } catch (e) {}
 			picker.blur();
+			if (!current) return;
 			if (!obs) { stop(); open(id); }
-			else if (current) { current.amplitude = 0; current.time = -Infinity; }
+			else { current.amplitude = 0; current.time = -Infinity; }
 		};
 		button.onclick = function () {
 			if (!inline) button.blur();
@@ -334,6 +387,8 @@
 		window.addEventListener("obsSourceActiveChanged",function (e) { active = !e.detail || e.detail.active !== false; });
 		if (app) open();
 		else {
+			// OBS may already expose named inputs. Choosing one never starts capture.
+			if (obsMic) listMicrophones(null,saved);
 			window.addEventListener("pointermove",reveal);
 			window.addEventListener("pointerdown",reveal);
 			panel.onfocusin = panel.onfocusout = reveal;

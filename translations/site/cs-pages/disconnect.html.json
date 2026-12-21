@@ -1,0 +1,24 @@
+{
+  "strings": {
+    "Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.": "Také požádá platformu o odebrání přístupu. Google může na jiných zařízeních vyžadovat nové přihlášení. U služeb Twitch a Kick odeberte aplikaci z účtu přes odkazy výše.",
+    "Choose a platform": "Vyberte platformu",
+    "Disconnect Social Stream Ninja": "Odpojení Social Stream Ninja",
+    "Find the app in \"Connections\". Select \"Disconnect\" and confirm.": "Najděte aplikaci v části \"Připojení\". Zvolte \"Odpojit\" a potvrďte.",
+    "Find the app you created for SSN and select \"Remove access\".": "Najděte aplikaci vytvořenou pro SSN a zvolte \"Odebrat přístup\".",
+    "Forgets this login locally. The app keeps its permissions.": "Smaže místní přihlášení. Aplikaci zůstanou oprávnění.",
+    "If the app is missing, check Apps and websites.": "Pokud aplikaci nevidíte, zkontrolujte část Aplikace a weby.",
+    "In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.": "V okně Facebooku zvolte \"Sign out\". V okně Instagramu zvolte \"Clear sign-in\". Oprávnění odeberte přes odkaz na Facebook výše.",
+    "Options for signing out of YouTube": "Možnosti odhlášení z YouTube",
+    "Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.": "Obnovte seznam a ověřte, že je přístup odebrán. Pokud jste jen otevřeli chat nebo zadali název kanálu, možná není co odebrat.",
+    "Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).": "Přístup můžete odebrat v nastavení účtu, i když už jste Social Stream Ninja (SSN) odinstalovali.",
+    "Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.": "V okně WebSocket pro YouTube, Twitch nebo Kick zvolte \"Sign out\". V Lite otevřete Sources pro YouTube nebo Twitch. \"Disconnect\" zastaví zachytávání a zachová přihlášení.",
+    "Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.": "Vyberte aplikaci s přístupem k účtu Google. Klikněte na \"Zobrazit podrobnosti\", pak na \"Odebrat přístup\" a potvrďte.",
+    "Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.": "Přihlaste se k účtu, který jste použili pro SSN. Najděte Social Stream Ninja nebo název aplikace, které jste udělili přístup. Postup zopakujte pro samostatný účet bota.",
+    "Sign out and revoke access": "Odhlásit se a odebrat přístup",
+    "Sign out here": "Odhlásit se zde",
+    "Sign out in SSN": "Odhlášení v SSN",
+    "Under \"Other Connections\", select \"Disconnect\" next to the app and confirm.": "V části \"Další připojení\" klikněte vedle aplikace na \"Odpojit\" a potvrďte.",
+    "Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.": "Použijte profil na Facebooku, ze kterého jste udělili přístup, a to i pro Instagram. V části \"Firemní integrace\" zvolte \"Odebrat\" a potvrďte.",
+    "YouTube sign-out button in Lite": "Tlačítko pro odhlášení z YouTube v Lite"
+  }
+}

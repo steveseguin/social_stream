@@ -1,0 +1,24 @@
+{
+  "strings": {
+    "Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.": "Також надсилає платформі запит на скасування доступу. На інших пристроях Google може попросити ввійти повторно. Для Twitch і Kick видаліть застосунок з облікового запису за посиланнями вище.",
+    "Choose a platform": "Виберіть платформу",
+    "Disconnect Social Stream Ninja": "Відключення Social Stream Ninja",
+    "Find the app in \"Connections\". Select \"Disconnect\" and confirm.": "Знайдіть застосунок у розділі \"Підключення\". Виберіть \"Відключити\" й підтвердьте дію.",
+    "Find the app you created for SSN and select \"Remove access\".": "Знайдіть застосунок, створений для SSN, і виберіть \"Скасувати доступ\".",
+    "Forgets this login locally. The app keeps its permissions.": "Видаляє локальний сеанс. Застосунок зберігає дозволи.",
+    "If the app is missing, check Apps and websites.": "Якщо застосунку немає, перевірте розділ \"Додатки й сайти\".",
+    "In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.": "У вікні Facebook виберіть \"Sign out\", а у вікні Instagram виберіть \"Clear sign-in\". Скасуйте дозволи за посиланням на Facebook вище.",
+    "Options for signing out of YouTube": "Варіанти виходу з YouTube",
+    "Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.": "Оновіть список і перевірте, чи скасовано доступ. Якщо ви лише відкрили сторінку чату або ввели назву каналу, можливо, відключати нічого.",
+    "Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).": "Ви можете скасувати доступ у налаштуваннях облікового запису, навіть якщо вже видалили Social Stream Ninja (SSN).",
+    "Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.": "У вікні WebSocket для YouTube, Twitch або Kick виберіть \"Sign out\". У Lite для YouTube чи Twitch відкрийте Sources. Кнопка \"Disconnect\" зупиняє збирання повідомлень і зберігає сеанс.",
+    "Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.": "Виберіть застосунок із доступом до облікового запису Google. Натисніть \"Переглянути деталі\", потім \"Скасувати доступ\" і підтвердьте дію.",
+    "Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.": "Увійдіть в обліковий запис, який використовували для SSN. Знайдіть Social Stream Ninja або назву застосунку, якому надали доступ. Повторіть ці дії для окремого облікового запису бота.",
+    "Sign out and revoke access": "Вийти й скасувати доступ",
+    "Sign out here": "Вийти на цьому пристрої",
+    "Sign out in SSN": "Вихід з облікового запису в SSN",
+    "Under \"Other Connections\", select \"Disconnect\" next to the app and confirm.": "У розділі \"Інші підключення\" натисніть \"Відключити\" поруч із застосунком і підтвердьте дію.",
+    "Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.": "Скористайтеся профілем Facebook, з якого надали доступ, зокрема й до Instagram. У розділі \"Бізнес-інтеграції\" виберіть \"Видалити\" та підтвердьте дію.",
+    "YouTube sign-out button in Lite": "Кнопка виходу з YouTube у Lite"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "strings": {
+    "Also asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to remove the app from your account.": "同時要求平台撤銷存取權。其他裝置可能需要重新登入 Google。若使用 Twitch 或 Kick，請透過上方連結從帳戶移除應用程式。",
+    "Choose a platform": "選擇平台",
+    "Disconnect Social Stream Ninja": "解除 Social Stream Ninja 的連結",
+    "Find the app in \"Connections\". Select \"Disconnect\" and confirm.": "在「連結」中找到應用程式，選取「中斷連結」並確認。",
+    "Find the app you created for SSN and select \"Remove access\".": "找到你為 SSN 建立的應用程式，選取「移除存取權」。",
+    "Forgets this login locally. The app keeps its permissions.": "清除此處儲存的登入資訊。應用程式仍保有權限。",
+    "If the app is missing, check Apps and websites.": "若找不到該應用程式，請查看「應用程式和網站」。",
+    "In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.": "在 Facebook 視窗選取 \"Sign out\"，在 Instagram 視窗選取 \"Clear sign-in\"。透過上方的 Facebook 連結撤銷權限。",
+    "Options for signing out of YouTube": "YouTube 登出選項",
+    "Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.": "重新整理清單，確認存取權已移除。若你只開啟過聊天室頁面或輸入過頻道名稱，可能沒有需要移除的應用程式。",
+    "Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).": "即使已解除安裝 Social Stream Ninja (SSN)，你仍可在帳戶設定中撤銷存取權。",
+    "Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.": "在 YouTube、Twitch 或 Kick 的 WebSocket 視窗選取 \"Sign out\"。在 Lite 中，開啟 Sources 下的 YouTube 或 Twitch。\"Disconnect\" 會停止擷取並保留登入狀態。",
+    "Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.": "選取可存取你 Google 帳戶的應用程式。依序選取「查看詳細資料」和「移除存取權」，然後確認。",
+    "Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.": "登入你在 SSN 使用的帳戶。找出 Social Stream Ninja 或你曾授權的應用程式名稱。如果機器人使用另一個帳戶，請在該帳戶重複操作。",
+    "Sign out and revoke access": "登出並撤銷存取權",
+    "Sign out here": "在此登出",
+    "Sign out in SSN": "在 SSN 登出",
+    "Under \"Other Connections\", select \"Disconnect\" next to the app and confirm.": "在「其他連結」中，選取應用程式旁的「中斷連結」並確認。",
+    "Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.": "請使用當初授權的 Facebook 個人檔案，Instagram 授權也一樣。在「商業整合」中選取「移除」並確認。",
+    "YouTube sign-out button in Lite": "Lite 中的 YouTube 登出按鈕"
+  }
+}
