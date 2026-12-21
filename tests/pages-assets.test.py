@@ -23,8 +23,11 @@ class BackgroundAssetsTest(unittest.TestCase):
             output = site.with_name("slim")
             site.mkdir()
             (site / ".nojekyll").touch()
+            published = [*scripts, "index.html", "es/docs/index.html", "es/docs/search-index.json",
+                         "translations/es.json", "translations/site/runtime/index.html.json"]
+            catalog = "translations/site/es-pages/index.html.json"
             for edition in (site, site / "beta"):
-                for name in [*scripts, "index.html", "thirdparty/model.bin", "audio/clip.mp3", "overlays/scenery/bg.mp4"]:
+                for name in [*published, catalog, "thirdparty/model.bin", "audio/clip.mp3", "overlays/scenery/bg.mp4"]:
                     target = edition / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(f"{edition.name}/{name}", encoding="utf8")
@@ -37,7 +40,10 @@ class BackgroundAssetsTest(unittest.TestCase):
                 files = json.loads((mirror / "pages-assets.json").read_text(encoding="utf8"))["files"]
                 for name in scripts:
                     self.assertIn(name, files)
+                for name in published:
                     self.assertEqual((mirror / name).read_bytes(), (edition / name).read_bytes())
+                self.assertTrue((edition / catalog).is_file())
+                self.assertFalse((mirror / catalog).exists())
                 self.assertIn("thirdparty/model.bin", files)
                 self.assertFalse((mirror / "thirdparty/model.bin").exists())
 

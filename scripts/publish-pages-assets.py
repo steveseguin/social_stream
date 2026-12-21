@@ -218,15 +218,19 @@ def write_manifests(manifests):
 
 
 def assemble(site, output, manifests):
-    # A separate tree keeps the full Pages build intact. Exclude only verified files.
-    exclude = {edition / name for edition, files in manifests.items() for name in files if name not in BACKGROUND_SCRIPTS}
+    # Both editions share the static mirror's file limit. The translation builder
+    # has already embedded each page's text in its HTML. Keep runtime dictionaries.
+    exclude = set()
+    for edition, files in manifests.items():
+        exclude.update(edition / name for name in files if name not in BACKGROUND_SCRIPTS)
+        exclude.update(edition.glob("translations/site/*-pages/*.json"))
 
     def omitted(folder, names):
         return [name for name in names if Path(folder) / name in exclude]
 
     shutil.copytree(site, output, symlinks=True, ignore=omitted)
-    size = sum(p.stat().st_size for p in output.rglob("*") if p.is_file())
-    print(f"Pages output: {size:,} bytes")
+    sizes = [p.stat().st_size for p in output.rglob("*") if p.is_file()]
+    print(f"Pages output: {len(sizes):,} files, {sum(sizes):,} bytes")
 
 
 def main():
