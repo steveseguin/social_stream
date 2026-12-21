@@ -130,7 +130,7 @@ The app can help with window management and some throttling problems, but it doe
 ### "Why does Chrome work but the app does not?"
 
 ```text
-Chrome and the app do not share the same runtime. Chrome uses your browser profile and extension APIs. The app uses Electron source windows, app session partitions, and a preload bridge. Check app version, source mode, custom session, and whether the app is using local, remote, cached, or fallback Social Stream source files.
+Chrome and the app do not share the same runtime. Chrome uses your browser profile and extension APIs. The app uses Electron source windows, app session partitions, and a preload bridge. Check app version, source mode, custom session, and whether the app is using local, remote, cached, or fallback Social Stream Ninja source files.
 ```
 
 ### "Should I use hosted or local pages?"

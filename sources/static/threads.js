@@ -228,7 +228,7 @@
 				
 				cloned.onclick = prepMessage;
 				cloned.querySelector("svg").innerHTML = '<title>Send to SocalStream</title><polygon fill="currentColor" points="12 0.5, 14.8 8.6, 22 9.3, 16 14.2, 18 21.5, 12 17, 6 21.5, 8 14.2, 2 9.3, 9.2 8.6" />';
-				cloned.title = "Send Thread to Social Stream";
+				cloned.title = "Send Thread to Social Stream Ninja";
 				lastButton.parentNode.appendChild(cloned);
 				
 				var cloned = lastButton.cloneNode(true);

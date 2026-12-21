@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": "를 선택하세요. 이제 페이지가 자체 수신 채팅을 투명 배경에 표시합니다. 다른 Lite 탭, 도크, 릴레이 연결이 필요하지 않으며 다른 세션 오버레이로 메시지를 보내지 않습니다.",
     "1. Set up your overlay": "1. 오버레이 설정",
     "2. Choose your sources": "2. 소스 선택",
-    "3. Use your existing Social Stream setup": "3. 기존 Social Stream 구성 사용",
+    "3. Use your existing Social Stream Ninja setup": "3. 기존 Social Stream Ninja 구성 사용",
     "A source is idle or shows an error": "소스가 대기 중이거나 오류를 표시함",
     "Activity's": "활동 화면의",
     "Add it under OBS's": "OBS에서 추가할 위치:",

@@ -497,7 +497,7 @@
 		observer.observe(target, { childList: true, subtree: true, characterData: true });
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function() {
 			const meeting = window.location.pathname.match(/\/(?:wc|j)\/(\d+)/);

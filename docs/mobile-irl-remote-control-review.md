@@ -1,15 +1,15 @@
 # Mobile IRL Remote Control Review
 
-Status: Social Stream protocol and routing implemented; Flutter client and UI pending
+Status: Social Stream Ninja protocol and routing implemented; Flutter client and UI pending
 Date: 2026-08-02
 Primary client: VDO.Ninja Publisher Flutter app  
 Related repositories: `vdon_flutter`, `social_stream`, and `ssapp`
 
 ## Executive summary
 
-Social Stream now has a versioned, capability-driven remote-control contract and authoritative routing for the selected mobile actions, but the Flutter app is not yet a production control client. It currently receives chat and has a debug-only send path; it does not discover capabilities, send correlated commands, process command results, maintain remote state, or expose SSApp source controls.
+Social Stream Ninja now has a versioned, capability-driven remote-control contract and authoritative routing for the selected mobile actions, but the Flutter app is not yet a production control client. It currently receives chat and has a debug-only send path; it does not discover capabilities, send correlated commands, process command results, maintain remote state, or expose SSApp source controls.
 
-Social Stream currently advertises 42 SSN actions and remotely exposes 13 SSApp source actions. The safest first release is a capability-driven in-call control panel focused on:
+Social Stream Ninja currently advertises 42 SSN actions and remotely exposes 13 SSApp source actions. The safest first release is a capability-driven in-call control panel focused on:
 
 - clearing or advancing the featured overlay;
 - recovering failed desktop capture sources;
@@ -19,7 +19,7 @@ Social Stream currently advertises 42 SSN actions and remotely exposes 13 SSApp 
 
 Polls, giveaways, desktop TTS, per-message moderation, and source editing are valuable follow-ups, but their state and response contracts should be standardized first.
 
-The SSApp localhost API must remain local-only. Mobile control should continue to use Social Stream's existing WebRTC or WebSocket transport and only the remotely approved SSApp subset.
+The SSApp localhost API must remain local-only. Mobile control should continue to use Social Stream Ninja's existing WebRTC or WebSocket transport and only the remotely approved SSApp subset.
 
 ## Current implementation status
 
@@ -35,11 +35,11 @@ The production Flutter command client, transport integration, state management, 
 
 ## Goals
 
-- Give an IRL streamer useful one-handed Social Stream controls without returning to the desktop.
-- Work in both Social Stream WebRTC and server/WebSocket modes.
+- Give an IRL streamer useful one-handed Social Stream Ninja controls without returning to the desktop.
+- Work in both Social Stream Ninja WebRTC and server/WebSocket modes.
 - Work whether SSApp is present or absent, using runtime capabilities rather than version guesses.
-- Keep Social Stream configuration independent of the VDO.Ninja publishing room, stream ID, and publishing password.
-- Clearly distinguish phone controls from controls that affect Social Stream or desktop capture windows.
+- Keep Social Stream Ninja configuration independent of the VDO.Ninja publishing room, stream ID, and publishing password.
+- Clearly distinguish phone controls from controls that affect Social Stream Ninja or desktop capture windows.
 - Require explicit confirmation for destructive actions and never blindly replay mutations after a timeout.
 
 ## Non-goals
@@ -47,8 +47,8 @@ The production Flutter command client, transport integration, state management, 
 - Exposing SSApp's loopback API to the internet.
 - Remotely exposing arbitrary SSApp settings, app reload, app shutdown, or unrestricted renderer execution.
 - Replacing the app's existing phone camera, microphone, recording, PiP, or OBS controls.
-- Treating a Social Stream session ID as a strong authentication mechanism.
-- Adding a new pairing, controller-token, or authentication system in Phase 1. The first release uses Social Stream's existing opt-in, session-based remote-control model.
+- Treating a Social Stream Ninja session ID as a strong authentication mechanism.
+- Adding a new pairing, controller-token, or authentication system in Phase 1. The first release uses Social Stream Ninja's existing opt-in, session-based remote-control model.
 
 ## Confirmed current capabilities
 
@@ -81,7 +81,7 @@ Source anchors:
 - `social_stream/js/streamdeck-remote-control.js`
 - `social_stream/background.js`, around `routeStreamDeckRemoteRequest()` and `processIncomingRequest()`
 
-Social Stream deliberately exposes only the public capture-source subset over its existing remote transports:
+Social Stream Ninja deliberately exposes only the public capture-source subset over its existing remote transports:
 
 1. `getSources`
 2. `getSource`
@@ -163,11 +163,11 @@ Source anchors:
 - `vdon_flutter/lib/src/services/social_stream_service.dart`
 - `vdon_flutter/lib/src/models/social_stream_config.dart`
 - `vdon_flutter/lib/src/call_sample/call_sample.dart`
-- `vdon_flutter/lib/main.dart`, Social Stream settings section
+- `vdon_flutter/lib/main.dart`, Social Stream Ninja settings section
 
 The Flutter app currently provides:
 
-- independent Social Stream session, mode, password, and enabled settings;
+- independent Social Stream Ninja session, mode, password, and enabled settings;
 - WebRTC data-only viewing using a `dock`-labelled data channel;
 - server/WebSocket chat reception using channels 3/4;
 - robust incoming chat parsing and lifecycle cleanup;
@@ -229,35 +229,35 @@ Do not silently replace the current chat connection with a control-only connecti
 
 The current WebRTC data channel can carry both chat and control traffic, but the client must:
 
-- send commands using the established Social Stream/VDO.Ninja `overlayNinja` envelope;
+- send commands using the established Social Stream Ninja/VDO.Ninja `overlayNinja` envelope;
 - intercept `capabilities`, `callback`, and `commandResult` packets before chat parsing;
 - correlate replies to the originating request;
 - tolerate wrapper variants already handled by the incoming chat parser;
-- select the correct Social Stream host peer if more than one data-channel peer exists;
+- select the correct Social Stream Ninja host peer if more than one data-channel peer exists;
 - avoid broadcasting a destructive source command to multiple host peers.
 
 The precise outgoing envelope should be locked down with an end-to-end test against `processIncomingRequest()` rather than inferred only from the debug sender.
 
 Host selection should be explicit:
 
-- capability responses should identify the sender as a Social Stream host and include a host-instance identifier;
+- capability responses should identify the sender as a Social Stream Ninja host and include a host-instance identifier;
 - Flutter may send read-only capability discovery to candidate peers, then bind commands to the peer UUID that returned the selected host response;
 - if no host responds, control is unavailable;
 - if multiple hosts respond, mutating controls remain blocked until exactly one host is selected;
 - mutating commands must never be broadcast to every open data channel.
 
-### 4. The Flutter Social Stream password is displayed but unused
+### 4. The Flutter Social Stream Ninja password is displayed but unused
 
-The settings UI exposes an optional Social Stream encryption password. `SocialStreamService` logs `config.password`, but it does not use it in WebRTC room joining, stream IDs, SDP setup, or encryption derivation.
+The settings UI exposes an optional Social Stream Ninja encryption password. `SocialStreamService` logs `config.password`, but it does not use it in WebRTC room joining, stream IDs, SDP setup, or encryption derivation.
 
-This field currently creates a false expectation that password-protected Social Stream WebRTC sessions are supported.
+This field currently creates a false expectation that password-protected Social Stream Ninja WebRTC sessions are supported.
 
 Recommended resolution:
 
-- implement password behavior in Flutter compatible with Social Stream's VDO.Ninja WebRTC transport and test it end to end;
+- implement password behavior in Flutter compatible with Social Stream Ninja's VDO.Ninja WebRTC transport and test it end to end;
 - label the setting as WebRTC-only and leave WebSocket mode unchanged.
 
-This is the Social Stream transport password. It is separate from the VDO.Ninja publishing room/password, which must not influence Social Stream control.
+This is the Social Stream Ninja transport password. It is separate from the VDO.Ninja publishing room/password, which must not influence Social Stream Ninja control.
 
 ### 5. Connection state is not reactive
 
@@ -339,7 +339,7 @@ This can be added without breaking current clients by retaining the boolean acti
 
 Server-mode API examples use the session ID as the practical control boundary. Anyone with the session can potentially issue commands when remote API control is enabled.
 
-Phase 1 intentionally does not add pairing or a separate controller secret. It uses Social Stream's existing opt-in remote-control setting and session-based access model. This is an accepted scope decision, not a blocker; a separate pairing token remains optional future hardening.
+Phase 1 intentionally does not add pairing or a separate controller secret. It uses Social Stream Ninja's existing opt-in remote-control setting and session-based access model. This is an accepted scope decision, not a blocker; a separate pairing token remains optional future hardening.
 
 The first release should still preserve the existing safety boundaries:
 
@@ -357,8 +357,8 @@ The UI must distinguish:
 - phone microphone mute vs SSApp desktop capture-window mute;
 - phone preview/video state vs SSApp source-window visibility;
 - phone-local TTS vs SSN desktop/dock TTS;
-- Social Stream transport mode (`Peer-to-Peer` or `Server`) vs a desktop source's connection mode (`classic`, `websocket`, or TikTok variants);
-- VDO.Ninja publishing password vs Social Stream transport password;
+- Social Stream Ninja transport mode (`Peer-to-Peer` or `Server`) vs a desktop source's connection mode (`classic`, `websocket`, or TikTok variants);
+- VDO.Ninja publishing password vs Social Stream Ninja transport password;
 - clearing the featured overlay vs clearing dock rows vs permanently clearing history.
 
 Recommended labels include `Desktop capture audio`, `Desktop capture window`, `SSN TTS`, `Clear featured overlay`, and `Clear dock messages`.
@@ -369,7 +369,7 @@ Recommended labels include `Desktop capture audio`, `Desktop capture window`, `S
 
 Keep session and transport configuration in the existing Publishing Settings section.
 
-Add `Social Stream Controls` to the in-call More menu and make the existing Social Stream cloud/status icon open the same panel. A live-control surface should not be buried inside the pre-stream configuration dialog.
+Add `Social Stream Ninja Controls` to the in-call More menu and make the existing Social Stream Ninja cloud/status icon open the same panel. A live-control surface should not be buried inside the pre-stream configuration dialog.
 
 Use a full-height bottom sheet or modal that works in portrait and compact landscape. It should remain usable with one hand and use large tap targets.
 
@@ -377,7 +377,7 @@ Use a full-height bottom sheet or modal that works in portrait and compact lands
 
 Show:
 
-- Social Stream session label, partially masked if appropriate;
+- Social Stream Ninja session label, partially masked if appropriate;
 - chat connection state;
 - control connection state;
 - transport mode;
@@ -463,15 +463,15 @@ Before shipping this, SSN should confirm that mobile-received message IDs map re
 
 ## Recommended phased feature list
 
-### Phase 0: Social Stream public protocol and routing (implemented)
+### Phase 0: Social Stream Ninja public protocol and routing (implemented)
 
-The current Social Stream worktree now:
+The current Social Stream Ninja worktree now:
 
 - publish a canonical, versioned remote-control contract at `docs/remote-control-protocol.md` and link it from `api.md`;
 - define the exact WebRTC and WebSocket request envelopes;
 - define one correlated result schema for every Phase 1 command and query;
 - distinguish stable action support from current owner/page availability;
-- add Social Stream host identity to WebRTC capability responses;
+- add Social Stream Ninja host identity to WebRTC capability responses;
 - validates the routing and result rules with focused tests and the existing Electron/SSApp bridge test.
 
 Final device/browser coverage for every action over both transports remains release validation during the Flutter implementation.
@@ -486,7 +486,7 @@ Required transport work:
 - reactive connection state;
 - WebRTC command envelope support;
 - WebRTC host discovery and binding to exactly one host peer;
-- Social Stream WebRTC transport-password support using the existing SSN/VDO.Ninja encryption flow;
+- Social Stream Ninja WebRTC transport-password support using the existing SSN/VDO.Ninja encryption flow;
 - dedicated server-mode control channel;
 - safe timeout and disconnect behavior;
 - secret-free logging in every build mode.
@@ -557,7 +557,7 @@ Every public action descriptor should declare one safety class and its confirmat
 8. After an ambiguous timeout, read the affected state before offering retry.
 9. Render controls only for supported actions; disable known-unavailable actions with a safe reason.
 10. Treat unknown availability as an explicit prerequisite, not proof that the command will succeed.
-11. Send WebRTC mutations only to the selected Social Stream host peer.
+11. Send WebRTC mutations only to the selected Social Stream Ninja host peer.
 12. Send Phase 1 dock actions to the default unlabeled target only.
 13. Sanitize error text before displaying it; do not surface URLs, credentials, or internal stack traces.
 
@@ -600,11 +600,11 @@ Proposed universal correlated result shape after the Phase 0 protocol changes:
 | --- | --- |
 | `social_stream` | Canonical versioned remote-control documentation, public capability and result contracts, transport routing, host identity, state queries/events, action semantics, remote safety boundaries, and cross-transport tests. |
 | `ssapp` | Preserve the existing source bridge, lifecycle correctness, sanitized capability/status data, and local tests. No new Phase 1 remote surface is expected unless cross-repository testing exposes a contract gap. Keep the versioned HTTP API loopback-only. |
-| `vdon_flutter` | Mobile control client, request correlation, both transport lanes, selected-host binding, Social Stream WebRTC password support, reactive state, secret-free logging, modal UI, confirmations, accessibility, and device lifecycle tests. |
+| `vdon_flutter` | Mobile control client, request correlation, both transport lanes, selected-host binding, Social Stream Ninja WebRTC password support, reactive state, secret-free logging, modal UI, confirmations, accessibility, and device lifecycle tests. |
 
 ### Implementation order and Flutter handoff
 
-The Social Stream contract and routing work is implemented. Continue in this order:
+The Social Stream Ninja contract and routing work is implemented. Continue in this order:
 
 1. Hand the contract, JSON fixtures, password test vectors, supported-action list, and test procedure to `vdon_flutter`.
 2. Implement the Flutter command client and lifecycle tests.
@@ -616,8 +616,8 @@ The Flutter handoff should require the app to implement:
 - command, capability, result, connection-state, and remote-event models;
 - bounded request correlation, timeouts, cancellation, and no mutation replay;
 - separate server-mode chat and control sockets;
-- WebRTC capability discovery and binding to one Social Stream host peer;
-- Social Stream WebRTC password support by sharing the app's existing VDO.Ninja-compatible crypto/signaling implementation;
+- WebRTC capability discovery and binding to one Social Stream Ninja host peer;
+- Social Stream Ninja WebRTC password support by sharing the app's existing VDO.Ninja-compatible crypto/signaling implementation;
 - source polling while the source panel is visible;
 - the capability-driven control panel, confirmations, accessibility, and device lifecycle handling.
 
@@ -633,7 +633,7 @@ The following sections are release-gating for Phase 1. Later-phase cases are lis
 
 ### Phase 1: transport and runtime
 
-- WebRTC with Social Stream web/extension runtime.
+- WebRTC with Social Stream Ninja web/extension runtime.
 - WebRTC with SSApp runtime.
 - Server/WebSocket with chat and control sockets connected.
 - Chat connected while control is unavailable.
@@ -641,24 +641,24 @@ The following sections are release-gating for Phase 1. Later-phase cases are lis
 - SSApp unavailable.
 - Older SSApp with partial capabilities.
 - Current SSApp with all approved source capabilities.
-- Remote API control disabled in Social Stream.
+- Remote API control disabled in Social Stream Ninja.
 - Dock, featured, and timer pages absent and present as required.
 - Supported actions whose current availability is available, unavailable, and unknown.
-- WebRTC discovery with zero, one, and multiple Social Stream host peers.
+- WebRTC discovery with zero, one, and multiple Social Stream Ninja host peers.
 - Default unlabeled dock targeting; no Phase 1 label selector.
 
 ### Phase 1: independence from VDO publishing settings
 
-Run each Social Stream transport with:
+Run each Social Stream Ninja transport with:
 
 - no VDO room and no VDO publishing password;
 - VDO room and no password;
 - no room and a publishing password where supported;
 - VDO room and publishing password.
 
-The Social Stream session, transport, capabilities, and commands must remain unchanged across those combinations.
+The Social Stream Ninja session, transport, capabilities, and commands must remain unchanged across those combinations.
 
-Separately test Social Stream WebRTC with its own transport password enabled and disabled.
+Separately test Social Stream Ninja WebRTC with its own transport password enabled and disabled.
 
 ### Phase 1: lifecycle and resilience
 
@@ -667,7 +667,7 @@ Separately test Social Stream WebRTC with its own transport password enabled and
 - App background/foreground.
 - Screen lock/unlock without attempting to unlock the device automatically.
 - Wi-Fi/mobile-data transitions.
-- Social Stream host restart.
+- Social Stream Ninja host restart.
 - SSApp restart.
 - Data-channel peer churn and multiple peers.
 - Multiple host responses block mutations until exactly one host is selected.
@@ -709,13 +709,13 @@ Separately test Social Stream WebRTC with its own transport password enabled and
 
 ## Acceptance criteria for Phase 1
 
-- The canonical versioned remote-control contract exists in Social Stream documentation and is linked from `api.md`.
-- Phase 1 uses Social Stream's existing opt-in, session-based access model and does not depend on new pairing or authentication work.
+- The canonical versioned remote-control contract exists in Social Stream Ninja documentation and is linked from `api.md`.
+- Phase 1 uses Social Stream Ninja's existing opt-in, session-based access model and does not depend on new pairing or authentication work.
 - The control panel never depends on VDO publishing room/password state.
-- Social Stream WebRTC works with and without its own transport password; WebSocket mode remains unchanged.
-- Both Social Stream transport modes can discover supported capabilities, represent current availability, and receive standardized correlated results.
+- Social Stream Ninja WebRTC works with and without its own transport password; WebSocket mode remains unchanged.
+- Both Social Stream Ninja transport modes can discover supported capabilities, represent current availability, and receive standardized correlated results.
 - Server mode continues receiving chat while commands and callbacks use the separate control lane.
-- WebRTC capability responses identify Social Stream hosts, commands reach exactly one selected host peer, and mutations remain blocked when host selection is ambiguous.
+- WebRTC capability responses identify Social Stream Ninja hosts, commands reach exactly one selected host peer, and mutations remain blocked when host selection is ambiguous.
 - Phase 1 dock commands use the default unlabeled target only.
 - Source controls appear only when SSApp advertises them.
 - A source restart shows accepted/activating/active or a structured failure without claiming premature success.
@@ -727,9 +727,9 @@ Separately test Social Stream WebRTC with its own transport password enabled and
 
 ## Resolved Phase 1 scope decisions
 
-- Use the existing opt-in, session-based Social Stream remote-control model; pairing and separate controller authentication are deferred.
+- Use the existing opt-in, session-based Social Stream Ninja remote-control model; pairing and separate controller authentication are deferred.
 - Control the default unlabeled dock only; named target selection is Phase 2.
-- Support the Social Stream transport password in WebRTC mode only; WebSocket behavior is unchanged.
+- Support the Social Stream Ninja transport password in WebRTC mode only; WebSocket behavior is unchanged.
 - Require standardized correlated results for the selected Phase 1 commands before building the production control UI.
 
 ## Remaining questions for SSN review
@@ -745,7 +745,7 @@ Separately test Social Stream WebRTC with its own transport password enabled and
 ## Source-reviewed baseline
 
 - `vdon_flutter` baseline commit: `79b4a2f3e464c9bcc8fb51a73c41d7b52aace492`
-- Social Stream router, version 2 contract, password-vector, and transport regression tests passed after implementation.
-- The existing SSApp Electron bridge end-to-end test passed against this Social Stream worktree.
-- Flutter Social Stream parsing and lifecycle suites passed during review.
-- Social Stream's host-side contract is implemented; Flutter mobile remote control is not yet implemented.
+- Social Stream Ninja router, version 2 contract, password-vector, and transport regression tests passed after implementation.
+- The existing SSApp Electron bridge end-to-end test passed against this Social Stream Ninja worktree.
+- Flutter Social Stream Ninja parsing and lifecycle suites passed during review.
+- Social Stream Ninja's host-side contract is implemented; Flutter mobile remote control is not yet implemented.

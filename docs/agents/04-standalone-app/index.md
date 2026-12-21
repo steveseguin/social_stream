@@ -4,7 +4,7 @@ Status: deep extraction pass on 2026-07-22 from the live `ssapp` repo (`C:\Users
 
 ## Purpose
 
-This folder holds the detailed Electron-app docs that `../04-standalone-app-architecture.md` and `../04-standalone-app-source-windows.md` explicitly deferred: main-process lifecycle, IPC reference, control API + MCP surface, packaging/state, and how Social Stream code is loaded and injected.
+This folder holds the detailed Electron-app docs that `../04-standalone-app-architecture.md` and `../04-standalone-app-source-windows.md` explicitly deferred: main-process lifecycle, IPC reference, control API + MCP surface, packaging/state, and how Social Stream Ninja code is loaded and injected.
 
 Path convention: anchors prefixed `ssapp/...` refer to the separate ssapp repository on disk (`C:\Users\steve\Code\ssapp`). Anchors without a prefix refer to this social_stream repository.
 
@@ -13,7 +13,7 @@ Path convention: anchors prefixed `ssapp/...` refer to the separate ssapp reposi
 | Page | Use it when |
 | --- | --- |
 | [Main Process Lifecycle](main-process-lifecycle.md) | Startup order, window types, tray/headless modes, shutdown, single-instance behavior. |
-| [Social Stream Loading And Injection](social-stream-loading.md) | How the app resolves background/popup/source pages (remote → cache → fallback), injects content scripts, and emulates `chrome.runtime`. |
+| [Social Stream Ninja Loading And Injection](social-stream-loading.md) | How the app resolves background/popup/source pages (remote → cache → fallback), injects content scripts, and emulates `chrome.runtime`. |
 | [IPC Reference](ipc-reference.md) | Channel names, direction, and purpose for the ~90 ipcMain channels. |
 | [Control API And MCP](control-api-and-mcp.md) | Opt-in same-machine HTTP API, MCP stdio server, SSE events, headless separation, and legacy `/exec` caveat. |
 | [Packaging, Updates, And State](packaging-updates-and-state.md) | electron-builder targets, code signing, no auto-updater, savedSync.json/electron-store schema, portable mode. |

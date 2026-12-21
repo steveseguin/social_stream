@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(กรองเป็น",
     ", and password matches. Port": " และรหัสผ่านตรงกัน พอร์ต",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": " เปิดการเชื่อมต่อ Social Stream และแชตปลายทางไว้ แล้วบันทึกและเปิดใช้โฟลว์",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": " เปิดการเชื่อมต่อ Social Stream Ninja และแชตปลายทางไว้ แล้วบันทึกและเปิดใช้โฟลว์",
     ", plus values added by earlier flow nodes such as": " รวมถึงค่าที่โหนดก่อนหน้าในโฟลว์เพิ่ม เช่น",
     ". It starts disabled and contains three branches in one flow:": " โดยเริ่มในสถานะปิด และมีสามสาขาในโฟลว์เดียว:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": " มิฉะนั้น OBS อาจแสดงเนื้อหาไฟล์ต่อไปแทนข้อความที่ Event Flow ส่งมา",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": " สวิตช์รอเหตุการณ์เริ่มจาก OBS การโหลดขณะสตรีมอยู่แล้วจะไม่เปลี่ยนเป็น ON การเริ่ม Social Stream ใหม่จะรีเซ็ตสวิตช์เป็น OFF ด้วย",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": " สวิตช์รอเหตุการณ์เริ่มจาก OBS การโหลดขณะสตรีมอยู่แล้วจะไม่เปลี่ยนเป็น ON การเริ่ม Social Stream Ninja ใหม่จะรีเซ็ตสวิตช์เป็น OFF ด้วย",
     "1. Connect Flow Actions to OBS": "1. เชื่อมต่อ Flow Actions กับ OBS",
     "2. Add OBS nodes to a flow": "2. เพิ่มโหนด OBS ในโฟลว์",
     "3. OBS triggers": "3. ทริกเกอร์ OBS",

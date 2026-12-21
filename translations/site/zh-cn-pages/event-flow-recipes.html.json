@@ -47,7 +47,7 @@
     "Think in three pieces: source event, logic/filter, action.": "按三个部分思考：来源事件、逻辑/过滤器、操作。",
     "This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.": "这是最常见的实用 Event Flow 模式：匹配一个奖励，然后通过 Flow Actions 播放媒体。",
     "Trigger": "触发器",
-    "Use one test platform and one Social Stream session.": "使用一个测试平台和一个 Social Stream 会话。",
+    "Use one test platform and one Social Stream Ninja session.": "使用一个测试平台和一个 Social Stream Ninja 会话。",
     "Webhook relay": "Webhook 转发",
     "What Event Flow Is For": "Event Flow 的用途",
     "add a stricter platform, event, keyword, or user filter.": "添加更严格的平台、事件、关键词或用户过滤器。",

@@ -232,7 +232,7 @@
 		activeState.initialized = true;
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	// Polling also discovers a replacement panel, an initially empty chat, or SPA navigation.
 	setInterval(scanChat, 1000);
 	setTimeout(checkViewers, 2500);

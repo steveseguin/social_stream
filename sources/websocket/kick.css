@@ -311,6 +311,23 @@ button:disabled {
     gap: 8px;
 }
 
+#kick-privacy {
+    border-top: 1px solid var(--kick-border);
+}
+
+#kick-privacy .panel-summary {
+    justify-content: flex-start;
+}
+
+#kick-privacy .panel-body {
+    max-width: 80ch;
+    justify-items: start;
+}
+
+#kick-privacy p {
+    margin: 0;
+}
+
 label {
     display: block;
     font-weight: 600;
@@ -805,6 +822,7 @@ img.zero-width-emote-centered {
     .kick-page:not(.compact-settings-open) .channel-header,
     .kick-page:not(.compact-settings-open) #kick-stream-details,
     .kick-page:not(.compact-settings-open) #kick-events,
+    .kick-page:not(.compact-settings-open) #kick-privacy,
     .kick-page:not(.compact-settings-open) .sidebar,
     .kick-page .chat-panel > .panel-summary,
     .kick-page .chat-panel .panel-body > .hint {

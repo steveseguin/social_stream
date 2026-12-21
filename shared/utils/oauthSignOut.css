@@ -1,0 +1,31 @@
+#oauth-sign-out {
+	box-sizing: border-box;
+	width: min(360px, calc(100% - 24px));
+	padding: 18px;
+	background: #20242c;
+	color: #f4f6fa;
+	border: 1px solid #535c6b;
+	border-radius: 12px;
+	font: 14px/1.45 system-ui, sans-serif;
+	text-align: left;
+}
+#oauth-sign-out::backdrop { background: rgba(0, 0, 0, .65); }
+#oauth-sign-out h2 { margin: 0; color: inherit; font: 600 18px/1.3 system-ui, sans-serif; }
+#oauth-sign-out p { margin: 10px 0 14px; color: #d1d5db; font: inherit; }
+#oauth-sign-out a { color: #a6ceff; text-decoration: underline; }
+#oauth-sign-out button {
+	display: block;
+	width: 100%;
+	margin: 8px 0 0;
+	padding: 10px;
+	border: 1px solid #616b7c;
+	border-radius: 7px;
+	background: #303743;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+#oauth-sign-out button[data-close] { background: transparent; border-color: transparent; }
+#oauth-sign-out button:hover { background: #444f60; }
+#oauth-sign-out :focus { outline: 2px solid #a6ceff; outline-offset: 1px; }

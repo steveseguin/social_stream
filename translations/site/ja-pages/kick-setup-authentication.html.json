@@ -17,7 +17,7 @@
     "Chat write": "チャットの書き込み",
     "Chat:": "チャット：",
     "Check that": "確認する項目：",
-    "Check the Social Stream dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "OBSを調べる前に、Social Streamのドックを確認してください。ドックにKickのデータが届いていれば、残る問題はオーバーレイまたはOBSのURLです。",
+    "Check the Social Stream Ninja dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "OBSを調べる前に、Social Stream Ninjaのドックを確認してください。ドックにKickのデータが届いていれば、残る問題はオーバーレイまたはOBSのURLです。",
     "Choose A Kick Source Mode": "Kickのソースモードを選ぶ",
     "Confirm the signed-in account owns or may moderate the channel before testing send/moderation controls.": "送信やモデレーションの操作を試す前に、サインインしたアカウントがチャンネルの所有者、またはモデレーションを許可されたアカウントであることを確認してください。",
     "Connect Kick chat and alerts to Social Stream Ninja, choose Standard or WebSocket mode, sign in safely, and fix channel slug or OAuth problems.": "KickのチャットとアラートをSocial Stream Ninjaに接続します。StandardまたはWebSocketモードを選び、安全にサインインして、チャンネルのスラッグやOAuthの問題を解決します。",
@@ -40,13 +40,13 @@
     "Keep the page open while streaming.": "配信中はページを開いたままにしてください。",
     "Keep the source window open and check the Channel, Chat socket, Bridge, and Subscriptions status chips.": "ソースウィンドウを開いたままにし、Channel、Chat socket、Bridge、Subscriptionsの状態表示を確認します。",
     "Kick API reference": "Kick APIリファレンス",
-    "Kick Alerts for Social Stream source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "チャンネル、チャットソケット、ブリッジ、購読の状態、認証方法、チャンネルのスラッグ入力を表示したKick Alerts for Social Streamソース",
+    "Kick Alerts for Social Stream Ninja source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "チャンネル、チャットソケット、ブリッジ、購読の状態、認証方法、チャンネルのスラッグ入力を表示したKick Alerts for Social Stream Ninjaソース",
     "Kick Setup and Authentication": "Kickの設定と認証",
     "Kick Setup and Authentication - Social Stream Ninja": "Kickの設定と認証 - Social Stream Ninja",
     "Kick WebSocket source page": "Kick WebSocketソースページ",
     "Kick display names can differ from URL slugs.": "Kickの表示名は、URLのスラッグと異なる場合があります。",
     "Kick's current OAuth flow uses authorization-code login with PKCE. Do not paste an access token, refresh token, client secret, or browser cookie into a guide, chat, or support ticket.": "現在のKickのOAuthフローは、PKCE付きの認可コードログインを使用します。アクセストークン、リフレッシュトークン、クライアントシークレット、ブラウザーCookieを、ガイド、チャット、サポートチケットに貼り付けないでください。",
-    "Kick's current official webhook list does not publish a raid/host event. Social Stream has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "Kickの現在の公式Webhook一覧には、レイド／ホストイベントはありません。接続したフィード経由でKickがそのイベントを公開した場合に備えて、Social Streamには互換性のための処理がありますが、Kickのレイドアラートが必ず届くとは考えないでください。",
+    "Kick's current official webhook list does not publish a raid/host event. Social Stream Ninja has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "Kickの現在の公式Webhook一覧には、レイド／ホストイベントはありません。接続したフィード経由でKickがそのイベントを公開した場合に備えて、Social Stream Ninjaには互換性のための処理がありますが、Kickのレイドアラートが必ず届くとは考えないでください。",
     "Moderation": "モデレーション",
     "Moderation:": "モデレーション：",
     "OAuth 2.1": "OAuth 2.1",
@@ -79,7 +79,7 @@
     "User and channel read": "ユーザーとチャンネルの読み取り",
     "Usually not required for public chat capture. The page still must load and show chat.": "公開チャットの取得では通常不要です。ただし、ページを読み込み、チャットを表示する必要はあります。",
     "What The Current Kick Login Requests": "現在のKickログインが要求する権限",
-    "and Social Stream's": "とSocial Streamの",
+    "and Social Stream Ninja's": "とSocial Stream Ninjaの",
     "and approve the requested permissions.": "を選び、要求された権限を承認します。",
     "changes from disconnected.": "が未接続状態から変わることを確認します。",
     "if the page has not connected automatically.": "を、ページが自動で接続されない場合に選択します。",
@@ -94,6 +94,6 @@
     "webhook event list": "Webhookイベント一覧",
     "with the KICKs amount.": "にはKICKsの数量が含まれます。",
     "with the channel's exact URL slug.": "を、チャンネルの正確なURLスラッグに置き換えます。",
-    "→ Social Stream": "→ Social Stream"
+    "→ Social Stream Ninja": "→ Social Stream Ninja"
   }
 }

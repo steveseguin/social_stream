@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "（筛选为",
     ", and password matches. Port": "，并且密码匹配。端口",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": "，保持 Social Stream 和目标聊天连接，然后保存并启用流程",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": "，保持 Social Stream Ninja 和目标聊天连接，然后保存并启用流程",
     ", plus values added by earlier flow nodes such as": "，以及前面流程节点添加的值，例如",
     ". It starts disabled and contains three branches in one flow:": "。它初始为禁用状态，在一个流程中包含三个分支：",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": "。否则 OBS 可能继续显示文件内容，而不是 Event Flow 发送的文本。",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": "。开关会等待 OBS 开始事件；在直播已经进行时加载它不会将其设为 ON。重启 Social Stream 也会将开关重置为 OFF。",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": "。开关会等待 OBS 开始事件；在直播已经进行时加载它不会将其设为 ON。重启 Social Stream Ninja 也会将开关重置为 OFF。",
     "1. Connect Flow Actions to OBS": "1. 将 Flow Actions 连接到 OBS",
     "2. Add OBS nodes to a flow": "2. 向流程添加 OBS 节点",
     "3. OBS triggers": "3. OBS 触发器",

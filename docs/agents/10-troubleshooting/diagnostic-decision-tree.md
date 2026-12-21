@@ -136,7 +136,7 @@ First checks:
 
 1. Confirm app version, OS, source mode, and session.
 2. Confirm whether the same workflow works in the Chrome extension.
-3. Check whether the app source window loaded the intended Social Stream source file.
+3. Check whether the app source window loaded the intended Social Stream Ninja source file.
 4. Check whether the platform blocks embedded browsers, popups, cookies, CAPTCHA, OAuth callback, or external-browser flow.
 5. For TikTok, check app-specific mode/signing/connector behavior before using generic extension advice.
 

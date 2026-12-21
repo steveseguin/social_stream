@@ -431,7 +431,7 @@ Category key: `custom_injection`. Settings: 26.
 | `hideevents` | boolean | Block stream events (follows, likes, subs) from appearing anywhere. |
 | `limitedyoutubememberchat` | boolean | Mark a message as a memberchat only when its a highlighted membership message |
 | `notiktokdonations` | boolean | Do not treat coin-bought items as gifts on Tiktok, such as roses |
-| `notiktoklinks` | boolean | Remove links when sending messages to Tiktok from SocialStreamNinja |
+| `notiktoklinks` | boolean | Remove links when sending messages to Tiktok from Social Stream Ninja |
 | `pronouns` | boolean | Enable Pronoun support - https://pr.alejo.io/ |
 | `pronounscombined` | boolean | When enabled, show combined Twitch pronouns when available. |
 | `pumpTheNumbers` | boolean | When enabled, multiply viewer count by 1.75x. |
@@ -493,7 +493,7 @@ Category key: `now_playing_features`. Settings: 4.
 | Key | Type | Short Description |
 | --- | --- | --- |
 | `spotifyAnnounceFormat` | text | Template used when announcing tracks in chat (supports {song} and {artist}). |
-| `spotifyAnnounceNewTrack` | boolean | When enabled, Social Stream announces new tracks in its overlays/relays (not posted to platform chat). |
+| `spotifyAnnounceNewTrack` | boolean | When enabled, Social Stream Ninja announces new tracks in its overlays/relays (not posted to platform chat). |
 | `spotifyBotName` | text | Display name used when Spotify announcements are sent to chat. |
 | `spotifyPollingInterval` | number | Set polling interval (seconds): (3-60 seconds). |
 

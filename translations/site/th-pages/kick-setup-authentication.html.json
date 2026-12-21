@@ -17,7 +17,7 @@
     "Chat write": "ส่งข้อความแชต",
     "Chat:": "แชต:",
     "Check that": "ตรวจสอบว่า",
-    "Check the Social Stream dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "ตรวจสอบแผงด็อก Social Stream ก่อนแก้ปัญหา OBS หากแผงด็อกได้รับข้อมูล Kick ปัญหาที่เหลืออยู่คือโอเวอร์เลย์หรือ URL ใน OBS",
+    "Check the Social Stream Ninja dock before debugging OBS. If the dock receives Kick data, the remaining problem is the overlay or OBS URL.": "ตรวจสอบแผงด็อก Social Stream Ninja ก่อนแก้ปัญหา OBS หากแผงด็อกได้รับข้อมูล Kick ปัญหาที่เหลืออยู่คือโอเวอร์เลย์หรือ URL ใน OBS",
     "Choose A Kick Source Mode": "เลือกโหมดแหล่งข้อมูล Kick",
     "Confirm the signed-in account owns or may moderate the channel before testing send/moderation controls.": "ยืนยันว่าบัญชีที่ลงชื่อเข้าใช้เป็นเจ้าของช่องหรือมีสิทธิ์ดูแลช่อง ก่อนทดสอบการส่งข้อความหรือการควบคุมดูแล",
     "Connect Kick chat and alerts to Social Stream Ninja, choose Standard or WebSocket mode, sign in safely, and fix channel slug or OAuth problems.": "เชื่อมต่อแชตและการแจ้งเตือน Kick กับ Social Stream Ninja เลือกโหมด Standard หรือ WebSocket ลงชื่อเข้าใช้อย่างปลอดภัย และแก้ปัญหา slug ของช่องหรือ OAuth",
@@ -40,13 +40,13 @@
     "Keep the page open while streaming.": "เปิดหน้านี้ไว้ขณะสตรีม",
     "Keep the source window open and check the Channel, Chat socket, Bridge, and Subscriptions status chips.": "เปิดหน้าต่างแหล่งข้อมูลไว้ แล้วตรวจสอบตัวแสดงสถานะ Channel, Chat socket, Bridge และ Subscriptions",
     "Kick API reference": "เอกสารอ้างอิง Kick API",
-    "Kick Alerts for Social Stream source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "แหล่งข้อมูล Kick Alerts for Social Stream แสดงสถานะช่อง ซ็อกเก็ตแชต บริดจ์ สถานะการสมัครรับอีเวนต์ วิธีการยืนยันตัวตน และช่องป้อน slug ของช่อง",
+    "Kick Alerts for Social Stream Ninja source showing channel status, chat socket, bridge, subscription status, authentication methods, and channel slug input": "แหล่งข้อมูล Kick Alerts for Social Stream Ninja แสดงสถานะช่อง ซ็อกเก็ตแชต บริดจ์ สถานะการสมัครรับอีเวนต์ วิธีการยืนยันตัวตน และช่องป้อน slug ของช่อง",
     "Kick Setup and Authentication": "การตั้งค่าและยืนยันตัวตน Kick",
     "Kick Setup and Authentication - Social Stream Ninja": "การตั้งค่าและยืนยันตัวตน Kick - Social Stream Ninja",
     "Kick WebSocket source page": "หน้าแหล่งข้อมูล Kick WebSocket",
     "Kick display names can differ from URL slugs.": "ชื่อที่แสดงใน Kick อาจต่างจาก slug ใน URL",
     "Kick's current OAuth flow uses authorization-code login with PKCE. Do not paste an access token, refresh token, client secret, or browser cookie into a guide, chat, or support ticket.": "ขั้นตอน OAuth ปัจจุบันของ Kick ใช้การเข้าสู่ระบบแบบ authorization-code ร่วมกับ PKCE อย่าวาง access token, refresh token, client secret หรือคุกกี้เบราว์เซอร์ลงในคู่มือ แชต หรือคำร้องขอความช่วยเหลือ",
-    "Kick's current official webhook list does not publish a raid/host event. Social Stream has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "รายการเว็บฮุกอย่างเป็นทางการของ Kick ในปัจจุบันไม่มีอีเวนต์ raid/host Social Stream มีการรองรับเพื่อความเข้ากันได้หาก Kick ส่งอีเวนต์ดังกล่าวผ่านฟีดที่เชื่อมต่อ แต่ไม่ควรถือว่าการแจ้งเตือน raid ของ Kick จะทำงานได้แน่นอน",
+    "Kick's current official webhook list does not publish a raid/host event. Social Stream Ninja has compatibility handling if Kick exposes one through a connected feed, but a Kick raid alert should not be treated as guaranteed.": "รายการเว็บฮุกอย่างเป็นทางการของ Kick ในปัจจุบันไม่มีอีเวนต์ raid/host Social Stream Ninja มีการรองรับเพื่อความเข้ากันได้หาก Kick ส่งอีเวนต์ดังกล่าวผ่านฟีดที่เชื่อมต่อ แต่ไม่ควรถือว่าการแจ้งเตือน raid ของ Kick จะทำงานได้แน่นอน",
     "Moderation": "การดูแลแชต",
     "Moderation:": "การดูแลแชต:",
     "OAuth 2.1": "OAuth 2.1",
@@ -79,7 +79,7 @@
     "User and channel read": "อ่านข้อมูลผู้ใช้และช่อง",
     "Usually not required for public chat capture. The page still must load and show chat.": "โดยทั่วไปไม่จำเป็นสำหรับการเก็บแชตสาธารณะ แต่หน้าดังกล่าวยังต้องโหลดและแสดงแชตได้",
     "What The Current Kick Login Requests": "สิทธิ์ที่การเข้าสู่ระบบ Kick ปัจจุบันร้องขอ",
-    "and Social Stream's": "และเอกสารของ Social Stream เรื่อง",
+    "and Social Stream Ninja's": "และเอกสารของ Social Stream Ninja เรื่อง",
     "and approve the requested permissions.": "แล้วอนุญาตสิทธิ์ที่ร้องขอ",
     "changes from disconnected.": "เปลี่ยนจากสถานะไม่ได้เชื่อมต่อ",
     "if the page has not connected automatically.": "หากหน้าเว็บยังไม่เชื่อมต่อโดยอัตโนมัติ",
@@ -94,6 +94,6 @@
     "webhook event list": "รายการอีเวนต์เว็บฮุก",
     "with the KICKs amount.": "พร้อมจำนวน KICKs",
     "with the channel's exact URL slug.": "ด้วย slug จาก URL ของช่องที่ตรงทุกตัวอักษร",
-    "→ Social Stream": "→ Social Stream"
+    "→ Social Stream Ninja": "→ Social Stream Ninja"
   }
 }

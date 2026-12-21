@@ -308,7 +308,7 @@
 		} catch (e) {}
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	scanPage();
 	setInterval(scanPage, 1000);
 	setTimeout(checkViewerCount, 5000);

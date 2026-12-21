@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": ". تعرض الصفحة الآن الدردشة الواردة إليها على خلفية شفافة. ولا تحتاج إلى علامة تبويب Lite أخرى أو لوحة إرساء أو اتصال ترحيل، ولا تغذي تراكبات الجلسة الأخرى.",
     "1. Set up your overlay": "1. إعداد التراكب",
     "2. Choose your sources": "2. اختيار المصادر",
-    "3. Use your existing Social Stream setup": "3. استخدام إعداد Social Stream الحالي",
+    "3. Use your existing Social Stream Ninja setup": "3. استخدام إعداد Social Stream Ninja الحالي",
     "A source is idle or shows an error": "المصدر خامل أو يعرض خطأ",
     "Activity's": "خيارا",
     "Add it under OBS's": "أضفه ضمن",

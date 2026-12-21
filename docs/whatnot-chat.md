@@ -3,7 +3,7 @@
 In SSApp 0.4.32 or newer, choose **Whatnot**, paste a live show link or its full show
 ID, and activate the source. The default WebSocket mode captures public chat and
 auction updates without loading the video or requiring sign-in. Use the updated
-Social Stream source files and settings. Add a separate source for each show.
+Social Stream Ninja source files and settings. Add a separate source for each show.
 
 If you have a seller's username or profile link, add it in SSApp and choose a live
 or upcoming show from the seller's list. With the Chrome extension, open the live

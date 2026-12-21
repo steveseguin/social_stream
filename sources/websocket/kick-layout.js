@@ -13,6 +13,13 @@
     var hasConnected = isConnected();
     var menuOpen = !hasConnected;
 
+    var privacy = document.querySelector('#kick-privacy details');
+    if (privacy) {
+        privacy.addEventListener('toggle', function () {
+            if (privacy.open) privacy.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
     function setMenuOpen(open) {
         document.body.classList.toggle('compact-settings-open', open);
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');

@@ -1879,7 +1879,7 @@
 	watchAuctionShow();
 	setInterval(watchAuctionShow, 1500);
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	watchForChatList();
 	checkAuctionUpdates();

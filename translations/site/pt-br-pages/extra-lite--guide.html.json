@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": ". A página passa a exibir o próprio chat recebido sobre um fundo transparente. Não precisa de outra aba Lite, dock ou conexão de relay, e não alimenta outras sobreposições da sessão.",
     "1. Set up your overlay": "1. Configure sua sobreposição",
     "2. Choose your sources": "2. Escolha suas fontes",
-    "3. Use your existing Social Stream setup": "3. Use sua configuração existente do Social Stream",
+    "3. Use your existing Social Stream Ninja setup": "3. Use sua configuração existente do Social Stream Ninja",
     "A source is idle or shows an error": "Uma fonte está inativa ou mostra um erro",
     "Activity's": "Os controles de",
     "Add it under OBS's": "Adicione em",

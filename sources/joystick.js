@@ -678,7 +678,7 @@
 			});
 		});
 		observer.observe(target, { childList: true, subtree: true });
-		console.log("Social Stream ready: Joystick");
+		console.log("Social Stream Ninja ready: Joystick");
 	}
 
 	window.addEventListener("message", handleWindowMessage);
@@ -716,7 +716,7 @@
 		});
 	} catch (error) {}
 
-	console.log("Social Stream injected: Joystick 2.0");
+	console.log("Social Stream Ninja injected: Joystick 2.0");
 	attachObserver();
 	setInterval(function () {
 		if (window.location.href !== currentUrl) {

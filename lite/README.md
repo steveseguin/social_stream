@@ -39,7 +39,7 @@ Twitch returns an access token to this page. YouTube uses the hosted `sso.social
 - New chat overlay links confirm when an overlay displays a test message. Check the OBS preview to verify the right scene. If an older link works without confirmation, copy the current link into OBS to enable it.
 - The Twitch integration defaults to the authenticated channel unless a custom channel name is provided.
 - Sign in again when YouTube or Twitch authorization expires.
-- Kick depends on public metadata endpoints or the Social Stream Kick bridge cache to resolve chatroom IDs, so some channels may still need manual advanced overrides.
+- Kick depends on public metadata endpoints or the Social Stream Ninja Kick bridge cache to resolve chatroom IDs, so some channels may still need manual advanced overrides.
 
 ### TikTok LIVE via proxy
 

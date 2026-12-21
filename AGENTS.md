@@ -10,6 +10,10 @@ For feature, setup and support questions, start with [llms.txt](llms.txt). Follo
 
 When a source, overlay preset, game, theme or popup control is added or renamed, update its row in the corresponding [platform](docs/agents/13-reference/source-catalog.md), [visual](docs/agents/13-reference/visual-catalog.md) or [popup](docs/agents/13-reference/popup-control-catalog.md) catalog.
 
+## Product name
+
+Use "Social Stream Ninja (SSN)" on first mention in guides and listings, then "SSN". Use "Social Stream Ninja" in standalone titles and labels. Always include "Ninja" when writing out the name. Say "Social Stream Ninja dot com" in spoken promotions. Use https://socialstream.ninja/ for links and overlays. Preserve existing URLs, filenames and technical identifiers.
+
 ## Finding and testing capture scripts
 
 - Edit shared capture code in `C:\Users\steve\Code\social_stream`. Start with `manifest.json` to find the script injected on a platform URL. Standard page scripts live in `sources/<platform>.js` and WebSocket sources in `sources/websocket/`.

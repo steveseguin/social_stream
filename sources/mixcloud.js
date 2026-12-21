@@ -423,7 +423,7 @@ function toDataURL(url, callback) {
 			observeChatContainer(getChatContainerFromRow(rows[i]));
 		}
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		onElementInserted(chatContainerSelector);

@@ -129,7 +129,7 @@
     "in a From Source trigger for Shorts messages, and": "をShortsメッセージ用のFrom Sourceトリガーに使い、",
     "is a broad DOM-capture fallback. It looks for common chat rows, names, messages, avatars, and inputs. It starts with": "は、幅広いページに対応するDOM取得の代替手段です。よく使われるチャット行、名前、メッセージ、アバター、入力欄を探します。最初の値は",
     "is safer than changing type per message. External integrations commonly use a deliberate value such as": "を使う方が、メッセージごとにタイプを変更するより安全です。外部連携では通常、次のような意図的に選んだ値を使用します：",
-    "is the canonical source identifier on an incoming Social Stream payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "は、受信したSocial Streamペイロードの標準のソース識別子です。オーバーレイ、URLフィルター、API、Event Flowが、プラットフォームやソースの種類を区別するために使用します。",
+    "is the canonical source identifier on an incoming Social Stream Ninja payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "は、受信したSocial Stream Ninjaペイロードの標準のソース識別子です。オーバーレイ、URLフィルター、API、Event Flowが、プラットフォームやソースの種類を区別するために使用します。",
     "keeps a source available for replies/status while suppressing its normal captured messages.": "は、通常の取得メッセージを抑制しながら、そのソースを返信やステータス取得に利用できる状態に保ちます。",
     "rather than silently renaming it.": "。名前だけを黙って変更しないでください。",
     "response is an outbound-routeability signal. Shared YouTube controls may group both variants, while Relay Chat adds exact Shorts URL context for destination matching.": "という応答は、その送信先に送信可能であることを示します。共通のYouTube操作は両方の種類をまとめて扱う場合がありますが、Relay Chatは送信先の照合に正確なShorts URLのコンテキストを加えます。",

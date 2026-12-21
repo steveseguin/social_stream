@@ -98,4 +98,4 @@ chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(
 });
 
 
-console.log("Social stream ninja injected for Bilibili");
+console.log("Social Stream Ninja injected for Bilibili");

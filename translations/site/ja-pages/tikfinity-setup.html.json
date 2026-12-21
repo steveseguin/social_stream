@@ -44,7 +44,7 @@
     "SSN treats these messages as": "SSNはこれらのメッセージを次として扱います：",
     "Set up TikFinity as a fallback TikTok LIVE chat source in Social Stream Ninja, with screenshots and troubleshooting.": "Social Stream NinjaでTikFinityをTikTok LIVEチャットの代替ソースとして設定します。画面例と問題解決の手順も説明します。",
     "Show Chat": "チャットを表示（Show Chat）",
-    "Social Stream desktop app's Add other source dialog with the Chat page URL field and Add source button": "Chat page URL欄とAdd sourceボタンを表示した、Social StreamデスクトップアプリのAdd other sourceダイアログ",
+    "Social Stream Ninja desktop app's Add other source dialog with the Chat page URL field and Add source button": "Chat page URL欄とAdd sourceボタンを表示した、Social Stream NinjaデスクトップアプリのAdd other sourceダイアログ",
     "Stop any direct TikTok source capturing the same LIVE so messages do not arrive twice.": "メッセージが二重にならないよう、同じLIVEを取得するTikTok直接接続ソースは停止してください。",
     "The TikFinity dock URL is an input source. Your SSN chat dock and OBS overlay URLs remain your usual output links.": "TikFinityのドックURLは入力ソースです。SSNチャットドックとOBSオーバーレイのURLは、通常どおり出力用リンクとして使用します。",
     "The URL looks like": "URLの形式：",
