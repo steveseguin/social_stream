@@ -74,7 +74,9 @@
 			if (!field) return;
 			// Accept formatting only for this save, never for a newer draft.
 			const accepted = submitted?.[name] === field.value && savedValue(name, field.value) === value;
-			const dirty = !accepted && before !== undefined && field.value !== before && field.value !== value;
+			// Reverting to the old value while a save is pending is also a new edit.
+			const editedDuringSave = submitted?.[name] !== undefined && field.value !== submitted[name];
+			const dirty = !accepted && before !== undefined && field.value !== value && (field.value !== before || editedDuringSave);
 			if (!dirty) {
 				field.value = value;
 				if (field._savedNotice) field._savedNotice.remove();
@@ -145,12 +147,27 @@
 
 		function snapshot() { return current && adapter.valid(current) ? current : null; }
 
+		function confirmSave(row, changes) {
+			if (snapshot()?.id !== row.id) return false;
+			for (const [name, text] of Object.entries(changes)) {
+				if (name === "category") continue; // Each adapter checks its resolved category ID or label.
+				if (current.fields[name] !== savedValue(name, text)) return false;
+			}
+			adapter.onSaved?.();
+			return true;
+		}
+
 		async function saveLocal(submit) {
 			if (busy) throw new Error("Another change is in progress.");
 			const row = snapshot();
-			if (!row) return submit(null);
+			if (!row) {
+				const result = await submit(null);
+				if (result) adapter.onSaved?.();
+				return result;
+			}
 			const changes = edits();
 			busy = true;
+			submitted = changes;
 			try {
 				// YouTube checks the snippet it already needs for its update.
 				if (platform !== "youtube" && Object.keys(changes).length) {
@@ -161,12 +178,12 @@
 							throw new Error("Details changed. Review your edits.");
 					}
 				}
-				submitted = changes;
 				const result = await submit(changes);
+				if (!result) return result;
+				if (!confirmSave(row, changes)) throw new Error("Save unconfirmed. Reload to check.");
 				// The platform may return a name for a verified category ID. Keep
 				// anything typed since this save started.
-				if (result && platform !== "youtube" && changes.category &&
-					input("category")?.value === changes.category && snapshot()?.id === row.id) {
+				if (platform !== "youtube" && changes.category && input("category")?.value === changes.category) {
 					display("category", current.fields.category);
 				}
 				return result;
@@ -217,11 +234,7 @@
 						return { row: current, error: "Details changed. Review your edits." };
 				}
 				const result = await adapter.save(request.changes, verified);
-				if (!result || !snapshot() || row.id !== current.id) return { uncertain: true };
-				for (const [name, text] of Object.entries(request.changes)) {
-					if (name === "category") continue; // Each adapter checks its resolved category ID or label.
-					if (current.fields[name] !== savedValue(name, text)) return { uncertain: true };
-				}
+				if (!result || !confirmSave(row, request.changes)) return { uncertain: true };
 				return { row: current };
 			} catch (error) {
 				return { error: error.message || "Could not update stream details.", uncertain: !!error.uncertain };

@@ -2212,6 +2212,7 @@ async function ensureChatClientInstance() {
 		valid: row => streamToken === getStoredToken() && !!streamToken && row.id === 'twitch:' + currentChannelId + ':' &&
 			currentAuthUser?.user_id === currentChannelId && hasTwitchScope(currentAuthUser, 'channel:manage:broadcast'),
 		refresh: () => refreshChannelInformation(),
+		onSaved: () => reportStreamDetails('Stream details saved.', 'success'),
 		async save(fields) {
 			streamError = '';
 			const ok = await updateChannelInformation({ ...fields, channelId: currentChannelId }, true);
@@ -5666,7 +5667,7 @@ async function cleanupCurrentConnection() {
 				if (!fromDashboard) reportStreamDetails('Twitch did not confirm the changes. Reload to check.');
 				return false;
 			}
-			reportStreamDetails('Stream details saved.', 'success');
+			if (!streamEditor) reportStreamDetails('Stream details saved.', 'success');
 			return true;
 		} catch (error) {
 			if (fromDashboard) return false;

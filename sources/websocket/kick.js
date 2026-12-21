@@ -5500,8 +5500,8 @@ async function fetchCurrentKickChannelInfo(owner) {
 
 async function refreshKickStreamInfo(expectedId) {
     const token = state.tokens?.access_token;
-    // Kick may return the pre-PATCH fields for a few seconds.
-    if (kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < KICK_INFO_CACHE_MS) return kickEditor.snapshot();
+    // Avoid stale display reads after a PATCH. A save must always check the owner and current fields.
+    if (!expectedId && kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < KICK_INFO_CACHE_MS) return kickEditor.snapshot();
     const generation = ++kickInfoGeneration;
     const owner = {};
     const channel = await fetchCurrentKickChannelInfo(owner);
