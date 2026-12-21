@@ -292,6 +292,7 @@
     "spotlight-volume": "Volumen (0 a 1)",
     "spotlight-length": "Límite de caracteres",
     "anyroletts": "Coincidir con cualquiera de los roles seleccionados",
+    "allowvoicecommands": "Permitir comandos de voz potencialmente peligrosos",
     "followertts": "Solo seguidores confirmados",
     "twitchcheckfollowers": "Comprobar si los participantes del chat siguen el canal de Twitch",
     "hide-events-from": "Ocultar eventos de",
@@ -2742,6 +2743,7 @@
     "popup-extension-loading": "🔌 Cargando extensión"
   },
   "titles": {
+    "read-messages-that-sound-like-voice-commands-in-english-or-spanish-hosts-moderators-and-vips-are-exempt-from-this-filter": "Lee mensajes que parecen comandos de voz en español o inglés. Este filtro no se aplica a anfitriones, moderadores ni VIP.",
     "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Bloquea coincidencias antes de que aparezcan en pantalla o activen acciones.",
     "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Detecta sp4m o s.p.a.m como spam.",
     "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Retiene los mensajes cortos del mismo remitente y chat hasta una pausa de tres segundos. Bloquea las partes que formen una palabra de la lista.",

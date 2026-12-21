@@ -1697,6 +1697,13 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Restricts TTS command to members only"
           },
           {
+            "key": "allowvoicecommands",
+            "displayName": "Allow risky voice commands",
+            "aliases": ["allowvoicecommands"],
+            "values": "flag",
+            "description": "Read chat that sounds like an English or Spanish voice command. Hosts, moderators and VIPs bypass this filter by default."
+          },
+          {
             "key": "simpletts",
             "displayName": "simpletts",
             "aliases": [

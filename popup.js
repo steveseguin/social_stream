@@ -5216,6 +5216,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   } else {
     templateParams.delete("spotlightmotion");
   }
+  const allowVoiceCommands = document.getElementById("allowVoiceCommands30");
+  if (spotlight && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
+  else templateParams.delete("allowvoicecommands");
   if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
@@ -18430,7 +18433,7 @@ function openSpotlightChatPreview() {
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
     const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos", "stripmemberships",
-        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
+        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick", "allowvoicecommands",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
         "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
         "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];

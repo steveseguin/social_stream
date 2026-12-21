@@ -235,6 +235,7 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `voice` | string | Specifies TTS voice to use |
 | `ttscommand` | string | Custom command to trigger TTS (default: "!say") |
 | `ttscommandmembersonly` | boolean | Restricts TTS command to members only |
+| `allowvoicecommands` | flag | Read chat that sounds like an English or Spanish voice command. Hosts, moderators and VIPs bypass this filter by default. |
 | `simpletts` | boolean | Simplified TTS output without "says" phrases |
 | `readevents` | boolean | Enables TTS for stream events |
 | `readouturls` | boolean | Reads URLs instead of saying "link" |

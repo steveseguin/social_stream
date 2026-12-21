@@ -81,6 +81,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `allowLLMSummary` | Users can trigger an AI chat !summary | ai / setting |
 | `allowmodlinks` | Allow links from mods | dock / param1 / dock • overlay / param2 / overlay |
 | `allowviplinks` | Allow links from VIPs | dock / param1 / dock • overlay / param2 / overlay |
+| `allowvoicecommands` | Allow risky voice commands | ai / param10 / chatbot • chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock • overlay / param2 / overlay |
 | `allwords` | Count words from all chat messages | wordcloud / param7 / wordcloud |
 | `altselect` | Must manually select via context-menu | dock / param1 / dock |
 | `alwaysRespondLLM` | Do not screen out any of the bot's replies | ai / setting |
