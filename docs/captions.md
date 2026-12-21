@@ -69,7 +69,7 @@ In SSN, under **Captions**, open **Where captions go**. The first line shows the
 
 ![Two captions in the SSN dock with Dock only switched on. Each is marked CC.](images/captions/dock.png)
 
-Dock-only captions use the first name under **Identify the hosts' name** in SSN's settings.
+Dock-only captions use the first name under **User roles and display names > Hosts** in SSN's settings.
 
 ## 4. 🌐 Translate for a chat (optional)
 
@@ -91,7 +91,7 @@ You can post in another language to one chat while the others get your words as 
 | You see | Do this |
 | --- | --- |
 | "No chat connected for posting" | Open your chats in SSN, the same ones it shows messages from. Or switch on **Dock only**. |
-| The same caption several times in your dock | Each chat sends your post back. In SSN's **Settings**, under **Message - Visibility**, turn on **Hide duplicates; show your first reply only**. SSN has to know which messages are yours: add your account names under **Identify the hosts' name** (Twitch is recognised by itself). |
+| The same caption several times in your dock | Each chat sends your post back. In SSN's **Settings**, under **Message - Visibility**, turn on **Hide duplicates; show your first reply only**. SSN has to know which messages are yours: add your account names under **User roles and display names > Hosts** (Twitch is recognised by itself). |
 | "Posting to" lists a page you did not expect | Under **Where captions go**, pick only the chats you want. WhatsApp, Telegram, Discord, Slack and meeting pages are never used unless you pick them. |
 | **Not connected** on the Captions page | Switch SSN on and keep it open. |
 | The page asks for a **Session ID** | In SSN, click **Copy ID** at the top of the **Chat** tab and paste it in. If your session has a password, paste your dock link instead: it brings the password with it. |

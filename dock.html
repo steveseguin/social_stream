@@ -2614,6 +2614,7 @@
 				position: relative;
 				top: 7px;
 			}
+			#ttsUnlock,
 			#dockActionNotice {
 				position: fixed;
 				left: 50%;
@@ -2630,6 +2631,11 @@
 				line-height: 1.35;
 				text-align: center;
 				box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+			}
+			#ttsUnlock {
+				cursor: pointer;
+				border: 1px solid currentColor;
+				-webkit-app-region: no-drag;
 			}
 			#cohostApproval {
 				position: fixed;
@@ -2947,7 +2953,7 @@
 		#context-menu:not(.context-menu--stacked) li[data-action="UserActions"]:focus-within > .context-menu__submenu {
 			display: block;
 		}
-		#chatGroupDialog {
+		#chatGroupDialog, #messageModal {
 			box-sizing: border-box;
 			width: 22rem;
 			max-width: calc(100% - 1rem);
@@ -2961,8 +2967,69 @@
 			text-shadow: none;
 			-webkit-app-region: no-drag;
 		}
-		#chatGroupDialog::backdrop { background: rgba(0, 0, 0, .45); }
-		body.lightmode #chatGroupDialog { background: #f5f5f5; color: #0a0a0a; }
+		#chatGroupDialog::backdrop, #messageModal::backdrop { background: rgba(0, 0, 0, .45); }
+		body.lightmode #chatGroupDialog, body.lightmode #messageModal { background: #f5f5f5; color: #0a0a0a; }
+		#messageModal {
+			width: 36rem;
+			padding: 0;
+			border-color: #61666e;
+			border-radius: 10px;
+			-webkit-text-stroke: 0;
+			--history-line: #494d55;
+			--history-muted: #bdc5d1;
+		}
+		body.lightmode #messageModal { --history-line: #d6d9de; --history-muted: #52606e; }
+		#messageModal[open] { display: flex; flex-direction: column; }
+		#messageModal header {
+			flex: none;
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			gap: .5rem;
+			padding: 1rem 1.125rem;
+			border-bottom: 1px solid var(--history-line);
+			overflow-wrap: anywhere;
+			overflow-y: auto;
+			max-height: 30vh;
+		}
+		#messagesFor { font-size: 1.15rem; margin: 0; }
+		#historyViewer, #messagesList small, #messagesList time { color: var(--history-muted); font-size: .875rem; }
+		#historyViewer:not(:empty) { margin-top: .25rem; }
+		#closeButtonMessage {
+			flex: none;
+			background: transparent;
+			color: inherit;
+			border: none;
+			border-radius: 5px;
+			font: 1.5rem/1 sans-serif;
+			width: 2rem;
+			height: 2rem;
+			cursor: pointer;
+		}
+		#closeButtonMessage:hover, #closeButtonMessage:focus-visible { background: var(--history-line); }
+		#messagesList { overflow-y: auto; overscroll-behavior: contain; }
+		#messagesList p {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: .75rem;
+			margin: 0;
+			padding: .8rem 1.125rem;
+			font-size: .95rem;
+			line-height: 1.45;
+			overflow-wrap: anywhere;
+			user-select: text;
+		}
+		#messagesList p + p { border-top: 1px solid var(--history-line); }
+		#messagesList small { margin-bottom: .15rem; }
+		#messagesList p > span { grid-column: 1; }
+		#messagesList time { grid-column: 2; grid-row: 1; font-size: .8rem; padding-top: .1rem; }
+		#messagesList small ~ span { grid-column: 1 / -1; }
+		@media (max-width: 420px) {
+			#messagesList p { padding: .7rem .85rem; }
+			#messageModal header { padding: .85rem; }
+			#messagesList time { max-width: 7.5rem; text-align: end; }
+		}
+		#messagesList img { max-height: 1.5em; max-width: 100%; vertical-align: middle; }
 		#chatGroupDialog h2 { font-size: 1.1em; margin: 0 0 .75em; overflow-wrap: anywhere; }
 		#chatGroupDialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 		#chatGroupDialog label { display: block; margin-bottom: .5em; overflow-wrap: anywhere; }
@@ -3069,6 +3136,7 @@
 		<div id="pinned" class="output"></div>
 		<div id="output" class="output"></div>
 		<div id="backToLive" onclick="returnToLive();" style="display:none; position:fixed; bottom:40px; left:50%; transform:translateX(-50%); z-index:9999; background:rgba(0,120,255,0.9); color:#fff; padding:6px 16px; border-radius:20px; cursor:pointer; font-size:14px; font-family:sans-serif; box-shadow:0 2px 8px rgba(0,0,0,0.3); white-space:nowrap;">Back to live (<span id="missedCount">0</span> new)</div>
+		<button id="ttsUnlock" type="button" hidden>Click to enable audio</button>
 		<div id="menu" class="electronDraggable">
 			<!-- Main buttons -->
 
@@ -3194,7 +3262,7 @@
 					</ul>
 				</li>
 				
-				<li class="context-menu__item" data-action="History" title="Previous 10 messages from the user will be displayed">
+				<li class="context-menu__item" data-action="History" title="Show up to 100 saved messages">
 					<a href="#" class="context-menu__link" data-action="History">
 						📖
 						<span>See User History</span>
@@ -3284,6 +3352,16 @@
 			</div>
 		</div>
 
+		<dialog id="messageModal" aria-labelledby="messagesFor" aria-describedby="historyViewer">
+			<header>
+				<div>
+					<h2 id="messagesFor">Message history</h2>
+					<div id="historyViewer"></div>
+				</div>
+				<button type="button" id="closeButtonMessage" aria-label="Close" autofocus>&times;</button>
+			</header>
+			<div id="messagesList" tabindex="0"></div>
+		</dialog>
 		<dialog id="chatGroupDialog" aria-labelledby="chatGroupTitle">
 			<h2 id="chatGroupTitle">Chat groups</h2>
 			<fieldset id="chatGroupFields" aria-labelledby="chatGroupTitle" disabled>
@@ -5090,6 +5168,7 @@
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
 			const blockedAccountIds = new Map();
+			const blockedNames = new Map();
 
 			// Automatic mutes use the same account and source scope as background.js.
 			function senderMuteKey(message) {
@@ -7859,12 +7938,14 @@
 			
 			function getUserHistory(element) {
 				var chatName = element.dataset.chatname;
-				var userId = element.dataset.userid || "";
+				var userId = element.dataset.userid || (element.rawContents?.userid === 0 ? "0" : "");
 				var username = element.dataset.username || "";
 				var type = element.dataset.sourceType;
 
 				if (chatName && type) {
-					send2Extension({ action: "getUserHistory", value: { chatname: chatName, userid: userId, username: username, type: type } });
+					const request = { action: "getUserHistory", value: { chatname: chatName, userid: userId, username: username, type: type } };
+					if (window.ninjafy) request.requestId = "dock_history_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+					send2Extension(request);
 				}
 			}
 			
@@ -8042,18 +8123,65 @@
 				}, 1500);
 			}
 
-			function timeSince(timestamp) {
-				const secondsPast = Math.round((Date.now() - new Date(timestamp)) / 1000);
+			function showUserHistory(rows) {
+				const modal = getById("messageModal");
+				const list = getById("messagesList");
+				const first = rows[0];
+				const login = row => String(row.username || "").trim().replace(/^@/, "");
+				const commonName = first && rows.every(row => row.chatname === first.chatname);
+				const handle = first && login(first);
+				const commonLogin = first && rows.every(row => login(row).toLowerCase() === handle.toLowerCase());
+				const viewer = row => {
+					const name = String(row.chatname || "");
+					const handle = login(row);
+					if (!handle || name.replace(/^@/, "").toLowerCase() === handle.toLowerCase() ||
+						name.toLowerCase().endsWith(" (" + String(row.username).trim().toLowerCase() + ")")) return name;
+					return name + " @" + handle;
+				};
+				const shared = commonLogin && commonName;
+				const label = shared ? viewer(first) : commonName ? first.chatname : commonLogin && handle ? "@" + handle : "";
+				getById("historyViewer").textContent = first ? [label, first.type].filter(Boolean).join(" · ") : "";
+				list.textContent = "";
 
-				if (secondsPast < 60) {
-					return `${secondsPast} seconds ago`;
-				} else if (secondsPast < 3600) {
-					return `${Math.round(secondsPast / 60)} minutes ago`;
-				} else if (secondsPast < 86400) {
-					return `${Math.round(secondsPast / 3600)} hours ago`;
-				} else {
-					return `${Math.round(secondsPast / 86400)} days ago`;
+				const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+				const now = Date.now();
+				rows.forEach(msg => {
+					const para = document.createElement("p");
+					if (!shared) {
+						const author = document.createElement("small");
+						author.textContent = commonLogin ? msg.chatname : commonName && login(msg) ? "@" + login(msg) : viewer(msg);
+						para.appendChild(author);
+					}
+					const time = document.createElement("time");
+					const seconds = Math.round((msg.timestamp - now) / 1000);
+					const age = Math.abs(seconds);
+					if (Number.isFinite(seconds)) {
+						if (age < 60) time.textContent = relative.format(seconds, "second");
+						else if (age < 3600) time.textContent = relative.format(Math.round(seconds / 60), "minute");
+						else if (age < 86400) time.textContent = relative.format(Math.round(seconds / 3600), "hour");
+						else time.textContent = relative.format(Math.round(seconds / 86400), "day");
+						time.title = new Date(msg.timestamp).toLocaleString();
+					}
+					const text = document.createElement("span");
+					const body = msg.chatmessage || msg.message || "";
+					text.dir = "auto";
+					if (msg.textonly || !window.SocialStreamChatHTML) text.textContent = body;
+					else text.innerHTML = SocialStreamChatHTML.sanitize(body);
+					para.append(text, time);
+					list.appendChild(para);
+				});
+				if (!first) {
+					const empty = document.createElement("p");
+					empty.textContent = "No saved messages found.";
+					list.appendChild(empty);
 				}
+				getById("closeButtonMessage").onclick = () => modal.close();
+				modal.onclick = event => {
+					if (event.target === modal) modal.close();
+				};
+				modal.onclose = () => { if (!modal.open) list.textContent = ""; };
+				if (!modal.open) modal.showModal();
+				list.scrollTop = 0;
 			}
 
 			try {
@@ -9160,57 +9288,7 @@
 						historyPageCount = 0;
 					}
 				} else if ("userHistory" in data) {
-					//delete messages, but also block user. remote, so we won't sync,
-					//console.log(data.userHistory);
-					if (isOBSBrowserSource) {
-						return;
-					}
-					let modal = document.getElementById("messageModal");
-					if (!modal) {
-						modal = document.createElement("div");
-						modal.id = "messageModal";
-						modal.classList.add("modal");
-						modal.innerHTML =
-							'<div class="modal-content">\
-					<span class="close-btn" id="closeButtonMessage">&times;</span>\
-					<h2 id="messagesFor">Messages</h2>\
-					<div id="messagesList"></div>\
-				  </div>\
-				';
-						document.body.appendChild(modal);
-					}
-
-					const span = document.getElementById("closeButtonMessage");
-					const messagesList = getById("messagesList");
-					const messagesFor = getById("messagesFor");
-					messagesList.innerHTML = "";
-
-					if (data.userHistory.length) {
-						messagesFor.innerText = "Message history for " + data.userHistory[0].chatname;
-					} else {
-						messagesFor.innerText = "Message history";
-					}
-
-					data.userHistory.forEach(msg => {
-						const para = document.createElement("p");
-						//console.log(timeSince(msg.timestamp));
-						//console.log(msg.timestamp);
-						var body = msg.chatmessage || msg.message || "";
-						// textonly=true means literal chatmessage: use textContent or one HTML-template escape, never HTML decoding/filtering. HTML mode retains upstream-sanitized markup.
-						para.innerHTML = (msg.textonly ? escapeHtml(body) : (window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(body) : escapeHtml(body))) + " - <small><i>Sent: " + timeSince(msg.timestamp) + "</i></small>";
-						messagesList.appendChild(para);
-					});
-					modal.style.display = "block";
-					span.onclick = function () {
-						modal.style.display = "none";
-						messagesList.innerHTML = "";
-					};
-					window.onclick = function (event) {
-						if (event.target == modal) {
-							modal.style.display = "none";
-							messagesList.innerHTML = "";
-						}
-					};
+					if (!isOBSBrowserSource && Array.isArray(data.userHistory)) showUserHistory(data.userHistory);
 				} else if ("timeoutUser" in data) {
 					try {
 						const { senderKey, duration } = data.timeoutUser;
@@ -9251,57 +9329,11 @@
 					}
 					return;
 				} else if ("blockUser" in data) {
-					try {
-						const { userid, type } = data.blockUser;
-						if (userid && type && type !== "*") {
-							// Display names can change or belong to more than one account.
-							const sources = normalizeSourceControlType(type) === "youtube" ? ["youtube", "youtubeshorts"] : [type];
-							for (const source of sources) {
-								if (!blockedAccountIds.has(source)) blockedAccountIds.set(source, new Set());
-								blockedAccountIds.get(source).add(String(userid));
-								deleteMessages({ delete: { userid, type: source } }, false, true);
-							}
-							return true;
-						}
-						const blockName = data.blockUser.chatname || data.blockUser.username;
-						if (blockName && data.blockUser.type) {
-							if (!localBlockUserList) {
-								localBlockUserList = Object.create(null);
-							}
-							if (localBlockUserList[blockName]) {
-								if (!localBlockUserList[blockName].includes(data.blockUser.type)) {
-									localBlockUserList[blockName].push(data.blockUser.type);
-								}
-							} else {
-								localBlockUserList[blockName] = [data.blockUser.type];
-							}
-							deleteMessages({ delete: { chatname: blockName, type: data.blockUser.type } }, false, true);
-
-							if (data.blockUser.type == "youtube") {
-								if (!localBlockUserList[blockName].includes("youtubeshorts")) {
-									localBlockUserList[blockName].push("youtubeshorts");
-								}
-								deleteMessages({ delete: { chatname: blockName, type: "youtubeshorts" } }, false, true);
-							}
-
-						} else if (data.blockUser.username) {
-							if (!localBlockUserList) {
-								localBlockUserList = Object.create(null);
-							}
-							if (localBlockUserList[data.blockUser.username]) {
-								if (!localBlockUserList[data.blockUser.username].includes("*")) {
-									localBlockUserList[data.blockUser.username].push("*");
-								}
-							} else {
-								localBlockUserList[data.blockUser.username] = ["*"];
-							}
-							deleteMessages({ delete: { chatname: data.blockUser.username } }, false, true);
-						}
-						return true;
-					} catch (e) {
-						console.error(e);
-					}
-					return;
+					applyDockBlock(data.blockUser);
+					return true;
+				} else if ("unblockUser" in data) {
+					removeDockBlock(data.unblockUser);
+					return true;
 				} else if ("vipUser" in data) {
 					try {
 						if (data.vipUser.username && data.vipUser.type) {
@@ -9802,6 +9834,7 @@
 						});
 						return isVersionedRemoteControlRequest(data) ? (pinnedCount === pinValues.length && pinnedCount > 0 ? { count: pinnedCount } : false) : true;
 					} else if (data.action === "toggleTTS" || data.action === "tts") {
+						const wasReading = TTS.speech;
 						if ("value" in data){
 							if (data.value == "toggle") {
 								TTS.speech = !TTS.speech;
@@ -9825,7 +9858,18 @@
 						} else {
 							TTS.speech = !TTS.speech;
 						}
-						//console.log("TTS: "+TTS.speech);
+						// Cancel speech still loading or waiting for a click, too. Repeating
+						// Off must not interrupt a manual read started while already off.
+						if (wasReading && !TTS.speech && TTS.premiumQueueActive) {
+							const provider = TTS.TTSProvider;
+							const local = TTS.localPlaybackSerial === TTS.premiumSerial;
+							if (TTS.dockUtterance || TTS.edgeRequest || TTS.neuralActive ||
+								(local && (provider === "system" || provider === "piper" || provider === "espeak")) ||
+								(provider === "kokoro" && local && ((!window.ninjafy && !window.electronApi) ||
+									(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro)))) {
+								TTS.clearQueue();
+							}
+						}
 						if (TTS.speech) {
 							getById("tts").dataset.state = "1";
 							getById("tts").style["background-image"] = "url(./icons/tts_incoming_messages_on.png)";
@@ -10822,7 +10866,51 @@
 				}
 			}
 
-			var localBlockUserList = false;
+			function applyDockBlock(user, localOnly = false) {
+				if (!user || (user.type && typeof user.type !== "string")) return;
+				const type = normalizeSourceControlType(user.type || "*");
+				const userid = user.userid && type !== "*" ? String(user.userid) : "";
+				const name = (user.type && user.chatname) || user.username;
+				if (!userid && !name) return;
+
+				// A saved handle can differ from the display name. Local-only blocks have no saved entry.
+				const username = localOnly ? null : String(userid || user.username || name).trim();
+				const blocks = userid ? blockedAccountIds : blockedNames;
+				const key = userid || name;
+				if (!blocks.has(key)) blocks.set(key, []);
+				const entries = blocks.get(key);
+				if (!entries.some(entry => entry.type === type && entry.username === username)) {
+					entries.push({ type, username });
+				}
+
+				const sources = type === "youtube" ? ["youtube", "youtubeshorts"] : [type];
+				for (const source of sources) {
+					const target = userid ? { userid } : { chatname: name };
+					if (user.type) target.type = source;
+					deleteMessages({ delete: target }, false, true);
+				}
+			}
+
+			function removeDockBlock(user) {
+				if (!user || !user.username || !user.type || typeof user.type !== "string") return;
+				const type = normalizeSourceControlType(user.type);
+				const keep = Array.isArray(user.keep) ? user.keep.map(source => normalizeSourceControlType(String(source))) : [];
+				for (const blocks of [blockedAccountIds, blockedNames]) {
+					for (const [key, entries] of blocks) {
+						const remaining = entries.filter(entry => entry.username !== user.username ||
+							(type === "*" ? keep.includes(entry.type) : entry.type !== type));
+						if (!remaining.length) blocks.delete(key);
+						else if (remaining.length !== entries.length) blocks.set(key, remaining);
+					}
+				}
+			}
+
+			function isBlockedInDock(entries, type) {
+				if (!entries) return false;
+				const source = normalizeSourceControlType(type);
+				return entries.some(entry => entry.type === "*" || entry.type === source);
+			}
+
 			function blockUser(element) {
 				try{
 					var blockUnavailableReason = getBlockUserUnavailableReason();
@@ -10833,19 +10921,7 @@
 					
 					//console.log(chatName, type);
 					
-					if (!localBlockUserList) {
-						localBlockUserList = Object.create(null);
-					}
 					if (chatName && type) {
-						if (localBlockUserList[chatName]) {
-							if (!(type in localBlockUserList[chatName])) {
-								localBlockUserList[chatName].push(type);
-							}
-						} else {
-							localBlockUserList[chatName] = [type];
-						}
-						deleteMessages({ delete: { chatname: chatName, type: type } }, false, true);
-
 						let sendBlob = {};
 						sendBlob.chatname = chatName;
 						sendBlob.type = type;
@@ -10867,8 +10943,11 @@
 						//console.log(sendBlob);
 
 						if (blockUnavailableReason) {
+							applyDockBlock({ chatname: chatName, type }, true);
 							showDockActionNotice(blockUnavailableReason);
 						} else {
+							// Only canonical IDs are available for matching Dock rows. Keep the saved key for name fallbacks.
+							applyDockBlock({ chatname: chatName, type, userid: element.dataset.userid, username: sendBlob.userid || username });
 							send2Extension({ action: "blockUser", value: sendBlob });
 						}
 					}
@@ -12876,7 +12955,7 @@
 						showType = data.type;
 					}
 					if (timedOutSenders.size && timedOutSenders.get(senderMuteKey(data)) > Date.now()) return;
-					if (data.userid && blockedAccountIds.get(data.type)?.has(String(data.userid))) return;
+					if (data.userid && isBlockedInDock(blockedAccountIds.get(String(data.userid)), data.type)) return;
 					var safeDataId = escapeAttributeValue(data.id);
 					var safeDataType = escapeAttributeValue(data.type);
 					if (stripDonationData){
@@ -12918,16 +12997,8 @@
 						}
 						data.chatname = data.chatname.trim();
 
-						if (localBlockUserList) {
-							if (localBlockUserList[rawName]) {
-								if (localBlockUserList[rawName].includes(data.type)) {
-									return; // blocked locally
-								} else if (localBlockUserList[rawName].includes("*")) {
-									return; // blocked locally
-								}
-							}
-						}
-						
+						if (isBlockedInDock(blockedNames.get(rawName), data.type)) return;
+
 						if (timedOutUsers[data.chatname+":"+data.type]){
 							if (timedOutUsers[data.chatname+":"+data.type] < Date.now()){
 								delete timedOutUsers[data.chatname+":"+data.type];

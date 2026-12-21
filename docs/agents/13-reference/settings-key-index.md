@@ -643,18 +643,18 @@ Category key: `other_filters`. Settings: 21.
 | `textonlymode` | boolean | Just text is captured. No HTML, so no BTTV emotes, etc. |
 | `totalcolors` | number | Set max number of random colors to use. |
 
-## Blocked / Allowed Users:
+## Blocked and approved users
 
 Category key: `blocked_allowed_users`. Settings: 4.
 
 | Key | Type | Short Description |
 | --- | --- | --- |
-| `blacklistusers` | text | Provide comma separated values; only values that match a username will be allowed. |
-| `blacklistuserstoggle` | boolean | When enabled, blocked users. |
-| `whitelistusers` | text | Provide comma separated values; only values that match a username will be allowed. |
-| `whitelistuserstoggle` | boolean | Show only the specified users (approved list). |
+| `blacklistusers` | text | Usernames or user IDs to hide in SSN, optionally limited to a source. |
+| `blacklistuserstoggle` | boolean | Hide messages from blocked users in SSN. |
+| `whitelistusers` | text | Approved usernames or user IDs, optionally limited to a source. |
+| `whitelistuserstoggle` | boolean | Show only approved users. The block list still applies. |
 
-## Assign roles/classes to certain users
+## User roles and display names
 
 Category key: `assign_roles_classes_to_certain_users`. Settings: 9.
 

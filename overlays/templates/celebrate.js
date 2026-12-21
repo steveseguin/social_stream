@@ -144,6 +144,7 @@
 			last = now;
 			play();
 		}
+		if (ctx && ctx.micTrigger) { ctx.micTrigger(fire, total); return; }
 		if (preview) { fire(); setInterval(fire, (total + 2.4) * 1000); return; }
 		if (c.onload) { fire(); }
 		if (c.every > 0) { setInterval(fire, Math.max(c.every, total + 1) * 1000); }

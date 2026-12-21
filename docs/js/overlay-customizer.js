@@ -219,6 +219,7 @@ window.createOverlayCustomizer = function (gallery) {
     toggle('rowicons', 'Hide inline icons', 'off');
     toggle('nobadges', 'Hide badges');
     toggle('time', 'Timestamps');
+    toggle('stripmemberships', 'Hide memberships');
     toggle('hidebots', 'Hide bots');
     section('Cards and colors');
     number('opacity', 'Opacity (%)', params.has('light') ? 85 : 78, 0, 100);
@@ -320,7 +321,7 @@ window.createOverlayCustomizer = function (gallery) {
     toggle('noicon', 'Hide platform icons');
     toggle('nobadges', 'Hide badges');
     if (!spotlight) toggle('time', 'Timestamps');
-    if (clean || vertical) toggle('stripmemberships', 'Hide memberships');
+    toggle('stripmemberships', 'Hide memberships');
     toggle('hidebots', 'Hide bots');
     if (spotlight) toggle('hidecommands', 'Hide commands');
     section('Text and colors');

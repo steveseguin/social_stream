@@ -1610,6 +1610,7 @@
 			}
 			st.resize = function () { if (c.when !== "burst") { items.forEach(function (p) { spawn(p, true); }); } };
 			if (c.when !== "burst" && window.SSNSound) SSNSound.cue("coins");
+			if (ctx && ctx.micTrigger) { nextBurst = Infinity; ctx.micTrigger(startBurst, c.length); }
 			if (c.when === "burst" && c.onshow) { onShown(root, function () { nextBurst = st.t; }); }
 			var spark = c.glints ? glints(st, st.preview ? 7 : 10, 1.5 * c.size, function (k, v) {
 				var p = items[Math.floor(Math.random() * items.length)], tries = 0;
@@ -2000,6 +2001,7 @@
 					x = rig.position.x + rs * ca * Math.sin(a3); y = rig.position.y + rs * Math.sin(s2.lat) * 0.8 + 1; z = -rs * ca * Math.cos(a3);
 					if (z > 2) { d.scale.setScalar(0); }
 					else { d.scale.set(s2.s * (1.25 + 0.6 * Math.abs(Math.sin(a3))), s2.s * 1.25, 1); }
+					if (SSO.mic) d.scale.multiplyScalar(.75 + SSO.mic.level * .8);
 					d.position.set(x, y, Math.min(z, -1)); d.updateMatrix(); spotMesh.setMatrixAt(k, d.matrix);
 				}
 				if (spotMesh) { spotMesh.instanceMatrix.needsUpdate = true; }
@@ -2008,7 +2010,7 @@
 					b.m.position.set(sx, sy, -0.5);
 					b.m.rotation.z = Math.atan2(dy, dx) + Math.PI / 2;
 					b.m.scale.set(R * 2.6, len * 1.35, 1);
-					b.m.material.opacity = 0.34 + 0.16 * Math.sin(t * 1.3 + b.ph * 2);
+					b.m.material.opacity = SSO.mic ? .12 + .75 * SSO.mic.level : 0.34 + 0.16 * Math.sin(t * 1.3 + b.ph * 2);
 				});
 				if (spark) { spark.update(dt, white, 1); }
 			};

@@ -358,6 +358,7 @@
 			root.appendChild(host);
 			var preview = !!(ctx && ctx.preview), cv = K.canvasIn(host), g = cv.getContext("2d");
 			var fly = null, wait = preview ? 0.4 : Math.min(c.every, 6), passes = 0, sparks = [], gifts = [];
+			if (ctx && ctx.micTrigger) { wait = Infinity; ctx.micTrigger(function () { if (!fly) wait = 0; }); }
 			function pos(p, W, H, s) {
 				var m = s * (4 + c.team * 1.3), x = lerp(-m, W + m * 0.6, p), y = H * c.height / 100;
 				if (c.path === "arc") { y += Math.sin(p * Math.PI) * -H * 0.1 + Math.sin(p * 9) * s * 0.25; }
@@ -396,7 +397,7 @@
 					K.light(g, s * 1.9 + s * 1.25 * (c.team - 1) + s * 0.54, s * 0.5 - s * 0.78, s * 0.5, "#ff2d2d", 0.6 + 0.35 * Math.sin(t * 8));
 					g.globalCompositeOperation = "source-over";
 					g.restore();
-					if (fly.p >= 1) { fly = null; wait = preview ? Math.max(4, Math.min(c.every, 7)) : c.every; }
+					if (fly.p >= 1) { fly = null; wait = ctx && ctx.micTrigger ? Infinity : preview ? Math.max(4, Math.min(c.every, 7)) : c.every; }
 				}
 				g.restore();
 				// stardust keeps drifting after the sleigh has gone

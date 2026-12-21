@@ -1616,8 +1616,11 @@ class SpotifyIntegration {
     resolveCommand(cmd) {
         const triggers = this.getCustomTriggers();
         const lowerCmd = cmd.toLowerCase();
+        const entries = Object.entries(triggers);
+        const renamed = ([canonical, triggerList]) => triggerList.length !== 1 || triggerList[0] !== canonical;
 
-        for (const [canonical, triggerList] of Object.entries(triggers)) {
+        // A name the host gave a command wins over another command's built-in name.
+        for (const [canonical, triggerList] of entries.filter(renamed).concat(entries.filter(entry => !renamed(entry)))) {
             if (triggerList.includes(lowerCmd)) {
                 return { canonical, matched: lowerCmd };
             }
@@ -1656,7 +1659,7 @@ class SpotifyIntegration {
 
         // !song, !np - Show current track (anyone by default)
         // Also handles !nowplaying as legacy alias
-        if (cmd === "!song" || cmd === "!np" || inputCmd === "!nowplaying") {
+        if (cmd === "!song" || cmd === "!np") {
             if (!this.hasPermission(data, permissions[cmd] || permissions['!song'])) {
                 return null; // Silent fail for no permission
             }
@@ -1670,7 +1673,7 @@ class SpotifyIntegration {
 
         // !skip - Skip to next track (mods only by default)
         // Also handles !next as legacy alias
-        if (cmd === "!skip" || inputCmd === "!next") {
+        if (cmd === "!skip") {
             if (!this.hasPermission(data, permissions['!skip'])) {
                 return null;
             }
@@ -1681,7 +1684,7 @@ class SpotifyIntegration {
 
         // !previous - Go to previous track (mods only by default)
         // Also handles !prev as legacy alias
-        if (cmd === "!previous" || inputCmd === "!prev") {
+        if (cmd === "!previous") {
             if (!this.hasPermission(data, permissions['!previous'])) {
                 return null;
             }
@@ -1692,7 +1695,7 @@ class SpotifyIntegration {
 
         // !pause - Pause playback (mods only by default)
         // Also handles !stop as legacy alias
-        if (cmd === "!pause" || inputCmd === "!stop") {
+        if (cmd === "!pause") {
             if (!this.hasPermission(data, permissions['!pause'])) {
                 return null;
             }
@@ -1703,7 +1706,7 @@ class SpotifyIntegration {
 
         // !play - Resume playback (mods only by default)
         // Also handles !resume as legacy alias
-        if (cmd === "!play" || inputCmd === "!resume") {
+        if (cmd === "!play") {
             if (!this.hasPermission(data, permissions['!play'])) {
                 return null;
             }
@@ -1714,7 +1717,7 @@ class SpotifyIntegration {
 
         // !volume - Set volume (mods only by default)
         // Also handles !vol as legacy alias
-        if (cmd === "!volume" || inputCmd === "!vol") {
+        if (cmd === "!volume") {
             if (!this.hasPermission(data, permissions['!volume'])) {
                 return null;
             }
@@ -1729,13 +1732,13 @@ class SpotifyIntegration {
 
         // !queue, !sr - Add song to queue (anyone by default)
         // Also handles !request as legacy alias
-        if (cmd === "!queue" || cmd === "!sr" || inputCmd === "!request") {
+        if (cmd === "!queue" || cmd === "!sr") {
             if (!this.hasPermission(data, permissions[cmd] || permissions['!queue'])) {
                 return null;
             }
 
             if (!args) {
-                return "Usage: !queue <song name or artist>";
+                return "Usage: " + inputCmd + " <song name or artist>";
             }
 
             this.managedQueueEnabled = !!(this.settings?.spotifyManagedQueue?.setting ?? this.settings?.spotifyManagedQueue);
