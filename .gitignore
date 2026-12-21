@@ -307,6 +307,7 @@ tests/fixtures/*
 
 # Keep the source-to-overlay security review and local reproduction runnable.
 !tests/chat-security-boundaries.test.cjs
+!tests/pages-assets.test.py
 !tests/pages-seo.test.py
 !tests/lite-chat-previews.test.cjs
 !tests/chat-secondary-processing.test.cjs

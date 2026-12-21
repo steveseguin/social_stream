@@ -21962,6 +21962,8 @@ function onMidiHotkeyConnected(e) {
 async function toggleMidi() {
 	if (!("midi" in settings)) return;
 	try {
+		if (!window.WebMidi && window.ssappWebMidiReady) await window.ssappWebMidiReady;
+		if (!window.WebMidi) return;
 		if (settings.midi) {
 			await WebMidi.enable();
 			WebMidi.inputs.forEach(setupMIDI);
@@ -22002,16 +22004,11 @@ function sendMidiNoteToOutput(output, note, channels) {
 	});
 }
 
-function triggerMidiNote(note = 64, device = false, channel = false) {
-	if (!WebMidi.enabled) {
-		try {
-			WebMidi.enable();
-			console.log("Midi enabled");
-		} catch (e) {
-			console.warn(e);
-		}
-	}
+async function triggerMidiNote(note = 64, device = false, channel = false) {
 	try {
+		if (!window.WebMidi && window.ssappWebMidiReady) await window.ssappWebMidiReady;
+		if (!window.WebMidi) return;
+		if (!WebMidi.enabled) await WebMidi.enable();
 		const selectedDevice = device || settings.midiOutputDevice?.optionsetting || "";
 		const channels = getMidiOutputChannels(channel);
 		if (selectedDevice) {

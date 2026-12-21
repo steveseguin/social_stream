@@ -14,6 +14,12 @@ import urllib.request
 import urllib.parse
 
 FOLDERS = ("thirdparty", "audio", "overlays/scenery")
+# SSApp loads its background page from a static mirror without the asset
+# worker. Keep these scripts at their relative URLs as well as in the CDN list.
+BACKGROUND_SCRIPTS = {
+    "thirdparty/webmidi3.js", "thirdparty/sentiment.js", "thirdparty/lunr.js",
+    "thirdparty/xlsx.full.min.js", "thirdparty/vdoninja-sdk.js",
+}
 PREFIX = "pages-assets/v1/"
 BUCKET = "ssnlargefiles"
 PUBLIC = "https://largefiles.socialstream.ninja/"
@@ -73,6 +79,9 @@ def scan(site):
                 count += 1
             if not count:
                 raise ValueError(f"Empty asset directory {base}")
+        missing = BACKGROUND_SCRIPTS - files.keys()
+        if missing:
+            raise ValueError(f"Missing background scripts in {edition}: {sorted(missing)}")
         manifests[edition] = files
     return objects, manifests
 
@@ -210,7 +219,7 @@ def write_manifests(manifests):
 
 def assemble(site, output, manifests):
     # A separate tree keeps the full Pages build intact. Exclude only verified files.
-    exclude = {edition / name for edition, files in manifests.items() for name in files}
+    exclude = {edition / name for edition, files in manifests.items() for name in files if name not in BACKGROUND_SCRIPTS}
 
     def omitted(folder, names):
         return [name for name in names if Path(folder) / name in exclude]
