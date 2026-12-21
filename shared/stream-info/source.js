@@ -18,7 +18,7 @@
 	// Runs with the existing editor. Only confirmed fields leave this window.
 	window.SSNStreamEditor = function (platform, adapter) {
 		const limits = { twitch: 140, kick: 140, youtube: 100, vpzone: 140, joystick: 255 };
-		let current = null, busy = false;
+		let current = null, busy = false, submitted = null;
 		const only = detailsOnly;
 		if (only) {
 			const setup = function () {
@@ -46,10 +46,17 @@
 		}
 		function input(name) { return document.getElementById("stream-" + name); }
 
+		function savedValue(name, text) {
+			if (name === "tags") return text.split(",").map(s => s.trim()).filter(Boolean).join(", ");
+			return name === "title" ? text.trim() : text;
+		}
+
 		function display(name, value, before) {
 			const field = input(name);
 			if (!field) return;
-			const dirty = before !== undefined && field.value !== before && field.value !== value;
+			// Accept formatting only for this save, never for a newer draft.
+			const accepted = submitted?.[name] === field.value && savedValue(name, field.value) === value;
+			const dirty = !accepted && before !== undefined && field.value !== before && field.value !== value;
 			if (!dirty) {
 				field.value = value;
 				if (field._savedNotice) field._savedNotice.remove();
@@ -83,6 +90,8 @@
 			Object.keys(fields).forEach(function (name) { display(name, fields[name], previous[name]); });
 			const preview = document.getElementById("stream-details-preview");
 			if (preview) preview.textContent = fields.title;
+			const broadcast = broadcasts?.find(item => item.id === video);
+			if (broadcast) broadcast.title = fields.title;
 			const savedAt = current && id === current.id && JSON.stringify(fields) === JSON.stringify(previous) ? current.savedAt : Date.now();
 			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, limit: limits[platform], only };
 			return current;
@@ -113,6 +122,31 @@
 		}
 
 		function snapshot() { return current && adapter.valid(current) ? current : null; }
+
+		async function saveLocal(submit) {
+			if (busy) throw new Error("Another change is in progress.");
+			const row = snapshot();
+			if (!row) return submit(null);
+			const changes = edits();
+			busy = true;
+			try {
+				// YouTube checks the snippet it already needs for its update.
+				if ((platform === "twitch" || platform === "kick") && Object.keys(changes).length) {
+					if (!await adapter.refresh() || snapshot()?.id !== row.id)
+						throw new Error("Could not verify this channel. Refresh first.");
+					for (const name of Object.keys(changes)) {
+						if (current.fields[name] !== row.fields[name] && current.fields[name] !== savedValue(name, changes[name]))
+							throw new Error("Details changed. Review your edits.");
+					}
+				}
+				submitted = changes;
+				return await submit(changes);
+			} finally {
+				submitted = null;
+				busy = false;
+			}
+		}
+
 		async function run(request) {
 			if (request.op === "list") {
 				const row = snapshot();
@@ -136,6 +170,7 @@
 					}
 					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts);
 					current.savedAt = request.savedAt;
+					if (request.afterSave && adapter.afterSyncSave) adapter.afterSyncSave();
 					return { row: current };
 				}
 				if (request.op === "select" && only && adapter.select) {
@@ -156,9 +191,7 @@
 				if (!result || !snapshot() || row.id !== current.id) return { uncertain: true };
 				for (const [name, text] of Object.entries(request.changes)) {
 					if (name === "category") continue; // Some services return a label for a numeric ID.
-					const expected = name === "tags" ? text.split(",").map(s => s.trim()).filter(Boolean).join(", ") :
-						name === "title" ? text.trim() : text;
-					if (current.fields[name] !== expected) return { uncertain: true };
+					if (current.fields[name] !== savedValue(name, text)) return { uncertain: true };
 				}
 				return { row: current };
 			} catch (error) {
@@ -175,7 +208,7 @@
 				respond(request, result => window.dispatchEvent(new CustomEvent("ssnStreamInfoReply", { detail: { key, result } })));
 			});
 		}
-		return { only, loaded, edits, respond, snapshot, get busy() { return busy; } };
+		return { only, loaded, edits, saveLocal, respond, snapshot, get busy() { return busy; } };
 	};
 
 	window.SSNStreamEditor.only = detailsOnly;

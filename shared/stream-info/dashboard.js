@@ -5,6 +5,8 @@
 	const labels = { title: "Title", category: "Category", tags: "Tags", description: "Description" };
 	const shared = { title: el("#si-title"), category: el("#si-game"), tags: el("#si-tags"), description: el("#si-desc") };
 	const records = new Map(), params = new URLSearchParams(location.search);
+	const previousSelection = new Map();
+	const excludedYouTubeOwners = new Set();
 	const extension = /^(chrome|moz)-extension:$/.test(location.protocol);
 	const app = !extension && params.has("app") && parent !== window;
 	const dock = !app && !extension;
@@ -74,14 +76,25 @@
 	function create(row) {
 		const node = el("#si-channel").content.firstElementChild.cloneNode(true);
 		const get = s => node.querySelector(s);
-		const item = { node, get, selected: !all().some(dirty), draft: {}, custom: new Set() };
+		// A different live or scheduled video can replace the current one on refresh.
+		const owner = row.platform === "youtube" ? row.id.split(":")[1] : null;
+		const include = !excludedYouTubeOwners.has(owner) && previousSelection.get(row.id) !== false && !all().some(dirty);
+		const item = { node, get, owner, selected: include, draft: {}, custom: new Set() };
 		const inputs = { title: get(".override"), tags: get(".own-tags input"), description: get(".own-description textarea"),
 			category: get(row.platform === "youtube" ? ".own-category select" : ".own-game input") };
 		item.inputs = inputs;
 		get(row.platform === "youtube" ? ".own-game" : ".own-category").remove();
 		get(".logo").src = "sources/images/" + row.platform + ".png";
 		get(".name b").textContent = names[row.platform];
-		get(".pick input").onchange = event => { item.selected = event.target.checked; feedback = ""; render(); };
+		get(".pick input").onchange = event => {
+			item.selected = event.target.checked;
+			if (owner) {
+				if (item.selected) excludedYouTubeOwners.delete(owner);
+				else excludedYouTubeOwners.add(owner);
+			}
+			feedback = "";
+			render();
+		};
 		get(".reveal").onclick = () => {
 			const extra = get(".specific");
 			extra.hidden = !extra.hidden;
@@ -89,8 +102,10 @@
 		};
 		Object.entries(inputs).forEach(([k, input]) => {
 			input.oninput = () => {
-				item.custom.add(k);
-				edit(item, k, input.value);
+				const keep = k === "category" && item.platform === "youtube" && !input.value;
+				if (keep) item.custom.delete(k);
+				else item.custom.add(k);
+				edit(item, k, keep ? item.fields[k] : input.value);
 				render();
 			};
 		});
@@ -231,13 +246,14 @@
 			if (reply.error) throw new Error(reply.error);
 			if (!reply.row) throw new Error("Refresh to check the selected broadcast.");
 			merge(reply.row, true);
+			excludedYouTubeOwners.delete(item.owner);
 			for (const other of all()) {
-				if (other.video && other.id.split(":")[1] === item.id.split(":")[1]) {
+				if (other.video && other.owner === item.owner) {
 					other.selected = other.id === reply.row.id;
 				}
 			}
-			item.error = "";
-		} catch (error) { item.error = error.message; }
+			item.error = feedback = "";
+		} catch (error) { feedback = error.message; }
 		working = false;
 		refresh();
 	}
@@ -257,7 +273,13 @@
 			all().forEach(item => { item.online = false; });
 			reply.rows.forEach(row => merge(row, force));
 			for (const item of all()) {
-				if (!item.online && !dirty(item) && !item.uncertain) { item.node.remove(); records.delete(item.id); }
+				if (!item.online && !dirty(item) && !item.uncertain) {
+					// Don't pin a channel-wide opt-out to the old video after re-enabling it.
+					if (excludedYouTubeOwners.has(item.owner)) previousSelection.delete(item.id);
+					else previousSelection.set(item.id, item.selected);
+					item.node.remove();
+					records.delete(item.id);
+				}
 			}
 			status.textContent = reply.check?.length ? "Check the " + reply.check.map(platform => names[platform]).join(", ") + " editor for access." : "";
 			el("#empty").textContent = dock ? "Connect an account in Social Stream Ninja." : "Connect a channel to edit its stream details. You can keep using Standard chat.";

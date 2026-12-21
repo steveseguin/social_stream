@@ -2905,6 +2905,20 @@ function syncKickScoutToken() {
     } catch (_) {}
 }
 
+function requestKickSignOut() {
+    if (!window.showOAuthSignOut) return signOut();
+    window.showOAuthSignOut('Kick', signOut, () => {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (_) { return null; }
+        if (!saved || saved.access_token !== state.tokens?.access_token) return null;
+        return {
+            accessToken: saved.access_token,
+            refreshToken: saved.refresh_token || undefined,
+            hosted: state.clientId === DEFAULT_CONFIG.clientId && getBridgeBaseUrl() === new URL(DEFAULT_CONFIG.bridgeUrl).origin
+        };
+    });
+}
+
 function signOut() {
     disconnectBridge();
     void disconnectLocalSocket();
@@ -3194,7 +3208,7 @@ function bindEvents() {
         logKickWs('Sign-in button not found in DOM.', 'warning');
     }
     if (els.signOut) {
-        els.signOut.addEventListener('click', signOut);
+        els.signOut.addEventListener('click', requestKickSignOut);
     }
     const handleChannelConnect = () => {
         const inputSlug = els.channelInput ? els.channelInput.value.trim() : '';
@@ -3270,7 +3284,8 @@ function bindEvents() {
     if (els.updateStreamInfo) {
         els.updateStreamInfo.addEventListener('click', () => {
             setKickStreamDetailsStatus('Saving...');
-            updateKickStreamInfoFromInputs().then(() => {
+            const saving = kickEditor ? kickEditor.saveLocal(updateKickStreamInfoFromInputs) : updateKickStreamInfoFromInputs();
+            saving.then(() => {
                 setKickStreamDetailsStatus('Details saved.', 'success');
             }).catch((err) => {
                 console.error('Failed to update Kick stream info', err);
@@ -4799,11 +4814,8 @@ async function exchangeCodeForToken(code, verifier) {
 
     disconnectBridge();
     const now = Date.now();
-    state.tokens = {
-        ...(state.tokens || {}),
-        ...data,
-        expires_at: now + (data.expires_in || 0) * 1000
-    };
+    // A new authorization must never inherit another account's refresh token.
+    state.tokens = { ...data, expires_at: now + (data.expires_in || 0) * 1000 };
     state.bridge.chatroomCacheWriteDisabled = false;
     persistTokens();
     scheduleTokenRefresh();
@@ -5011,10 +5023,16 @@ async function apiFetch(path, options = {}, retry = true, requiredToken = null) 
 let kickStreamTagsToken = null;
 let kickInfoGeneration = 0;
 let kickInfoSavedAt = 0;
+function markKickInfoSaved() {
+    kickInfoGeneration++;
+    kickInfoSavedAt = Date.now();
+}
+
 const kickEditor = window.SSNStreamEditor?.('kick', {
     valid: () => !!kickStreamTagsToken && kickStreamTagsToken === state.tokens?.access_token && !isTokenExpired(),
-    refresh: refreshKickStreamInfo,
-    save: updateKickStreamInfoFromInputs
+    refresh: explicit => refreshKickStreamInfo(explicit ? null : kickEditor.snapshot()?.id),
+    afterSyncSave: markKickInfoSaved,
+    save: changes => updateKickStreamInfoFromInputs(changes, true)
 });
 
 // Result line beside the stream details buttons (absent on older page layouts).
@@ -5477,7 +5495,7 @@ async function fetchCurrentKickChannelInfo(owner) {
     return cached ? mergeKickChannelInfo(null, cached, preferredSlug) : null;
 }
 
-async function refreshKickStreamInfo() {
+async function refreshKickStreamInfo(expectedId) {
     const token = state.tokens?.access_token;
     // Kick may return the pre-PATCH fields for a few seconds.
     if (kickEditor?.snapshot() && Date.now() - kickInfoSavedAt < 3000) return kickEditor.snapshot();
@@ -5485,6 +5503,8 @@ async function refreshKickStreamInfo() {
     const owner = {};
     const channel = await fetchCurrentKickChannelInfo(owner);
     if (generation !== kickInfoGeneration || token !== state.tokens?.access_token) return null;
+    // A save check must not replace the draft with another owner's details.
+    if (expectedId && expectedId !== 'kick:' + owner.id + ':') return null;
     if (!channel) {
         throw new Error('Unable to load current Kick channel information.');
     }
@@ -5508,10 +5528,8 @@ async function resolveKickCategoryId(value, requireExact = false) {
     return match?.id ?? null;
 }
 
-async function updateKickStreamInfoFromInputs(changes) {
-    if (!changes && kickEditor?.busy) throw new Error('Another change is in progress.');
+async function updateKickStreamInfoFromInputs(fields, fromDashboard = false) {
     const row = kickEditor?.snapshot();
-    const fields = changes || (row && kickEditor.edits());
     const token = state.tokens?.access_token;
     const title = fields ? (fields.title || '').trim() : (els.streamTitle?.value || '').trim();
     const category = fields ? (fields.category || '').trim() : (els.streamCategory?.value || '').trim();
@@ -5527,7 +5545,7 @@ async function updateKickStreamInfoFromInputs(changes) {
         payload.stream_title = title;
     }
     if (category) {
-        const categoryId = await resolveKickCategoryId(category, !!changes);
+        const categoryId = await resolveKickCategoryId(category, fromDashboard);
         if (!categoryId) {
             throw new Error(`Unable to resolve Kick category: ${category}`);
         }
@@ -5544,14 +5562,13 @@ async function updateKickStreamInfoFromInputs(changes) {
         await apiFetch('/public/v1/channels', {
             method: 'PATCH',
             body: JSON.stringify(payload)
-        }, true, changes ? token : null);
+        }, true, fromDashboard ? token : null);
     } catch (error) {
-        if (!changes) throw error;
+        if (!fromDashboard) throw error;
         throw Object.assign(new Error(describeKickStreamDetailsError(error)), { uncertain: error instanceof TypeError });
     }
     if (token !== state.tokens?.access_token) return false;
-    kickInfoGeneration++;
-    kickInfoSavedAt = Date.now();
+    markKickInfoSaved();
     rememberKickStreamInfo({
         stream_title: title,
         category: category ? { name: category } : null
