@@ -147,6 +147,7 @@
   "worldswave": {"name": "WorldsWave", "kind": "stream", "example": "https://worldswave.com/...", "hint": "Use the live stream page or its chat pop-out."},
   "wtv": {"name": "w.tv", "kind": "popout", "example": "https://w.tv/USERNAME/chat"},
   "x": {"name": "X Live", "aliases": "Twitter X.com", "kind": "username", "example": "https://x.com/USERNAME/livechat"},
+  "xive": {"name": "Xive", "kind": "stream", "example": "https://thexive.com/channel/CHANNEL", "hint": "Keep the channel page open and copy its address."},
   "xpsync": {"name": "XP Sync", "kind": "stream", "example": "https://xpsync.com/..."},
   "younow": {"name": "YouNow", "kind": "username", "example": "https://www.younow.com/USERNAME"},
   "youtube": {"name": "YouTube", "aliases": "YouTube Live YT youtu.be", "kind": "setup", "guide": "youtube-setup-guide.html"},
