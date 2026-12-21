@@ -213,7 +213,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "inline"
             ],
             "values": "boolean",
-            "description": "In the standard row layout, keeps normal spacing while allowing the message to start beside the username and wrap naturally below. Specialized layouts such as compact, horizontal, twolines, split, largeavatar, and bubble take precedence"
+            "description": "In the standard row layout, keeps normal spacing while allowing the message to start beside the username and wrap naturally below. Specialized layouts such as compact, horizontal, twolines, aligncenter, split, largeavatar, and bubble take precedence"
           },
           {
             "key": "padding",
@@ -632,6 +632,15 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Aligns messages to the right side"
           },
           {
+            "key": "aligncenter",
+            "displayName": "aligncenter",
+            "aliases": [
+              "aligncenter"
+            ],
+            "values": "boolean",
+            "description": "Centers each name above its message, with any visible icons and timestamp on the name line"
+          },
+          {
             "key": "rtl",
             "displayName": "rtl",
             "aliases": [
@@ -665,7 +674,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "split"
             ],
             "values": "boolean",
-            "description": "Enables split mode for message alignment"
+            "description": "Shows names and messages in separate columns"
           },
           {
             "key": "bubble",
@@ -1686,6 +1695,13 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             ],
             "values": "boolean",
             "description": "Restricts TTS command to members only"
+          },
+          {
+            "key": "allowvoicecommands",
+            "displayName": "Allow risky voice commands",
+            "aliases": ["allowvoicecommands"],
+            "values": "flag",
+            "description": "Read chat that sounds like an English or Spanish voice command. Hosts, moderators and VIPs bypass this filter by default."
           },
           {
             "key": "simpletts",

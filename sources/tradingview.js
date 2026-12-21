@@ -147,7 +147,7 @@ var cachedUserProfiles = {};
 	}
 	
 	
-	console.log("Social stream injected");
+	console.log("Social Stream Ninja injected");
 	var xxx = setInterval(function(){
 		if (document.querySelector(".tv-chat-scroll-container")){
 			clearInterval(xxx);

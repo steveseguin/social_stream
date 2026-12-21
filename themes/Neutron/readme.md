@@ -1,4 +1,4 @@
-# Social Stream - Neutron theme
+# Social Stream Ninja - Neutron theme
 
 Recommended resolution on OBS:  
 > [stream.html](https://socialstream.ninja/themes/Neutron/stream.html): 1920x1080  

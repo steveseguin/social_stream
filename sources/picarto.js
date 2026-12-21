@@ -228,7 +228,7 @@ function pushMessage(data){
 		});
 		observer.observe(target, { childList: true, subtree: true, characterData: true });
 	}
-		console.log("social stream injected");
+		console.log("Social Stream Ninja injected");
 	
 	
 	setInterval(function(){ // clear existing messages; just too much for a stream.
@@ -237,7 +237,7 @@ function pushMessage(data){
 		if (document.querySelector("[class*='styled__ChatContainer']") && !document.querySelector("[class*='styled__ChatContainer']").marked){
 			document.querySelector("[class*='styled__ChatContainer']").marked = true;
 			document.querySelectorAll("[class*='styled__ChatContainer'] [class*='Message__StyledSpan']").forEach(function (message) { message.ssnCaptured = true; });
-			console.log("LOADED SocialStream EXTENSION");
+			console.log("Loaded Social Stream Ninja extension");
 			
 			try { 
 				var main = document.querySelectorAll("[class*='ChannelChat__MessageBoxWrapper']");

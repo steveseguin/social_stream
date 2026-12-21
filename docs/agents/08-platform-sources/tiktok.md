@@ -62,7 +62,7 @@ Sources:
 
 Fifty catalog names have multiple prices. The name-only fallback uses the price listed in the most distinct non-RU regions (ties use the lower price); the publisher identifies RU as a historical listing. Existing specific image/ID aliases retain their price where the current name is ambiguous. Captured per-gift pricing and visible coin values take precedence; specific gift IDs/images take precedence over name-only guesses. Names normalize case, whitespace, Unicode width, and curly apostrophes. An image's gift-name alt text can also supply the name. Unmatched gifts still use one coin per gift, and `donoValue` remains USD.
 
-Refresh both repositories together from the Social Stream repository:
+Refresh both repositories together from the Social Stream Ninja repository:
 
 ```sh
 node scripts/update-tiktok-gifts.cjs --ssapp ../ssn_app
@@ -97,7 +97,7 @@ Confirmed responsibilities:
 - Supports modern Euler WebSocket provider behavior and legacy connector fallback.
 - Tracks active TikTok connections by source ID and avoids forwarding messages for inactive/reply-only connections.
 - Uses virtual tab IDs starting at `900000 + wssID` to route TikTok app messages through the app/background path.
-- Forwards single messages and batches into the Social Stream background frame via `frame.postMessage("fromMain", payload)`, with retry logic.
+- Forwards single messages and batches into the Social Stream Ninja background frame via `frame.postMessage("fromMain", payload)`, with retry logic.
 - Calls `env.onEvent(msg)` for app-side event hooks before forwarding.
 - Adds `meta.ssnAccountRole`, `meta.ssnSourceId`, and `meta.ssnSession` for non-normal source account roles.
 

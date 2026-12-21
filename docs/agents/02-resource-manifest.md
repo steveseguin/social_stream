@@ -20,7 +20,7 @@ Do not use these for extraction unless Steve explicitly changes scope:
 - `P2`: useful context, tests, examples, or lower-volume features
 - `P3`: assets, historical files, generated support material, or optional context
 
-## Social Stream Repo
+## Social Stream Ninja Repo
 
 Root: `<social_stream repo>`
 
@@ -627,11 +627,11 @@ Use dataset-level passes instead of raw file-by-file passes for support data.
 
 Suggested units:
 
-- `mined_threads where products_json/searchable_text mentions Social Stream or SSN`
+- `mined_threads where products_json/searchable_text mentions Social Stream Ninja or SSN`
 - `mined_threads by category`
 - `mined_threads by platform keyword: TikTok, YouTube, Kick, Twitch, Rumble, Facebook, Instagram, OBS`
 - `support_records where product_id or searchable_text indicates social-stream`
-- `qa_entries filtered for social stream terms`
+- `qa_entries filtered for Social Stream Ninja terms`
 - `archived_messages FTS only for exact symptom confirmation`
 
 ## Refresh Commands

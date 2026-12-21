@@ -59,7 +59,7 @@ Do not infer send-chat support from the page existing. Confirm the page has `SEN
 | `irc.html` / `irc.js` | IRC server/channel/user fields in the page | IRC messages normalized through `IRCMessage` | Yes, via `SEND_IRC_MESSAGE` | `getSource` returns `irc`; `focusChat` targets `messageInput`. Useful for custom IRC-style workflows. |
 | `joystick.html` / `joystick.js` | Joystick bot client ID/secret, OAuth or external app auth, channel slug/ID | Chat messages, user presence, stream online/offline, follows, token/tip style donation events | Yes, when socket is connected/subscribed and channel ID is known | Requires bot credentials for the gateway socket. Authorize starts on `joystick.tv`; token, REST, and cable use `api.joystick.tv`. Token/REST calls should use the extension background fetch or desktop `window.ninjafy.fetchJoystickJson` bridge because normal hosted-page fetch can hit CORS. Stream settings can hydrate channel ID, source name/image, live state, and follower count, but current Joystick docs do not expose live viewer count. OAuth token storage/refresh is local to the source page. |
 | `nostr.html` / `nostr.js` | Nostr relay/filter setup in the page | Nostr events forwarded as source messages | No documented send-back in the bridge | `getSource` deliberately returns false and `focusChat` returns false. Treat it as read-only unless source-checking proves otherwise. |
-| `socialstreamchat.html` / `socialstreamchat.js` | Social Stream chat room ID and optional token | Chat/event envelopes from `chat.socialstream.ninja` | Page has local send logic, but the extension bridge does not advertise `SEND_MESSAGE` handling in the inspected script | Internal/custom source path. It can mint a guest token for rooms that allow it; auth failures usually mean room token/permission setup, not overlay failure. |
+| `socialstreamchat.html` / `socialstreamchat.js` | NinjaChatter room ID and optional token | Chat/event envelopes from `chat.socialstream.ninja` | Page has local send logic, but the extension bridge does not advertise `SEND_MESSAGE` handling in the inspected script | Internal/custom source path. It can mint a guest token for rooms that allow it; auth failures usually mean room token/permission setup, not overlay failure. |
 | `stageten.html` / `stageten.js` | StageTEN channel ID | PubNub chat messages from public chat access credentials | Page has local send logic; extension `SEND_MESSAGE` handling was not present in the inspected bridge | Fetches public chat access from StageTEN's plugin-service GraphQL endpoint and refreshes PubNub tokens. CORS failures are a known page-level setup issue. |
 | `streamlabs.html` / `streamlabs.js` | Streamlabs Socket API token; optional webhook URL; optional auto-connect | Donation/subscription/follow/raid/merch and other alert socket events | No platform chat send-back; this is alert/event ingestion | Relays one or more normalized event messages and can optionally POST to a webhook. It is separate from alert-box DOM capture. |
 | `velora.html` / `velora.js` | Velora OAuth PKCE or app auth bridge; stored access/refresh token | Chat, follow, subscribe, gift subscription, volts, raids, channel points, viewer updates | Yes, via API send path when signed in and connected | Uses official Velora event/API paths with token refresh. `viewer_update` depends on viewer-count/hype settings. |
@@ -122,7 +122,7 @@ Answer by source:
 - Bilibili, IRC, Joystick, Velora, and VPZone have inspected send-back paths, but they still depend on auth, connection state, and platform permissions.
 - Streamlabs is alert/event ingestion, not chat send-back.
 - Nostr is read-only in the inspected bridge.
-- Social Stream Chat and StageTEN have local page send functions, but their inspected extension bridges did not expose a `SEND_MESSAGE` route. Source-check before promising API/dock send-back.
+- NinjaChatter and StageTEN have local page send functions, but their inspected extension bridges did not expose a `SEND_MESSAGE` route. Source-check before promising API/dock send-back.
 - YouTube, Twitch, Kick, Rumble, and Facebook send behavior must be answered from their platform docs.
 
 ### "Why does WebSocket mode show different events than DOM mode?"
@@ -143,5 +143,5 @@ Needed future passes:
 - Line-level validation for every `SEND_MESSAGE` path and source-page `getSource` response.
 - Exact hosted/public source URL list and popup-generated source links.
 - App parity validation for Joystick, Velora, VPZone, Kick, Twitch, YouTube, Facebook, and Rumble source pages.
-- Controlled socket/API payload samples for Bilibili, IRC, Joystick, Streamlabs, StageTEN, Velora, VPZone, Nostr, and Social Stream Chat.
+- Controlled socket/API payload samples for Bilibili, IRC, Joystick, Streamlabs, StageTEN, Velora, VPZone, Nostr, and NinjaChatter.
 - Live/browser validation for CORS, token refresh, reconnect behavior, and localStorage cleanup.

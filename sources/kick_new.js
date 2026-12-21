@@ -15,7 +15,7 @@
 			
 			// Rewrite to new format
 			const newUrl = `https://kick.com/popout/${encodeURIComponent(username)}/chat`;
-			console.log(`[Social Stream] Rewriting old Kick URL: ${url} -> ${newUrl}`);
+			console.log(`[Social Stream Ninja] Rewriting old Kick URL: ${url} -> ${newUrl}`);
 			return newUrl;
 		}
 		
@@ -43,7 +43,7 @@
 		}
 	} catch (e) {
 		if (e.message !== 'Redirecting to new Kick URL format') {
-			console.error('[Social Stream] Error in URL rewrite:', e);
+			console.error('[Social Stream Ninja] Error in URL rewrite:', e);
 		} else {
 			return; // Stop execution for redirect
 		}
@@ -923,7 +923,7 @@
 	
 	var SevenTV = false;
 	
-	console.log("Social stream injected - " + (isPopoutChat ? "new popout" : "old chatroom"));
+	console.log("Social Stream Ninja injected - " + (isPopoutChat ? "new popout" : "old chatroom"));
 	
 	var xxx = setInterval(function(){
 		if (isPopoutChat) {

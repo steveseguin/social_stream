@@ -246,8 +246,8 @@
 		return new Promise(function (resolve, reject) {
 			chrome.runtime.sendMessage(Object.assign({ cmd: 'monetization', action: 'whatnotBuyerBins', operation: operation,
 				show: binState && binState.show }, extra), function (reply) {
-				if (chrome.runtime.lastError || !reply || reply.error) reject(new Error(reply && reply.error || 'Could not reach Social Stream.'));
-				else if (reply.state === false && typeof reply.active !== 'boolean') reject(new Error('Switch on Social Stream to open buyer bins.'));
+				if (chrome.runtime.lastError || !reply || reply.error) reject(new Error(reply && reply.error || 'Could not reach Social Stream Ninja.'));
+				else if (reply.state === false && typeof reply.active !== 'boolean') reject(new Error('Switch on Social Stream Ninja to open buyer bins.'));
 				else resolve(reply);
 			});
 		});
@@ -275,7 +275,7 @@
 			binText('item', state.last && state.last.item || '');
 			binText('pause', state.active ? 'Pause tracking' : 'Resume tracking');
 			binEl('clear').hidden = state.active;
-			binText('status', state.warning || (state.active && !state.on ? 'Switch on Social Stream to track sales.' :
+			binText('status', state.warning || (state.active && !state.on ? 'Switch on Social Stream Ninja to track sales.' :
 				state.active && !state.last ? 'Waiting for a captured sale. You can also enter a buyer username.' : ''));
 			if (operation === 'assign') binEl('buyer').value = '';
 			if (binEl('list').open && (state.revision !== listRevision || operation !== 'get')) {

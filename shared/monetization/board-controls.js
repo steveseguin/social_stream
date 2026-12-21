@@ -49,7 +49,7 @@
             try { panel.querySelector('[data-preview]').href = link(true); } catch (_) {}
         }
         function render(next) {
-            if (!next || !next.boards) throw new Error('Board controls are unavailable. Update Social Stream.');
+            if (!next || !next.boards) throw new Error('Board controls are unavailable. Update Social Stream Ninja.');
             if (state && state.board.id !== next.boards.board.id) {
                 selected = '';
                 field('result').value = '';

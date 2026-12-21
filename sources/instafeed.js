@@ -194,7 +194,7 @@ function pushMessage(data){
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	try {
 		onElementInserted(document.getElementById("comments"), function(element){

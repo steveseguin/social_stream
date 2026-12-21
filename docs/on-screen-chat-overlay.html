@@ -46,16 +46,16 @@
     <section class="page-hero">
         <div class="container">
             <h1>On-Screen Chat While Gaming</h1>
-            <p>Keep Social Stream chat visible on your monitor without automatically putting it on the stream.</p>
+            <p>Keep Social Stream Ninja chat visible on your monitor without automatically putting it on the stream.</p>
         </div>
     </section>
 
     <main class="guide-section">
         <div class="container">
-            <nav class="guide-jump-links" aria-label="On this page"><a href="#read-section-1">Yes, With A Desktop Overlay Window</a><a href="#read-section-2">Video Walkthrough</a><a href="#read-section-3">Choose The Chat View</a><a href="#read-section-4">Method 1: Social Stream Standalone App</a><a href="#read-section-5">Method 2: Electron Capture</a><a href="#read-section-6">Electron Capture Command-Line Launch</a><a href="#read-section-10">Quick Checklist</a></nav>
+            <nav class="guide-jump-links" aria-label="On this page"><a href="#read-section-1">Yes, With A Desktop Overlay Window</a><a href="#read-section-2">Video Walkthrough</a><a href="#read-section-3">Choose The Chat View</a><a href="#read-section-4">Method 1: Social Stream Ninja Standalone App</a><a href="#read-section-5">Method 2: Electron Capture</a><a href="#read-section-6">Electron Capture Command-Line Launch</a><a href="#read-section-10">Quick Checklist</a></nav>
 <div class="guide-card">
                 <h2 id="read-section-1">Yes, With A Desktop Overlay Window</h2>
-                <p>Social Stream can sit above a game as a transparent, always-on-top window. This is a separate desktop window, not a game HUD injection.</p>
+                <p>Social Stream Ninja can sit above a game as a transparent, always-on-top window. This is a separate desktop window, not a game HUD injection.</p>
                 <p>Already set up, but chat disappears behind the game or causes flickering? Use <a href="game-overlay-troubleshooting.html">Fix a chat overlay hidden behind your game</a>, including steps for games that need to stay in fullscreen.</p>
                 <div class="guide-note">
                     <p><strong>You need a desktop wrapper.</strong> Use the <a href="download.html">Social Stream Ninja standalone app</a> or <a href="https://electroncapture.app/" target="_blank" rel="noopener">Electron Capture</a>. The browser extension and an OBS Browser Source cannot create a system-wide click-through window by themselves.</p>
@@ -66,7 +66,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td data-label="Option">Social Stream standalone app</td>
+                            <td data-label="Option">Social Stream Ninja standalone app</td>
                             <td data-label="Best When">You already capture chat in SSApp and want the shortest setup.</td>
                             <td data-label="What It Adds">Transparent popup windows, always-on-top, resizing, and click-through.</td>
                         </tr>
@@ -105,7 +105,7 @@
                     <li><strong>Featured Chat Overlay:</strong> shows one message selected from the Dock. Use this when you only want highlighted messages.</li>
                     <li><strong>Template or custom overlay:</strong> works too, as long as the page supports a transparent background.</li>
                 </ul>
-                <p>Use the same session ID as your active Social Stream setup. In the Social Stream settings panel, open the options for the view you chose and enable <strong>Force transparent background</strong>. The generated URL should contain <code>transparent</code>.</p>
+                <p>Use the same session ID as your active Social Stream Ninja setup. In the Social Stream Ninja settings panel, open the options for the view you chose and enable <strong>Force transparent background</strong>. The generated URL should contain <code>transparent</code>.</p>
                 <figure class="guide-figure">
                     <img src="images/guides/on-screen-overlay-preview.png" alt="Social Stream Ninja featured chat message positioned over a simulated gameplay scene" class="guide-image">
                     <figcaption>Example placement using the real SSApp Featured Chat overlay over a simulated gameplay scene. A Dock URL can show the full running chat instead.</figcaption>
@@ -113,10 +113,10 @@
             </div>
 
             <div class="guide-card">
-                <h2 id="read-section-4">Method 1: Social Stream Standalone App</h2>
+                <h2 id="read-section-4">Method 1: Social Stream Ninja Standalone App</h2>
                 <ol class="guide-steps">
                     <li>Install and open the <a href="download.html">standalone desktop app</a>. Activate your chat sources normally.</li>
-                    <li>In the Social Stream settings panel, find <strong>Streaming Chat</strong> or <strong>Featured Chat Overlay</strong>.</li>
+                    <li>In the Social Stream Ninja settings panel, find <strong>Streaming Chat</strong> or <strong>Featured Chat Overlay</strong>.</li>
                     <li>Open its options and enable <strong>Force transparent background</strong>.</li>
                     <li>Click the generated Dock or Featured link <strong>from inside the standalone app</strong>. SSApp opens it as its own overlay window.</li>
                     <li>Move and size the window before locking it. Right-click the overlay for size presets and select <strong>Always on top</strong>.</li>
@@ -151,9 +151,9 @@
 
             <div class="guide-card">
                 <h2 id="read-section-5">Method 2: Electron Capture</h2>
-                <p><a href="https://electroncapture.app/" target="_blank" rel="noopener">Electron Capture</a> is a separate free, open-source app that can wrap a Social Stream URL in a transparent desktop window. It is often the easier option when you only want a dedicated overlay window.</p>
+                <p><a href="https://electroncapture.app/" target="_blank" rel="noopener">Electron Capture</a> is a separate free, open-source app that can wrap a Social Stream Ninja URL in a transparent desktop window. It is often the easier option when you only want a dedicated overlay window.</p>
                 <ol class="guide-steps">
-                    <li>Copy your generated Social Stream Dock, Featured, template, or custom overlay URL.</li>
+                    <li>Copy your generated Social Stream Ninja Dock, Featured, template, or custom overlay URL.</li>
                     <li>Make sure it includes <code>&amp;transparent</code>. If the URL has no question mark yet, use <code>?transparent</code>.</li>
                     <li>Open the URL in Electron Capture.</li>
                     <li>Right-click its window and enable <strong>Always on top</strong>.</li>
@@ -188,7 +188,7 @@
                         <tr><th>Option</th><th>Purpose</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td data-label="Option"><code>--url</code></td><td data-label="Purpose">The complete Social Stream overlay URL. Quote it because it contains <code>&amp;</code> characters.</td></tr>
+                        <tr><td data-label="Option"><code>--url</code></td><td data-label="Purpose">The complete Social Stream Ninja overlay URL. Quote it because it contains <code>&amp;</code> characters.</td></tr>
                         <tr><td data-label="Option"><code>--width</code>, <code>--height</code></td><td data-label="Purpose">Initial window size in pixels.</td></tr>
                         <tr><td data-label="Option"><code>--x</code>, <code>--y</code></td><td data-label="Purpose">Initial position in the virtual desktop. Negative coordinates may be valid for monitors placed left or above the primary monitor.</td></tr>
                         <tr><td data-label="Option"><code>--monitor=0</code></td><td data-label="Purpose">Choose a zero-based monitor when a monitor index is easier than desktop coordinates.</td></tr>
@@ -200,7 +200,7 @@
                 </table>
                 <p>See Electron Capture's <a href="https://electroncapture.app/command-line.html" target="_blank" rel="noopener">complete command-line reference</a> for additional parameters.</p>
                 <div class="guide-note">
-                    <p><strong><code>--node</code> is not needed for a normal Social Stream overlay.</strong> Leave it off unless a page specifically needs screen capture or another elevated Electron feature.</p>
+                    <p><strong><code>--node</code> is not needed for a normal Social Stream Ninja overlay.</strong> Leave it off unless a page specifically needs screen capture or another elevated Electron feature.</p>
                 </div>
             </div>
 
@@ -255,7 +255,7 @@
             <div class="guide-card">
                 <h2 id="read-section-10">Quick Checklist</h2>
                 <ol class="guide-steps">
-                    <li>Chat is arriving in Social Stream.</li>
+                    <li>Chat is arriving in Social Stream Ninja.</li>
                     <li>The overlay URL uses the correct session ID.</li>
                     <li>The URL contains <code>transparent</code>.</li>
                     <li>The desktop wrapper is pinned above the game.</li>

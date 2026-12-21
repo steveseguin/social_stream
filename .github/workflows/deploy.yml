@@ -158,6 +158,10 @@ jobs:
               test -f "$checkout/shared/config/chat-overlay-style.js"
               test -f "$checkout/docs/js/chat-demo.js"
             fi
+            if grep -qs 'shared/utils/oauthSignOut.js' "$checkout/sources/websocket/youtube.html" "$checkout/lite/index.html"; then
+              test -f "$checkout/shared/utils/oauthSignOut.js"
+              test -f "$checkout/shared/utils/oauthSignOut.css"
+            fi
             # Content-image handling is shared by the dock and featured overlay.
             if grep -q 'shared/utils/contentImage.js' "$checkout/dock.html" "$checkout/featured.html"; then
               test -f "$checkout/shared/utils/contentImage.js"

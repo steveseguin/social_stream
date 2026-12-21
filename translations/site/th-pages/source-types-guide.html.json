@@ -129,7 +129,7 @@
     "in a From Source trigger for Shorts messages, and": "ในทริกเกอร์ From Source สำหรับข้อความ Shorts และ",
     "is a broad DOM-capture fallback. It looks for common chat rows, names, messages, avatars, and inputs. It starts with": "เป็นตัวสำรองเก็บ DOM ทั่วไป โดยหาแถวแชต ชื่อ ข้อความ อวาตาร์ และช่องป้อนที่พบบ่อย เริ่มด้วย",
     "is safer than changing type per message. External integrations commonly use a deliberate value such as": "ปลอดภัยกว่าการเปลี่ยนประเภททุกข้อความ การเชื่อมต่อภายนอกมักใช้ค่าที่เลือกไว้อย่างตั้งใจ เช่น",
-    "is the canonical source identifier on an incoming Social Stream payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "คือตัวระบุแหล่งข้อมูลมาตรฐานในเพย์โหลด Social Stream ขาเข้า โอเวอร์เลย์ ตัวกรอง URL, API และ Event Flow ใช้แยกแพลตฟอร์มและรูปแบบแหล่งข้อมูล",
+    "is the canonical source identifier on an incoming Social Stream Ninja payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "คือตัวระบุแหล่งข้อมูลมาตรฐานในเพย์โหลด Social Stream Ninja ขาเข้า โอเวอร์เลย์ ตัวกรอง URL, API และ Event Flow ใช้แยกแพลตฟอร์มและรูปแบบแหล่งข้อมูล",
     "keeps a source available for replies/status while suppressing its normal captured messages.": "คงแหล่งข้อมูลไว้สำหรับตอบกลับ/สถานะ ขณะที่ไม่ส่งข้อความที่เก็บปกติ",
     "rather than silently renaming it.": "แทนการเปลี่ยนชื่อเงียบ ๆ",
     "response is an outbound-routeability signal. Shared YouTube controls may group both variants, while Relay Chat adds exact Shorts URL context for destination matching.": "เป็นคำตอบที่ส่งสัญญาณว่ากำหนดเส้นทางขาออกได้ ตัวควบคุม YouTube ร่วมอาจรวมทั้งสองแบบ ส่วน Relay Chat เพิ่มบริบท URL Shorts ที่ตรงสำหรับจับคู่ปลายทาง",

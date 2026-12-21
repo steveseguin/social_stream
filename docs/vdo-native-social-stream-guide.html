@@ -8,7 +8,7 @@
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/vdo-native-social-stream-guide.html">
-    <meta property="og:title" content="VDO.Ninja Native App + Social Stream Ninja - Social Stream Ninja">
+    <meta property="og:title" content="VDO.Ninja Native App + Social Stream Ninja">
     <meta property="og:description" content="Guide for receiving Social Stream Ninja chat inside the VDO.Ninja native mobile app.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Social Stream Ninja logo">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/vdo-native-social-stream-guide.html">
-    <meta name="twitter:title" content="VDO.Ninja Native App + Social Stream Ninja - Social Stream Ninja">
+    <meta name="twitter:title" content="VDO.Ninja Native App + Social Stream Ninja">
     <meta name="twitter:description" content="Guide for receiving Social Stream Ninja chat inside the VDO.Ninja native mobile app.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
@@ -31,7 +31,7 @@
     </script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VDO.Ninja Native App + Social Stream Ninja - Social Stream Ninja</title>
+    <title>VDO.Ninja Native App + Social Stream Ninja</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/guides.css">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
@@ -61,7 +61,7 @@
     <section class="page-hero">
         <div class="container">
             <h1>VDO.Ninja Native App + Social Stream Ninja</h1>
-            <p>Receive Social Stream Ninja chat inside the VDO.Ninja native mobile app.</p>
+            <p>Receive Social Stream Ninja (SSN) chat inside the VDO.Ninja native mobile app.</p>
         </div>
     </section>
 
@@ -78,12 +78,12 @@
             </div>
 
             <div class="guide-card">
-                <h3>1. Start A Social Stream Source</h3>
+                <h3>1. Start A Social Stream Ninja Source</h3>
                 <ol class="guide-steps">
                     <li>Open Social Stream Ninja on the computer that will collect chat.</li>
                     <li>Set your Social Stream Ninja session ID.</li>
                     <li>Open the platform source you need, such as Twitch, YouTube, Kick, or TikTok.</li>
-                    <li>Confirm messages are appearing in the Social Stream source window or dock before checking the phone.</li>
+                    <li>Confirm messages are appearing in the Social Stream Ninja source window or dock before checking the phone.</li>
                 </ol>
                 <p>Twitch WebSocket source mode is fine. That source mode only controls how SSN captures Twitch chat; it is separate from the phone's Peer-to-Peer or Server mode.</p>
             </div>
@@ -93,20 +93,20 @@
                 <ol class="guide-steps">
                     <li>Open the VDO.Ninja native app.</li>
                     <li>Choose the camera, screen, or microphone mode you want to use.</li>
-                    <li>On the Publishing Settings screen, scroll down to Social Stream Ninja Integration.</li>
+                    <li>In the publishing settings, open Social Stream Ninja.</li>
                 </ol>
                 <figure class="guide-figure">
-                    <img src="images/guides/ssn-vdo-native-share.png" alt="VDO.Ninja native app Publishing Settings screen before scrolling to Social Stream Ninja Integration" class="guide-image guide-phone-image">
-                    <figcaption>The Social Stream settings are lower on the same Publishing Settings screen.</figcaption>
+                    <img src="images/guides/ssn-vdo-native-share.png" alt="Social Stream Ninja in the VDO.Ninja publishing settings" class="guide-image guide-phone-image">
+                    <figcaption>The Social Stream Ninja settings are lower on the same Publishing Settings screen.</figcaption>
                 </figure>
             </div>
 
             <div class="guide-card">
                 <h3>3. Use The Same Session ID</h3>
-                <p>Enable Social Stream and paste the exact same session ID that SSN is using on the computer.</p>
+                <p>Enable Social Stream Ninja and paste the exact same session ID that SSN is using on the computer.</p>
                 <figure class="guide-figure">
                     <img src="images/guides/ssn-vdo-native-social-stream-filled-clean.png" alt="VDO.Ninja native app Social Stream Ninja Integration enabled with session ID SSNGuide123 and Peer-to-Peer mode selected" class="guide-image guide-phone-image">
-                    <figcaption>The session ID must match SSN exactly. Leave Encryption Password as <code>false</code> unless you set a matching SSN session password.</figcaption>
+                    <figcaption>Leave the transport password blank unless you set one in SSN.</figcaption>
                 </figure>
             </div>
 
@@ -141,9 +141,9 @@
             <div class="guide-card">
                 <h3>5. Connect And Test</h3>
                 <ol class="guide-steps">
-                    <li>Tap <strong>Connect</strong> in the VDO.Ninja native app.</li>
+                    <li>Tap <strong>START STREAM</strong> in the VDO.Ninja native app.</li>
                     <li>Send a real chat message, or use an SSN test message.</li>
-                    <li>Watch the phone. If the phone says <strong>Social Stream not connected</strong>, the chat source may still be working, but the SSN-to-phone transport is not connected.</li>
+                    <li>Open Social Stream Ninja Controls and check the chat status.</li>
                 </ol>
             </div>
 
@@ -155,14 +155,14 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td data-label="Symptom">Chat appears in SSN, but the phone says Social Stream not connected.</td>
+                            <td data-label="Symptom">Chat appears in SSN, but the phone shows "Chat: Disconnected".</td>
                             <td data-label="Actual Cause">The platform source is working, but the output path from SSN to the phone is not connected.</td>
                             <td data-label="Fix">Check the session ID, connection mode, and SSN output setting.</td>
                         </tr>
                         <tr>
                             <td data-label="Symptom">It works on one PC but not another using the same session ID.</td>
                             <td data-label="Actual Cause">In Peer-to-Peer mode, SSN publishes using the session ID as the VDO.Ninja stream ID. Only one SSN instance can publish that same ID at a time.</td>
-                            <td data-label="Fix">Close or disable Social Stream on the first PC, then restart SSN on the second PC; or use a different session ID.</td>
+                            <td data-label="Fix">Close or disable Social Stream Ninja on the first PC, then restart SSN on the second PC; or use a different session ID.</td>
                         </tr>
                         <tr>
                             <td data-label="Symptom">Server mode never receives chat.</td>

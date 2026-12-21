@@ -1194,7 +1194,7 @@
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	function findElementByAttributeAndChildren(parentQuery, childAttrs) {
 	  const potentialParents = document.querySelectorAll(parentQuery);
@@ -1338,7 +1338,7 @@
 			if (container && container !== observedContainer && !container.marked){
 				container.marked=true;
 				setTimeout(function(container){
-					console.log("Social Stream started");
+					console.log("Social Stream Ninja started");
 					if (container && (observedContainer !== container)){
 						onElementInserted(container);
 					}

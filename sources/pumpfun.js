@@ -287,7 +287,7 @@
 	var observer = null;
 	
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var firstRun = 0;
 	var seenMessages = new Set();

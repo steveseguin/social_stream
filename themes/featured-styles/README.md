@@ -49,7 +49,7 @@ featured-animated.html?session=YOUR_SESSION_ID&style=bounce
 ### Parameters
 
 #### Required
-- `session` (or `room`) - Your Social Stream session ID
+- `session` (or `room`) - Your Social Stream Ninja session ID
 
 #### Style Options
 - `style` - Visual style to use

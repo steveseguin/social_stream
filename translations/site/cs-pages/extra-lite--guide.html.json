@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": ". Stránka nyní zobrazuje vlastní příchozí chat na průhledném pozadí. Nepotřebuje další kartu Lite, dok ani přenosové připojení a neposílá zprávy do dalších překryvů relace.",
     "1. Set up your overlay": "1. Nastavte překryv",
     "2. Choose your sources": "2. Vyberte zdroje",
-    "3. Use your existing Social Stream setup": "3. Použijte stávající nastavení Social Stream",
+    "3. Use your existing Social Stream Ninja setup": "3. Použijte stávající nastavení Social Stream Ninja",
     "A source is idle or shows an error": "Zdroj je nečinný nebo hlásí chybu",
     "Activity's": "V Aktivitě",
     "Add it under OBS's": "Přidejte jej v OBS do",

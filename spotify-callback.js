@@ -12,7 +12,7 @@ const extensionId = isExtension ? chrome.runtime.id : null;
 function showSetupInstructions() {
     const isElectronApp = typeof window !== 'undefined' &&
         ((window.location && window.location.search && window.location.search.includes('ssapp')) || window.ninjafy);
-    const environmentLabel = isElectronApp ? 'the Social Stream app' : 'the browser extension popup';
+    const environmentLabel = isElectronApp ? 'the Social Stream Ninja app' : 'the browser extension popup';
 
     document.getElementById('content').innerHTML = 
         '<h1>🎵 Finish connecting Spotify</h1>' +

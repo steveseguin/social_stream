@@ -85,7 +85,7 @@
                 <h2 id="providers">Connect an AI in 5 steps</h2>
                 <p>Follow these steps for features that use your main AI provider. The <a href="moderation-filtering-guide.html#censor-bot">Censor Bot</a> can also use its own local model.</p>
                 <ol class="guide-steps">
-                    <li>In the Social Stream popup, open <strong>Chat Bots and AI services</strong>.</li>
+                    <li>In the Social Stream Ninja popup, open <strong>Chat Bots and AI services</strong>.</li>
                     <li>Open <strong>Configure LLM Service Provider</strong> and pick the AI you use.</li>
                     <li>Fill in its address, model, API key, or download settings.</li>
                     <li>Click <strong>Test selected chat bot</strong>.</li>
@@ -106,11 +106,11 @@
                     <table class="guide-table guide-table-stack">
                         <thead><tr><th>Option</th><th>What it is</th><th>Which conversation</th></tr></thead>
                         <tbody>
-                            <tr><td data-label="Option">ChatGPT API provider</td><td data-label="What it is">Social Stream sends prompts to OpenAI with your API key.</td><td data-label="Which conversation">Its own, separate from chatgpt.com.</td></tr>
+                            <tr><td data-label="Option">ChatGPT API provider</td><td data-label="What it is">Social Stream Ninja sends prompts to OpenAI with your API key.</td><td data-label="Which conversation">Its own, separate from chatgpt.com.</td></tr>
                             <tr><td data-label="Option">ChatGPT browser source</td><td data-label="What it is">The extension reads new messages from an open <code>chatgpt.com</code> tab.</td><td data-label="Which conversation">The one in your tab. No API key.</td></tr>
                         </tbody>
                     </table>
-                    <p>Adding an OpenAI API key doesn't connect Social Stream to a ChatGPT website or voice conversation you already have.</p>
+                    <p>Adding an OpenAI API key doesn't connect Social Stream Ninja to a ChatGPT website or voice conversation you already have.</p>
                 </details>
             </div>
 
@@ -142,7 +142,7 @@
                 <details class="guide-extra">
                     <summary>OpenAI Realtime details</summary>
                     <ul>
-                        <li>Uses the OpenAI key saved under <strong>ChatGPT API</strong>. The key stays in Social Stream. The co-host page only gets a short-lived pass, and audio travels over WebRTC.</li>
+                        <li>Uses the OpenAI key saved under <strong>ChatGPT API</strong>. The key stays in Social Stream Ninja. The co-host page only gets a short-lived pass, and audio travels over WebRTC.</li>
                         <li>The overlay doesn't get the OpenAI voice. Use the co-host output picker for a virtual cable if supported. <code>&amp;forcetts</code> adds a second, separate overlay voice.</li>
                         <li>For speed: Mini model, Low reasoning, Fast turn-taking. Full quality and higher reasoning are smarter but slower and cost more. Fast can cut in on pauses.</li>
                         <li>Camera and Screen Share are optional. Default is <strong>No Video</strong>. When on, it sends one picture per request, not live video. This adds cost and delay.</li>
@@ -196,7 +196,7 @@
                     <p>Open <strong>Auto Translate</strong> and pick a translator: <strong>Free built-in (Mozilla)</strong> needs no AI, while <strong>Selected AI provider</strong> works after <a href="#providers">connecting an AI</a>. Turn on <strong>Enable auto translate</strong> and set <strong>Target language</strong> to <code>en-US</code>.</p>
                     <p>Messages identified as English, uncertain short messages, and emote-only messages pass through unchanged. A small phrase list translates common greetings and thanks, such as "hola" to "Hello", without an AI request. Other messages confidently identified as non-English go to your selected AI provider.</p>
                     <p>The language detector runs locally and loads only when needed for incoming translation to English. Outgoing translation and other target languages use the selected AI provider.</p>
-                    <p>Block mode applies to messages sent to the AI; skipped messages and local phrase translations still appear. If language detection fails, messages pass through unchanged. Reload Social Stream to retry detection.</p>
+                    <p>Block mode applies to messages sent to the AI; skipped messages and local phrase translations still appear. If language detection fails, messages pass through unchanged. Reload Social Stream Ninja to retry detection.</p>
                 </details>
             </div>
 
@@ -212,7 +212,7 @@
 
             <div class="guide-card">
                 <h2 id="browser-companion">ChatGPT tab (experimental)</h2>
-                <p>Already use ChatGPT in Chrome and don't want an API key? Social Stream can pick up new messages from your ChatGPT tab, like any other chat source (type <code>openai</code>).</p>
+                <p>Already use ChatGPT in Chrome and don't want an API key? Social Stream Ninja can pick up new messages from your ChatGPT tab, like any other chat source (type <code>openai</code>).</p>
                 <h3>Capture your ChatGPT tab</h3>
                 <ol class="guide-steps">
                     <li>Install and turn on the Social Stream Ninja Chrome extension.</li>
@@ -227,7 +227,7 @@
                     <li>Under <strong>Global settings and tools</strong> &rarr; <strong>Commands</strong>, turn on <strong>Relay all messages</strong>.</li>
                     <li>Set <strong>relay destinations</strong> to <code>openai</code>, so viewer messages only go to ChatGPT.</li>
                     <li>Keep the tab open. ChatGPT's replies come back as <code>openai</code> messages.</li>
-                    <li>Use ChatGPT's audio, or Social Stream TTS or an overlay, to put replies on stream.</li>
+                    <li>Use ChatGPT's audio, or Social Stream Ninja TTS or an overlay, to put replies on stream.</li>
                 </ol>
                 <div class="warning-note"><strong>Experimental.</strong> The ChatGPT site can change. Relaying all chat can flood the conversation. Voice mode may not accept typed-in text. Use filters or a test stream first.</div>
                 <details class="guide-extra">

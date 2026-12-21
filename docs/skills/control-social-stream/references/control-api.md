@@ -2,7 +2,7 @@
 
 ## Breaks workspace
 
-With SSApp 0.4.48 and the updated Social Stream sources, the operator opens Breaks from Monetization. That private link carries a key in its URL fragment: never ask for it, log it, or put it in a viewer link. The viewer URL is `commerce-board.html?view=breaks&session=SESSION`, and `meta.monetization.breaks` in `monetization_update` holds the public board.
+With SSApp 0.4.48 and the updated Social Stream Ninja sources, the operator opens Breaks from Monetization. That private link carries a key in its URL fragment: never ask for it, log it, or put it in a viewer link. The viewer URL is `commerce-board.html?view=breaks&session=SESSION`, and `meta.monetization.breaks` in `monetization_update` holds the public board.
 
 The session API cannot read or edit private Breaks records, because the session ID also appears in overlay links and the relay repeats traffic to everyone in the session. Private commands such as `breakSpot` remain refused. With updated SSN sources, advertised `breaksShow`, `breaksHide`, `breaksNextSpot`, `breaksPreviousSpot`, and `breaksClearHighlight` commands control only the display through the existing remote-control transport. They return only visibility, highlight ID and stage. `breakSecure` is encrypted with the private link's key and is only for the workspace. On the host, Event Flow's Commerce control action can use `breakHighlight`, `breakStage`, and `breakSettings` with `visible` only, because session holders can start flows. Those commands may use `boardId: "active"`.
 
@@ -58,7 +58,7 @@ The events endpoint is a Server-Sent Events stream. It emits bounded, resumable 
 
 ### Event Flow
 
-Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
+Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream Ninja and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
 
 With API 1.10.0 and compatible assets, check `eligible` and review `actions`. Only webhook, text display, clear layer, play or stop audio clips, and delay actions qualify. Use `triggerWorkflow` or `ssapp_trigger_workflow` with the exact `flowId`, `trigger`, `revision` and `confirm: true`. Optional `data` accepts up to 16 fields with letters, digits or underscores in the name and text up to 500 characters, numbers or booleans as values. A remote controller needs that revision in its `workflowRevisions` list. On `WORKFLOW_CHANGED`, inspect the saved flow again. Check the receiver after acceptance or a lost reply. Never automatically repeat an external effect.
 
@@ -210,7 +210,7 @@ capability; a released minimum containing this change has not been assigned.
 
 From SSApp 0.4.32, `platforms.whatnot` accepts a Whatnot live show `url` or UUID in
 `videoId`. It defaults to `connectionMode: "websocket"`; `classic` remains available
-for website capture. WebSocket capture requires the updated Social Stream Whatnot
+for website capture. WebSocket capture requires the updated Social Stream Ninja Whatnot
 page and source settings. It uses the existing source events, chat database, and
 export path. Seller usernames/profile URLs do not identify a show. Sign-in, sending
 chat, and auction capture are not supported by this chat-only mode.
@@ -368,4 +368,4 @@ to `SSAPP_UNREACHABLE` with an actionable setup message rather than raw socket d
 
 ## Limits
 
-Headless means no visible Electron windows; Chromium still runs because capture sources require a browser runtime. The API binds only to loopback and is intended for same-machine agents, not remote cloud control. It does not expose arbitrary JavaScript execution, selectors, page HTML, secrets, cookies, storage, request headers, unrestricted settings, or raw filesystem access. A confirmed pending open/save dialog may receive only the explicit path chosen by the user. Captured history, lifecycle details, page text, semantic elements, and screenshots are bounded. Remote operators use Social Stream's existing WebRTC or WebSocket control path.
+Headless means no visible Electron windows; Chromium still runs because capture sources require a browser runtime. The API binds only to loopback and is intended for same-machine agents, not remote cloud control. It does not expose arbitrary JavaScript execution, selectors, page HTML, secrets, cookies, storage, request headers, unrestricted settings, or raw filesystem access. A confirmed pending open/save dialog may receive only the explicit path chosen by the user. Captured history, lifecycle details, page text, semantic elements, and screenshots are bounded. Remote operators use Social Stream Ninja's existing WebRTC or WebSocket control path.

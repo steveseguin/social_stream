@@ -4,7 +4,7 @@ Status: deep extraction pass on 2026-07-22 from `ssapp/main.js` (~18,650 lines; 
 
 ## Purpose
 
-Use this page for app startup order, window types and their lifecycle, tray/headless behavior, single-instance rules, and shutdown. For how Social Stream pages get loaded into those windows, use `social-stream-loading.md`. For channel-level messaging, use `ipc-reference.md`.
+Use this page for app startup order, window types and their lifecycle, tray/headless behavior, single-instance rules, and shutdown. For how Social Stream Ninja pages get loaded into those windows, use `social-stream-loading.md`. For channel-level messaging, use `ipc-reference.md`.
 
 ## Source Anchors
 

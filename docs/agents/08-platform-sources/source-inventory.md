@@ -231,7 +231,7 @@ The `sources/websocket/` folder also contains page/script pairs for:
 - Kick
 - Nostr
 - Rumble
-- Social Stream Chat
+- NinjaChatter
 - StageTEN
 - Streamlabs
 - Twitch

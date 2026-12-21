@@ -46,7 +46,7 @@ Common setup types:
 | Popout chat | Twitch, YouTube live, Kick, Rumble variants | User opened exact popout/chat URL. |
 | Standard page | Facebook Live, TikTok live, some meeting/chat sites | Chat panel is visible on the page. |
 | Toggle-required/private | Discord, Slack, Telegram, WhatsApp, Google Meet, ChatGPT/OpenAI, and similar private sources | Relevant extension setting is enabled where required, then page reloaded. Use `08-platform-sources/communication-and-sensitive-sources.md` for private chat/meeting source boundaries. |
-| Manual picker | YouTube comments, X posts, Threads | User clicks SS/manual selection control. |
+| Manual picker | YouTube comments, X posts, Threads | User clicks SSN/manual selection control. |
 | WebSocket source | YouTube/Twitch/Kick/API/IRC/Bilibili/Joystick/Velora/VPZone style source pages | Source page is configured and connected; use `08-platform-sources/websocket-source-pages.md` for grouped source-page checks. |
 | App source | Standalone app managed source | Check app-specific source window and auth. |
 
@@ -81,7 +81,7 @@ If the user opened a new dock/overlay link from the popup, the session may have 
 | Platform | First Check |
 | --- | --- |
 | YouTube Live | Use popout/studio/guest live chat or supported watch URL; reload after extension changes. |
-| YouTube Static Comments | Use SS manual comment selection control. |
+| YouTube Static Comments | Use SSN manual comment selection control. |
 | Twitch | Use Twitch popout chat for extension capture. |
 | TikTok | Keep live chat open/visible when using extension capture. |
 | Kick | Confirm chatroom/popout/source mode and current Kick source doc. |

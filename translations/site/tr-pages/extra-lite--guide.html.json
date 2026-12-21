@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": ". Sayfa artık kendi aldığı sohbeti şeffaf arka planda gösterir. Başka Lite sekmesine, panele veya aktarma bağlantısına ihtiyaç duymaz ve diğer oturum katmanlarına veri göndermez.",
     "1. Set up your overlay": "1. Katmanınızı kurun",
     "2. Choose your sources": "2. Kaynaklarınızı seçin",
-    "3. Use your existing Social Stream setup": "3. Mevcut Social Stream kurulumunuzu kullanın",
+    "3. Use your existing Social Stream Ninja setup": "3. Mevcut Social Stream Ninja kurulumunuzu kullanın",
     "A source is idle or shows an error": "Kaynak boşta veya hata gösteriyor",
     "Activity's": "Etkinlik bölümünün",
     "Add it under OBS's": "OBS'de şu bölüme ekleyin:",

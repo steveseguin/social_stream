@@ -125,7 +125,7 @@ For support-facing short answers about YouTube, TikTok, Twitch, Kick, Rumble, Fa
 | Regional/emerging platform capture | Bilibili DOM paths, Favorited, Kwai, Pilled, Portal, Pump.fun, Retake, Rooter, SharePlay, SoulBound, Stream.place, Substack, Tikfinity, uScreen, VK Live | Smaller regional, emerging, app-specific, or newly added rendered-page/activity-feed captures | Exact URL form, visible chat/activity panel, new rendered row, source-specific viewer/tip/raid/join caveats, and privacy redaction |
 | Special-case platform/helper capture | Joystick, Velora, VPZone, X live/static split, Vertical Pixel Zone, Vercel demo helper, top-level YouTube helper copies | Separating rendered-site capture, source-page/API capture, static/manual helpers, and unmanifested helper copies | Exact mode, URL, source identity, helper load path, and whether send-back belongs to source-page/API rather than DOM capture |
 | Static/manual capture | Comment/post helpers and static source files | Pulling comments/posts that are not live chat | User selected the target content and the helper supports the current layout; route helper-script details to `manual-static-and-helper-sources.md` |
-| WebSocket/API source page | YouTube, Twitch, Kick, Rumble, Facebook, Bilibili, IRC, Joystick, Nostr, Social Stream Chat, StageTEN, Streamlabs, Velora, VPZone | Richer events, lower DOM fragility, API/socket behavior | Auth/token/scopes/API URL, source page status, platform rate/permission errors; route grouped source-page details to `websocket-source-pages.md` |
+| WebSocket/API source page | YouTube, Twitch, Kick, Rumble, Facebook, Bilibili, IRC, Joystick, Nostr, NinjaChatter, StageTEN, Streamlabs, Velora, VPZone | Richer events, lower DOM fragility, API/socket behavior | Auth/token/scopes/API URL, source page status, platform rate/permission errors; route grouped source-page details to `websocket-source-pages.md` |
 | Injected helper | `sources/inject/*` and page-context helpers | Access to page-level data that content scripts cannot directly see | Page context changed, permission blocked, helper loaded too early/late; verify the paired content script consumer |
 | External custom source | `sample_wss_source.html`, API clients, user bots/apps | Private systems, bots, non-browser data, custom payloads | API/server toggles, session ID, channel, payload shape, reconnect logic |
 
@@ -338,7 +338,7 @@ Start with `websocket-source-pages.md`.
 - Joystick, Velora, and VPZone have auth/token/source-page workflows with inspected send paths.
 - Nostr is read-only in the inspected bridge.
 - Streamlabs is alert/event ingestion through a socket token, not platform chat send-back.
-- Social Stream Chat and StageTEN have local page send functions, but extension/API send-back needs source-checking before promising it.
+- NinjaChatter and StageTEN have local page send functions, but extension/API send-back needs source-checking before promising it.
 - YouTube, Twitch, Kick, Rumble, and Facebook WebSocket/API pages remain routed to their dedicated platform docs.
 
 ## Answer Routing Patterns

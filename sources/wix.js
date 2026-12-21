@@ -202,14 +202,14 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		if (window.location.pathname.includes("live-video")){
 			var chatContainer = document.querySelector('[data-hook="MESSAGES_CONTAINER"]')
 			if (chatContainer){
 				if (!chatContainer.marked){
-					console.log("social stream activated");
+					console.log("Social Stream Ninja activated");
 					chatContainer.marked=true;
 					chatContainer.childNodes.forEach(ele=>{
 						if (ele && ele.nodeName && ele.nodeName == "DIV"){

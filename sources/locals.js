@@ -1127,7 +1127,7 @@ function toDataURL(url, callback) {
 		} catch(e){}
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		handleSoftNavigation();

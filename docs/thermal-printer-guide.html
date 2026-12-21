@@ -84,10 +84,10 @@
 
 			<div class="guide-card">
 				<h2 id="setup">Set it up in 6 steps</h2>
-				<div class="guide-note"><strong>Before you start:</strong> this needs the Windows standalone app. Your printer must show up as a normal Windows printer. Social Stream prints through the Windows driver. It does not send raw ESC/POS, ZPL, or maker SDK commands.</div>
+				<div class="guide-note"><strong>Before you start:</strong> this needs the Windows standalone app. Your printer must show up as a normal Windows printer. Social Stream Ninja prints through the Windows driver. It does not send raw ESC/POS, ZPL, or maker SDK commands.</div>
 				<ol class="guide-steps">
 					<li>Plug the printer in by USB, turn it on, and install its Windows driver. Print a Windows test page to be sure it works.</li>
-					<li>In Social Stream, open <strong>Global settings and tools &rarr; Mechanics - Connections &amp; Integrations &rarr; Printer Control</strong>.</li>
+					<li>In Social Stream Ninja, open <strong>Global settings and tools &rarr; Mechanics - Connections &amp; Integrations &rarr; Printer Control</strong>.</li>
 					<li>Click <strong>Find printers</strong>. Pick your printer by the name Windows shows.</li>
 					<li>Enter the <strong>Paper width (mm)</strong>. It's usually <code>58</code>, <code>80</code>, or <code>62</code>.</li>
 					<li>Leave <strong>Fixed label length</strong> at <code>0</code> for receipt paper. For die-cut labels, enter the label's length in mm (the direction the paper feeds).</li>
@@ -178,7 +178,7 @@
 				<table class="guide-table guide-table-stack">
 					<thead><tr><th>Printer</th><th>Good for</th><th>Notes</th></tr></thead>
 					<tbody>
-						<tr><td data-label="Printer">Generic &ldquo;POS-58&rdquo;</td><td data-label="Good for">Cheap 58 mm receipts</td><td data-label="Notes">Usually USB. Names and drivers vary by seller. A basic POS-58 was used to test Social Stream.</td></tr>
+						<tr><td data-label="Printer">Generic &ldquo;POS-58&rdquo;</td><td data-label="Good for">Cheap 58 mm receipts</td><td data-label="Notes">Usually USB. Names and drivers vary by seller. A basic POS-58 was used to test Social Stream Ninja.</td></tr>
 						<tr><td data-label="Printer"><a href="https://files.support.epson.com/pdf/pos/bulk/tm-t20iii_trg_en_reva.pdf" target="_blank" rel="noopener">Epson TM-T20III</a></td><td data-label="Good for">A sturdier receipt printer</td><td data-label="Notes">USB. 80 mm paper, or 58 mm with the included adapter.</td></tr>
 						<tr><td data-label="Printer"><a href="https://www.brother-usa.com/products/ql800" target="_blank" rel="noopener">Brother QL-800</a></td><td data-label="Good for">Stickers and name labels</td><td data-label="Notes">USB. Up to 62 mm, die-cut or continuous, with an auto cutter.</td></tr>
 						<tr><td data-label="Printer"><a href="https://www.brother-usa.com/products/ql820nwb" target="_blank" rel="noopener">Brother QL-820NWB</a></td><td data-label="Good for">A shared or networked label station</td><td data-label="Notes">USB, Ethernet, Wi-Fi, and Bluetooth.</td></tr>
@@ -198,7 +198,7 @@
 						<tr><td data-label="Rule">Match Windows too</td><td data-label="Why">Set the same stock, direction, gap/mark sensing, and cutter in the driver's Printing Preferences.</td></tr>
 						<tr><td data-label="Rule">Fixed means fixed</td><td data-label="Why">No extra feed is added. Text that's too tall may be cut off or spill over, depending on the driver.</td></tr>
 						<tr><td data-label="Rule">Test your longest text</td><td data-label="Why">Long names, product options, and extra lines need more room or smaller text.</td></tr>
-						<tr><td data-label="Rule">Very short labels may not work</td><td data-label="Why">Social Stream asks for at least 20 mm. The driver may still limit short page sizes.</td></tr>
+						<tr><td data-label="Rule">Very short labels may not work</td><td data-label="Why">Social Stream Ninja asks for at least 20 mm. The driver may still limit short page sizes.</td></tr>
 					</tbody>
 				</table>
 				<p>The test print's side borders show the safe width. Its height follows the test text. It doesn't outline the whole label.</p>
@@ -221,7 +221,7 @@
 				<table class="guide-table guide-table-stack">
 					<thead><tr><th>Problem</th><th>Try this</th></tr></thead>
 					<tbody>
-						<tr><td data-label="Problem">No printer shows up</td><td data-label="Try this">Make sure Windows can print a test page. Restart Social Stream and click Find printers again.</td></tr>
+						<tr><td data-label="Problem">No printer shows up</td><td data-label="Try this">Make sure Windows can print a test page. Restart Social Stream Ninja and click Find printers again.</td></tr>
 						<tr><td data-label="Problem">It says success, but nothing prints</td><td data-label="Try this">Open the printer's Windows queue. Look for paused, offline, paper, driver, or port errors.</td></tr>
 						<tr><td data-label="Problem">An edge is cut off</td><td data-label="Try this">Keep Use printable area on. Raise the safe margin on that side.</td></tr>
 						<tr><td data-label="Problem">Too much blank paper</td><td data-label="Try this">Use fixed length 0 for receipts. Lower the bottom margin and extra feed. For labels, set the exact length.</td></tr>

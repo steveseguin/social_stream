@@ -6,7 +6,7 @@ Status: heavy extraction pass started.
 
 Document common standalone app support issues and the operational differences between the SSN desktop app and the Chrome extension.
 
-The app is a host for Social Stream source files. For Social Stream feature behavior, use `<social_stream repo>` as the source of truth. For desktop shell behavior, use `<ssapp repo>`.
+The app is a host for Social Stream Ninja source files. For Social Stream Ninja feature behavior, use `<social_stream repo>` as the source of truth. For desktop shell behavior, use `<ssapp repo>`.
 
 For source-window lifecycle, custom session, injection, and app-parity routing, use `../04-standalone-app-source-windows.md`. For app-specific TikTok modes, signing providers, fallbacks, replies, and test assets, use `../08-platform-sources/tiktok-standalone-app.md`.
 
@@ -39,9 +39,9 @@ Confirmed from `ssapp/main.js`:
 
 - The app can run from source with `--running-from-source`.
 - `package.json` includes commands such as `npm run start2` and `npm run start3` that pass source-mode flags.
-- A `--filesource` value can point the app at a local Social Stream source folder.
+- A `--filesource` value can point the app at a local Social Stream Ninja source folder.
 - Saved local source roots are validated before reuse.
-- A valid local Social Stream source folder must include `manifest.json`, `background.html`, `popup.html`, and `sources/twitch.js`.
+- A valid local Social Stream Ninja source folder must include `manifest.json`, `background.html`, `popup.html`, and `sources/twitch.js`.
 - Local source can be loaded from a folder or from a ZIP; ZIP extraction happens under the app user-data folder before validation.
 - Startup Preferences can persist `preferLocalAssets`, `forceTikTokClassic`, and `allowMultipleInstances`.
 
@@ -49,7 +49,7 @@ Important support rule:
 
 - Do not tell users to edit the packaged fallback mirror for normal work.
 - For source edits, use `<social_stream repo>`.
-- If the app is pointed at the wrong local folder, clear the saved local source or reload with a validated Social Stream source folder.
+- If the app is pointed at the wrong local folder, clear the saved local source or reload with a validated Social Stream Ninja source folder.
 
 ## Window And Tray Behavior
 
@@ -75,7 +75,7 @@ The app has different reset levels:
 | --- | --- | --- |
 | Clear All Sources | Sends `app:clear-all-sources`; keeps app sessions, cookies, and other settings intact. | Bad source list, duplicate/stale sources, source setup confusion. |
 | Reset Everything / Full Reset | Clears store data, localStorage keys, cookies/cache/storage for sessions and partitions, and reloads the main window. It preserves stream ID/password when possible. | Corrupt app state, bad cached sessions, stuck embedded browser data. |
-| Settings Backup export/import | Saves and restores recognized Social Stream settings plus selected app localStorage keys. | Normal settings migration or before risky changes. |
+| Settings Backup export/import | Saves and restores recognized Social Stream Ninja settings plus selected app localStorage keys. | Normal settings migration or before risky changes. |
 | Advanced Full Session Transfer | Encrypted `.ssappbk` backup/restore of the Electron user-data folder. Restore replaces local session data and keeps a pre-restore copy. | Whole-profile migration, not routine settings moves. |
 
 Do not advise Full Session Transfer for a simple overlay/session settings export unless the user needs a whole app profile move.
@@ -132,7 +132,7 @@ Collect:
 - Whether the source is Standard/page mode or WebSocket/API mode.
 - Whether the issue survives after clearing sources.
 
-### App Uses Wrong Social Stream Source
+### App Uses Wrong Social Stream Ninja Source
 
 Check:
 
@@ -140,7 +140,7 @@ Check:
 - Saved `localSourcePath`.
 - Startup Preference: Prefer bundled/local assets.
 - Whether the selected folder passes validation.
-- Whether the app is on `beta` or `main` Social Stream branch.
+- Whether the app is on `beta` or `main` Social Stream Ninja branch.
 
 If local source is invalid, the app clears/ignores the saved path and falls back to online/packaged assets.
 

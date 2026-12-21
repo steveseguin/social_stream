@@ -55,7 +55,7 @@ Full evidence entry: `../18-focused-validation-evidence-log.md`.
 On 2026-07-21, the focused User Memory Node test and the real SSApp Electron E2E test passed:
 
 ```powershell
-# From social_stream
+# From the Social Stream Ninja repository
 node tests/eventflow-user-memory.test.js
 
 # From ssapp
@@ -64,7 +64,7 @@ npm run test:eventflow-user-memory:e2e
 
 The Node test covers identity normalization, per-platform separation, deduplication, participation counts, independent memory objects, targeted forget/clear/reset, random draw/removal outputs, inactivity and stream reset scope, persistent-store reload, anonymous-event rejection, and the TikTok-eligibility-plus-later-command pattern.
 
-The Electron test launches SSApp with an isolated profile and the real Social Stream source. It verifies the imported example renders 14 nodes and four dashed shared-state references; tests eligible and ineligible users through the editor's Test Flow panel; confirms ordinary viewers cannot run the moderator-protected draw/reset commands; draws and removes a winner; clears the selected memory; switches it to saved persistence; restarts SSApp; confirms the entrant reloads; clears it from the memory properties; and restarts again to prove the persistent clear holds. A separate manual pass also imported the example with SSApp's native file chooser.
+The Electron test launches SSApp with an isolated profile and the real Social Stream Ninja source. It verifies the imported example renders 14 nodes and four dashed shared-state references; tests eligible and ineligible users through the editor's Test Flow panel; confirms ordinary viewers cannot run the moderator-protected draw/reset commands; draws and removes a winner; clears the selected memory; switches it to saved persistence; restarts SSApp; confirms the entrant reloads; clears it from the memory properties; and restarts again to prove the persistent clear holds. A separate manual pass also imported the example with SSApp's native file chooser.
 
 Evidence labels: `focused-node-test` and `ssapp-electron-e2e`. This does not validate live TikTok/Twitch/YouTube payload delivery or a production broadcast.
 

@@ -47,7 +47,7 @@
     "Think in three pieces: source event, logic/filter, action.": "Üç parça olarak düşünün: kaynak etkinliği, mantık/filtre ve işlem.",
     "This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.": "Bu, en yaygın uygulamalı Etkinlik Akışı düzenidir: bir ödülü eşleştirin, ardından Akış İşlemleri üzerinden medya oynatın.",
     "Trigger": "Tetikleyici",
-    "Use one test platform and one Social Stream session.": "Tek bir test platformu ve tek bir Social Stream oturumu kullanın.",
+    "Use one test platform and one Social Stream Ninja session.": "Tek bir test platformu ve tek bir Social Stream Ninja oturumu kullanın.",
     "Webhook relay": "Webhook aktarımı",
     "What Event Flow Is For": "Etkinlik Akışı ne içindir?",
     "add a stricter platform, event, keyword, or user filter.": "daha dar bir platform, etkinlik, anahtar sözcük veya kullanıcı filtresi ekleyin.",

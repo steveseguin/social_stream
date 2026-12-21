@@ -6,7 +6,7 @@ if (window.__SSN_VELORA_SOURCE_INITIALIZED__) {
 }
 window.__SSN_VELORA_SOURCE_INITIALIZED__ = true;
 
-// Velora WebSocket integration for Social Stream
+// Velora WebSocket integration for Social Stream Ninja
 // Uses the official Velora Events API (Socket.IO) with OAuth 2.0 PKCE user sign-in.
 // API docs: https://developer.velora.tv/developer/docs/webhooks/events
 
@@ -2529,7 +2529,7 @@ function updateAuthUI() {
     }
     if (els.setupCopy) {
         els.setupCopy.textContent = state.authInProgress
-            ? 'Complete sign-in in the separate Velora sign-in window. It should close automatically. Keep this Social Stream setup window open until it says Connected.'
+            ? 'Complete sign-in in the separate Velora sign-in window. It should close automatically. Keep this Social Stream Ninja setup window open until it says Connected.'
             : (state.profileStatus === 'auth-error'
                 ? (state.profileError || 'Your Velora sign-in expired. Sign in again.')
                 : state.requestedChannel
@@ -2540,7 +2540,7 @@ function updateAuthUI() {
         els.mismatchNotice.hidden = !channelMismatch;
     }
     if (els.mismatchCopy && channelMismatch) {
-        els.mismatchCopy.textContent = `This source is set up for @${state.requestedChannel}, but you’re signed in as @${actualChannel}. Nothing is being captured until they match. If @${state.requestedChannel} is correct, sign out here, then sign in with that account. If Velora automatically returns to @${actualChannel}, sign out in the separate Velora sign-in window first. If @${actualChannel} is correct, close this source and add it again as @${actualChannel} in Social Stream.`;
+        els.mismatchCopy.textContent = `This source is set up for @${state.requestedChannel}, but you’re signed in as @${actualChannel}. Nothing is being captured until they match. If @${state.requestedChannel} is correct, sign out here, then sign in with that account. If Velora automatically returns to @${actualChannel}, sign out in the separate Velora sign-in window first. If @${actualChannel} is correct, close this source and add it again as @${actualChannel} in Social Stream Ninja.`;
     }
     if (els.switchAccount && channelMismatch) {
         els.switchAccount.textContent = 'Sign out of this Velora account';

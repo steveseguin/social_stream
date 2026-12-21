@@ -234,7 +234,7 @@ function getAllContentNodes(element) {
 		observer.observe(target, config);
 	}
 	
-	console.log("SOCIAL STREAM INSERTED");
+	console.log("Social Stream Ninja inserted");
 	
 	var checknig = setInterval(function(){
 		if (document.querySelector(".question-list__container, .simplebar-content")){
