@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'manual',
             instructions: `
                 <ul>
-                    <li>Click SS in the top right corner of Youtube</li>
+                    <li>Click SSN in the top right corner of YouTube</li>
                     <li>Select the message you wish to publish inside the YT comment section via the new buttons there</li>
                 </ul>
             `
@@ -1229,7 +1229,7 @@ document.addEventListener('DOMContentLoaded', function() {
 					<li>Open the live page with the chat panel visible</li>
 				</ul>
 			`,
-			notes: 'Chat capture is based on the rendered chat panel and starts with new messages after Social Stream attaches.'
+			notes: 'Chat capture is based on the rendered chat panel and starts with new messages after Social Stream Ninja attaches.'
 		},
 		{
 			name: 'FTJ Media',

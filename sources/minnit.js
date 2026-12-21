@@ -37,7 +37,7 @@
 		xhr.send();
 	};
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	function convertEmoji(ele){ // eles[i]
 		var chatmessage = "";

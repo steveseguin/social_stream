@@ -504,7 +504,7 @@ Results:
 Product surfaces:
 
 - The focused Node test loads the real `actions/EventFlowSystem.js` and statically checks the matching editor source.
-- The E2E test launches the real SSApp Electron application against the Social Stream source with an isolated user-data profile, connects to that Electron runtime, and drives the Event Flow editor UI and Test Flow panel.
+- The E2E test launches the real SSApp Electron application against the Social Stream Ninja source with an isolated user-data profile, connects to that Electron runtime, and drives the Event Flow editor UI and Test Flow panel.
 - A separate manual Electron pass imported the shipped example through SSApp's native file chooser and exercised the same workflow before the repeatable harness was added.
 
 Observed result:

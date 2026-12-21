@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "（フィルター条件：",
     ", and password matches. Port": "で、パスワードが一致していることを確認します。ポート",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": "を選び、Social Streamと送信先のチャットを接続したまま、フローを保存して有効にします",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": "を選び、Social Stream Ninjaと送信先のチャットを接続したまま、フローを保存して有効にします",
     ", plus values added by earlier flow nodes such as": "や、前のフローノードが追加した次のような値：",
     ". It starts disabled and contains three branches in one flow:": "。初期状態では無効で、1つのフローに3つの分岐が含まれています：",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": "。そうしないと、OBSはEvent Flowから送ったテキストではなく、ファイルの内容を表示し続ける場合があります。",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": "。スイッチはOBSの開始イベントを待つため、配信中に読み込んでもONにはなりません。Social Streamを再起動した場合もOFFに戻ります。",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": "。スイッチはOBSの開始イベントを待つため、配信中に読み込んでもONにはなりません。Social Stream Ninjaを再起動した場合もOFFに戻ります。",
     "1. Connect Flow Actions to OBS": "1. Flow ActionsをOBSに接続する",
     "2. Add OBS nodes to a flow": "2. フローにOBSノードを追加する",
     "3. OBS triggers": "3. OBSトリガー",

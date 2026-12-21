@@ -383,7 +383,7 @@ function processExtensionQueue() {
 			}
 		});
 	} catch(e) {
-		console.error('Error sending message batch to socialstream:', e);
+		console.error('Error sending message batch to Social Stream Ninja:', e);
 		// Log dropped messages but don't retry to avoid duplicates
 		console.warn('Dropping messages due to exception:', batch.length, 'messages');
 		isProcessingExtensionQueue = false;
@@ -427,7 +427,7 @@ window.addEventListener('youtubeDelete', function(e) {
 	try {
 		chrome.runtime.sendMessage(chrome.runtime.id, { delete: e.detail }, function() {
 			if (chrome.runtime.lastError) {
-				console.warn('Runtime error forwarding delete to Social Stream:', chrome.runtime.lastError.message);
+				console.warn('Runtime error forwarding delete to Social Stream Ninja:', chrome.runtime.lastError.message);
 			}
 		});
 	} catch (err) {
@@ -534,6 +534,8 @@ function mergeEmotes() { // BTTV takes priority over 7TV in this all.
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 	try {
+		if (request?.type === "SSN_STREAM_INFO") return window.SSNStreamEditor.forward(request, sendResponse);
+		if (window.SSNStreamEditor?.only) { sendResponse(false); return; }
 		if ("getSource" == request) {
 			sendResponse("youtube");
 			return;

@@ -4493,7 +4493,7 @@ class EventFlowSystem {
 					printResult = {
 						success: false,
 						code: 'SSAPP_PRINT_UNAVAILABLE',
-						error: 'Thermal printing requires the Social Stream standalone app.'
+						error: 'Thermal printing requires the Social Stream Ninja standalone app.'
 					};
 				} else {
 					const renderedText = this.renderThermalPrintText(config.text || '{username}', message || {}, config.fontWeight);

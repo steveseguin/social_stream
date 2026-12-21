@@ -69,7 +69,7 @@ Deeper docs: `02-installation-and-surfaces.md`, `modes-and-capability-matrix.md`
 3. Open `chrome://extensions/`, `edge://extensions/`, or the equivalent Chromium extensions page.
 4. Enable Developer Mode.
 5. Click Load unpacked.
-6. Select the extracted Social Stream folder.
+6. Select the extracted Social Stream Ninja folder.
 7. Turn the extension on and reload any open source chat pages.
 
 Do not uninstall just to update; uninstalling can delete extension settings. Replace files and reload the extension instead.

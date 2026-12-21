@@ -391,7 +391,7 @@ function toDataURL(blobUrl, callback, maxSizeKB = 10) {
 		observer.observe(target, config);
 
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 		setInterval(function(){
 		

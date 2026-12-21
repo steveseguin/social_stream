@@ -2081,7 +2081,7 @@
   }
   
   // Initialization with improved sequence
-  console.log("Enhanced social stream chat scraper injected");
+  console.log("Enhanced Social Stream Ninja chat scraper injected");
   
   // Load learning data first
   loadLearningData();

@@ -92,7 +92,7 @@ Current result:
 Documentation link validation passed (1209 HTML links, 296 Markdown links, and 45 discoverable public pages checked).
 ```
 
-The validation runs in `.github/workflows/validate_html.yml` alongside HTML validation and a complete docs search-index build. This pass also replaced legacy `guides.html` fragment URLs with their current section IDs and fixed the outdated online Control Social Stream skill link.
+The validation runs in `.github/workflows/validate_html.yml` alongside HTML validation and a complete docs search-index build. This pass also replaced legacy `guides.html` fragment URLs with their current section IDs and fixed the outdated online Control Social Stream Ninja skill link.
 
 ## 2026-07-26 External-Link And Discoverability Pass
 

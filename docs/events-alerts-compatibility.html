@@ -55,11 +55,11 @@
             <nav class="guide-jump-links" aria-label="On this page"><a href="#read-section-1">Start With The Event Source</a><a href="#read-section-2">Multi Alerts Categories</a><a href="#read-section-3">Major Platform Events</a><a href="#read-section-4">Standard Versus WebSocket Mode</a><a href="#read-section-5">Enable The Alert Types You Want</a><a href="#read-section-6">Preview Before Going Live</a><a href="#read-section-9">When A Real Alert Is Missing</a></nav>
 <div class="guide-card">
                 <h2 id="read-section-1">Start With The Event Source</h2>
-                <p>Multi Alerts displays events that Social Stream has already captured. It does not sign in to Twitch, Kick, YouTube, TikTok, or another platform by itself.</p>
+                <p>Multi Alerts displays events that Social Stream Ninja has already captured. It does not sign in to Twitch, Kick, YouTube, TikTok, or another platform by itself.</p>
                 <ol class="guide-steps">
                     <li>Connect and activate the platform source that provides the event.</li>
                     <li>Keep that source page or standalone-app source window active.</li>
-                    <li>Use the same Social Stream session ID in the source, popup, Dock, and Multi Alerts URL.</li>
+                    <li>Use the same Social Stream Ninja session ID in the source, popup, Dock, and Multi Alerts URL.</li>
                     <li>Test the alert overlay from its options before debugging the platform connection.</li>
                 </ol>
                 <div class="guide-note">
@@ -139,7 +139,7 @@
                     </tbody>
                 </table>
                 <div class="warning-note">
-                    <p><strong>Kick raid note:</strong> Social Stream accepts a legacy raid/host-shaped payload for compatibility, but Kick's current official event catalog has no raid/host subscription. Do not make a Kick workflow depend on receiving one.</p>
+                    <p><strong>Kick raid note:</strong> Social Stream Ninja accepts a legacy raid/host-shaped payload for compatibility, but Kick's current official event catalog has no raid/host subscription. Do not make a Kick workflow depend on receiving one.</p>
                 </div>
             </div>
 
@@ -172,7 +172,7 @@
 
             <div class="guide-card">
                 <h2 id="read-section-5">Enable The Alert Types You Want</h2>
-                <p>Open the Multi Alerts options from Social Stream settings. Follows, subscriptions, donations, bits, and raids have their own enable, style, sound, and appearance controls. Auction and Hype Train alerts require their dedicated opt-in controls.</p>
+                <p>Open the Multi Alerts options from Social Stream Ninja settings. Follows, subscriptions, donations, bits, and raids have their own enable, style, sound, and appearance controls. Auction and Hype Train alerts require their dedicated opt-in controls.</p>
                 <p>To show named likes, enable <strong>Like alerts</strong> and copy the updated Multi Alerts link into OBS. This is off by default and does not enable <strong>Show individual likes in main chat/events</strong>. The source must supply the person's name; aggregate like totals cannot produce named alerts. Repeats from the same viewer within 60 seconds and likes arriving while alerts are busy are skipped. Likes are silent unless you choose a Like sound and enable alert sounds. When all kept slots contain other alert types or pinned cards, new likes are skipped until a slot is freed.</p>
                 <figure class="guide-figure">
                     <img src="images/guides/multi-alert-types-options.png" alt="Social Stream Ninja Multi Alerts options showing separate alert-type controls for follows, subscriptions, donations, bits, raids, auction wins, and Hype Trains" class="guide-image">

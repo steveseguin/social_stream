@@ -448,5 +448,5 @@
 	}, 300);
 
 	startObserver();
-	console.log("Social Stream injected into ChatGPT");
+	console.log("Social Stream Ninja injected into ChatGPT");
 })();

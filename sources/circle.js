@@ -288,7 +288,7 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	function getCircleUser() {
 	  const script = document.createElement('script');

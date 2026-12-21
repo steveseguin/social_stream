@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <meta content="utf-8" http-equiv="encoding" />
-    <title>Social Stream - Twitch</title>
+    <title>Social Stream Ninja - Twitch</title>
     <style>
         .hidden { display: none!important; }
         .visually-hidden {
@@ -613,6 +613,8 @@
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
     <script src="../../shared/utils/sourceAutoBan.js"></script>
+    <link rel="stylesheet" href="../../shared/utils/oauthSignOut.css">
+    <script src="../../shared/utils/oauthSignOut.js"></script>
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
 </head>
 <body data-compact-source="twitch">
@@ -1003,14 +1005,14 @@
 				if (event.data.action === 'channel_info' && payload) {
 					if (streamPending === 'save' && !payload.afterSave) return;
 					if (g('stream-title')) {
-						g('stream-title').value = payload.title || '';
+						if (!payload.managed) g('stream-title').value = payload.title || '';
 					}
 					if (g('stream-category')) {
-						g('stream-category').value = payload.category || '';
+						if (!payload.managed) g('stream-category').value = payload.category || '';
 					}
 					if (g('stream-tags')) {
-						g('stream-tags').value = (payload.tags || []).join(', ');
-						g('stream-tags').dataset.current = g('stream-tags').value;
+						if (!payload.managed) g('stream-tags').value = (payload.tags || []).join(', ');
+						g('stream-tags').dataset.current = (payload.tags || []).join(', ');
 						g('stream-tags').dataset.channelId = payload.channelId || '';
 						g('stream-tags').dataset.loaded = Array.isArray(payload.tags) ? 'true' : 'false';
 					}

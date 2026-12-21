@@ -1,27 +1,25 @@
 SOCIAL STREAM NINJA - WORDS FOR YOUR VIDEO
 
 Name: Social Stream Ninja
-Say the address: "social stream dot ninja"
+Say "Social Stream Ninja dot com" for SocialStreamNinja.com.
 Link: https://socialstream.ninja/
 
 SHORT SHOUT-OUT - ABOUT 10 SECONDS
 
-Bring your chats together with Social Stream Ninja. Combined chat,
-stream overlays, and viewer interaction. Free and open source.
-Find it at socialstream.ninja.
+Bring your chats together and feature messages on stream with
+Social Stream Ninja. Try it free at SocialStreamNinja.com.
 
 15-SECOND READ - MATCHES THE INCLUDED PROMO
 
-Streaming to more than one place? Bring your chats together with
-Social Stream Ninja. Feature viewer messages and customize your
-overlays. It's free and open source. Get started at socialstream.ninja.
+Multistreaming? Bring your chats together with Social Stream Ninja.
+Feature viewer messages and customize your overlays. It's free and
+open source. Visit SocialStreamNinja.com.
 
 Suggested timing:
-0-5 seconds: "Streaming to more than one place? Bring your chats
-together with Social Stream Ninja."
+0-5 seconds: "Multistreaming? Bring your chats together with
+Social Stream Ninja."
 5-10 seconds: "Feature viewer messages and customize your overlays."
-10-15 seconds: "It's free and open source. Get started at
-socialstream.ninja."
+10-15 seconds: "It's free and open source. Visit SocialStreamNinja.com."
 
 LONGER READ - ABOUT 30 SECONDS
 
@@ -31,7 +29,7 @@ multiple platforms, lets you feature viewer messages, and gives you
 customizable overlays for your stream. Explore text-to-speech and
 audience interaction tools, too. Use the desktop app or browser
 extension. Social Stream Ninja is free and open source.
-Check it out at socialstream.ninja.
+Check it out at SocialStreamNinja.com.
 
 POST / VIDEO DESCRIPTION
 
@@ -49,7 +47,7 @@ https://socialstream.ninja/
 OPTIONAL PERSONAL INTRO - USE IF TRUE FOR YOU
 
 I use Social Stream Ninja to bring my chats together and put viewer
-messages on stream. If you want to try it, visit socialstream.ninja.
+messages on stream. If you want to try it, visit SocialStreamNinja.com.
 
 RECORDING TIP
 

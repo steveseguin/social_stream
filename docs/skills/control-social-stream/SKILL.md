@@ -3,7 +3,7 @@ name: control-social-stream
 description: Control Social Stream Ninja sources, Multistream video inputs, app windows, sign-in windows, and browser surfaces through its opt-in localhost API and MCP adapter. Monitor video quality, upload queues and destination errors.
 ---
 
-# Control Social Stream
+# Control Social Stream Ninja
 
 Use SSApp's declarative control API. Do not use renderer execution or UI automation when a supported command exists.
 
@@ -89,7 +89,7 @@ labelled text input whose placeholder differs from its label remains usable. Old
 versions can incorrectly return `STALE_PAGE_REF` for these freshly inspected fields.
 
 Do not use this localhost API as a cloud remote-control interface. Remote users and Stream
-Deck use Social Stream's existing WebRTC or WebSocket transport instead.
+Deck use Social Stream Ninja's existing WebRTC or WebSocket transport instead.
 
 Server mode includes hosted `io.socialstream.ninja`, local and explicit compatible relays.
 Unreleased updated page sources add Poll/Credits/Hype controls and snapshots, mixed-transport

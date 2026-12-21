@@ -4,7 +4,7 @@ Checked on 2026-06-23.
 
 ## Goal
 
-Build an exhaustive markdown documentation set for AI agents that need to answer questions about Social Stream Ninja, including both the Chrome extension in `social_stream` and the standalone Electron app in `ssapp`.
+Build an exhaustive markdown documentation set for AI agents that need to answer questions about Social Stream Ninja, including the Chrome extension and the standalone desktop app.
 
 This first pass creates the working folder, records what already exists, and lays out the proposed documentation structure. It does not create the full documentation set yet.
 
@@ -95,7 +95,7 @@ Important repo instruction already present:
 
 ### `<ssapp repo>`
 
-Standalone Electron app source. This app uses Social Stream source files from `<social_stream repo>` as the primary runtime source. The fallback bundle is disposable and was intentionally not inspected.
+Standalone Electron app source. This app uses Social Stream Ninja source files from `<social_stream repo>` as the primary runtime source. The fallback bundle is disposable and was intentionally not inspected.
 
 Observed structure:
 

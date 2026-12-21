@@ -192,7 +192,7 @@ function notifyBackgroundRecoveryFailure(error) {
     chrome.notifications.create({
       type: "basic",
       iconUrl: "icons/icon-128.png",
-      title: "Social Stream background stopped",
+      title: "Social Stream Ninja background stopped",
       message: "Could not reopen the background page. Open the extension popup to restart capture."
     });
   } catch (notificationError) {

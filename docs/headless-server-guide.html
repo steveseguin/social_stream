@@ -8,7 +8,7 @@
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/headless-server-guide.html">
-    <meta property="og:title" content="Run Social Stream Ninja Headlessly - Social Stream Ninja">
+    <meta property="og:title" content="Run Social Stream Ninja Headlessly">
     <meta property="og:description" content="Run the Social Stream Ninja desktop app on an Ubuntu or Debian home server or VPS with Xvfb, persistent settings, remote control, and optional local AI automation.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Social Stream Ninja logo">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/headless-server-guide.html">
-    <meta name="twitter:title" content="Run Social Stream Ninja Headlessly - Social Stream Ninja">
+    <meta name="twitter:title" content="Run Social Stream Ninja Headlessly">
     <meta name="twitter:description" content="Run the Social Stream Ninja desktop app on an Ubuntu or Debian home server or VPS with Xvfb, persistent settings, remote control, and optional local AI automation.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
@@ -31,7 +31,7 @@
 	</script>
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Run Social Stream Ninja Headlessly - Social Stream Ninja</title>
+	<title>Run Social Stream Ninja Headlessly</title>
 	<meta name="description" content="Run the Social Stream Ninja desktop app on an Ubuntu or Debian home server or VPS with Xvfb, persistent settings, remote control, and optional local AI automation.">
 	<link rel="stylesheet" href="css/styles.css">
 	<link rel="stylesheet" href="css/guides.css">
@@ -58,7 +58,7 @@
 <p>Download the usual Linux app and make it executable. On a VPS without a desktop, launching the AppImage alone is not enough: use a virtual display and the <code>--ssapp-headless-control</code> flag. The steps below keep chat capture running after you disconnect from SSH and after a server reboot.</p>
 				<p>Headless mode keeps SSApp's Electron windows hidden, but the source pages are still real browser windows. Linux therefore needs a virtual display such as Xvfb. This is not a small background-only chat daemon.</p>
 				<div class="guide-note">
-					<p><strong>Headless mode does not create a public control API.</strong> A controller on another computer uses the same Social Stream session and normal WebRTC or hosted WebSocket transport as other remote-control workflows.</p>
+					<p><strong>Headless mode does not create a public control API.</strong> A controller on another computer uses the same Social Stream Ninja session and normal WebRTC or hosted WebSocket transport as other remote-control workflows.</p>
 				</div>
 			</div>
 
@@ -95,7 +95,7 @@ sudo -u ssapp Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp -extension GLX</code
   /opt/socialstream/socialstreamninja.AppImage --ozone-platform=x11 --no-hwa</code></pre>
 <p>In a third SSH terminal, start temporary VNC access, restricted to the server itself:</p><pre><code>sudo -u ssapp x11vnc -display :99 -localhost -rfbport 5900 -nopw -forever</code></pre>
 <p>On your own computer, open an SSH tunnel:</p><pre><code>ssh -N -L 5900:127.0.0.1:5900 you@your-server</code></pre>
-<p>Connect your VNC viewer to <code>localhost:5900</code>. Set the Social Stream session ID and optional password, add sources, and complete any sign-ins. Enable <strong>Auto-activate</strong> on the sources you want to start when SSApp starts. Copy your chat dock and featured overlay links for later use.</p>
+<p>Connect your VNC viewer to <code>localhost:5900</code>. Set the Social Stream Ninja session ID and optional password, add sources, and complete any sign-ins. Enable <strong>Auto-activate</strong> on the sources you want to start when SSApp starts. Copy your chat dock and featured overlay links for later use.</p>
 <p>Quit SSApp after setup, then stop VNC, the tunnel, and Xvfb with Ctrl+C in their terminals. Do not run setup and the service against the same profile at the same time. VNC attached to an already-headless instance will normally show an empty display because its windows are hidden.</p>
 <p>Use <code>SSAPP_USER_DATA_DIR</code>, not Chromium's <code>--user-data-dir</code>. Complete sign-ins on the VPS; browser cookies copied from another OS may not decrypt.</p>
 			</div>
@@ -109,7 +109,7 @@ sudo -u ssapp Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp -extension GLX</code
 
 			<div class="guide-card">
 				<h2 id="read-section-6">4. Control It from Another Computer</h2>
-				<p>Use the same Social Stream session ID and optional password on the headless app and the remote controller. WebRTC is the normal transport. If it is unsuitable for the environment, use Social Stream's hosted WebSocket server mode.</p>
+				<p>Use the same Social Stream Ninja session ID and optional password on the headless app and the remote controller. WebRTC is the normal transport. If it is unsuitable for the environment, use Social Stream Ninja's hosted WebSocket server mode.</p>
 				<p>Supported remote controls can add, start, stop, restart, mute, and hide public sources. They do not remotely complete sign-in, OAuth, CAPTCHA, cookies, credentials, or other private account setup.</p>
 				<p>See <a href="sessions-passwords-relay-modes.html">Sessions, Passwords, Relay, and Server Modes</a> when the remote controller connects but messages or commands do not arrive.</p>
 			</div>
@@ -170,7 +170,7 @@ curl -sS http://127.0.0.1:17777/api/v1/command \
   -H &#x27;Content-Type: application/json&#x27; \
   -d &#x27;{&quot;action&quot;:&quot;stopSource&quot;,&quot;value&quot;:{&quot;sourceId&quot;:&quot;SOURCE_ID&quot;}}&#x27; </code></pre>
 <p>Check <code>ok</code> and <code>payload</code> in each response; failures return <code>error</code>. Read state after a change. If a request times out, check state before retrying it. Stop a source before changing its connection fields. Reload, removal, and shutdown commands require <code>confirm: true</code>.</p>
-<p><code>curl -N http://127.0.0.1:17777/api/v1/events</code> follows the Server-Sent Events feed until Ctrl+C. See the <a href="llm-control-guide.html">API and MCP guide</a> for the complete reference. These are app/source controls; overlay actions such as featuring a chat message use the Social Stream dock and <a href="commands.html">Social Stream commands</a>.</p>
+<p><code>curl -N http://127.0.0.1:17777/api/v1/events</code> follows the Server-Sent Events feed until Ctrl+C. See the <a href="llm-control-guide.html">API and MCP guide</a> for the complete reference. These are app/source controls; overlay actions such as featuring a chat message use the Social Stream Ninja dock and <a href="commands.html">Social Stream Ninja commands</a>.</p>
 			</div>
 
 			<div class="guide-card" id="mcp">
@@ -186,7 +186,7 @@ curl -sS http://127.0.0.1:17777/api/v1/command \
     }
   }
 }</code></pre>
-<p>The configuration location depends on the client. This launches a separate adapter over standard input/output; it does not start the main capture app. A client on your home computer would point at its own localhost, not your VPS. Use Social Stream's normal remote controls from another computer.</p>
+<p>The configuration location depends on the client. This launches a separate adapter over standard input/output; it does not start the main capture app. A client on your home computer would point at its own localhost, not your VPS. Use Social Stream Ninja's normal remote controls from another computer.</p>
 <p>The packaged adapter is available from SSApp 0.4.7; 0.4.14 and newer advertise the complete tool set even before the app is available. Live capabilities still decide which calls work. No separate Node installation is needed. The headless Ozone flag here applies only to the MCP adapter; keep Xvfb for the main app.</p>
 <p>Try: <em>“Call ssapp_get_capabilities, then ssapp_get_status and ssapp_list_sources. Tell me which sources are capturing and whether any report errors.”</em> Tools also cover source start/stop, diagnostics, captured events, screenshots, and approved app-window interactions. Private sign-ins and CAPTCHA still need a person.</p>
 <p>See the <a href="llm-control-guide.html">Local Control API and MCP guide</a> for the optional agent skill, version compatibility, and more controls.</p>
@@ -195,10 +195,10 @@ curl -sS http://127.0.0.1:17777/api/v1/command \
 			<div class="guide-card" id="owncast">
 				<h2 id="read-section-10">Owncast, Rocket.Chat, and Featured Messages</h2>
 <p>You can run SSApp on the same VPS as Owncast and Rocket.Chat if it has enough resources. Installing SSApp does not by itself connect Rocket.Chat or put overlays into the video.</p>
-<pre><code>Supported chat source → SSApp → Social Stream dock / featured overlay
+<pre><code>Supported chat source → SSApp → Social Stream Ninja dock / featured overlay
                                            ↓
 Video input → server broadcaster renders overlays → Owncast → viewers</code></pre>
-<p>There is no built-in Rocket.Chat connector in the source trees checked for this guide. A separate integration is needed to bring those messages into Social Stream. Prove that messages reach the dock before configuring the video overlay.</p>
+<p>There is no built-in Rocket.Chat connector in the source trees checked for this guide. A separate integration is needed to bring those messages into Social Stream Ninja. Prove that messages reach the dock before configuring the video overlay.</p>
 <p>Use the dock and featured overlay URLs copied during setup, with the same session/password and transport. Select a captured message in the dock to feature it. Your server broadcaster needs browser-source rendering to place these pages over video before sending the combined stream to Owncast. See <a href="https://owncast.online/docs/broadcasting/">Owncast's broadcasting instructions</a>. SSApp is not that video broadcaster.</p>
 <p>An overlay positioned over an embedded player on your website is a different option: it appears on that page, rather than being part of the video received by other players or recordings. Owncast documents <a href="https://owncast.online/docs/embed/">embedding video and chat</a>.</p>
 <p>To switch off your home computer, the video source, broadcaster, chat capture, and any Rocket.Chat integration must all keep running independently of it. Budget for video rendering and encoding separately from SSApp's chat-capture memory.</p>
@@ -207,7 +207,7 @@ Video input → server broadcaster renders overlays → Owncast → viewers</cod
 			<div class="guide-card" id="verify">
 				<h2 id="read-section-11">Check the Complete Workflow Before Leaving It Unattended</h2>
 <ol class="guide-steps">
-<li>Send a real message in a connected chat and confirm it arrives in your Social Stream dock.</li>
+<li>Send a real message in a connected chat and confirm it arrives in your Social Stream Ninja dock.</li>
 <li>Feature that message and confirm the featured overlay changes. For Owncast, verify it in the actual viewer video too.</li>
 <li>Disconnect VNC and SSH, then send more messages over several minutes. Capture should continue.</li>
 <li>Run <code>sudo systemctl restart ssapp</code>, then confirm the same session and sources return and auto-activated sources receive new messages.</li>

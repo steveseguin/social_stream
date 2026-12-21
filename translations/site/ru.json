@@ -25,6 +25,7 @@
     "Copy this documentation page as Markdown for an AI assistant": "Скопировать эту страницу документации в Markdown для ИИ-помощника"
   },
   "strings": {
+    "Social Stream Ninja is not affiliated with similarly named companies or services.": "Social Stream Ninja не связан с компаниями или сервисами с похожими названиями.",
     "Apollo and Frens": "Apollo and Frens",
     "Bilibili": "Bilibili",
     "BitChute": "BitChute",
@@ -458,7 +459,7 @@
     "on the right of the app": "справа в приложении",
     "open your live event on eBay and make sure its chat is visible. A product listing or seller’s shop page is not the live chat.": "откройте свою прямую трансляцию на eBay и убедитесь, что чат виден. Страница товара или магазина продавца не является чатом трансляции.",
     "same browser that has the extension": "том же браузере, в котором установлено расширение",
-    "social stream, live chat, OBS overlay, AI cohost, chat bot, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "social stream, чат трансляции, оверлей OBS, ИИ-соведущий, чат-бот, озвучивание текста, пересылка чата, межплатформенный чат, авторы контента, инструменты стриминга, чат youtube, чат twitch, facebook live",
+    "Social Stream Ninja, live chat, OBS overlay, AI cohost, chat bot, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live": "Social Stream Ninja, чат трансляции, оверлей OBS, ИИ-соведущий, чат-бот, озвучивание текста, пересылка чата, межплатформенный чат, авторы контента, инструменты стриминга, чат youtube, чат twitch, facebook live",
     "unchecked.": "выключенной.",
     "under": "в разделе",
     "when you need to paste it somewhere else.": "для последующей вставки ссылки в другое место.",

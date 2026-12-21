@@ -4,7 +4,7 @@
  */
 // Jackpot: chat buys tickets with loyalty points, every ticket goes into one pot, and one ticket wins all of it. This page
 // only shows the game: the pot growing, who holds tickets and how many, then a light that runs round the holders and
-// stops on the winner the host already drew. Tickets, the draw and the payout all come from Social Stream through points-kit.js.
+// stops on the winner the host already drew. Tickets, the draw and the payout all come from Social Stream Ninja through points-kit.js.
 // State used: pot, bonus, ticketCost, entrants (tickets, stake), count, endsAt, seconds, status, result (seconds, refunded), winners[0].
 // The host's bonus only joins the pot once two people hold tickets; a draw with one holder just hands their stake back.
 (function () {

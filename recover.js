@@ -169,7 +169,7 @@
         // Match the importer's session rules without silently changing the connection.
         if (!/^[a-zA-Z0-9_]{2,80}$/.test(session) || /^_+$/.test(session) ||
             ['undefined', 'null', 'false', 'true', 'nan', 'default', 'room', 'lobby', 'test', 'nothing', 'none'].indexOf(session.toLowerCase()) !== -1) {
-            throw new Error('This session ID cannot be imported unchanged. Use a link with a valid Social Stream session ID.');
+            throw new Error('This session ID cannot be imported unchanged. Use a link with a valid Social Stream Ninja session ID.');
         }
         Object.keys(groups).forEach(function (id) {
             var group = groups[id];
@@ -386,8 +386,8 @@
             if (!schema) {
                 var response;
                 try { response = await fetch('popup.html'); }
-                catch (error) { throw new Error('Could not load the settings controls. Open recovery from the extension or the Social Stream website and try again.'); }
-                if (!response.ok) throw new Error('Could not load popup.html. Open this tool from the extension or the Social Stream website and try again.');
+                catch (error) { throw new Error('Could not load the settings controls. Open recovery from the extension or the Social Stream Ninja website and try again.'); }
+                if (!response.ok) throw new Error('Could not load popup.html. Open this tool from the extension or the Social Stream Ninja website and try again.');
                 var loadedSchema = createSchema(await response.text());
                 if (!loadedSchema.groups[1] || !loadedSchema.groups[2]) throw new Error('The settings controls could not be read. Reload this page and try again.');
                 schema = loadedSchema;

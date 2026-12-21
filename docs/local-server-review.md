@@ -41,7 +41,7 @@ OBS Browser Source, LAN clients and packaged-release checks remain unverified in
 
 ## Historical local review
 
-This review covers the SSApp checkout based on 0.4.28 and the Social Stream beta source checkout. These source corrections require a subsequent packaged app release for the wrapper changes. The tests run the real SSApp Electron runtime with isolated profiles, real source-window capture, the real local relay, and locally served copies of the primary source files. Test-only network restrictions prevent contact with live channels and production services.
+This review covers the SSApp checkout based on 0.4.28 and the Social Stream Ninja beta source checkout. These source corrections require a subsequent packaged app release for the wrapper changes. The tests run the real SSApp Electron runtime with isolated profiles, real source-window capture, the real local relay, and locally served copies of the primary source files. Test-only network restrictions prevent contact with live channels and production services.
 
 ## Confirmed failures and corrections
 

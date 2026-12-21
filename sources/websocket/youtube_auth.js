@@ -261,7 +261,8 @@
 		var signOut = getEl("youtube-auth-signout");
 		if (signOut) {
 			signOut.onclick = function () {
-				clear();
+				if (window.showOAuthSignOut) window.showOAuthSignOut('YouTube', clear);
+				else clear();
 			};
 		}
 

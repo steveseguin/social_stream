@@ -1,10 +1,10 @@
-# Standalone App: Social Stream Loading And Injection
+# Standalone App: Social Stream Ninja Loading And Injection
 
 Status: deep extraction pass on 2026-07-22 from `ssapp/index.html`, `ssapp/main.js`, `ssapp/preload.js`, `ssapp/scripts/updateSocialStreamFallback.js`. Source-backed with line anchors; not runtime-tested.
 
 ## Purpose
 
-Use this page for how the standalone app obtains and runs Social Stream code: page resolution order (remote → cache → packaged fallback), content-script injection mechanics, and the `chrome.runtime` emulation bridge. For window lifecycle, use `main-process-lifecycle.md`. For the older backbone summary, use `../04-standalone-app-architecture.md`.
+Use this page for how the standalone app obtains and runs Social Stream Ninja code: page resolution order (remote → cache → packaged fallback), content-script injection mechanics, and the `chrome.runtime` emulation bridge. For window lifecycle, use `main-process-lifecycle.md`. For the older backbone summary, use `../04-standalone-app-architecture.md`.
 
 ## Source Anchors
 
@@ -28,7 +28,7 @@ The app does **not** load the extension as an extension. It re-hosts the extensi
 
 ## Page Resolution Order
 
-`resolveSocialStreamPage` (`index.html:786-915`) resolves each Social Stream page (background.html, popup.html, sources/websocket/*.html, overlays) through, in order:
+`resolveSocialStreamPage` (`index.html:786-915`) resolves each Social Stream Ninja page (background.html, popup.html, sources/websocket/*.html, overlays) through, in order:
 
 1. **Local filesource** — `--filesource <path>` CLI flag or saved local source path (dev mode, `--running-from-source`; `package.json:10-12`, `main.js:7283-7374`).
 2. **Remote** — `https://cache.socialstream.ninja` (and `/beta`) then `https://(beta.)socialstream.ninja` (`index.html:770-784`), validated with a fetch, 5 s timeout.
@@ -69,7 +69,7 @@ Support implication: an app-captured TikTok message and an extension-captured Ti
 
 ## Do Not Overclaim
 
-- "The app bundles Social Stream version X" is wrong by default; it prefers live remote assets. Only the fallback bundle is version-pinned to the build.
+- "The app bundles Social Stream Ninja version X" is wrong by default; it prefers live remote assets. Only the fallback bundle is version-pinned to the build.
 - `resources/social_stream_fallback` contents are generated; do not edit or cite them as source behavior.
 
 ## Follow-Up Extraction Needs

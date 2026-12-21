@@ -30,7 +30,7 @@ This does not replace the SSN dock or overlays. It gives Streamer.bot access to 
 - Streamer.bot installed locally.
 - Streamer.bot WebSocket Server enabled and running.
 - SSN standalone app or extension configured with the Streamer.bot WebSocket URL.
-- A Streamer.bot Action created specifically to process Social Stream messages.
+- A Streamer.bot Action created specifically to process Social Stream Ninja messages.
 
 The existing guide recommends Streamer.bot `v0.2.3` or newer and notes that `v1.0+` moved WebSocket server settings into the redesigned settings area. For current Streamer.bot UI locations, agents should verify against Streamer.bot's current docs before giving exact menu names.
 
@@ -56,7 +56,7 @@ Use `127.0.0.1` when SSN and Streamer.bot run on the same PC.
 The Streamer.bot Action is required. Without an Action ID, SSN can connect but has no target action to run.
 
 1. Open the Streamer.bot Actions tab.
-2. Create an action such as `Process SocialStream Message`.
+2. Create an action such as `Process Social Stream Ninja Message`.
 3. Right-click the action and copy the Action ID.
 4. Paste that Action ID into SSN's Streamer.bot settings.
 5. Add sub-actions in Streamer.bot to log, filter, route, reply, play sounds, or run other actions.

@@ -11,7 +11,7 @@
     "Copy the updated Dock URL and replace the old URL in the app where you display it. If it is already open, reload it.": "انسخ رابط لوحة الإرساء المحدّث واستبدل الرابط القديم في التطبيق الذي تعرضها فيه. إذا كانت مفتوحة بالفعل، فأعد تحميلها.",
     "Green page background": "خلفية صفحة خضراء",
     "Hide menu bar": "إخفاء شريط القائمة (Hide menu bar)",
-    "If the Dock URL is opened in MELD, the Social Stream desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "إذا فُتح رابط لوحة الإرساء في MELD أو تطبيق سطح المكتب Social Stream أو حاوية متصفح أخرى، فقد يعرض مستطيلًا رماديًا كبيرًا وشريط قائمة سفليًا. لوحة الإرساء تعمل؛ لكن خلفية صفحتها ليست شفافة بعد.",
+    "If the Dock URL is opened in MELD, the Social Stream Ninja desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "إذا فُتح رابط لوحة الإرساء في MELD أو تطبيق سطح المكتب Social Stream Ninja أو حاوية متصفح أخرى، فقد يعرض مستطيلًا رماديًا كبيرًا وشريط قائمة سفليًا. لوحة الإرساء تعمل؛ لكن خلفية صفحتها ليست شفافة بعد.",
     "If the Grey Box Remains": "إذا بقي المربع الرمادي",
     "Make the chat Dock transparent and hide its bottom menu when you are not using OBS.": "اجعل لوحة إرساء الدردشة شفافة وأخفِ قائمتها السفلية عندما لا تستخدم OBS.",
     "OBS Browser Sources are transparent by default, so this manual setting is mainly needed for MELD, desktop overlay windows, and other non-OBS browser containers.": "مصادر المتصفح في OBS شفافة افتراضيًا، لذا يلزم هذا الإعداد اليدوي أساسًا لـMELD ونوافذ تراكبات سطح المكتب وحاويات المتصفح الأخرى خارج OBS.",

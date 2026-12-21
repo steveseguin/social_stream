@@ -9,7 +9,7 @@
 	}
 	window.__socialStreamTikfinityInjected = true;
 
-	console.log("Social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var settings = {};
 	var isExtensionOn = true;

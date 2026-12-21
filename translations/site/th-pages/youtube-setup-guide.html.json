@@ -21,7 +21,7 @@
     "OAuth scopes, account permissions, and API limits matter.": "ขอบเขตสิทธิ์ OAuth สิทธิ์บัญชี และข้อจำกัด API มีผล",
     "Open the YouTube live chat page or the mode-specific source page.": "เปิดหน้าแชตสด YouTube หรือหน้าแหล่งข้อมูลเฉพาะโหมด",
     "Open the live chat where the extension can read it.": "เปิดแชตสดในหน้าที่ส่วนขยายอ่านได้",
-    "Search for YouTube first. Social Stream separates live chat from static comments because they are different workflows.": "ค้นหา YouTube ก่อน Social Stream แยกแชตสดออกจากความคิดเห็นปกติเพราะมีขั้นตอนการใช้งานต่างกัน",
+    "Search for YouTube first. Social Stream Ninja separates live chat from static comments because they are different workflows.": "ค้นหา YouTube ก่อน Social Stream Ninja แยกแชตสดออกจากความคิดเห็นปกติเพราะมีขั้นตอนการใช้งานต่างกัน",
     "Start From Supported Sites": "เริ่มจากเว็บไซต์ที่รองรับ",
     "Static video comments": "ความคิดเห็นวิดีโอปกติ",
     "Subscriber data can be delayed by YouTube and may only include public subscriptions.": "YouTube อาจส่งข้อมูลผู้ติดตามล่าช้าและอาจรวมเฉพาะการติดตามแบบสาธารณะ",

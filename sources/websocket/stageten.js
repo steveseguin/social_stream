@@ -86,7 +86,7 @@ try {
                     // Handle response if needed
                 });
             } catch(e) {
-                console.error('Error sending message to socialstream:', e);
+                console.error('Error sending message to Social Stream Ninja:', e);
             }
         } else {
             // In standalone mode, just log the message
@@ -357,7 +357,7 @@ try {
             if (error.message === 'CORS_ERROR') {
                 addToChat('System', 'CORS Error: Cannot connect directly from browser.', true);
                 addToChat('System', 'Options:', true);
-                addToChat('System', '1. Install the Social Stream Chrome Extension', true);
+                addToChat('System', '1. Install the Social Stream Ninja Chrome Extension', true);
                 addToChat('System', '2. Use a CORS proxy (e.g., https://cors-anywhere.herokuapp.com/)', true);
                 addToChat('System', '3. Run this page from a local server', true);
                 
@@ -484,7 +484,7 @@ try {
             await pubnubClient.publish({
                 channel: currentCredentials.roomKey,
                 message: {
-                    displayName: "Social Stream User",
+                    displayName: "Social Stream Ninja User",
                     text: text,
                     environment: ENVIRONMENT,
                     sourceName: "stageten",

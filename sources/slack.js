@@ -1,6 +1,6 @@
 (function () {
   
-  //console.log("Social stream injected");
+  //console.log("Social Stream Ninja injected");
 	var isExtensionOn = true;
 	function pushMessage(data) {
     try {

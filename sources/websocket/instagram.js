@@ -118,7 +118,7 @@
         if (authAttempt !== attempt) return;
         applySignIn(result);
       } else {
-        if (desktop) throw new Error('Update Social Stream to use Instagram sign-in, or enter a token manually.');
+        if (desktop) throw new Error('Update Social Stream Ninja to use Instagram sign-in, or enter a token manually.');
         if (location.protocol !== 'https:' && location.protocol !== 'http:') {
           throw new Error('Open the hosted Instagram source page to sign in, or enter a token manually.');
         }
@@ -385,8 +385,8 @@
   }
   function outputStatus() {
     fields['output-status'].textContent = !bridgeReady
-      ? 'Preview only — no Social Stream connection detected.'
-      : !captureEnabled ? 'Preview only — Social Stream is off.' : 'Social Stream is available for new comments.';
+      ? 'Preview only — no Social Stream Ninja connection detected.'
+      : !captureEnabled ? 'Preview only — Social Stream Ninja is off.' : 'Social Stream Ninja is available for new comments.';
   }
   function applySettings(response) {
     if (!response || typeof response !== 'object') return;
@@ -404,7 +404,7 @@
       sent += 1;
       fields['sent-count'].textContent = String(sent);
     } else {
-      fields['output-status'].textContent = 'A comment could not be confirmed by Social Stream. It remains in the preview; check the dock.';
+      fields['output-status'].textContent = 'A comment could not be confirmed by Social Stream Ninja. It remains in the preview; check the dock.';
     }
   }
   function forward(message, run) {

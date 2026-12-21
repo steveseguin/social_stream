@@ -47,7 +47,7 @@
     "Think in three pieces: source event, logic/filter, action.": "คิดเป็นสามส่วน: อีเวนต์ต้นทาง ตรรกะ/ตัวกรอง และการกระทำ",
     "This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.": "นี่คือรูปแบบ Event Flow ที่ใช้จริงบ่อยที่สุด: จับคู่รางวัล แล้วเล่นสื่อผ่าน Flow Actions",
     "Trigger": "ตัวเรียกใช้งาน",
-    "Use one test platform and one Social Stream session.": "ใช้หนึ่งแพลตฟอร์มทดสอบและหนึ่งเซสชัน Social Stream",
+    "Use one test platform and one Social Stream Ninja session.": "ใช้หนึ่งแพลตฟอร์มทดสอบและหนึ่งเซสชัน Social Stream Ninja",
     "Webhook relay": "ส่งต่อ Webhook",
     "What Event Flow Is For": "Event Flow ใช้ทำอะไร",
     "add a stricter platform, event, keyword, or user filter.": "เพิ่มตัวกรองแพลตฟอร์ม อีเวนต์ คำสำคัญ หรือผู้ใช้ที่เข้มงวดขึ้น",
