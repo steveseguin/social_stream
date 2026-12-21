@@ -94,6 +94,7 @@ tests/*
 !tests/channel-source-options.test.js
 !tests/dock-inline-messages.test.js
 !tests/tts-elevenlabs-queue-race.test.js
+!tests/tts-kokoro-queue-race.test.js
 !tests/actions-audio-playback.test.js
 !tests/openai-source.test.js
 !tests/streamelements-importer-shim.test.js
@@ -291,6 +292,8 @@ tests/fixtures/*
 !tests/pr908-ssapp.e2e.cjs
 !tests/overlay-flag-matrix.test.cjs
 !tests/spotify-queue-overlay.test.js
+!tests/spotify-commands.test.js
+!tests/spotify-command-settings-ssapp.e2e.cjs
 !tests/games-transport-regressions.test.cjs
 !tests/transport-lifecycle-ssapp.e2e.cjs
 !tests/featured-routing.test.cjs

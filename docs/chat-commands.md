@@ -1,6 +1,6 @@
 # Viewer Triggers
 
-Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.
+Let viewers trigger sounds and GIFs, request rewards, get chat replies, or send commands to your bot.
 
 ## Play your first sound or GIF
 
@@ -16,7 +16,7 @@ If you opened Viewer Triggers directly, paste your session ID or an SSN link and
 
 ![Sound or GIF setup with starter previews and Test on stream.](images/chat-commands/page.png?v=d30589682947)
 
-Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to the three choices.
+Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to setup.
 
 ## Reply in the viewer's chat
 
@@ -27,6 +27,29 @@ To add or edit a reply on an existing command, open its row and edit **Chat repl
 ## Forward commands to your bot
 
 Choose **Forward to bot**, enter a command your bot knows and choose the chat where it listens. Click **Add forwarding command**. Enter another command for that chat, or open **My commands** and use **Paste a list** in the forwarding group. Forwarding alone does not need an OBS source.
+
+## Fulfill a reward yourself
+
+Use a manual reward for something you do on stream, like taking a viewer's challenge.
+
+1. Choose **Add a command > Manual reward**. Enter `!challenge` and a price in points. Use zero for a free request. For a paid reward, enable **Points System** in SSN.
+2. To accept up to five challenges, set **Total quantity** to `5`. Leave it blank for unlimited requests. Click **Add reward**.
+3. Have a viewer type `!challenge Play the next round using only the keyboard.` SSN holds the points and saves the request, even if you restart.
+4. Click **Requests** at the top of Viewer Triggers. Choose **Complete** when you've done it, **Refund** to return the points, or **Dismiss** to decline a free request.
+
+![Manual reward setup for five challenges at 500 points each.](images/chat-commands/manual-create.png?v=0629f058b3fa)
+
+![Two viewer requests with their messages, prices, expiry times and Complete and Refund buttons.](images/chat-commands/manual-requests.png?v=9bd695f0679b)
+
+Unfinished requests expire after 24 hours. SSN returns the original points automatically, including on the next startup if SSN was closed.
+
+**My commands** shows how many are left. Each request reserves one spot. Completing it uses that spot. A refund, dismissal or expiry frees it. When the reward sells out, new requests cost no points.
+
+To add two more spots, raise **Total quantity** from `5` to `7`. Set it to `0` to stop new requests. The count carries over between streams. Only requests made while a limit was set count toward it.
+
+To use an existing command, open it in **My commands** and switch on **Fulfill manually**. This pauses its automatic actions and group forwarding until you switch it off. Choose a name that no other reward or paid flow uses.
+
+**Moving to a new host?** [Save and restore a full backup](giveaway-points-guide.html#recovery-checklist) to keep manual rewards, remaining quantities and waiting requests together. Open **Viewer Triggers**, check the prices and quantities, then enable the restored commands. If an older backup only restores requests, finish or refund those first and recreate each reward with the quantity still available.
 
 ## Manage groups
 
@@ -66,7 +89,7 @@ Use **Find a command** to search names, aliases and labels across groups. Tick i
 These are set on the group and apply to every command in it.
 
 - **Costs** sets a price in points. Switch on the **Points System** in the menu's Settings tab first. Points are taken when the sound or picture starts. For a command that only replies or forwards, SSN needs confirmation of a post from the source or a copy from your own account. Otherwise the points are returned.
-- **For SSN to know your account** in a chat it types into, put the name you chat with under **User display names > Identify the hosts' name** in the menu. Name one account per chat site; write it as `name:twitch` to name it for one site only. With no name, or with several hosts named for the same site (a co-host, say), SSN cannot tell which account its post came from: a priced command that only posts into that chat is still sent, but not charged.
+- **For SSN to know your account** in a chat it types into, put the name you chat with under **User roles and display names > Hosts** in the menu. Name one account per chat site; write it as `name:twitch` to name it for one site only. With no name, or with several hosts named for the same site (a co-host, say), SSN cannot tell which account its post came from: a priced command that only posts into that chat is still sent, but not charged.
 - **Waits**: seconds between any two commands in the group, and seconds each viewer waits before their next one.
 - **Per stream**: the most uses in total, and for each viewer. **Reset limits** starts them again. They also restart with SSN.
 - **Who can use it**: everyone, members and subs, VIPs and mods, or mods only.
@@ -94,7 +117,7 @@ You never pay or wait for your own commands. Mods skip the waits.
 - **A command says "does nothing yet".** Add a sound, picture or chat reply, or choose a chat under **Gets sent to**.
 - **A priced command does nothing.** The Points System is switched off, or the viewer does not have enough points.
 - **Several viewers use the same priced command at once.** SSN queues identical posts when it relies on the chat showing its own copy. A post that waits 20 seconds for its turn is canceled. If you switch the destination tab to another chat, the waiting post is canceled too.
-- **"Sent, not charged."** The viewer keeps their points when SSN cannot tell whose request succeeded. If the posting account is unknown, name it under **Identify the hosts' name**. After two identical requests produce just one copy, SSN briefly queues the next repeat. Charging resumes automatically.
+- **"Sent, not charged."** The viewer keeps their points when SSN cannot tell whose request succeeded. If the posting account is unknown, name it under **User roles and display names > Hosts**. After two identical requests produce just one copy, SSN briefly queues the next repeat. Charging resumes automatically.
 - **Your own post shows up in the dock.** In a chat that does not tell SSN who wrote a message, a post of SSN's that takes more than four seconds to appear is shown like any other message. SSN does not run it again. Naming your account, as above, hides it.
 - **Every command reaches my other chat, not only the listed ones.** An older **Forward chat !commands** switch is still on. The page shows a line at the top with a **Send listed commands only** button.
 - **Hide chat commands is on.** Listed commands still work. They are only kept out of your dock and overlays.

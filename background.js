@@ -852,6 +852,10 @@ if (typeof chrome.runtime == "undefined") {
 
 	chrome.tabs = {};
 	const ssappTabUrls = new Map();
+	ipcRenderer.on("ssapp:restream-event", (_event, change) => {
+		if (!isExtensionOn || !window.eventFlowSystem?.processRestreamEvent) return;
+		window.eventFlowSystem.processRestreamEvent(change);
+	});
 	ipcRenderer.on("chrome-chat:closed", (event, tabId) => {
 		// A reconnected Chrome source gets a new desktop ID. Retire its old YouTube entry.
 		if (Number.isInteger(tabId) && tabId < 0) activeChatSources.delete(`${tabId}-0`);
@@ -5573,6 +5577,10 @@ function filterInstagramInboxStoryKeys(senderTabId, claimantId, accountId, story
 	return { granted: true, emitKeys };
 }
 
+function usesReplyDestinationUpdates(url) {
+	return url.startsWith("https://www.instagram.com/") || url.startsWith("https://discord.com/") || url.startsWith("https://discord.gg/");
+}
+
 function releaseInstagramInboxPollerForTab(tabId) {
 	if (instagramInboxPollerLease.tabId === tabId) {
 		instagramInboxPollerLease.owner = "";
@@ -5602,10 +5610,14 @@ try {
 			if (changeInfo.status === "loading") {
 				releaseInstagramInboxPollerForTab(tabId);
 			}
-			// Clear content script registration on navigation - it will re-register via getSettings
+			// A navigation invalidates the old reply destination and source type.
 			if (changeInfo.status === "loading" && changeInfo.url) {
 				priorityTabs.delete(tabId);
 				tabSourceCache.delete(tabId);
+			}
+			// A same-document navigation keeps the content script running.
+			if (changeInfo.url && usesReplyDestinationUpdates(changeInfo.url)) {
+				chrome.tabs.sendMessage(tabId, "checkReplyDestination", function () { void chrome.runtime.lastError; });
 			}
 			if (changeInfo.status === "complete" && tab.url) {
 				const videoId = extractVideoId(tab.url);
@@ -6548,6 +6560,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				if (request.type === "numbersetting30" && (request.value === "" || request.value == null)) request.value = 30000;
 			}
 			const existingSetting = settings[request.setting];
+			const previousBlocks = request.setting === "blacklistusers" && existingSetting?.textsetting;
 			const isObjectSetting = existingSetting && typeof existingSetting === "object" && !Array.isArray(existingSetting);
 			const valueIsEmpty = request.value === "" || request.value === null || request.value === undefined;
 			const isToggleField = typedSetting && SETTINGS_OBJECT_TOGGLE_PATTERN.test(request.type);
@@ -6641,6 +6654,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				},
 				function () {
 					const storageError = chrome.runtime.lastError;
+					if (previousBlocks && !storageError && isExtensionOn) {
+						notifyRemovedBlocks(previousBlocks);
+					}
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
 						messagePopup({chatBackgroundEdit});
 					}
@@ -7672,10 +7688,16 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				});
 			}
 			return true;
+		} else if (request.cmd === "setReplyDestination") {
+			if (!isSSAPP && hasSenderTabId && sender.frameId === 0 && request.url === senderTabUrl && usesReplyDestinationUpdates(senderTabUrl)) {
+				if (request.active) priorityTabs.add(senderTabId);
+				else priorityTabs.delete(senderTabId);
+			}
+			sendResponse(true);
 		} else if ("getSettings" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
 			sendResponse({ state: isExtensionOn, streamID: streamID, password: password, settings: getEffectiveSettingsForSources() }); // respond to Youtube/Twitch/Facebook with the current state of the plugin; just as possible confirmation.
-			if (hasSenderTabId) {
+			if (hasSenderTabId && !request.settingsOnly) {
 				try {
 					priorityTabs.add(senderTabId);
 				} catch (e) {
@@ -11467,6 +11489,7 @@ function createStreamDeckHostInstanceId() {
 }
 
 var streamDeckHostInstanceId = createStreamDeckHostInstanceId();
+const STREAM_DECK_MULTISTREAM_ACTIONS = ["getRestreamSummary", "restreamPreset"];
 var pendingStreamDeckDockRequests = new Map();
 var MAX_PENDING_STREAM_DECK_DOCK_REQUESTS = 128;
 
@@ -11534,11 +11557,13 @@ function registerPendingStreamDeckDockRequest(request, UUID) {
 	return { ok: true, duplicate: false, pending: pending };
 }
 
-function handleStreamDeckDockCallback(request) {
+function handleStreamDeckDockCallback(request, sender) {
 	if (!request || !request.callback || !request.callback.get) {
 		return false;
 	}
 	var get = String(request.callback.get);
+	var selectedPeer = pendingStreamDeckDockRequests.get(get)?.desktopPeer;
+	if (selectedPeer && sender !== selectedPeer) return true;
 	var pending = clearPendingStreamDeckDockRequest(get);
 	if (!pending) {
 		return false;
@@ -11616,6 +11641,7 @@ async function getStreamDeckCapabilities() {
 		try {
 			const response = await ipcRenderer.invoke("ssapp:background-command", {
 				cmd: "streamDeckSourceCommand",
+				sessionId: isExtensionOn && !settings.disablehost ? streamID : null,
 				action: "getCapabilities"
 			});
 			if (response && response.ok === true && response.payload && response.payload.available === true) {
@@ -11634,12 +11660,14 @@ async function getStreamDeckCapabilities() {
 		}
 	}
 
-	return router.buildCapabilities({
+	const capabilities = router.buildCapabilities({
 		runtime: isSSAPP ? "electron" : "web",
 		hostInstanceId: streamDeckHostInstanceId,
 		backgroundAvailable: !!(isExtensionOn && !settings.disablehost),
 		ssapp
 	});
+	if (capabilities.host) capabilities.host.selectedHostOnly = STREAM_DECK_MULTISTREAM_ACTIONS.slice();
+	return capabilities;
 }
 
 function sendStreamDeckCallback(socket, request, result) {
@@ -11846,6 +11874,10 @@ async function handleStreamDeckSsappRequest(request) {
 	}
 
 	const normalizedAction = router.normalizeAction(request.action);
+	if (STREAM_DECK_MULTISTREAM_ACTIONS.includes(normalizedAction) && (!router.isVersionedRequest(request) ||
+		request.value?.hostInstanceId !== streamDeckHostInstanceId || !isExtensionOn || settings.disablehost)) {
+		return router.makeError(request, "CONTROL_UNAVAILABLE", "Choose an enabled desktop host first.");
+	}
 	const capabilities = await getStreamDeckCapabilities();
 	if (!capabilities || !capabilities.ssapp || capabilities.ssapp.available !== true) {
 		return router.makeError(request, "SSAPP_UNAVAILABLE", "SSApp source controls are unavailable in this runtime.");
@@ -11863,6 +11895,8 @@ async function handleStreamDeckSsappRequest(request) {
 	try {
 		const response = await ipcRenderer.invoke("ssapp:background-command", {
 			cmd: "streamDeckSourceCommand",
+			sessionId: streamID,
+			hostInstanceId: streamDeckHostInstanceId,
 			request: {
 				...request,
 				action: normalizedAction
@@ -11887,6 +11921,192 @@ function isStreamDeckTimerAction(action) {
 
 function isStreamDeckResetConfirmed(value) {
 	return value === true || value === "confirm" || !!(value && typeof value === "object" && value.confirm === true);
+}
+
+// Called only by the desktop control adapter. Keep private reads and workflow
+// approvals separate from the public session action table.
+async function desktopRevision(value) {
+	const bytes = new TextEncoder().encode(JSON.stringify(value));
+	const hash = await crypto.subtle.digest("SHA-256", bytes);
+	return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function desktopWorkflow(action, value) {
+	const system = window.eventFlowSystem;
+	if (!system?.getWorkflowTriggers) return null;
+	const triggers = system.getWorkflowTriggers();
+	const allowed = ["webhook", "showText", "clearLayer", "playAudioClip", "stopAudioClips", "delay"];
+	for (const item of triggers) {
+		const matches = system.flows.filter(flow => flow.id === item.flowId);
+		if (matches.length !== 1 || typeof item.flowId !== "string") continue;
+		const flow = matches[0];
+		item.actions = [...new Set(flow.nodes.filter(node => node.type === "action").map(node => node.actionType))];
+		item.eligible = !settings.disablehost && item.actions.length > 0 && item.actions.every(name => allowed.includes(name));
+		if (!item.eligible) continue;
+		const snapshot = JSON.stringify(flow);
+		item.revision = await desktopRevision([item.trigger, snapshot]);
+		if (action === "triggerWorkflow" && item.flowId === value.flowId && item.trigger === value.trigger &&
+			item.revision === value.revision && system === window.eventFlowSystem && isExtensionOn && !settings.disablehost &&
+			system.flows.filter(f => f.id === item.flowId).length === 1 && system.flows.includes(flow) && snapshot === JSON.stringify(flow)) {
+			const result = system.triggerWorkflow({ flowId: item.flowId, trigger: item.trigger, data: value.data });
+			if (!result.ok) return null;
+			return { ok: true, payload: { accepted: true, flowId: item.flowId, trigger: item.trigger } };
+		}
+	}
+	if (action === "getWorkflowTriggers") return { ok: true, payload: { triggers } };
+	return { ok: false, error: { code: "WORKFLOW_CHANGED", message: "Check the enabled trigger, allowed actions and current revision." } };
+}
+
+async function desktopOverlayPreset(action, value) {
+	const chat = value.target === "chat";
+	const key = chat ? "overlayPreset" : value.target + "style";
+	const type = chat ? "optionsetting" : "optionparam25";
+	const response = await fetch("popup.html");
+	if (!response.ok) return null;
+	const template = document.createElement("template");
+	template.innerHTML = await response.text();
+	const picker = template.content.getElementById(chat ? "overlay-preset-select" : "multi-alert-followstyle");
+	if (!picker || !chat && !template.content.getElementById("multi-alert-" + key)) return null;
+	const presets = Array.from(picker.options).filter(option => option.value &&
+		(chat ? ChatOverlayEditor.supported(option.value) || option.value === "sampleoverlay.html" : /^[\w-]+$/.test(option.value)))
+		.map(option => ({ id: option.value, label: option.textContent.trim() }));
+	const selected = () => settings[key]?.[type] || picker.value;
+	const current = selected();
+	const revision = await desktopRevision([streamDeckHostInstanceId, key, current, presets]);
+	const selectedId = presets.some(p => p.id === current) ? current : null;
+	if (action === "getOverlayPresets") return { ok: true, payload: { target: value.target, selectedId, presets, revision } };
+	if (!isExtensionOn || settings.disablehost || revision !== value.revision || selected() !== current ||
+		!presets.some(p => p.id === value.presetId)) {
+		return { ok: false, error: { code: "PRESET_CHANGED", message: "Preview this picker and select a built-in preset." } };
+	}
+	const previous = settings[key];
+	const updated = { ...previous, [type]: value.presetId };
+	settings[key] = updated;
+	const saved = await new Promise(resolve => chrome.storage.local.set({ settings }, () => resolve(!chrome.runtime.lastError)));
+	if (!saved || selected() !== value.presetId) {
+		if (!saved && settings[key] === updated) {
+			if (previous) settings[key] = previous;
+			else delete settings[key];
+		}
+		return null;
+	}
+	if (chat) messagePopup({ chatPresetApplied: [{ key, type, value: value.presetId }] });
+	else messagePopup({ alertPresetApplied: { key, value: value.presetId } });
+	return { ok: true, payload: { target: value.target, selectedId: value.presetId, previousId: selectedId } };
+}
+
+function desktopTimerState() {
+	const { running, mode, displayMs, durationMs, done } = exportTimerState();
+	return { running, mode, displayMs, durationMs, done };
+}
+
+function desktopDockPeers() {
+	const peers = { ...connectedPeers };
+	if (ninjaBridge?.isReady() && ninjaBridge.getPeers) Object.assign(peers, ninjaBridge.getPeers());
+	return Object.keys(peers).filter(id => peers[id] === "dock");
+}
+
+async function desktopDockRequest(action) {
+	const peers = desktopDockPeers();
+	if (peers.length !== 1) return null;
+	const id = peers[0];
+	const request = { protocol: 2, action, get: crypto.randomUUID() };
+	const registered = registerPendingStreamDeckDockRequest(request, "desktop");
+	if (!registered?.ok || registered.duplicate) return null;
+	registered.pending.desktopPeer = id;
+	const reply = new Promise(resolve => { registered.pending.reply = resolve; });
+	try {
+		if (ninjaBridge?.isReady() && ninjaBridge.getPeers?.()[id] === "dock") {
+			if (await ninjaBridge.send(request, id) !== false) return reply;
+		} else if (iframe && connectedPeers[id] === "dock") {
+			iframe.contentWindow.postMessage({ sendData: { overlayNinja: request }, type: "pcs", UUID: id }, "https://vdo.socialstream.ninja");
+			return reply;
+		}
+	} catch (_) {}
+	clearPendingStreamDeckDockRequest(request.get);
+	return null;
+}
+
+async function desktopShowControl({ action, value, operations }) {
+	if (!isSSAPP || !loadedFirst) return null;
+	if (action === "getSpeechStatus") {
+		const captions = window.ssnCaptions;
+		const status = captions?.getStatus();
+		const targets = await captions?.getTargets();
+		return { ok: true, payload: { browserSpeech: !!window.speechSynthesis, webGPU: !!navigator.gpu,
+			captions: status ? { state: status.state, received: status.received, skippedPosts: status.skippedPosts,
+				failedPosts: status.failedPosts, dockOnly: targets.dockOnly, chatCount: targets.chats.length,
+				overlayCount: targets.overlays.length } : null } };
+	}
+	if (action === "getWorkflowTriggers") return isExtensionOn ? desktopWorkflow(action, value) : null;
+	const enabled = isExtensionOn && !settings.disablehost;
+	const dock = ["clearOverlay", "nextInQueue", "nextPinned"];
+	const viewer = ["stopViewerMedia", "skipViewerMedia"];
+	if (action === "getLiveControls") {
+		const payload = { enabled: !!enabled, operations: [] };
+		if (!enabled) return { ok: true, payload };
+		payload.timer = desktopTimerState();
+		payload.poll = { closed: pollControlState?.closed ?? null,
+			presets: getSavedPolls().filter(p => p?.id != null && p.settings).map(p => ({ id: String(p.id), name: p.name })) };
+		const peers = desktopDockPeers();
+		payload.dock = { connected: peers.length };
+		if (peers.length === 1) {
+			const result = await desktopDockRequest("getQueueSize");
+			if (result?.ok && Number.isInteger(result.payload?.queueLength)) payload.dock.queueLength = result.payload.queueLength;
+		}
+		const commands = await window.ssnCommands?.handle({ op: "status" });
+		if (commands?.ok) payload.viewerTriggers = { paused: commands.paused, overlay: commands.overlay };
+		const products = await window.handleMonetizationRequest?.({ action: "getCommerceState" });
+		const commerce = products?.commerce;
+		if (commerce) payload.commerce = { mode: commerce.mode, count: commerce.items.length };
+		payload.breaks = window.getBreaksDisplayStatus?.() || null;
+		const transport = getDockTransportHealth();
+		payload.credits = { peer: transport.p2pPeerLabels.includes("credits"),
+			relay: !!(settings.server2 && transport.serverFallbackDockSocketOpen ||
+				settings.socketserver && socketserver?.readyState === WebSocket.OPEN) };
+		// Opening the giveaway host can recover interrupted rounds. Only inspect an existing host.
+		payload.giveaways = { ready: !!giveawayHost && giveawayHostSession === streamID && !giveawayHostOpening };
+		if (payload.giveaways.ready) {
+			payload.giveaways.count = giveawayRouting.size;
+			payload.giveaways.open = Array.from(giveawayRouting.values()).filter(round => round.status === "open").length;
+		}
+		payload.operations = operations.filter(op => {
+			if (dock.includes(op)) return payload.dock.queueLength != null;
+			if (viewer.includes(op)) return !!payload.viewerTriggers && commands.overlay !== "off";
+			if (op.startsWith("commerce")) return !!commerce?.enabled;
+			if (op.startsWith("breaks")) return !!payload.breaks;
+			if (op.startsWith("credits")) return payload.credits.peer || payload.credits.relay || peers.length > 0;
+			if (op === "loadpoll") return payload.poll.presets.length > 0;
+			return true;
+		});
+		return { ok: true, payload };
+	}
+	if (!enabled) return null;
+	if (action === "triggerWorkflow") return desktopWorkflow(action, value);
+	if (action === "getOverlayPresets" || action === "applyOverlayPreset") return desktopOverlayPreset(action, value);
+	const op = value.operation;
+	if (action !== "controlLiveDisplay" || !operations.includes(op)) return null;
+	if (op.startsWith("commerce")) {
+		const products = await window.handleMonetizationRequest?.({ action: "getCommerceState" });
+		if (!products?.commerce?.enabled) return null;
+	}
+	if (viewer.includes(op)) {
+		const result = await window.ssnCommands?.handle({ op: "control", do: op === "stopViewerMedia" ? "stop" : "skip" });
+		return result?.sent ? { ok: true, payload: { operation: op, status: "accepted" } } : null;
+	}
+	const result = dock.includes(op) ? await desktopDockRequest(op) :
+		await handleStreamDeckBackgroundRequest({ protocol: 2, get: crypto.randomUUID(), action: op, value });
+	if (!result?.ok) return null;
+	const payload = { operation: op, status: op.startsWith("credits") ? "accepted" : result.status };
+	if (dock.includes(op)) {
+		if (typeof result.payload?.featured === "boolean") payload.featured = result.payload.featured;
+		if (Number.isInteger(result.payload?.queueLength)) payload.queueLength = result.payload.queueLength;
+	}
+	if (isStreamDeckTimerAction(op)) payload.timer = desktopTimerState();
+	if (result.payload?.breaksDisplay) payload.visible = result.payload.breaksDisplay.visible;
+	if (op === "loadpoll") payload.pollId = value.pollId;
+	if (op.startsWith("commerce")) payload.mode = result.payload?.commerce?.mode;
+	return { ok: true, payload };
 }
 
 async function handleStreamDeckBackgroundRequest(request) {
@@ -12197,6 +12417,14 @@ async function routeStreamDeckRemoteRequest(request, context) {
 		};
 	}
 	if (router.isSsappRequest(request)) {
+		// Shared sockets deliver to every host. Only the selected one should answer a scoped request.
+		if (request.selectedHostOnly === true && router.isVersionedRequest(request) &&
+			(context.transport === "websocket" || context.transport === "operator") &&
+			STREAM_DECK_MULTISTREAM_ACTIONS.includes(router.normalizeAction(request.action)) &&
+			typeof request.value?.hostInstanceId === "string" && request.value.hostInstanceId.trim() &&
+			request.value.hostInstanceId !== streamDeckHostInstanceId) {
+			return { kind: "deferred" };
+		}
 		return {
 			kind: "command",
 			result: await handleStreamDeckSsappRequest(request)
@@ -14678,8 +14906,11 @@ async function sendTargetP2P(data, target, options) {
 	return false;
 }
 
-async function broadcastLeaderboardReset(payload) {
-	payload = payload || { action: "resetleaderboard" };
+function broadcastLeaderboardReset(payload) {
+	return broadcastDockControl(payload || { action: "resetleaderboard" });
+}
+
+async function broadcastDockControl(payload) {
 	var p2p = sendTargetP2P(payload, "dock");
 	var relayed = false;
 	try {
@@ -17086,6 +17317,43 @@ async function processEventFlowBridgeEvent(value) {
 	return true;
 }
 
+const recentDockHistoryRequests = new Set();
+
+async function getSelectedUserHistory(user, limit = 100) {
+	const id = String(user.userid ?? "").trim();
+	if (id) return messageStoreDB.getUserMessages(id, user.type, 0, limit, "userid");
+
+	const handle = normalizeRoleIdentifier(user.username);
+	if (!handle) {
+		// Dock sends both fields even when empty. Earlier name-only API calls keep their original lookup.
+		const field = "username" in user || "userid" in user ? "chatname" : undefined;
+		return messageStoreDB.getUserMessages(user.chatname, user.type, 0, limit, field);
+	}
+
+	// Handles have no index. Reuse the existing history pages so writes can run between reads.
+	const messages = [];
+	const batchSize = 512;
+	let before = Date.now(), beforeId = null;
+	while (isExtensionOn && !settings.disableDB) {
+		const batch = await getMessagesBeforeDB(before, batchSize, beforeId);
+		for (const row of batch) {
+			if (row.type !== user.type || String(row.userid ?? "").trim()) continue;
+			// A display alias on a name-only message puts the original name in username.
+			if (!row.username && row.chatname !== user.username) continue;
+			const display = row.username ? row : getOverlayDisplayMessage(row);
+			if (!row.username && display.chatname !== user.chatname) continue;
+			if (normalizeRoleIdentifier(display.username) !== handle) continue;
+			messages.push(row);
+			if (messages.length === limit) return messages;
+		}
+		if (batch.length < batchSize) break;
+		const last = batch[batch.length - 1];
+		before = last.timestamp;
+		beforeId = last.id;
+	}
+	return messages;
+}
+
 async function processIncomingRequest(request, UUID = false) {
 	if (request && request.ssnControlAck && request.ssnControlAck.target === "spotlight") {
 		const peers = ninjaBridge && typeof ninjaBridge.getPeers === "function" ? ninjaBridge.getPeers() : null;
@@ -17130,7 +17398,7 @@ async function processIncomingRequest(request, UUID = false) {
 		}
 		return true;
 	}
-	if (handleStreamDeckDockCallback(request)) {
+	if (handleStreamDeckDockCallback(request, UUID)) {
 		return true;
 	}
 	if (request && request.action === "requestViewerCount") {
@@ -17262,11 +17530,15 @@ async function processIncomingRequest(request, UUID = false) {
 			});
 		} else if (request.action === "getUserHistory" && request.value && request.value.chatname && request.value.type) {
 			if (isExtensionOn) {
-				getMessagesDB(request.value.userid || request.value.chatname, request.value.type, (page = 0), (pageSize = 100), function (response) {
-					if (isExtensionOn) {
-						sendDataP2P({ userHistory: response }, UUID);
-					}
-				});
+				// The same SSApp click can arrive by IPC and WebSocket. Keep distinct clicks and targeted replies independent.
+				if (!UUID && typeof request.requestId === "string" && request.requestId.startsWith("dock_history_")) {
+					if (recentDockHistoryRequests.has(request.requestId)) return;
+					recentDockHistoryRequests.add(request.requestId);
+					if (recentDockHistoryRequests.size > 32) recentDockHistoryRequests.delete(recentDockHistoryRequests.values().next().value);
+				}
+				const room = streamID;
+				const response = await getSelectedUserHistory(request.value);
+				if (isExtensionOn && room === streamID) sendDataP2P({ userHistory: response }, UUID);
 			}
 		} else if (request.action === "getRecentHistory" && request.value) {
 			if (isExtensionOn) {
@@ -17929,6 +18201,29 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	broadcastSourceControlMessageToWebsocketPages(message, platforms);
 }
 
+function parseBlockedUsers(value) {
+	return String(value || "").split(",").map(user => {
+		const parts = user.split(":").map(part => part.trim());
+		return { username: parts[0], type: parts[1] || "*" };
+	}).filter(user => user.username);
+}
+
+function notifyRemovedBlocks(previous) {
+	// Compare with the current list in case the user was blocked again while saving.
+	const remaining = new Map();
+	for (const { username, type } of parseBlockedUsers(settings.blacklistusers?.textsetting)) {
+		if (!remaining.has(username)) remaining.set(username, new Set());
+		remaining.get(username).add(type);
+	}
+	for (const user of parseBlockedUsers(previous)) {
+		const types = remaining.get(user.username);
+		if (types?.has(user.type)) continue;
+		// An all-sources block can also cover a later block from a single Dock row.
+		if (user.type === "*" && types) user.keep = Array.from(types);
+		broadcastDockControl({ unblockUser: user });
+	}
+}
+
 function blockUser(data, syncToSource = true) {
 	// Initialize blacklist settings if not present
 
@@ -17947,10 +18242,7 @@ function blockUser(data, syncToSource = true) {
 			resave = true;
 		}
 
-		const blacklist = settings.blacklistusers.textsetting.split(",").map(user => {
-			const parts = user.split(":").map(part => part.trim());
-			return { username: parts[0], type: parts[1] || "*" };
-		});
+		const blacklist = parseBlockedUsers(settings.blacklistusers.textsetting);
 
 		var altSourceType = data.type || "";
 		if (altSourceType == "youtubeshorts") {
@@ -21636,72 +21928,46 @@ function decodeAndCleanHtml(input, spaces = false) {
 
 var store = [];
 
-var MidiInit = false;
+const midiHotkeyInputs = new WeakSet();
 
-try {
-	function setupMIDI(MidiInput = false) {
-		// setting up MIDI hotkey support.
-		var midiChannel = 1;
-		if (MidiInput) {
-			MidiInput.addListener("controlchange", function (e) {
-				midiHotkeysCommand(e.controller.number, e.rawValue);
-			});
+function setupMIDI(input) {
+	if (!input || input.type !== "input" || midiHotkeyInputs.has(input)) return;
+	midiHotkeyInputs.add(input);
 
-			MidiInput.addListener("noteon", function (e) {
-				var note = e.note.name + e.note.octave;
-				var velocity = e.velocity || false;
-				midiHotkeysNote(note, velocity);
-			});
-		} else {
-			for (var i = 0; i < WebMidi.inputs.length; i++) {
-				MidiInput = WebMidi.inputs[i];
-
-				MidiInput.addListener("controlchange", function (e) {
-					if (settings.midi && isExtensionOn) {
-						midiHotkeysCommand(e.controller.number, e.rawValue);
-					}
-				});
-
-				MidiInput.addListener("noteon", function (e) {
-					if (settings.midi && isExtensionOn) {
-						var note = e.note.name + e.note.octave;
-						var velocity = e.velocity || false;
-						midiHotkeysNote(note, velocity);
-					}
-				});
-			}
+	input.addListener("controlchange", function (e) {
+		if (settings.midi && isExtensionOn) {
+			midiHotkeysCommand(e.controller.number, e.rawValue);
 		}
-	}
+	});
 
-	function toggleMidi() {
-		if (!("midi" in settings)) {
-			return;
+	input.addListener("noteon", function (e) {
+		if (settings.midi && isExtensionOn) {
+			var note = e.note.name + e.note.octave;
+			var velocity = e.velocity || false;
+			midiHotkeysNote(note, velocity);
 		}
+	});
+}
+
+function onMidiHotkeyConnected(e) {
+	setupMIDI(e.port);
+}
+
+async function toggleMidi() {
+	if (!("midi" in settings)) return;
+	try {
 		if (settings.midi) {
-			if (MidiInit === false) {
-				MidiInit = true;
-
-				WebMidi.enable().then(() => {
-					setupMIDI();
-					WebMidi.addListener("connected", function (e) {
-						setupMIDI(e.target._midiInput);
-					});
-					WebMidi.addListener("disconnected", function (e) {});
-					// Your MIDI outputs are now ready for triggering
-				});
-			} else {
-				try {
-					WebMidi.enable();
-				} catch (e) {}
+			await WebMidi.enable();
+			WebMidi.inputs.forEach(setupMIDI);
+			if (!WebMidi.hasListener("connected", onMidiHotkeyConnected)) {
+				WebMidi.addListener("connected", onMidiHotkeyConnected);
 			}
-		} else if (MidiInit) {
-			try {
-				WebMidi.disable();
-			} catch (e) {}
+		} else if (WebMidi.hasListener("connected", onMidiHotkeyConnected)) {
+			await WebMidi.disable();
 		}
+	} catch (e) {
+		console.warn("[MIDI] Could not update hotkeys:", e);
 	}
-} catch (e) {
-	log(e);
 }
 
 function getMidiOutputChannels(channel = false) {

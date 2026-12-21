@@ -211,8 +211,11 @@
 
 	// Both /chat and /stream subscribe to /liveevents/<id>. GraphQL supplies
 	// listing details; the fanout feed supplies the current auction and inventory.
-	var ebayEventMatch = location.pathname.match(/^\/ebaylive\/events\/([a-zA-Z0-9]+)\/(?:chat|stream)\/?$/);
-	var ebayEventId = ebayEventMatch ? ebayEventMatch[1] : "";
+	function currentEbayEventId(pathname) {
+		var match = (pathname || location.pathname).match(/^\/ebaylive\/events\/([a-zA-Z0-9]+)\/(?:chat|stream)\/?$/);
+		return match ? match[1] : "";
+	}
+	var ebayEventId = currentEbayEventId();
 	var networkListings = Object.create(null);
 	var graphqlListings = Object.create(null);
 	var listingUpdates = Object.create(null);
@@ -227,6 +230,7 @@
 	var graphqlPending = false;
 	var graphqlLastAttempt = 0;
 	var graphqlRefreshNeeded = true;
+	var graphqlDelay;
 	var networkClockOffset = 0;
 	var listingTimes = Object.create(null);
 	var listingsSnapshotTime = 0;
@@ -518,26 +522,86 @@ fragment ListingV2Discount on ListingV2 {
   __typename
 }`;
 
-	function refreshEbayListings() {
-		if (!ebayEventId || !isExtensionOn || !graphqlRefreshNeeded || graphqlPending || Date.now() - graphqlLastAttempt < 30000) return;
+	function nextEbayQuery(eventId) {
+		if (!isExtensionOn || !eventId) return;
+		// A stream can embed the same event's chat. The parent already requests its listings.
+		try {
+			if (!isTopFrame() && window.top.__ssnEbayCaptureActive && currentEbayEventId(window.top.location.pathname) === eventId) return;
+		} catch (e) {}
+		var now = Date.now();
+		var listings = eventId === ebayEventId && graphqlRefreshNeeded && now - graphqlLastAttempt >= 30000;
+		var likes = wantsLikeTotals() && now - lastLikeAttempt >= 30000;
+		if (listings && (!likes || graphqlLastAttempt <= lastLikeAttempt)) return "listings";
+		if (likes) return "likes";
+	}
+
+	async function checkEbayGraphql() {
+		if (!wantsLikeTotals()) {
+			if (likeRequest) likeRequest.abort();
+			lastLikeTotal = null;
+		}
+		if (graphqlPending) return;
+		var eventId = currentEbayEventId();
+		if (!nextEbayQuery(eventId)) return;
 		graphqlPending = true;
+		async function poll() {
+			// The setting or the page may have changed while another tab was polling.
+			if (currentEbayEventId() !== eventId) return;
+			var query = nextEbayQuery(eventId);
+			if (!query) return;
+			graphqlDelay = 15000;
+			if (query === "listings") await refreshEbayListings();
+			else await checkLikeTotal(eventId);
+			// Match eBay's overlay: wait at least 15 seconds AFTER the response.
+			await new Promise(function (resolve) { setTimeout(resolve, graphqlDelay); });
+		}
+		try {
+			try {
+				if (navigator.locks && navigator.locks.request) {
+					await navigator.locks.request("ssn:ebay:" + eventId, poll);
+					return;
+				}
+			} catch (e) {
+				// Storage restrictions can block Web Locks. Keep the same pacing within this page.
+			}
+			await poll();
+		} finally {
+			graphqlPending = false;
+		}
+	}
+
+	async function ebayGraphql(operationName, query, variables, controller) {
+		var timeout = setTimeout(function () { controller.abort(); }, 15000);
+		try {
+			var response = await fetch("/ebaylive/graphql", {
+				method: "POST", credentials: "same-origin", signal: controller.signal,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ operationName: operationName, query: query, variables: variables })
+			});
+			if (!response.ok) {
+				var retry = response.headers.get("Retry-After");
+				var delay = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+				if (response.status === 429) graphqlDelay = 60000;
+				if (delay > graphqlDelay) graphqlDelay = Math.min(delay, 2147483647);
+				throw new Error("eBay " + operationName + " HTTP " + response.status);
+			}
+			return await response.json();
+		} finally {
+			clearTimeout(timeout);
+		}
+	}
+
+	async function refreshEbayListings() {
 		graphqlLastAttempt = Date.now();
 		graphqlRefreshNeeded = false;
 		var revision = networkRevision;
-		var controller = new AbortController();
-		var timeout = setTimeout(function () { controller.abort(); }, 15000);
-		fetch("/ebaylive/graphql", {
-			method: "POST", credentials: "same-origin", signal: controller.signal,
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ operationName: "HostLiveEventListings", query: ebayListingsQuery,
-				variables: { isAuthenticated: false, enableSellerDiscountsQuery: false, includeLiveCommerceSignals: false,
-					enableWinnerForLiveAuctionState: true, includePagination: false, skipAuctionStatus: false,
-					enableBreakSpotsGroupings: true, enableCBTData: false, includeVehicleDetails: false,
-					liveEventListingsInput: { eventId: ebayEventId, pagination: { maxPageSize: 1000 } } } })
-		}).then(function (response) {
-			if (!response.ok) throw new Error("eBay listings HTTP " + response.status);
-			return response.json();
-		}).then(function (response) {
+		try {
+			var response = await ebayGraphql("HostLiveEventListings", ebayListingsQuery, {
+				isAuthenticated: false, enableSellerDiscountsQuery: false, includeLiveCommerceSignals: false,
+				enableWinnerForLiveAuctionState: true, includePagination: false, skipAuctionStatus: false,
+				enableBreakSpotsGroupings: true, enableCBTData: false, includeVehicleDetails: false,
+				liveEventListingsInput: { eventId: ebayEventId, pagination: { maxPageSize: 1000 } }
+			}, new AbortController());
 			var result = response.data && response.data.liveEventListings;
 			if (!result || result.eventId !== ebayEventId || !Array.isArray(result.liveEventListings)) throw new Error("eBay listing data unavailable");
 			var next = Object.create(null);
@@ -551,12 +615,61 @@ fragment ListingV2Discount on ListingV2 {
 				networkListingIds = result.liveEventListings.filter(function (item) { return item.pin; }).map(function (item) { return item.listingId; });
 			}
 			queueNetworkSnapshots();
-		}).catch(function () {
+		} catch (e) {
 			graphqlRefreshNeeded = true; // Bounded retry; DOM and socket capture continue.
-		}).finally(function () {
-			clearTimeout(timeout);
-			graphqlPending = false;
-		});
+		}
+	}
+
+	// eBay's stats overlay reports the event total separately from the animated hearts.
+	var ebayMetricsQuery = `query LiveEventPublicMetrics($ids: [ID!]!) {
+  liveEvents(liveEventsInput: {ids: $ids}) {
+    events {
+      id
+      liveEventPublicMetrics {
+        concurrentViewerCount
+        heartCount
+        totalViewerCount
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}`;
+	var likeRequest = null;
+	var lastLikeAttempt = 0;
+	var lastLikeEventId = "";
+	var lastLikeTotal = null;
+	var lastLikeSentAt = 0;
+
+	function wantsLikeTotals() {
+		var setting = settings.captureliketotals || settings.captureyoutubelikes;
+		return isExtensionOn && isTopFrame() && (setting === true || !!(setting && setting.setting === true));
+	}
+
+	async function checkLikeTotal(eventId) {
+		lastLikeAttempt = Date.now();
+		likeRequest = new AbortController();
+		try {
+			var result = await ebayGraphql("LiveEventPublicMetrics", ebayMetricsQuery, { ids: [eventId] }, likeRequest);
+			if (!wantsLikeTotals() || currentEbayEventId() !== eventId || likeRequest.signal.aborted) return;
+			var events = result.data && result.data.liveEvents && result.data.liveEvents.events;
+			if (!Array.isArray(events)) return;
+			var event = events.find(function (item) { return item && item.id === eventId; });
+			if (!event || !event.liveEventPublicMetrics) return;
+			var count = event.liveEventPublicMetrics.heartCount;
+			if (typeof count === "string" && /^\d+$/.test(count)) count = Number(count);
+			if (!Number.isSafeInteger(count) || count < 0) return;
+			if (eventId === lastLikeEventId && count === lastLikeTotal && Date.now() - lastLikeSentAt < 90000) return;
+			lastLikeEventId = eventId;
+			lastLikeTotal = count;
+			lastLikeSentAt = Date.now();
+			pushMessage({ type: "ebay", event: "likes_update", meta: count, sourceName: eventId });
+		} catch (e) {
+			// Wait for the next regular poll on timeout or failure.
+		} finally {
+			likeRequest = null;
+		}
 	}
 
 	function ebayPrice(value) {
@@ -1872,7 +1985,7 @@ fragment ListingV2Discount on ListingV2 {
 		
 		checking = setInterval(function(){
 			try {
-				refreshEbayListings();
+				checkEbayGraphql();
 				var container = document.querySelector("#chatting-container, [data-testid='chat-messages-container'], [data-testid='message-list-container']");
 				if (container){
 					var observeTarget = container.querySelector("ul[class*='chatFeed-'], ul[aria-live='polite']") || container;

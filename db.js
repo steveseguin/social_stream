@@ -9,6 +9,12 @@ function isDatabaseSettingEnabled(value) {
     return value === true || !!(value && typeof value === 'object' && value.setting === true);
 }
 
+// IndexedDB distinguishes a numeric ID from its string form. Keep leading zeroes and large IDs literal.
+function historyUserIdKeys(id) {
+    const numeric = Number(id);
+    return Number.isSafeInteger(numeric) && String(numeric) === id ? [id, numeric] : [id];
+}
+
 function usesChatterHistory() {
     return typeof settings !== 'undefined' && (isDatabaseSettingEnabled(settings?.firsttimers) ||
         settings?.returninghighlight?.param1 || isDatabaseSettingEnabled(settings?.returningbadge));
@@ -476,12 +482,7 @@ class MessageStoreDB {
             lookups.push({ indexName, now, accountId, range: IDBKeyRange.bound(lower, upper) });
         };
         if (normalizedUserIdentifier) {
-            addLookup('user_id_type_timestamp', normalizedUserIdentifier);
-            // IndexedDB treats numeric and string keys as different accounts unless we check both.
-            const numeric = Number(normalizedUserIdentifier);
-            if (Number.isSafeInteger(numeric) && String(numeric) === normalizedUserIdentifier) {
-                addLookup('user_id_type_timestamp', numeric);
-            }
+            for (const key of historyUserIdKeys(normalizedUserIdentifier)) addLookup('user_id_type_timestamp', key);
             addLookup('user_type_timestamp', normalizedUserIdentifier, normalizedUserIdentifier);
         }
         if (normalizedFallbackChatname && normalizedFallbackChatname !== normalizedUserIdentifier) {
@@ -574,60 +575,52 @@ class MessageStoreDB {
         this.existenceCache.entries.clear();
     }
 	
-	async getUserMessages(chatname, type, page = 0, pageSize = 100) {
+	async getUserMessages(chatname, type, page = 0, pageSize = 100, field) {
 		const db = await this.ensureDB();
 		const now = Date.now();
 		this.syncRetentionCacheMode();
 		
 		if (settings?.disableDB) return [];
 		
-		return new Promise((resolve) => {
+        // Only older callers pass an untyped name or ID. A selected Dock row tells us which it is.
+        const byId = field ? field === 'userid' : typeof chatname === 'string' &&
+            (chatname.startsWith('UC') || /^[A-Z0-9_-]{10,}$/i.test(chatname));
+        const skip = page * pageSize;
+        const limit = skip + Number(pageSize);
+        if (!(pageSize > 0)) return [];
+        return new Promise((resolve, reject) => {
             const tx = this.historyTransaction(db, 'readonly');
             const store = tx.objectStore(this.storeName);
-            
-            // Check if this looks like a userid
-            const looksLikeUserId = chatname && (
-                chatname.startsWith('UC') || // YouTube channel ID
-                chatname.match(/^[A-Z0-9_-]{10,}$/i) // Other platform IDs
-            );
-            
-            // Choose the appropriate index
-            let index;
-            let range;
-            
-            if (looksLikeUserId && store.indexNames.contains('user_id_type_timestamp') && store.indexNames.contains('user_id_timestamp')) {
-                index = type ? store.index('user_id_type_timestamp') : store.index('user_id_timestamp');
-                range = type ?
-                    IDBKeyRange.bound([chatname, type, 0], [chatname, type, now]) :
-                    IDBKeyRange.bound([chatname, 0], [chatname, now]);
-            } else {
-                index = type ? store.index('user_type_timestamp') : store.index('user_timestamp');
-                range = type ?
-                    IDBKeyRange.bound([chatname, type, 0], [chatname, type, now]) :
-                    IDBKeyRange.bound([chatname, 0], [chatname, now]);
-            }
-            
+            const idIndex = type ? 'user_id_type_timestamp' : 'user_id_timestamp';
+            const nameIndex = type ? 'user_type_timestamp' : 'user_timestamp';
+            const useId = byId && store.indexNames.contains(idIndex) &&
+                (field || (store.indexNames.contains('user_id_type_timestamp') && store.indexNames.contains('user_id_timestamp')));
+            if (field === 'userid' && !useId) return resolve([]);
+            const index = store.index(useId ? idIndex : nameIndex);
+            const keys = field === 'userid' ? historyUserIdKeys(chatname) : [chatname];
             const messages = [];
-            const skip = page * pageSize;
-            let count = 0;
-                
-            index.openCursor(range, 'prev').onsuccess = event => {
-                const cursor = event.target.result;
-                if (cursor) {
-                    const msg = cursor.value;
-                    if (!this.isMessageExpired(msg, now)) {
-                        if (count >= skip && messages.length < pageSize) {
-                            messages.push(msg);
-                        }
-                        count++;
+
+            for (const key of keys) {
+                const prefix = type ? [key, type] : [key];
+                const range = IDBKeyRange.bound([...prefix, 0], [...prefix, now]);
+                let count = 0;
+                index.openCursor(range, 'prev').onsuccess = event => {
+                    const cursor = event.target.result;
+                    if (!cursor) return;
+                    if (!this.isMessageExpired(cursor.value, now)) {
+                        if (keys.length > 1 || count >= skip) messages.push(cursor.value);
+                        if (++count >= limit) return;
                     }
                     cursor.continue();
-                } else {
-                    if (page === 0) {
-                        this.cache.lastUpdate = now;
-                    }
-                    resolve(messages);
-                }
+                };
+            }
+            tx.onabort = () => reject(tx.error || new Error('User history read was aborted'));
+            tx.oncomplete = () => {
+                if (!field && page === 0) this.cache.lastUpdate = now;
+                if (keys.length === 1) return resolve(messages);
+                // Merge both ID representations before paging, including rows with identical timestamps.
+                messages.sort((a, b) => b.timestamp - a.timestamp || indexedDB.cmp(b.id, a.id));
+                resolve(messages.slice(skip, limit));
             };
         });
     }

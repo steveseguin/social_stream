@@ -26,8 +26,10 @@
 	<p id="status" role="status">Connecting to X Live...</p>
 	<button id="login" hidden>Link X account</button>
 	<a id="authorize" target="_blank" rel="noopener noreferrer" hidden>Continue to X</a>
+	<button id="manual" hidden>Use a code instead</button>
+	<button id="cancel" hidden>Cancel</button>
 	<form id="pair" hidden>
-		<label>Sign-in code <input id="code" required autocomplete="off" spellcheck="false"></label>
+		<label>Code from browser <input id="code" required autocomplete="off" spellcheck="false"></label>
 		<button>Connect</button>
 	</form>
 	<div id="messages" role="log" aria-label="X live chat"></div>

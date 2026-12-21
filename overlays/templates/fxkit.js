@@ -257,6 +257,7 @@
 			var st = stages ? stages.get(root) : null;
 			if (st) { st.wake(); }
 		}
+		if (ctx && ctx.micTrigger) { ctx.micTrigger(fire, total); return; }
 		if (ctx && ctx.hosted) { if (ctx.playNow) { fire(); } return; }
 		// The first run waits for the page (previews) or the web font (OBS), so the entrance is not spent on a fallback font.
 		if (preview) {

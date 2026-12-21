@@ -586,13 +586,15 @@
                 groupEnergy[group] *= 0.86;
                 if (groupEnergy[group] > 0.02 || floor > 0.02) active = true;
             }
+            const mic = window.ssnMicInput;
+            if (mic && mic.level) active = true;
             if (!active && visualizerIdle) return;
             visualizerIdle = !active;
 
             frequencyBars.forEach((bar, index) => {
                 const energy = active ? Math.max(groupEnergy[Math.floor(index / 8)], floor) : 0;
                 const shape = Math.sin(((index % 8) + 0.5) / 8 * Math.PI) * 0.5 + 0.5;
-                const level = 0.08 + energy * shape * (0.55 + Math.random() * 0.45) * 0.92;
+                const level = 0.08 + Math.max(mic ? mic.band(index, frequencyBars.length) : 0, energy * shape * (0.55 + Math.random() * 0.45)) * 0.92;
                 bar.style.transform = 'scaleY(' + level.toFixed(3) + ')';
             });
         }
@@ -959,5 +961,6 @@
             gameState.recentBeats = gameState.recentBeats.filter(b => now - b.timestamp < 5000);
         }, 5000);
     </script>
+<script src="../shared/overlay-mic.js" data-reaction="rhythmpulse"></script>
 </body>
 </html>

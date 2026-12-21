@@ -214,6 +214,7 @@
         document.getElementById('giveaway-manage').addEventListener('click',function() {
             if (!validateGiveawayId(true)) return;
             var url = new URL('giveaway-control.html',location.href); url.searchParams.set('giveaway',giveawayId());
+            if (typeof getSelectedTranslationLinkParam === 'function') url.search += getSelectedTranslationLinkParam();
             var raw=document.getElementById('giveaway').raw;
             if(raw){try{
                 var dock = document.getElementById('dock');

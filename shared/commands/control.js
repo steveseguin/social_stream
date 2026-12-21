@@ -16,6 +16,7 @@
     var searchPage = 0, searchTotal = 0, searchRevision = '', searchQuery = '', searchRequest = 0;
     var searchAll = false, searchIds = new Set(), searchBusy = false;
     var pageSize = 40;
+    var requests = { manualVersion: '', waiting: 0 };
     var CHAT_NAMES = { twitch: 'Twitch', youtube: 'YouTube', youtubeshorts: 'YouTube Shorts', kick: 'Kick', tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram',
         x: 'X', rumble: 'Rumble', altstream: 'Altstream', discord: 'Discord', telegram: 'Telegram', whatnot: 'Whatnot', linkedin: 'LinkedIn', dlive: 'DLive', odysee: 'Odysee',
         picarto: 'Picarto', zoom: 'Zoom', teams: 'Teams', slack: 'Slack', chzzk: 'CHZZK', bilibili: 'Bilibili', sooplive: 'SOOP', locals: 'Locals', patreon: 'Patreon',
@@ -60,6 +61,10 @@
         $('message').hidden = !text;
     }
     function failed(error) { say(error && error.message || 'That did not work.'); }
+    function commandError(message) {
+        var conflict = /^(\S+) is already used by another command\.$/.exec(message);
+        return new Error(conflict ? conflict[1] + ' · ' + t('vt-occupied', 'Already used by another command') : message || 'That did not work.');
+    }
     function unanswered() { var error = new Error('SSN did not answer. Check that it is switched on.'); error.unanswered = true; return error; }
 
     // ---- talking to the host -------------------------------------------------
@@ -71,7 +76,7 @@
                 chrome.runtime.sendMessage({ cmd: 'ssnCommands', value: value }, function (reply) {
                     if (chrome.runtime.lastError || !reply || reply.tryAgain) reject(unanswered());
                     else if (reply.ok) resolve(reply);
-                    else reject(new Error(reply.error || 'That did not work.'));
+                    else reject(commandError(reply.error));
                 });
                 return;
             }
@@ -82,7 +87,7 @@
                 clearTimeout(timer);
                 delete pending[id];
                 if (result && result.ok !== false && result.payload && result.payload.ok) resolve(result.payload);
-                else reject(new Error(result && result.error && result.error.message || 'That did not work.'));
+                else reject(commandError(result && result.error && result.error.message));
             };
             try { connection.send({ action: 'commands', value: value, protocol: 2, apiid: session, get: id, replyFormat: 'commandResult' }); }
             catch (error) { clearTimeout(timer); delete pending[id]; reject(new Error('Not connected to SSN.')); }
@@ -155,7 +160,7 @@
         function next() { if (attempt === starting) pollTimer = setTimeout(function () { poll(attempt); }, 3000); }
         if (attempt !== starting) return;
         if (document.hidden) { next(); return; }
-        call('status', { since: view.seq }, 6000).then(function (reply) {
+        call('status', { since: view.seq, manualVersion: view.state.canManual ? requests.manualVersion : undefined, manualPage: requests.page }, 6000).then(function (reply) {
             if (attempt !== starting) return;
             if (!packaged) showHostStatus(true);
             view.seq = reply.seq;
@@ -170,6 +175,7 @@
                 renderNotices();
                 if (seenChanged) loadSeen();
             }
+            if (reply.requests) renderRequests(reply);
             if (reply.activity.length) {
                 view.activity = view.activity.concat(reply.activity).slice(-40);
                 renderActivity();
@@ -186,7 +192,14 @@
         $('app').hidden = !hostReady || !state || !!showSetup;
         $('starters').hidden = !hostReady || !state || !showSetup;
         $('find').hidden = $('live').hidden = $('viewers').hidden = !hasGroups;
-        $('activityBox').hidden = !hasGroups && !view.activity.length;
+        $('activityBox').hidden = !hasGroups && !view.activity.length && !requests.waiting;
+        $('requestJump').hidden = !hostReady || !requests.waiting;
+        $('manualTab').hidden = !state || !state.canManual;
+        $('manualQuantityField').hidden = !state || !state.canLimitRewards;
+        $('manualQuantity').placeholder = t('vt-unlimited', 'Unlimited');
+        $('manualQuantity').title = quantityHint();
+        $('starterTabs').classList.toggle('manual', !$('manualTab').hidden);
+        if (state && !state.canManual && !$('manualSetup').hidden) selectStarterTab($('mediaTab'));
         if ($('starters').hidden) return;
         var ready = !savingStarter;
         var saved = state.starters || legacyMedia;
@@ -219,6 +232,7 @@
         $('starterReply').hidden = !!state && !state.canReply;
         $('replyUpdate').hidden = !$('starterReply').hidden;
         updateReplyButton();
+        updateManualButton();
         updateForwardButton();
         $('finishSetup').disabled = !ready;
         var canTest = ready && (libraryTest || (saved[testStarter] && saved[testStarter].media));
@@ -279,6 +293,12 @@
         var options = { starter: starter, name: $('starterName').value, destination: $('starterDestination').value,
             beta: location.hostname === 'beta.socialstream.ninja' || location.pathname.indexOf('/beta/') === 0 };
         if (starter === 'reply') { options.name = $('replyName').value; options.reply = $('replyText').value; }
+        if (starter === 'manual') {
+            options.name = $('manualName').value;
+            options.cost = Number($('manualPrice').value);
+            if (view.state.canLimitRewards && $('manualQuantity').value !== '') options.quantity = $('manualQuantity').valueAsNumber;
+            options.groupName = t('vt-manual-group', 'Manual rewards');
+        }
         savingStarter = true;
         renderStarters();
         var save = (view.state.starters || starter === 'reply') ? call('enableStarter', options) : addLegacyStarter(options);
@@ -286,6 +306,15 @@
             var id = reply.group.id;
             lastSetupGroup = id;
             if (starter === 'reply') { $('replyName').value = ''; $('replyText').value = ''; }
+            else if (starter === 'manual') {
+                $('manualName').value = '';
+                $('manualQuantity').value = '';
+                clearTimeout(findTimer);
+                $('find').value = '';
+                find('');
+                showSetup = false;
+                view.open[id] = true;
+            }
             else if (starter === 'forward') $('starterName').value = '';
             else { libraryTest = null; testStarter = starter; }
             return refresh().then(function () {
@@ -294,12 +323,19 @@
                 say(t('vt-added', '{name} added.', { name: reply.command.name }), true);
                 if (starter === 'reply') $('replyName').focus();
                 if (starter === 'forward') $('starterName').focus();
+                if (starter === 'manual') ($('open-' + reply.command.id) || $('open-' + id)).focus();
             });
         }).catch(failed).then(function () { savingStarter = false; renderStarters(); });
     }
     function updateReplyButton() {
         var ready = view.state && view.state.canReply && hostReady && !savingStarter;
         $('enableReply').disabled = !ready || !core.name($('replyName').value) || !$('replyText').value.trim();
+    }
+    function updateManualButton() {
+        var ready = view.state && view.state.canManual && hostReady && !savingStarter;
+        $('manualName').readOnly = $('manualPrice').readOnly = $('manualQuantity').readOnly = !ready;
+        $('manualQuantity').disabled = !view.state || !view.state.canLimitRewards;
+        $('enableManual').disabled = !ready || !core.name($('manualName').value) || !$('manualPrice').validity.valid;
     }
     function updateForwardButton() {
         $('enableForward').disabled = !hostReady || savingStarter || !core.name($('starterName').value) || !$('starterDestination').value;
@@ -317,7 +353,7 @@
     starterTabs.forEach(function (tab, index) {
         tab.addEventListener('click', function () { selectStarterTab(tab); });
         tab.addEventListener('keydown', function (event) {
-            var next = index, count = starterTabs.length;
+            var next = index, count = $('manualTab').hidden ? starterTabs.length - 1 : starterTabs.length;
             if (event.key === 'ArrowRight') next = (index + 1) % count;
             else if (event.key === 'ArrowLeft') next = (index + count - 1) % count;
             else if (event.key === 'Home') next = 0;
@@ -331,6 +367,8 @@
     $('starterForward').addEventListener('input', updateForwardButton);
     $('starterDestination').addEventListener('change', updateForwardButton);
     $('starterReply').addEventListener('input', updateReplyButton);
+    $('starterManual').addEventListener('input', updateManualButton);
+    $('starterManual').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('manual'); });
     $('starterReply').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('reply'); });
     $('starterForward').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('forward'); });
     $('setupTest').addEventListener('click', function () {
@@ -415,21 +453,121 @@
                 } })
             ]));
         });
-        if (!state.points && state.groups.some(function (g) { return g.cost > 0; })) {
-            box.appendChild(el('div', { class: 'notice' }, [el('span', { text: 'Points are switched off, so commands with a price will not run. Switch on the points system in the SSN menu.' })]));
+        if (!state.points && state.groups.some(function (g) { return (g.prices ? g.prices.max : g.cost) > 0; })) {
+            box.appendChild(el('div', { class: 'notice' }, [el('span', { text: t('vt-paid-off', 'Enable the Points System in SSN to run paid commands.') })]));
         }
+    }
+    $('requestJump').addEventListener('click', function () {
+        if (showSetup) $('finishSetup').click();
+        $('requestTitle').focus();
+        $('activityBox').scrollIntoView({ block: 'start' });
+    });
+    function refreshRequests(page) {
+        if (page !== undefined) {
+            requests.page = page;
+            requests.manualVersion = '';
+            $('requestStatus').hidden = true;
+        }
+        clearTimeout(pollTimer);
+        poll(++starting);
+    }
+    $('requestPrev').addEventListener('click', function () { refreshRequests(requests.page - 1); });
+    $('requestNext').addEventListener('click', function () { refreshRequests(requests.page + 1); });
+    function renderRequests(reply) {
+        var list = $('requests'), active = document.activeElement, focused = list.contains(active);
+        requests = reply;
+        if (reply.quantities) {
+            // Update just the stock fields. Rebuilding the editor would discard unsaved input.
+            function syncQuantity(c) {
+                if (!c.manual) return;
+                var total = reply.quantities[c.id], oldValue = c.quantity == null ? '' : String(c.quantity);
+                c.quantity = Number.isSafeInteger(total) ? total : null;
+                var input = $('quantity-' + c.id);
+                if (input && (input !== active || input.value === oldValue)) input.value = c.quantity == null ? '' : c.quantity;
+            }
+            Object.keys(view.rows).forEach(function (key) { view.rows[key].list.forEach(syncQuantity); });
+            if (view.found) view.found.forEach(function (item) { syncQuantity(item.command); });
+        }
+        document.querySelectorAll('[data-stock-id]').forEach(function (node) {
+            if (reply.quantities) {
+                var total = reply.quantities[node.dataset.stockId];
+                node.dataset.quantity = Number.isSafeInteger(total) ? total : '';
+            }
+            updateStock(node);
+        });
+        $('recent').hidden = reply.waiting && !view.activity.length;
+        $('manualBox').hidden = !reply.waiting;
+        $('requestJump').hidden = !hostReady || !reply.waiting;
+        if (reply.waiting) $('activityBox').hidden = false;
+        $('requestTitle').textContent = $('requestJump').textContent = t('vt-requests', 'Requests ({count})', { count: reply.waiting });
+        $('requestPages').hidden = !reply.last;
+        $('requestPrev').disabled = !reply.page;
+        $('requestNext').disabled = reply.page === reply.last;
+        $('requestPage').textContent = (reply.page + 1) + ' / ' + (reply.last + 1);
+        var previous = Array.from(list.children);
+        previous.forEach(function (node) {
+            if (!reply.requests.some(function (item) { return item.id === node.dataset.receipt; })) node.remove();
+        });
+        reply.requests.forEach(function (item, i) {
+            var row = previous.find(function (node) { return node.dataset.receipt === item.id; });
+            if (!row) row = requestRow(item);
+            if (list.children[i] !== row) list.insertBefore(row, list.children[i] || null);
+        });
+        if (focused && !active.isConnected) (reply.waiting ? $('requestTitle') : $('activityBox')).focus();
+    }
+    function requestRow(item) {
+        var when = new Date(item.expires);
+        var complete = el('button', { type: 'button', class: 'primary', text: t('vt-complete', 'Complete'), onclick: function () { decide('complete'); } });
+        var refund = el('button', { type: 'button', text: item.amount ? t('vt-refund', 'Refund') : t('vt-dismiss', 'Dismiss'), onclick: function () { decide('refund'); } });
+        function decide(action) {
+            complete.disabled = refund.disabled = true;
+            var status = $('requestStatus');
+            status.hidden = true;
+            call('settleManual', { id: item.id, action: action }).then(function (result) {
+                if (result.settled !== action) {
+                    status.textContent = t('vt-closed', 'This request is already closed.');
+                    status.hidden = false;
+                    status.scrollIntoView({ block: 'nearest' });
+                }
+                if (document.activeElement === document.body) $('activityBox').focus({ preventScroll: true });
+                refreshRequests();
+            }).catch(function (error) {
+                status.textContent = error.message;
+                status.hidden = complete.disabled = refund.disabled = false;
+                status.scrollIntoView({ block: 'nearest' });
+            });
+        }
+        var locale = document.documentElement.lang.replace(/^en-uk$/i, 'en-GB');
+        var expiry = t('vt-expires', 'Expires {time}', { time: when.toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) });
+        return el('li', { 'data-receipt': item.id }, [
+            el('div', { class: 'requestBody' }, [
+                el('bdi', { text: item.viewer }), ' · ', el('strong', {}, [el('bdi', { text: item.name })]),
+                item.text ? el('div', { class: 'requestText', dir: 'auto', text: item.text }) : null,
+                el('div', { class: 'requestInfo' }, [el('bdi', { text: chatName(item.chat) }), ' · ',
+                    el('bdi', { text: item.amount ? t('vt-points-count', '{count} pts', { count: item.amount }) : t('vt-free', 'free') }),
+                    ' · ', el('time', { datetime: when.toISOString(), text: expiry })])
+            ]),
+            el('div', { class: 'requestButtons', role: 'group', 'aria-label': item.viewer + ' ' + item.name }, [complete, refund])
+        ]);
     }
     function renderActivity() {
         var list = $('activity');
+        $('recent').hidden = requests.waiting && !view.activity.length;
         list.textContent = '';
         view.activity.slice().reverse().forEach(function (item) {
+            var settled = ['completed', 'refunded', 'dismissed'].indexOf(item.result) !== -1;
             var good = item.result === 'played' || item.result === 'sent';
             var detail = (item.result === 'gap' || item.result === 'wait') && item.detail ? ' ' + item.detail + ' s' : '';
             var label = item.result === 'overlay' && WHY[item.detail] ? WHY[item.detail] : RESULTS[item.result] || item.result;
+            if (item.result === 'occupied') label = t('vt-occupied', 'Already used by another command');
+            if (item.result === 'soldOut') label = t('vt-sold-out', 'Sold out');
+            if (item.result === 'completed') label = t('vt-completed', 'Completed');
+            if (item.result === 'refunded') label = t('vt-refunded', 'Refunded');
+            if (item.result === 'dismissed') label = t('vt-dismissed', 'Dismissed');
             list.appendChild(el('li', {}, [
                 el('time', { text: new Date(item.at).toLocaleTimeString() }),
                 item.viewer + ' · ' + item.name + ' · ',
-                el('span', { class: good ? '' : 'no', text: label + detail })
+                el('span', { class: settled ? 'settled' : good ? '' : 'no', text: label + detail })
             ]));
         });
     }
@@ -474,8 +612,9 @@
     function describe(g) {
         var parts = [g.count === 1 ? '1 ' + t('vt-command', 'Command').toLocaleLowerCase() : t('vt-total', '{count} commands', { count: g.count })];
         parts.push(g.chats.length ? t('vt-in-chat', 'typed in {chat}', { chat: chatList(g.chats) }) : t('vt-any', 'any chat'));
-        if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
-        parts.push(g.cost ? t('vt-points-count', '{count} pts', { count: g.cost }) : t('vt-free', 'free'));
+        if (g.sendTo.length && !g.onlyManual) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
+        var cost = g.prices ? g.prices.min === g.prices.max ? g.prices.max : g.prices.min + '-' + g.prices.max : g.cost;
+        parts.push(cost ? t('vt-points-count', '{count} pts', { count: cost }) : t('vt-free', 'free'));
         if (g.gap) parts.push(g.gap + ' s apart');
         if (g.wait) parts.push(g.wait + ' s per viewer');
         if (g.who !== 'everyone') parts.push({ members: 'members', vips: 'VIPs', mods: 'mods' }[g.who] + ' only');
@@ -496,7 +635,14 @@
     }
     function numberField(g, key, max, unit, title) {
         var input = el('input', { type: 'number', min: '0', max: String(max), value: String(g[key]), title: title || '', 'aria-label': title || key });
-        input.addEventListener('change', function () { var patch = {}; patch[key] = input.value; saveGroup(g, patch); });
+        var rewardPrice = key === 'cost' && g.prices;
+        if (rewardPrice) input.className = 'rewardPrice';
+        input.addEventListener('change', function () {
+            if (rewardPrice && !input.reportValidity()) return;
+            var patch = {};
+            patch[key] = input.value;
+            saveGroup(g, patch);
+        });
         return el('span', { class: 'inline' }, [input, unit ? el('span', { class: 'hint', text: unit }) : null]);
     }
     function switchField(checked, text, title, change, id) {
@@ -534,7 +680,7 @@
             el('label', { text: 'Picture stays' }), numberField(g, 'showFor', 60, 'seconds', 'Seconds a picture stays up')
         ]);
         return el('details', { open: !!view.settings[g.id], ontoggle: function () { view.settings[g.id] = this.open; } }, [
-            el('summary', { text: 'Group settings' }), fields,
+            el('summary', { text: t('vt-settings', 'Group settings') }), fields,
             el('div', { class: 'row' }, [
                 el('button', { type: 'button', text: 'Move up', disabled: index === 0, onclick: function () { moveGroup(g, -1); } }),
                 el('button', { type: 'button', text: 'Move down', disabled: index === view.state.groups.length - 1, onclick: function () { moveGroup(g, 1); } }),
@@ -646,10 +792,13 @@
     }
     function does(g, c) {
         var parts = [];
-        if (c.sound) parts.push(c.sound.name || c.label ? t('vt-plays', 'plays {sound}', { sound: c.sound.name || c.label }) : t('vt-plays-sound', 'plays a sound'));
-        if (c.image) parts.push(t('vt-shows', 'shows a picture'));
-        if (c.reply) parts.push(t('vt-does-reply', 'replies in chat'));
-        if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
+        if (c.manual) parts.push(t('vt-manual', 'Manual reward'));
+        else {
+            if (c.sound) parts.push(c.sound.name || c.label ? t('vt-plays', 'plays {sound}', { sound: c.sound.name || c.label }) : t('vt-plays-sound', 'plays a sound'));
+            if (c.image) parts.push(t('vt-shows', 'shows a picture'));
+            if (c.reply) parts.push(t('vt-does-reply', 'replies in chat'));
+            if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
+        }
         if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? t('vt-points-count', '{count} pts', { count: c.cost }) : t('vt-free', 'free'));
         if (c.also.length) parts.push(t('vt-aliases', 'also {names}', { names: c.also.join(' ') }));
         return parts.length ? parts.join(' · ') : t('vt-no-action', 'No action set');
@@ -664,15 +813,32 @@
     }
     function saveCommand(g, c, patch) {
         return call('saveCommand', { group: g.id, id: c.id, command: patch }).then(function (reply) {
+            if (reply.group) {
+                view.state.groups[view.state.groups.indexOf(group(g.id))] = reply.group;
+                renderNotices();
+            }
             view.status[c.id] = '';
             ownEdit(reply, g.id + '/' + c.id, matchesSearch(reply.command));
             replaceRow(g.id, reply.command);
+            if ('manual' in patch && $('manual-' + c.id)) $('manual-' + c.id).focus();
             if (searchQuery) return find(searchQuery, searchPage);
         }).catch(function (error) {
             view.status[c.id] = error.message;
+            if ('manual' in patch && $('manual-' + c.id)) $('manual-' + c.id).checked = c.manual;
             var node = document.querySelector('[data-status="' + c.id + '"]');
             if (node) node.textContent = error.message;
         });
+    }
+    function quantityHint() {
+        return t('vt-stock-help', 'Leave blank for unlimited. Pending and completed requests count toward this total.');
+    }
+    function updateStock(node) {
+        if (!requests.claimed) return;
+        if (node.dataset.quantity === '') { node.textContent = ''; return; }
+        var used = Number(requests.claimed[node.dataset.stockId]) || 0;
+        var left = Math.max(0, Number(node.dataset.quantity) - used);
+        node.textContent = left ? t('vt-stock-left', '{count} left', { count: left }) : t('vt-sold-out', 'Sold out');
+        node.classList.toggle('soldOut', !left);
     }
     function rowItem(g, c, withGroup) {
         var picked = view.picked[g.id] || (view.picked[g.id] = {});
@@ -687,14 +853,20 @@
                 renderSearchActions();
             } else { picked[c.id] = pick.checked; renderGroups(); }
         });
-        var item = el('div', { class: 'item' + (c.on ? '' : ' off') }, [
+        var stock;
+        if (c.manual && view.state.canLimitRewards) {
+            stock = el('span', { class: 'stock', 'data-stock-id': c.id,
+                'data-quantity': c.quantity == null ? '' : c.quantity, 'aria-live': 'polite' });
+            updateStock(stock);
+        }
+        var item = el('div', { class: 'item' + (c.on ? '' : ' off') + (c.manual ? ' manual' : '') }, [
             pick,
             el('button', { type: 'button', class: 'name', id: 'open-' + c.id, 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
                 view.editing[c.id] = !view.editing[c.id];
                 renderGroups();
                 renderFound();
             } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
-            c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null,
+            stock, c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null,
             switchField(c.on, '', t('vt-enable-command', 'Enable {name}', { name: c.name }), function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
@@ -702,7 +874,7 @@
     function commandEditor(g, c) {
         var name = el('input', { type: 'text', maxlength: '40', value: c.name, dir: 'auto', spellcheck: 'false', id: 'cmd-' + c.id });
         name.addEventListener('change', function () { saveCommand(g, c, { name: name.value }); });
-        var extra = el('input', { type: 'text', maxlength: '40', placeholder: 'another name', spellcheck: 'false', 'aria-label': 'Another name for this command' });
+        var extra = el('input', { type: 'text', maxlength: '40', placeholder: t('vt-alternate', 'Another name'), dir: 'auto', spellcheck: 'false', id: 'also-' + c.id });
         function addExtra() {
             var clean = core.name(extra.value);
             if (clean) saveCommand(g, c, { also: c.also.concat([clean]) });
@@ -720,24 +892,42 @@
             if (url && !/^https:/i.test(core.mediaUrl(url))) { view.status[c.id] = 'Use a link that starts with https://'; replaceRow(g.id, c); return; }
             saveCommand(g, c, { image: url });
         });
-        var cost = el('input', { type: 'number', min: '0', max: '1000000', value: c.cost === null || c.cost === undefined ? '' : String(c.cost), placeholder: String(g.cost), id: 'cost-' + c.id, title: 'Leave empty to use the group price' });
+        var cost = el('input', { type: 'number', min: '0', max: '1000000', value: c.cost === null || c.cost === undefined ? '' : String(c.cost), placeholder: String(g.cost), id: 'cost-' + c.id, title: t('vt-group-price', 'Leave empty to use the group price') });
+        if (c.manual) cost.className = 'rewardPrice';
         var replyText = el('input', { type: 'text', id: 'reply-' + c.id, maxlength: '500', value: c.reply || '', placeholder: 'Text to post in chat' });
         replyText.addEventListener('change', function () { saveCommand(g, c, { reply: replyText.value }); });
-        cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
+        cost.addEventListener('change', function () {
+            if (c.manual && !cost.reportValidity()) return;
+            saveCommand(g, c, { cost: cost.value === '' ? null : cost.value });
+        });
+        var quantity;
+        if (c.manual && view.state.canLimitRewards) {
+            quantity = el('input', { type: 'number', min: '0', max: Number.MAX_SAFE_INTEGER, step: '1', value: c.quantity == null ? '' : c.quantity,
+                id: 'quantity-' + c.id, class: 'quantity', placeholder: t('vt-unlimited', 'Unlimited'), title: quantityHint() });
+            quantity.addEventListener('change', function () {
+                if (!quantity.reportValidity()) return;
+                saveCommand(g, c, { quantity: quantity.value === '' ? null : quantity.valueAsNumber });
+            });
+        }
         var test = el('button', { type: 'button', text: 'Test on stream', disabled: !c.sound && !c.image, title: 'Play it on the overlay now, on top of anything that is playing. It costs nothing and ignores waits.', onclick: function () {
             test.disabled = true;
             call('control', { do: 'test', group: g.id, id: c.id }, 20000).then(function (reply) {
                 view.status[c.id] = reply.played ? '' : overlayTestError(reply.reason);
             }).catch(function (error) { view.status[c.id] = error.message; }).then(function () { replaceRow(g.id, c); });
         } });
+        var manual = view.state.canManual && switchField(c.manual, t('vt-fulfill', 'Fulfill manually'),
+            t('vt-manual-tip', 'Pause automatic actions and forwarding for this command. Unfinished requests expire after 24 hours.'),
+            function (on) { saveCommand(g, c, { manual: on }); }, 'manual-' + c.id);
         return el('div', { class: 'edit' }, [
             el('div', { class: 'fields' }, [
-                el('label', { for: 'cmd-' + c.id, text: 'Command' }), name,
-                el('label', { text: 'Also answers to' }), el('div', { class: 'inline' }, c.also.map(function (item) {
-                    return el('span', { class: 'chip' }, [item, el('button', { type: 'button', 'aria-label': 'Remove ' + item, text: '×', onclick: function () {
+                el('label', { for: 'cmd-' + c.id, text: t('vt-command', 'Command') }), name,
+                el('label', { for: extra.id, text: t('vt-also', 'Also answers to') }), el('div', { class: 'inline' }, c.also.map(function (item) {
+                    return el('span', { class: 'chip' }, [item, el('button', { type: 'button', 'aria-label': t('commerce-remove', 'Remove') + ' ' + item, text: '×', onclick: function () {
                         saveCommand(g, c, { also: c.also.filter(function (other) { return other !== item; }) });
                     } })]);
-                }).concat([extra, el('button', { type: 'button', text: 'Add', onclick: addExtra })])),
+                }).concat([extra, el('button', { type: 'button', text: t('captions-add', 'Add'), onclick: addExtra })])),
+                manual ? el('div', { class: 'manualChoice' }, [manual]) : null
+            ].concat(c.manual ? [] : [
                 el('label', { text: 'Sound' }), el('div', {}, [
                     el('div', { class: 'inline' }, [
                         el('span', { text: c.sound ? c.sound.name || 'A sound from a link' : 'None' }),
@@ -750,12 +940,14 @@
                 el('label', { for: 'img-' + c.id, text: 'Picture' }), el('div', { class: 'inline' }, [
                     image, el('a', { href: 'https://fileuploads.socialstream.ninja/popup/upload', target: '_blank', rel: 'noopener noreferrer', text: 'Upload an image and copy its URL' })
                 ]),
-                view.state.canReply ? el('label', { for: replyText.id, text: 'Chat reply' }) : null, view.state.canReply ? replyText : null,
-                el('label', { for: 'cost-' + c.id, text: 'Own price' }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: 'points' })])
-            ]),
-            el('div', { class: 'row' }, [test, el('span', { class: 'grow' }),
-                el('button', { type: 'button', class: 'danger', text: 'Delete command', onclick: function () {
-                    if (!window.confirm('Delete ' + c.name + '?')) return;
+                view.state.canReply ? el('label', { for: replyText.id, text: 'Chat reply' }) : null, view.state.canReply ? replyText : null
+            ], [
+                el('label', { for: 'cost-' + c.id, text: t('vt-own-price', 'Own price') }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: t('vt-points-unit', 'points') })]),
+                quantity ? el('label', { for: quantity.id, text: t('vt-stock-total', 'Total quantity') }) : null, quantity
+            ])),
+            el('div', { class: 'row' }, [c.manual ? null : test, el('span', { class: 'grow' }),
+                el('button', { type: 'button', class: 'danger', text: t('vt-delete-command', 'Delete command'), onclick: function () {
+                    if (!window.confirm(t('vt-delete', 'Delete') + ' ' + c.name + '?')) return;
                     call('deleteCommands', { group: g.id, ids: [c.id] }).then(function (reply) { ownEdit(reply, g.id + '/' + c.id, false); afterRowsChanged(g.id); }).catch(failed);
                 } })]),
             el('p', { class: 'status', role: 'status', 'data-status': c.id, text: view.status[c.id] || '' })
@@ -1211,7 +1403,7 @@
             }
             return page().then(function () {
                 out.push({ name: g.name, cost: g.cost, chats: g.chats, commands: list.filter(function (c) { return c.on; }).map(function (c) {
-                    return { name: c.name, label: c.label || (c.sound && c.sound.name) || '', cost: c.cost === null || c.cost === undefined ? g.cost : c.cost };
+                    return { name: c.name, label: c.label || (!c.manual && c.sound && c.sound.name) || '', cost: core.price(g, c) };
                 }) });
                 return nextGroup();
             });
@@ -1368,6 +1560,12 @@
             renderLive();
             renderStarters();
             // Open editors and paste forms can still contain unsaved text.
+            if (requests.waiting) {
+                $('requests').textContent = '';
+                renderRequests(requests);
+            }
+            renderActivity();
+            renderNotices();
             if (!$('groups').querySelector('.groupBody')) renderGroups();
             var replyDraft = $('found').querySelector('#searchActions form input');
             if (!$('found').querySelector('.edit, details[open]') && !(replyDraft && replyDraft.value)) renderFound();

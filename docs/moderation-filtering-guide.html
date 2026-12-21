@@ -134,6 +134,7 @@
 <figure class="guide-shot"><a href="images/guides/visual/moderation-sync.webp"><img src="images/guides/visual/moderation-sync.webp" width="548" height="326" alt="Kick Advanced Controls with separate switches for syncing bans and mutes." loading="lazy" decoding="async"></a><figcaption>With Sync mutes to Kick on, a 120-second SSN mute also times the sender out in Kick for two minutes.</figcaption></figure>
 </div>
 <p>The connected account needs permission to moderate the channel. On YouTube, select <strong>Read and write</strong> at sign-in. On VPZone, sign in as the channel owner.</p>
+<p>To check whether the channel confirmed a ban or timeout, open <strong>Live Event Feed</strong> on Kick or <strong>Recent Events</strong> on Twitch or YouTube. Kick also shows why an auto-ban was skipped or rejected.</p>
 </section>
 
 <section class="guide-card" id="websocket">
@@ -166,8 +167,8 @@
 <figure class="guide-shot"><a href="images/guides/visual/moderation-dock.webp"><img src="images/guides/visual/moderation-dock.webp" width="449" height="339" alt="Dock right-click menu with Delete Message and the User Actions submenu showing Block User and Timeout User." loading="lazy" decoding="async"></a></figure>
 </div>
 <details class="guide-extra"><summary>Block by username or undo a block</summary>
-<p>In Global settings, search for <strong>Blocked users</strong>. Turn it on and enter names separated by commas. Use <code>name:twitch</code> to limit a name to Twitch. Adding a name here hides their chat in SSN only.</p>
-<p>Remove the name to see their future messages again. If they were also banned from the channel, use the platform's unban tool. On the Twitch connection, enter their username under <strong>Moderation &amp; Ads</strong> and click <strong>Unban</strong>. You can also ban or time someone out there by name.</p>
+<p>Open <strong>Settings &gt; Blocked and approved users</strong> and turn on <strong>Hide blocked users</strong>. Enter a username or user ID, choose a source or <strong>All sources</strong>, then click <strong>Add</strong>. This hides their messages in SSN only.</p>
+<p>To remove a block in SSN, click <strong>Unblock</strong> beside the matching name and source. If they were also banned from the channel, use the platform's unban tool. On the Twitch connection, enter their username under <strong>Moderation &amp; Ads</strong> and click <strong>Unban</strong>. You can also ban or time someone out there by name.</p>
 <p>For a bot or Stream Deck integration, the <a href="commands.html">SSN command API</a> also accepts <code>blockUser</code> with a <code>chatname</code> and platform <code>type</code>.</p>
 </details>
 </section>
@@ -208,8 +209,8 @@
 <p>You can also mask swear words in usernames or turn on <strong>Allow only approved words</strong> to mask words outside your list.</p>
 </details>
 <details class="guide-extra"><summary>Bots, commands, and approved senders</summary>
-<p>Search Global settings for <strong>Identify by name who are bots</strong>. Enter names such as <code>nightbot:twitch</code>, then turn on <strong>Filter out messages for listed bots</strong>. <a href="index.html?file=role-based-controls.md">Role controls</a></p>
-<p><strong>Message - Visibility</strong> can hide commands starting with <code>!</code> or your own prefix, or filter out non-members. For a list of trusted names, search Global settings for <strong>Show only the specified users (approved list)</strong>.</p>
+<p>In full mode, open <strong>Settings &gt; User roles and display names</strong>. Under <strong>Bots</strong>, enter <code>nightbot</code>, select Twitch and click <strong>Add</strong>. Turn on <strong>Hide bot messages</strong>. <a href="index.html?file=role-based-controls.md">Role controls</a></p>
+<p><strong>Message - Visibility</strong> can hide commands starting with <code>!</code> or your own prefix, or filter out non-members. To limit chat to trusted users, open <strong>Settings &gt; Blocked and approved users</strong>. Add names under <strong>Show only approved users</strong> and turn it on. Blocked users stay hidden.</p>
 </details>
 <details class="guide-extra" id="censor-bot"><summary>Screen abusive messages with the Censor Bot</summary>
 <p>Open <strong>Chat Bots and AI services &gt; Global - Censor Bot</strong>. Choose a model, enter a sample, and click <strong>Test censor model</strong>. The desktop app also offers a local English-only model.</p>

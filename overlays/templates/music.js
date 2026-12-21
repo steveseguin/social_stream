@@ -3,8 +3,7 @@
  * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
  */
 /* Music & DJ overlays: animated decks, beat-synced visualizers, BPM counter, now playing, plus rules and tip menu.
-   Browser sources can't hear the stream, so everything is driven by a BPM clock (Date.now based, so separate
-   overlays with the same BPM stay in step). */
+   By default a shared BPM clock keeps separate overlays in step. */
 (function () {
 	"use strict";
 	var esc = SSO.esc;
@@ -23,6 +22,13 @@
 				vals: vals,
 				peaks: peaks,
 				update: function (dt) {
+					if (SSO.mic) {
+						for (var k = 0; k < n; k++) {
+							vals[k] = Math.min(1, SSO.mic.band(k,n) * energy);
+							peaks[k] = Math.max(vals[k], peaks[k] - dt * 1.8);
+						}
+						return { kick:SSO.mic.level };
+					}
 					var b = SSO.music.beat(bpm), ph = b % 1, beatN = Math.floor(b) % 4;
 					var kick = Math.exp(-ph * 7);
 					var hat = Math.exp(-Math.abs(ph - 0.5) * 18);
@@ -125,9 +131,15 @@
 				g.globalAlpha = 1 - layer * 0.25;
 				g.beginPath();
 				for (var x = 0; x <= W; x += 4) {
-					var f = x / W, bi = Math.min(n - 1, Math.floor(f * n));
-					var amp = Math.min(1, spec.vals[bi] * 1.5) * H * 0.42;
-					var y = H / 2 + Math.sin(f * (14 + layer * 5) + Date.now() / (300 + layer * 140)) * amp * Math.sin(f * Math.PI);
+					var f = x / W, y;
+					if (SSO.mic) {
+						var sample = SSO.mic.wave(f, layer) * o.energy;
+						y = H / 2 + Math.max(-1, Math.min(1, sample)) * H * (.42 - .06 * layer) * Math.sin(f * Math.PI);
+					} else {
+						var bi = Math.min(n - 1, Math.floor(f * n));
+						var amp = Math.min(1, spec.vals[bi] * 1.5) * H * 0.42;
+						y = H / 2 + Math.sin(f * (14 + layer * 5) + Date.now() / (300 + layer * 140)) * amp * Math.sin(f * Math.PI);
+					}
 					if (x === 0) { g.moveTo(x, y); } else { g.lineTo(x, y); }
 				}
 				g.stroke();
@@ -179,7 +191,7 @@
 		id: "visualizer",
 		name: "Beat visualizer",
 		category: "music",
-		description: "Music visualizer bars, mirrored bars, a radial ring around your logo, a waveform, or an LED equalizer — pumping in time to the BPM you set.",
+		description: "Choose bars, mirrored bars, a radial ring around your logo, waveform lines or an LED equalizer. Set a BPM or react to your microphone.",
 		size: [1280, 300],
 		sizeFor: function (c, thumb) { return c.style === "radial" ? [600, 600] : thumb ? [900, 260] : [1280, 300]; },
 		fields: [
@@ -269,10 +281,10 @@
 			num.textContent = (c.bpm % 1 ? c.bpm.toFixed(1) : c.bpm);
 			raf(root, function () {
 				var b = SSO.music.beat(c.bpm), beatN = Math.floor(b) % 4, frac = b % 1;
-				for (var i = 0; i < 4; i++) { dots[i].className = i === beatN && frac < 0.5 ? "on" : ""; }
+				for (var i = 0; i < 4; i++) { dots[i].className = (SSO.mic ? SSO.mic.level > i / 4 : i === beatN && frac < 0.5) ? "on" : ""; }
 				if (ph) { var bar = Math.floor(b / 4); ph.textContent = "BAR " + (bar % 8 + 1) + " · PHRASE " + (Math.floor(bar / 8) % 4 + 1); }
-				if (c.style === "neon") { box.style.boxShadow = "0 0 0 2px " + SSO.color(c.accent) + ",0 0 " + (14 + Math.exp(-frac * 6) * 30) + "px " + SSO.color(c.accent); }
-				num.style.transform = "scale(" + (1 + Math.exp(-frac * 8) * 0.04) + ")";
+				if (c.style === "neon") { box.style.boxShadow = "0 0 0 2px " + SSO.color(c.accent) + ",0 0 " + (14 + (SSO.mic ? SSO.mic.level : Math.exp(-frac * 6)) * 30) + "px " + SSO.color(c.accent); }
+				num.style.transform = "scale(" + (1 + (SSO.mic ? SSO.mic.level : Math.exp(-frac * 8)) * 0.04) + ")";
 			});
 		}
 	});
@@ -417,9 +429,9 @@
 			}
 			if (xf) { setInterval(function () { xf.style.left = (20 + Math.random() * 100) + "px"; }, 6000); }
 			raf(root, function () {
-				var beat = SSO.music.beat(c.bpm), ph = beat % 1, kick = Math.exp(-ph * 6);
+				var beat = SSO.music.beat(c.bpm), ph = beat % 1, kick = SSO.mic ? SSO.mic.level : Math.exp(-ph * 6);
 				for (var v = 0; v < vus.length; v++) {
-					var lvl = Math.round((0.45 + kick * 0.45 + Math.random() * 0.12) * vus[v].children.length - v);
+					var lvl = SSO.mic ? Math.round(kick * vus[v].children.length) : Math.round((0.45 + kick * 0.45 + Math.random() * 0.12) * vus[v].children.length - v);
 					var segs = vus[v].children;
 					for (var s = 0; s < segs.length; s++) { segs[s].style.background = s < lvl ? (s > segs.length * 0.8 ? "#ff3b3b" : s > segs.length * 0.6 ? "#ffd60a" : "#39d353") : "rgba(255,255,255,.08)"; }
 				}
@@ -429,7 +441,7 @@
 					g.clearRect(0, 0, 760, 168);
 					var col = k === 0 ? SSO.color(c.accent) : SSO.color(c.accent2);
 					for (var x = 0; x < 380; x++) {
-						var a = data[(off + x) % data.length] * 76;
+						var a = (SSO.mic ? SSO.mic.history[Math.floor((379 - x) * 159 / 379)] : data[(off + x) % data.length]) * 76;
 						g.fillStyle = x === 190 ? "#ffffff" : (a > 60 ? "#ffffff" : col);
 						g.fillRect(x * 2, 84 - a, 2, a * 2);
 					}
@@ -642,7 +654,7 @@
 			}
 			raf(root, function () {
 				var b = SSO.music.beat(c.bpm), ph = b % 1;
-				for (var i = 0; i < bars.length; i++) { bars[i].style.height = (25 + (Math.exp(-((ph + i * 0.21) % 1) * 4)) * 75) + "%"; }
+				for (var i = 0; i < bars.length; i++) { bars[i].style.height = SSO.mic ? (4 + 96 * SSO.mic.band(i,bars.length)) + "%" : (25 + (Math.exp(-((ph + i * 0.21) % 1) * 4)) * 75) + "%"; }
 				bar.style.transform = "scaleX(" + Math.min(1, (Date.now() - shownAt) / (c.hold * 1000)) + ")";
 			});
 		}
@@ -656,7 +668,7 @@
 			host.style.background = "radial-gradient(ellipse at 50% 100%," + SSO.rgba(o.c3.replace("#", ""), 0.18) + "," + o.c1 + " 70%)";
 			var bpm = o.bpm || 126;
 			return raf(host, function () {
-				var W = cv.width, H = cv.height, b = SSO.music.beat(bpm), ph = b % 1, kick = Math.exp(-ph * 5), bar = Math.floor(b / 4);
+				var W = cv.width, H = cv.height, b = SSO.music.beat(bpm), ph = b % 1, kick = SSO.mic ? SSO.mic.level : Math.exp(-ph * 5), bar = Math.floor(b / 4);
 				g.clearRect(0, 0, W, H);
 				g.globalCompositeOperation = "lighter";
 				var emit = [[W * 0.2, 0], [W * 0.5, 0], [W * 0.8, 0], [W * 0.12, H], [W * 0.88, H]];
@@ -676,7 +688,7 @@
 				var hz = g.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, W * 0.7);
 				hz.addColorStop(0, SSO.rgba(o.c2.replace("#", ""), 0.06 + kick * 0.05)); hz.addColorStop(1, "rgba(0,0,0,0)");
 				g.fillStyle = hz; g.fillRect(0, 0, W, H);
-				if (o.strobe !== false && bar % 8 === 7 && ph < 0.12) { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, 0, W, H); }
+				if (!SSO.mic && o.strobe !== false && bar % 8 === 7 && ph < 0.12) { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, 0, W, H); }
 				g.globalCompositeOperation = "source-over";
 			});
 		}
