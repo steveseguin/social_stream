@@ -67,6 +67,7 @@
 		}
 		def.presets = def.presets || [];
 		if (global.SSNSound) global.SSNSound.register(def);
+		if (SSO.micFields) SSO.micFields(def);
 		def.size = def.size || [800, 200];
 		// A still picture (def.still, channel art) is downloaded, never loaded in OBS, so the OBS extras do not apply.
 		if (!def.still) { def.fields = def.fields.concat(SSO.GLOBAL_FIELDS); }
@@ -76,6 +77,24 @@
 		templateMap[def.id] = def;
 	};
 	SSO.list = function () { return templates.slice(); };
+
+	// The viewer and HTML download use the same ordered list of engines and template scripts.
+	SSO.viewerPacks = function (template, params, downloadPack) {
+		var type = params.get("t") || "";
+		var packs = Array.prototype.slice.call(template.content.querySelectorAll("script"));
+		packs = packs.filter(function (pack) {
+			if (!pack.dataset.styles || type === "*") return true;
+			return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
+				pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
+		});
+		var selected = type && type !== "*" ? packs.filter(function (pack) {
+			return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 ||
+				(downloadPack && pack.getAttribute("src") === downloadPack);
+		}) : [];
+		// Composable templates normally get every pack. Only export a known set of dependencies.
+		if (!selected.length && !downloadPack) { return packs; }
+		return packs.filter(function (pack) { return selected.indexOf(pack) !== -1 || pack.dataset.types === "*"; });
+	};
 
 	// Use catalog text only. Custom messages and session settings stay out of page metadata.
 	SSO.describeDesign = function (def) {
@@ -204,8 +223,11 @@
 	// Builds "t=id&key=value" for an overlay link, omitting ordinary defaults.
 	SSO.buildQuery = function (def, cfg) {
 		var parts = ["t=" + encodeURIComponent(def.id)];
+		if (SSO.micConfig) cfg = SSO.micConfig(def,cfg);
 		def.fields.forEach(function (field) {
 			if (!(field.key in cfg)) { return; }
+			if (field.group === "Microphone" && (!cfg.ssnmic || (field.key === "ssncooldown" && cfg.ssnmic !== "peak") ||
+				(field.key === "ssnvoice" && cfg.ssninput === "obs") || (field.key === "ssnduck" && !cfg.ssnmusic))) return;
 			var value = cfg[field.key];
 			// Keep a renamed field explicit so a legacy URL key can be used independently.
 			if (!field.legacyKey && encodeValue(field, value) === encodeValue(field, fieldDefault(field))) { return; }
@@ -284,12 +306,15 @@
 		["Cinzel Decorative", "Cinzel Decorative"]
 	];
 	var loadedFonts = {};
+	SSO.fontURL = function (name) {
+		return "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(name).replace(/%20/g, "+") + ":wght@400;600;700;800&display=swap";
+	};
 	SSO.loadFont = function (name) {
-		if (!name || loadedFonts[name]) { return; }
+		if (!name || loadedFonts[name] || document.getElementById("sso-embedded-font")) { return; }
 		loadedFonts[name] = true;
 		var link = document.createElement("link");
 		link.rel = "stylesheet";
-		link.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(name).replace(/%20/g, "+") + ":wght@400;600;700;800&display=swap";
+		link.href = SSO.fontURL(name);
 		document.head.appendChild(link);
 	};
 	SSO.fontStack = function (name) {
@@ -573,21 +598,31 @@
 		["#e8e2d0", "#222222", "Playfair Display"], ["#d7261e", "#ffffff", "Oswald"], ["#ffffff", "#d7261e", "Black Ops One"],
 		["#f7d6e0", "#111111", "Rock Salt"], ["#cfe8ff", "#0b2a6b", "Roboto Mono"], ["#111111", "#f2e600", "Metal Mania"]
 	];
+	// Use the same seeded picks for offline files and the onscreen cutouts.
+	SSO.ransomFonts = function (lines) {
+		var fonts = new Set();
+		lines.forEach(function (line) { ransomHTML(line, fonts); });
+		return fonts;
+	};
 	// Inner HTML for text with an effect; ransom builds seeded per-letter cutouts.
 	SSO.fxHTML = function (text, fx) {
 		if (fx !== "ransom") { return SSO.esc(text); }
 		SSO.addStyle(FX_CSS, "sso-fx-css");
 		RANSOM.forEach(function (r) { SSO.loadFont(r[2]); });
+		return ransomHTML(text);
+	};
+	function ransomHTML(text, fonts) {
 		var rnd = SSO.seeded(text);
 		// Array.from keeps emoji (surrogate pairs) in one piece.
 		return '<span class="fx-ransom">' + Array.from(String(text)).map(function (ch) {
 			if (/\s/.test(ch)) { return '<span class="rs"></span>'; }
 			if (ch.length > 1) { return '<span class="rl" style="box-shadow:none;background:none">' + ch + "</span>"; }
 			var r = RANSOM[Math.floor(rnd() * RANSOM.length)];
+			if (fonts) { fonts.add(r[2]); }
 			return '<span class="rl" style="background:' + r[0] + ";color:" + r[1] + ";font-family:'" + r[2] + "',sans-serif;transform:rotate(" + ((rnd() - 0.5) * 12).toFixed(1) +
 				"deg) translateY(" + ((rnd() - 0.5) * 0.12).toFixed(2) + "em);font-size:" + (0.85 + rnd() * 0.35).toFixed(2) + 'em">' + SSO.esc(ch) + "</span>";
 		}).join("") + "</span>";
-	};
+	}
 	// Adds effect classes/colours to el. Call after el has its text.
 	SSO.applyFX = function (el, fx, c1, c2, c3) {
 		SSO.addStyle(FX_CSS, "sso-fx-css");
@@ -722,7 +757,7 @@
 		image.style.objectFit = c.imagefit;
 		image.style.objectPosition = (c.imagex == null ? 50 : c.imagex) + "% " + c.imagey + "%";
 		image.onerror = function () { image.remove(); };
-		image.src = url;
+		image.src = c.embeddedPicture || url;
 		host.insertBefore(image, host.firstChild);
 		return image;
 	};

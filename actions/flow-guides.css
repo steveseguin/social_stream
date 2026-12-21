@@ -44,6 +44,9 @@ figcaption { margin-top: 8px; font-size: 0.95rem; color: #c4cad6; }
 .recipe { padding: 22px 0; border-top: 1px solid #393b47; }
 .recipe h3 { margin-top: 0; }
 .recipe:target h3 { color: #5eead4; }
+#obs-go-live h4 { font-size: 1.1rem; margin-top: 24px; }
+#obs-go-live p { max-width: 78ch; }
+#obs-go-live .example-body { display: block; padding: 12px; line-height: 1.5; user-select: all; }
 .filters {
     position: sticky;
     top: 0;

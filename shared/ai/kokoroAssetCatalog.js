@@ -78,10 +78,13 @@
 		return getResolveBase(value) + getModelFile(dtype);
 	}
 
-	function getVoiceUrl(voice, value) {
-		// New voices use upstream data; existing English URLs and caches stay unchanged.
-		if (/^(ef_dora|em_alex|em_santa|pf_dora|pm_alex|pm_santa)$/.test(voice)) {
-			return "https://huggingface.co/" + MODEL_ID + "/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/" + voice + ".bin";
+	// The multilingual styles ship with the speech runtime. Use the same
+	// absolute URL for the voice cache, the preview and the active player.
+	function getVoiceUrl(voice, value, runtime) {
+		if (/^(ef_dora|em_alex|em_santa|pf_dora|pm_alex|pm_santa|ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice)) {
+			var path = "kokoro/voices/" + voice + ".bin";
+			if (runtime) return new URL(path, runtime).href;
+			if (root.document) return new URL("thirdparty/neural-tts/" + path, root.document.baseURI).href;
 		}
 		return getResolveBase(value) + "voices/" + voice + ".bin";
 	}

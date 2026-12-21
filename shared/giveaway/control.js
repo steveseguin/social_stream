@@ -183,12 +183,39 @@
     var refreshTimer = setInterval(refreshStatus, 1000);
     document.addEventListener('visibilitychange', refreshStatus);
     window.addEventListener('beforeunload', function() { clearInterval(refreshTimer); });
-    document.getElementById('recover').onchange = function (event) { var file = event.target.files[0]; if (!file)
-        return; if (!native) {
-        status.textContent = 'Complete recovery must run on the host.';
-        return;
-    } run(async function () { var data = await file.text(); var reply = await new Promise(function (resolve) { chrome.runtime.sendMessage({ cmd: 'recoverEconomyBackup', data: data }, resolve); }); if (!reply || !reply.success)
-        throw new Error(reply && reply.error || 'Recovery failed.'); status.textContent = 'Recovered ' + reply.users + ' accounts. Review closed rounds before reopening. Set the popup stream ID to the original backup session: ' + (reply.sessions || []).join(', '); }); };
+    document.getElementById('recover').onchange = function (event) {
+        var input = event.target, file = input.files[0];
+        if (!file) return;
+        var notice = document.getElementById('recovery-status'), review = document.getElementById('review-rewards');
+        review.hidden = true;
+        if (!native) {
+            notice.textContent = status.textContent = 'Complete recovery must run on the host.';
+            return;
+        }
+        run(async function () {
+            input.disabled = true;
+            notice.textContent = '';
+            try {
+                var data = await file.text();
+                var reply = await new Promise(function (resolve) { chrome.runtime.sendMessage({ cmd: 'recoverEconomyBackup', data: data }, resolve); });
+                if (!reply || !reply.success) throw new Error(reply && reply.error || 'Recovery failed.');
+                notice.textContent = window.SSNPageI18n.t('vt-recovered-accounts', 'Recovered accounts ({count})', {count:reply.users});
+                if (reply.sessions && reply.sessions.length) {
+                    notice.textContent += ' Review closed rounds before reopening. Set the popup stream ID to the original backup session: ' + reply.sessions.join(', ');
+                }
+                status.textContent = notice.textContent;
+                if (reply.rewards && /^(chrome|moz)-extension:$/.test(location.protocol)) {
+                    review.href = 'commands.html?ln=' + encodeURIComponent(window.SSNPageI18n.getLanguage());
+                    review.hidden = false;
+                }
+            } catch (error) {
+                notice.textContent = status.textContent = error.message;
+                input.value = '';
+            } finally {
+                input.disabled = false;
+            }
+        });
+    };
     if (native) {
         run(refresh);
         return;

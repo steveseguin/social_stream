@@ -127,6 +127,7 @@
 			last = now;
 			play();
 		}
+		if (ctx && ctx.micTrigger) { ctx.micTrigger(fire, total); return; }
 		// The first run waits for the page (previews) or the web font (OBS), so the entrance is not spent on a fallback font.
 		if (preview) {
 			var loop = function () { if (alive) { fire(); setInterval(fire, (total + 1.5) * 1000); } };

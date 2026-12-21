@@ -133,6 +133,7 @@
                                     <li><a href="#nimo">Nimo Cloud Lightweight</a></li>
                                     <li><a href="#starvios">Starvios</a></li>
                                     <li><a href="#vaughn">Vaughn Live</a></li>
+                                    <li><a href="#vidstur">Vidstur</a></li>
                                     <li><a href="#streamspace">Stream.space</a></li>
                                     <li><a href="#wtv-prime">w.tv and Prime</a></li>
                                     <li><a href="#sooplive">SOOP</a></li>
@@ -151,6 +152,7 @@
                                     <li><a href="#commerce-boards">Commerce boards and sales</a></li>
                                     <li><a href="#host-voice-preview">Host voice commands</a></li>
                                     <li><a href="#workflow-trigger">Stream Deck / API workflows</a></li>
+                                    <li><a href="#multistream">Multistream (desktop)</a></li>
                                     <li><a href="#ninjachatter-audience-pilot">NinjaChatter audience</a></li>
                                 </ul>
                             </div>
@@ -256,7 +258,7 @@
                             <td>-</td>
                             <td>-</td>
                             <td>-</td>
-                            <td>Viewer count, follower count, live event card snapshots, auction footer metadata (when exposed), reaction hearts, and upcoming event metadata</td>
+                            <td>Viewer count, follower count, like totals, live event card snapshots, auction footer metadata (when exposed), reaction hearts, and upcoming event metadata</td>
                         </tr>
                         <tr>
                             <td><strong>Streamlabs Alert Box</strong></td>
@@ -808,7 +810,7 @@
                         <li><strong>For follower alerts, raids, and full event support</strong>, enable WebSocket mode in extension settings.</li>
 						<li>Viewer-shared Watch Streak notices are disabled by default and require the <strong>Show Twitch Watch Streaks</strong> setting.</li>
 						<li>The opt-in <strong>PluralMind</strong> setting may replace <code>chatname</code>, <code>nameColor</code>, and the proxy-wrapped portion of <code>chatmessage</code>, and may add a pronoun text badge. <code>username</code> remains the Twitch login; related deletes carry <code>delete.meta.pluralmind</code> so the dock uses that stable login.</li>
-                        <li>Chat messages set <code>bot: true</code> for recognized bot badges or known Twitch bot accounts, including PokemonCommunityGame. For other accounts, use <strong>Identify by name who are bots</strong> in settings.</li>
+                        <li>Chat messages set <code>bot: true</code> for recognized bot badges or known Twitch bot accounts, including PokemonCommunityGame. For other accounts, open <strong>Settings &gt; User roles and display names &gt; Bots</strong>.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Twitch – Standard DOM Capture table">
 <table class="event-table">
@@ -877,7 +879,7 @@
                         <li>Shared Chat rows use Twitch IRC <code>source-room-id</code> to populate <code>sourceName</code>/<code>sourceImg</code> with the originating channel when it differs from the connected channel.</li>
 						<li>Viewer-shared Watch Streak notices are disabled by default and require the <strong>Show Twitch Watch Streaks</strong> setting.</li>
 						<li>The opt-in <strong>PluralMind</strong> setting may replace <code>chatname</code>, <code>nameColor</code>, and the proxy-wrapped portion of <code>chatmessage</code>, and may add a pronoun text badge. <code>username</code> and <code>userid</code> retain the Twitch identity; related deletes carry <code>delete.meta.pluralmind</code> so the dock uses those stable fields.</li>
-                        <li>Chat messages set <code>bot: true</code> for recognized bot badges or known Twitch bot accounts, including PokemonCommunityGame. For other accounts, use <strong>Identify by name who are bots</strong> in settings.</li>
+                        <li>Chat messages set <code>bot: true</code> for recognized bot badges or known Twitch bot accounts, including PokemonCommunityGame. For other accounts, open <strong>Settings &gt; User roles and display names &gt; Bots</strong>.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Twitch – EventSub/Websocket table">
 <table class="event-table">
@@ -1373,6 +1375,11 @@
                                 <td class="status-event"><code>viewer_update</code></td>
                                 <td>When the active event viewer count changes (header count or live event pill fallback).</td>
                                 <td><code>meta</code> is an integer viewer count.</td>
+                            </tr>
+                            <tr>
+                                <td class="status-event"><code>likes_update</code></td>
+                                <td>Enable <strong>Send platform like totals</strong> in Global Settings. SSN checks each chat or stream page at most once every 30 seconds. Listing requests can delay the next check.</td>
+                                <td><code>meta</code> is the event's total heart count. <code>sourceName</code> is the eBay event ID. SSN sends changes and periodically repeats the current total. Set the counter to this value without adding animated hearts.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>follower_update</code></td>
@@ -2595,6 +2602,14 @@
                 <p>Message IDs and elements are tracked internally to avoid repeats when grouped messages arrive, IDs change after acknowledgement, or rows are rendered again. Existing messages and history rendered while the initial loading overlay is visible are skipped. Timestamps, message tools, and link-preview cards are excluded from message content.</p>
             </section>
 
+            <section class="section-summary" id="vidstur">
+                <h2>Vidstur - Live Chat Capture</h2>
+                <p class="source-note">Implementation: <code>sources/vidstur.js</code>. Open <code>https://vidstur.com/live/USERNAME</code>. The tab can stay in the background.</p>
+                <p>Each new message emits standard chat with <code>type: "vidstur"</code>, plain-text <code>chatname</code>, <code>chatmessage</code>, avatar <code>chatimg</code>, and the verified or artist icon as an SVG entry in <code>chatbadges</code>. <code>userid</code> carries the sender's Vidstur channel ID when the name links to a channel. Vidstur chat is plain text, sent escaped unless <code>textonlymode</code> is enabled.</p>
+                <p><code>viewer_update</code> carries an integer <code>meta</code> read from the page's watching count when <code>showviewercount</code> or <code>hypemode</code> is enabled. It repeats every 30 seconds, and a stream the page shows as offline reports zero.</p>
+                <p>Chat already on the page when it opens is skipped, and chat replays on past streams are not captured. A message removed by a Vidstur moderator sends a <code>delete</code> carrying the captured message's <code>id</code>. Rows that leave the site's 300-message list, or are cleared when the stream changes, are not deleted.</p>
+            </section>
+
             <section class="section-summary" id="streamspace">
                 <h2>Stream.space - Experimental DOM Capture</h2>
                 <p class="source-note">Implementation: <code>sources/streamspace.js</code>. Matches only <code>https://beta.stream.space/chat-popup.php?channel=USERNAME</code> and the equivalent <code>https://stream.space</code> popup.</p>
@@ -2871,6 +2886,9 @@
 <p><code>monetization_update</code> snapshots additionally contain <code>meta.monetization.throne</code>: <code>enabled</code>, <code>username</code>, <code>url</code>, <code>qr</code>, <code>position</code>, <code>rank</code>, and <code>gifts</code>. These snapshots contain no webhook URL or listening credential.</p></section>
 <section class="usage-notes" id="host-voice-preview"><h2>Host voice commands (desktop preview)</h2><p>The Event Flow <strong>When I say...</strong> trigger receives trusted local microphone commands from SSApp. Its internal action context uses <code>chatname: "Host"</code>, <code>type: "hostvoice"</code>, the recognized phrase in <code>chatmessage</code>, and <code>textonly: true</code>. This is not an incoming platform event or a new chat transport. Sending these fields through chat cannot activate a voice trigger.</p><p>Requires an updated desktop build, explicit microphone start, and enabling actions after Test mode. See the <a href="voice-control-plan.md">preview setup and validation status</a>.</p></section>
 <section class="section-summary" id="commerce-live-controls"><h2>Product display controls</h2><p>Existing <code>monetization_update</code> snapshots may include <code>meta.monetization.commerce.live</code>: null for the saved schedule, or <code>{mode: "show" | "hide", url?: "https://...", until: 0 | epochMilliseconds}</code>. Show matches the exact saved product URL; a missing product shows no card. A positive until expires back to the saved schedule; zero lasts until changed or SSN restarts. Hide suppresses promotions, not paid activity alerts.</p><p><code>commerce.viewerURL</code> is the published read-only shop URL, or an empty string. When present, promotional QR codes link there. It never contains the SSN session or publishing key. Products remain in <code>commerce.items</code>. No donation/purchase event is emitted by display controls, imports or publishing. See <a href="product-controls.html">Product controls</a> for Event Flow and remote API usage.</p><p>The Event Flow <code>commerceControl</code> action waits for the direct/Chrome reply (up to eight seconds). On ordinary event payloads it preserves the event and adds <code>meta.commerceControlResult</code>: <code>{success: true, commerce: controlState}</code> or <code>{success: false, error: "..."}</code>. For an existing numeric, array or other non-object <code>meta</code>, metadata stays unchanged and the diagnostic is returned as <code>commerceControlResult</code> on the action result instead. Failed controls stop later actions in that chain without suppressing the original payment event. A timeout does not prove the control was unapplied; inspect state before retrying a relative command such as Next. Success confirms local selection/hidden/scheduled state, never OBS visibility or public-page synchronization.</p></section>
+<section class="usage-notes" id="multistream"><h2>Multistream (desktop)</h2>
+<p>In SSApp, choose <a href="../actions/node-reference.html#trigger-restream">Multistream</a> under Stream Deck &amp; API in Event Flow Editor. The internal event uses <code>type: "multistream"</code> and an event such as <code>restream.streaming</code> or <code>restream.stopped</code>. Only a desktop publisher change can fire this trigger.</p>
+<p>Read <code>meta.restream.destinationId</code>, <code>runId</code>, <code>state</code> and <code>eventId</code> under <code>meta.restream</code>. For YouTube uploads, <code>delayWarning</code> and <code>delayCritical</code> follow at least 10 seconds of upload lag at or above 15 and 45 seconds respectively. <code>delayRecovered</code> follows 15 seconds below 5 seconds. Match these by <code>incidentId</code>. The measured <code>uploadLagMs</code> excludes viewer latency.</p></section>
 <section class="usage-notes" id="workflow-trigger"><h2>Named Stream Deck / API workflows</h2><p>The <a href="streamdeck-event-flow.html">named workflow trigger</a> creates an internal Event Flow message with <code>type: "api"</code>, <code>event: "workflow_trigger"</code>, <code>chatname: "Stream Deck / API"</code>, empty <code>chatmessage</code>, and <code>textonly: true</code>. Its <code>meta.workflow</code> object contains the trigger name and a caller-supplied JSON <code>data</code> object. Read values through templates such as <code>{meta.workflow.data.minutes}</code>. Only saved, enabled flows explicitly matching that trigger are evaluated. This is not an incoming viewer/chat event and is not broadcast as chat; copying these fields into chat does not activate the named trigger.</p></section>
 <section class="usage-notes" id="ninjachatter-audience-pilot"><h2>NinjaChatter audience pilot</h2><p>The experimental paired extension connector sends display-only rows with <code>type: socialstreamchat</code>, <code>platform: ninjachatter</code>, and <code>textonly: true</code>. <code>meta.ninjachatter</code> carries <code>origin: audience</code>, the descriptive <code>provider</code>, and public <code>room</code> ID. These rows bypass platform replies, bots, Event Flow triggers and points. A displayed provider is not authorization. Legacy NinjaChatter source captures include <code>meta.ninjachatter.room</code> for room-specific duplicate suppression.</p><p>Cheer uses a separate authenticated claim and result path, never a special chat command. The fixed preset emits the existing Actions overlay <code>show_text</code> message for three seconds. Its receipt means transport acceptance, not verified OBS display. No audience payload can select arbitrary actions. The pilot is disabled by default on NinjaChatter; Electron retains its existing relay until the new private pairing boundary is qualified.</p></section>
 <section class="section-summary" id="commerce-boards"><h2>Commerce spot boards and recent sales</h2>

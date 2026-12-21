@@ -166,6 +166,7 @@ function getVoiceAssetCandidates(voiceId, suffix = "") {
   return uniqueUrls([
     `${LOCAL_PIPER_BASE}/${filename}`,
     `${LOCAL_PIPER_BASE}/${voiceId}/${filename}`,
+    HF_BASE === DEFAULT_REMOTE_PIPER_BASE ? `${HF_BASE}/piper-voices/${filename}` : "",
     `${HF_BASE}/${path}${suffix}`,
     HF_BASE === HUGGING_FACE_PIPER_BASE ? "" : `${HUGGING_FACE_PIPER_BASE}/${path}${suffix}`,
     `${HF_BASE}/${voiceId}/${filename}`,

@@ -251,9 +251,12 @@
     // wallet's own store, beside the message's claim, so the same message arriving again after the host page has reloaded
     // is still held to it even though the host's memory of the arrival is gone.
     // With mark, it also notes that the chat handler has now answered this message, and says whether it already had.
+    Service.sourceKey = function (sourceId) {
+        return 'operation:' + JSON.stringify(['source', String(sourceId).slice(0, 600)]);
+    };
     Service.prototype.bind = function (sourceId, rounds, mark) {
         // Not kept per session: a chat message is the same message whichever session ID the host is using.
-        var key = 'operation:' + JSON.stringify(['source', String(sourceId).slice(0, 600)]);
+        var key = Service.sourceKey(sourceId);
         return this.transaction(async function (tx) {
             var record = await tx.get(tx.records.get(key)), repeat = !!(record && record.chat);
             if (record && Array.isArray(record.rounds) && (!mark || repeat)) return { rounds: record.rounds, route: record.route, repeat: repeat };
@@ -462,7 +465,7 @@
             // giveaway, is answered as already done. (The same route repeating itself is caught by its own operation
             // receipt above; a free entry or grant spends nothing and is not counted.)
             var paid = action === 'spingiveaway' || action === 'duelgiveaway' || action === 'acceptduel' || action === 'buygiveawaytickets' && round.config.ticketCost > 0;
-            var claimKey = paid && value.source && value.source.id && value.source.route ? 'operation:' + JSON.stringify(['source', String(value.source.id).slice(0, 600)]) : null;
+            var claimKey = paid && value.source && value.source.id && value.source.route ? Service.sourceKey(value.source.id) : null;
             var claim = claimKey ? await tx.get(tx.records.get(claimKey)) : null;
             if (claim && claim.route && claim.route !== value.source.route)
                 return { ok: true, duplicate: true, giveaway: snapshot(round) };

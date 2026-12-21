@@ -89,6 +89,7 @@
                     <li>Change source visibility, mute state, and connection mode.</li>
                     <li>Read and update the supported global settings returned by capability discovery.</li>
                     <li>Read app, session, source, process, capture, and local-media status.</li>
+                    <li>Check <a href="video-restreaming.html">Multistream</a> destinations, wait for upload delay and recovery alerts, and review the last run.</li>
                     <li>Follow bounded captured-source events and resumable operation or status events.</li>
                     <li>Capture and safely inspect supported source pages and SSApp-owned windows.</li>
                     <li>Perform approved page, window, and dialog interactions with confirmation.</li>
@@ -103,6 +104,7 @@
 GET http://127.0.0.1:17777/api/v1/status
 GET http://127.0.0.1:17777/api/v1/events
 POST http://127.0.0.1:17777/api/v1/command</code></pre>
+                <p>To get a <code>sourceId</code>, open <strong>Sources and Settings</strong>, click the gear on the source and choose <strong>Copy source ID</strong>. Scripts can read the same value from each entry's <code>id</code> in the <code>sources</code> list returned by <code>GET /api/v1/status</code>.</p>
                 <p>Use the advertised capabilities instead of assuming every app version has the same controls. For copy-and-paste <code>curl</code> examples that add, list, start, inspect, and stop a source, see the <a href="headless-server-guide.html#http-api">server HTTP API walkthrough</a>.</p>
             </div>
             <div class="guide-card">

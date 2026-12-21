@@ -2,6 +2,58 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Meshcast Connect
+
+Minimum SSApp 0.4.73 with API 1.11.0 and MCP 1.10.0 advertising `getMeshcastStatus` (`ssapp_get_meshcast_status`). [Meshcast channels](control-api.md#meshcast-channels) adds channel diagnostics, `restream.meshcastChannel` notifications and cloud actions in `planRestream`. Local starts include the server and enabled channels in the preview. Publishing and changes still require the publishing grant and a confirmed plan.
+
+## Relay destinations and SRT output
+
+Minimum SSApp 0.4.73 with the relay destination options. Look for `Meshcast`, `Cloudflare Stream`, `Self-hosted SSN` or `SRT` in the saved destination's `service` field. Use existing status and publishing commands. Use the desktop app for channel controls on manually configured RTMP destinations.
+
+## Automatic RTMP publishing
+
+Minimum SSApp 0.4.73. Each private Multistream status destination now reports `rtmpAutoStart`. Only the operator can select automatic destinations in RTMP input settings. Editing a saved connection clears its selection and changes the destination binding.
+
+## RTMP receiver startup
+
+Minimum SSApp 0.4.73. Multistream status adds `rtmp.startOnLaunch` and `rtmp.startupError`. Disabling an RTMP receiver clears its startup preference. Only the operator can turn on automatic startup in the app.
+
+## Operation replay
+
+Minimum SSApp 0.4.73. Replayed `operation.started` events retain the original running state. Use the completion or failure event, or look up the operation, for its outcome.
+
+## WHIP start approvals
+
+Minimum SSApp 0.4.73. A WHIP start plan expires when its encoder disconnects, even if a new encoder uses the same input. Refresh status and obtain approval for a new plan.
+
+## Shared Multistream sessions
+
+Minimum SSApp 0.4.73 with protocol 2 Social Stream hosts advertising `host.selectedHostOnly`. The optional `selectedHostOnly` request field limits summary and paired preset replies to the selected host on shared sockets.
+
+## Live show controls and paired presets
+
+Minimum SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0. Check [live show controls](control-api.md#live-show-controls) for Music, Chrome forwarding, X Live, overlay presets, speech diagnostics and display operations. Local [workflow calls](control-api.md#event-flow) require a matching revision. Compatible Social Stream files provide the background controls and the optional protocol 2 `restreamPreset` action. Private status adds `bindingId` for encrypted destinations. Ninja MCP requires an updated worker for the new write permissions.
+
+## Multistream notifications
+
+Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0 advertising `getRestreamWebhooks`. Sending tests and retries requires `sendRestreamWebhook`. The separate protocol 2 session summary needs updated Social Stream assets and explicit host configuration. See [Multistream notifications](control-api.md#multistream-notifications).
+
+## Optional publishing
+
+Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0. Check for `planRestream` before offering [publishing controls](control-api.md#publishing-saved-destinations). This version adds input readiness and destination revisions. Missing confirmation on Multistream MCP calls returns `CONFIRMATION_REQUIRED`.
+
+## Local Event Flow discovery
+
+Minimum SSApp 0.4.73 with API 1.8.0, MCP 1.7.0 and Social Stream assets supporting named triggers. Check for `getWorkflowTriggers` in the running app. See [Event Flow](control-api.md#event-flow).
+
+## Multistream monitoring
+
+Minimum SSApp 0.4.73 with API 1.8.0 and MCP 1.7.0. Check for `waitForRestreamEvents` before using the `getRestreamStatus` cursor, optional diagnostics switch, upload delay events and completed run summaries. See [Multistream video](control-api.md#multistream-video).
+
+## Multistream frame rate limits
+
+The optional `quality.fps` and `output.fps` fields in `getRestreamStatus` require SSApp 0.4.73 or later with the Transcode frame rate selector. Check for the fields before reporting a limit. See [Multistream video](control-api.md#multistream-video).
+
 ## Chunkcast broadcast statistics
 
 Minimum is a Chunkcast-enabled SSApp 0.4.67 build with API 1.7.0 and MCP 1.6.0. Check for the optional `chunkcast` object on a running destination in `getRestreamStatus`. See [Multistream video](control-api.md#multistream-video).

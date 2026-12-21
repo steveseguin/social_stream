@@ -341,7 +341,7 @@
                 <div class="panel">
                     <strong>OBS control modes:</strong>
                     <ul>
-                        <li><strong>Browser Source API:</strong> available only when <code>actions.html</code> is running inside OBS Browser Source with <em>Advanced Access Level</em>. Scene switching works here, and recording / streaming / replay buffer actions can fall back to it.</li>
+                        <li><strong>OBS Browser Source</strong> can detect stream and recording starts with default page permissions. To send commands back to OBS, check the <a href="obs-control-guide.html#connection-modes">permissions for each action</a>.</li>
                         <li><strong>OBS WebSocket:</strong> recommended for consistent control. Social Stream Ninja Flow Actions use the OBS WebSocket v5 API from OBS 28+ and expect the modern request set on port <code>4455</code>.</li>
                         <li><strong>Password:</strong> optional. Only append <code>&amp;obspw=...</code> to the Flow Actions URL if your OBS server is configured to require authentication.</li>
                         <li><strong>Overlay diagnostics:</strong> append <code>&amp;obsdebug=1</code> to the URL for <code>actions.html</code> if you want a small live OBS connection badge on the overlay while troubleshooting.</li>
@@ -430,6 +430,9 @@ Trigger ──▶ RANDOM (50%) ──▶ Play Sound A
 Trigger ──────────────────▲
                 </div>
                 <p><strong>The AND gate is not optional.</strong> A bare NOT would output <code>true</code> whenever the RANDOM gate sits idle, so sound B would play on every chat message that <em>doesn't match your trigger.</em> Feeding the trigger into the AND as a second input restricts sound B to matching messages only. The same pattern works for any either/or pair of actions, not just audio.</p>
+                <h3>E. Announce a stream on Discord</h3>
+                <div class="diagram">OBS Stream Started &rarr; Call Webhook</div>
+                <p>Choose <strong>Discord go-live alert</strong> under <strong>Start with a template</strong> or <a href="getting-started.html#obs-go-live">download the flow and follow the setup steps</a>.</p>
             </section>
 
             <section>

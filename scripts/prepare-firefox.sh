@@ -14,6 +14,7 @@ mkdir -p "$BUILD_DIR"
 
 # Firefox includes browser voices, eSpeak, and API-based AI/TTS. Larger local
 # engines and models are omitted to stay within the add-on size limit.
+# overlay-audio.js already uses hosted music and ambience in extensions.
 rsync -a \
     --exclude='.git/' \
     --exclude='.github/' \
@@ -54,6 +55,10 @@ rsync -a \
     --exclude='docs/***' \
     --exclude='/translations/site/' \
     --exclude='/audio/packs/*/*.wav' \
+    --exclude='/audio/studio/music/' \
+    --exclude='/audio/studio/ambience/' \
+    --exclude='/themes/Neutron/preview.png' \
+    --exclude='/themes/Neutron/preview_stream.png' \
     --exclude='lite/' \
     --exclude='/overlays/' \
     --exclude='/thirdparty/johnny-reborn/' \
@@ -115,6 +120,9 @@ rsync -a \
     --exclude='.prettierrc' \
     --exclude='.htmlhintrc' \
     ./ "$BUILD_DIR/"
+
+# The popup and voting cards only need thumbnails. Keep the website originals.
+mogrify -limit thread 2 -resize '480x480>' -quality 82 "$BUILD_DIR"/docs/images/games/*.jpg
 
 sed -i "s/^const studioPackageRevision = .*;/const studioPackageRevision = 'firefox';/" "$BUILD_DIR/multi-alerts.js"
 

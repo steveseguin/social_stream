@@ -1360,6 +1360,7 @@
             // Configure TTS with URL parameters
             if (typeof TTS !== 'undefined' && typeof TTS.configure === 'function') {
                 TTS.configure(urlParams);
+                TTS.queueSystemSpeech = true;
                 console.log("TTS configured for actions page");
             }
         }
@@ -1425,6 +1426,8 @@
 		}
 
         // Function to handle different action types
+        // Flow links speak by default even without the Dock's automatic reading flag.
+        var flowSpeechEnabled = true;
         var localAudioGeneration = 0;
         var localAudioPreparation = Promise.resolve();
         var localAudioWaiting = 0;
@@ -2035,13 +2038,15 @@
                 case 'tts':
                 case 'speak':
                     if (typeof TTS !== 'undefined' && payload.text) {
-                        // Force speak regardless of TTS.speech state unless allow is explicitly false
+                        // Speak Text sends a boolean force flag. Keep direct commands' allow behavior.
+                        const automatic = payload.force === false && payload.allow === undefined;
+                        if (automatic && !flowSpeechEnabled) break;
                         // Normalize allow flag to handle boolean, numeric, and string forms
                         let allowForce = true;
                         if (payload.allow === false || payload.allow === 'false' || payload.allow === 'off' || payload.allow === 0 || payload.allow === '0') {
                             allowForce = false;
                         }
-                        TTS.speak(payload.text, allowForce, { voice: payload.voice });
+                        TTS.speak(payload.text, allowForce, { voice: payload.voice, automaticFlow: automatic });
                         console.log("[TTS] Speaking:", payload.text, "(force:", allowForce + ")");
                     } else if (!payload.text) {
                         console.warn("[TTS] No text provided for TTS action");
@@ -2053,11 +2058,16 @@
                 case 'toggleTTS':
                     if (typeof TTS !== 'undefined') {
                         if (payload.enabled === undefined || payload.enabled === 'toggle') {
-                            TTS.speech = !TTS.speech;
+                            TTS.speech = !flowSpeechEnabled;
                         } else if (payload.enabled === true || payload.enabled === 'true' || payload.enabled === 'on' || payload.enabled === 1) {
                             TTS.speech = true;
                         } else if (payload.enabled === false || payload.enabled === 'false' || payload.enabled === 'off' || payload.enabled === 0) {
                             TTS.speech = false;
+                        }
+                        flowSpeechEnabled = TTS.speech;
+                        if (!flowSpeechEnabled) {
+                            TTS.premiumQueueTTS = TTS.premiumQueueTTS.filter(item => !item.options?.automaticFlow);
+                            if (TTS.speechStats) TTS.updateSpeechStats();
                         }
                         console.log("[TTS] TTS toggled:", TTS.speech ? "enabled" : "disabled");
                     } else {
@@ -2076,7 +2086,12 @@
 
                 case 'clearTTS':
                     if (typeof TTS !== 'undefined' && typeof TTS.clearQueue === 'function') {
-                        TTS.clearQueue();
+                        if (payload.pendingOnly && TTS.premiumQueueActive) {
+                            TTS.premiumQueueTTS.length = 0;
+                            if (TTS.speechStats) TTS.updateSpeechStats();
+                        } else {
+                            TTS.clearQueue();
+                        }
                         console.log("[TTS] TTS queue cleared");
                     } else {
                         console.warn("[TTS] TTS module not available or clearQueue not supported");
@@ -2085,7 +2100,8 @@
 
                 case 'setTTSVolume':
                     if (typeof TTS !== 'undefined' && payload.volume !== undefined) {
-                        TTS.volume = Math.max(0, Math.min(1, parseFloat(payload.volume)));
+                        TTS.volume = TTS.normalizeVolume(payload.volume);
+                        TTS.applyVolume(TTS.audio);
                         console.log("[TTS] Volume set to:", TTS.volume);
                     } else {
                         console.warn("[TTS] TTS module not available or volume not specified");

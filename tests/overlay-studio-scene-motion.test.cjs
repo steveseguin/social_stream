@@ -114,34 +114,47 @@ async function testSnow(browser, baseUrl) {
 async function testFireAndHaze(browser, baseUrl) {
 	const context = await newContext(browser);
 	const fireside = await openView(context, baseUrl, 't=photo&scene=fireside-holiday');
-	await fireside.page.waitForFunction(() => document.querySelectorAll('#sso-root canvas').length === 2);
-	await fireside.page.waitForTimeout(700);
-	const hearth = () => {
-		const canvas = document.querySelectorAll('#sso-root canvas')[1], picture = document.querySelector('#sso-root svg svg').getScreenCTM();
-		const box = canvas.getBoundingClientRect(), data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-		let painted = 0, strongest = 0;
-		for (let i = 0; i < data.length; i += 4) { if (data[i + 3] > 8) painted++; if (data[i + 3] > data[strongest + 3]) strongest = i; }
+	// The fire clip paints the flames and a separate, masked reflection. Snow has its own canvas.
+	const hearth = previous => {
+		const layers = Array.from(document.querySelectorAll('#sso-root canvas')).filter(c => c.style.mixBlendMode === 'screen');
+		if (layers.length !== 2) return false;
+		const [fire, glow] = layers;
+		if (fire.style.opacity !== '1' || !glow.width || !glow.height) return false;
+		const picture = document.querySelector('#sso-root svg svg').getScreenCTM();
+		function place(canvas) {
+			const box = canvas.getBoundingClientRect();
+			return [(box.left - picture.e) / picture.a, (box.top - picture.f) / picture.d, box.width / picture.a, box.height / picture.d].map(Math.round);
+		}
+		// Sample the flame tips above the logs, away from the pulsing coals.
+		const tips = fire.getContext('2d').getImageData(210, 75, 180, 105).data;
+		let flame = 0;
+		for (let i = 0; i < tips.length; i += 4) flame += tips[i];
+		const data = glow.getContext('2d').getImageData(0, 0, glow.width, glow.height).data;
+		let painted = 0, red = 0, green = 0, blue = 0;
+		for (let i = 0; i < data.length; i += 4) {
+			if (data[i + 3] <= 8) continue;
+			painted++;
+			red += data[i]; green += data[i + 1]; blue += data[i + 2];
+		}
+		if (!flame || !painted) return false;
+		const heat = document.querySelector('#sso-root filter[id="rising-heat"] feDisplacementMap').getAttribute('scale');
+		if (previous && (flame === previous.flame || red === previous.red || heat === previous.heat)) return false;
 		return {
-			opacity: Number(canvas.style.opacity), painted, colour: [data[strongest], data[strongest + 1], data[strongest + 2]],
-			place: [(box.left - picture.e) / picture.a, (box.top - picture.f) / picture.d, box.width / picture.a, box.height / picture.d].map(Math.round),
+			flame, heat, painted, red, green, blue, opacity: Number(glow.style.opacity),
+			fireBox: place(fire), glowBox: place(glow),
 			svgGlow: document.querySelectorAll('#sso-root mask[id="hearth"]').length,
-			browserStepped: document.querySelectorAll('#sso-root filter animate').length,
-			flame: document.querySelector('#sso-root filter[id="flame-heat"] feOffset').getAttribute('dy'),
-			heat: document.querySelector('#sso-root filter[id="rising-heat"] feDisplacementMap').getAttribute('scale')
+			browserStepped: document.querySelectorAll('#sso-root filter animate').length
 		};
 	};
-	const lit = await fireside.page.evaluate(hearth);
-	assert.deepStrictEqual(lit.place, [0, 340, 945, 560], 'the firelight lies over the hearth side of the room');
-	assert(lit.painted > 5000, 'the firelight has a shape: ' + lit.painted + ' pixels');
-	assert(Math.abs(lit.colour[0] - 255) < 3 && Math.abs(lit.colour[1] - 174) < 3 && Math.abs(lit.colour[2] - 84) < 3, 'in the colour of the fire: ' + lit.colour);
-	assert(lit.opacity >= .02 && lit.opacity <= .16, 'and stays faint: ' + lit.opacity);
+	const lit = await (await fireside.page.waitForFunction(hearth, null, { polling: 100 })).jsonValue();
+	assert.deepStrictEqual(lit.fireBox, [42, 347, 540, 410], 'the flames are confined to the fireplace');
+	assert.deepStrictEqual(lit.glowBox, [0, 340, 945, 560], 'the firelight lies over the hearth side of the room');
+	assert(lit.painted > 5000 && lit.painted < 40000, 'the light covers only the masked part of the room');
+	assert(lit.red > lit.green && lit.green > lit.blue, 'the reflected light has the warm colour of the fire');
+	assert.strictEqual(lit.opacity, .38, 'the reflection stays translucent');
 	assert.deepStrictEqual([lit.svgGlow, lit.browserStepped], [0, 0], 'no full-picture mask, and no filter left for the browser to step');
-	await fireside.page.waitForTimeout(400);
-	const later = await fireside.page.evaluate(hearth);
-	assert.notStrictEqual(later.opacity, lit.opacity, 'the firelight flickers');
-	assert.notStrictEqual(later.flame, lit.flame, 'the flames move');
-	assert.notStrictEqual(later.heat, lit.heat, 'the air over the candle moves');
-	assert(Number(later.flame) <= 0 && Number(later.flame) >= -88, 'the flames rise within one tile of noise: ' + later.flame);
+	// The clip changes the colour of the reflection, not the opacity of its canvas.
+	await fireside.page.waitForFunction(hearth, lit, { polling: 120, timeout: 5000 });
 	assert.deepStrictEqual(fireside.errors, []);
 	await fireside.page.close();
 

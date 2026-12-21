@@ -89,6 +89,9 @@
 		if (key === "onlyfrom") value = urlParams.get("onlytype") || value;
 		if (key === "hidefrom") value = urlParams.get("hidetype") || value;
 		if (value === null) return;
+		if (key === "onlyfrom" || key === "hidefrom") {
+			value = value.split(",").map(function(type){ return type.trim(); }).join(",");
+		}
 		params += value ? "&" + key + "=" + encodeURIComponent(value) : "&" + key;
 	});
 

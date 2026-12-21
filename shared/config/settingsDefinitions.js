@@ -48,8 +48,8 @@ const SETTINGS_CATEGORIES = Object.freeze({
   'trigger_midi_note_on_command': { label: "Trigger MIDI note on command", order: 134 },
   'message_doubling_echos_duplicates_relayed': { label: "Message doubling / echos / duplicates / relayed", order: 135 },
   'other_filters': { label: "Other filters", order: 136 },
-  'blocked_allowed_users': { label: "Blocked / Allowed Users:", order: 137 },
-  'assign_roles_classes_to_certain_users': { label: "Assign roles/classes to certain users", order: 138 },
+  'blocked_allowed_users': { label: "Blocked and approved users", order: 137 },
+  'assign_roles_classes_to_certain_users': { label: "User roles and display names", order: 138 },
   'youtube_api': { label: "YouTube API", order: 139 },
   'opened_in_new_tab': { label: "Opened in new tab", order: 140 },
   'opened_in_new_window': { label: "Opened in new window", order: 141 },
@@ -157,12 +157,12 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "blacklistusers": {
     type: "text",
     category: "blocked_allowed_users",
-    description: "Provide comma separated values; only values that match a username will be allowed."
+    description: "Usernames or user IDs to hide in SSN, optionally limited to a source."
   },
   "blacklistuserstoggle": {
     type: "boolean",
     category: "blocked_allowed_users",
-    description: "When enabled, blocked users."
+    description: "Hide messages from blocked users in SSN."
   },
   "blockpremiumshorts": {
     type: "boolean",
@@ -1828,12 +1828,12 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "whitelistusers": {
     type: "text",
     category: "blocked_allowed_users",
-    description: "Provide comma separated values; only values that match a username will be allowed."
+    description: "Approved usernames or user IDs, optionally limited to a source."
   },
   "whitelistuserstoggle": {
     type: "boolean",
     category: "blocked_allowed_users",
-    description: "Show only the specified users (approved list)."
+    description: "Show only approved users. The block list still applies."
   },
   "wordcloud": {
     type: "boolean",

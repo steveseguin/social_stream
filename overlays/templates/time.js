@@ -17,17 +17,26 @@
 	function lookFields(o) {
 		o = o || {};
 		return [
+			{ key: "scale", label: "Scale (×)", type: "range", group: "Layout", default: 1, min: 0.25, max: 4, step: 0.25, keep: true, help: "Use Auto for OBS size, then enter the new width and height in OBS." }
+		].concat(o.clock ? [
+			{ key: "boxwidth", label: "Box width (0 = auto)", type: "number", group: "Layout", min: 0, max: 3840, default: 0, show: { style: adjustable } },
+			{ key: "boxheight", label: "Box height (0 = auto)", type: "number", group: "Layout", min: 0, max: 2160, default: 0, show: { style: adjustable } }
+		] : [], [
 			{ key: "bg", label: "Background", type: "color", group: "Style", default: o.bg || "000000" },
 			{ key: "bgopacity", label: "Background opacity", type: "range", group: "Style", default: o.bgopacity == null ? 0.6 : o.bgopacity, min: 0, max: 1, step: 0.05 },
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: o.fg || "ffffff" },
-			{ key: "accent", label: "Accent colour", type: "color", group: "Style", default: o.accent || "ffcc33" },
+			{ key: "accent", label: o.clock ? "Accent / border colour" : "Accent colour", type: "color", group: "Style", default: o.accent || "ffcc33" }
+		], o.clock ? [
+			{ key: "corners", label: "Corner colour", type: "color", group: "Style", default: "e245f4", show: { style: "bar" } },
+			{ key: "border", label: "Border width", type: "range", group: "Style", default: 4, min: 0, max: 10, step: 1, show: { style: "bar" } }
+		] : [], [
 			{ key: "radius", label: "Corner radius", type: "range", group: "Style", default: o.radius == null ? 12 : o.radius, min: 0, max: 60, step: 1 },
 			{ key: "shadow", label: "Text shadow", type: "bool", group: "Style", default: o.shadow == null ? true : o.shadow },
 			{ key: "glow", label: "Glow", type: "bool", group: "Style", default: false },
 			SSO.f.font(o.font || "Rajdhani"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Text", default: o.fontsize || 64, min: 12, max: 300, step: 1 },
 			{ key: "align", label: "Anchor", type: "select", group: "Layout", default: "center", options: [["center", "Center"], ["flex-start", "Left"], ["flex-end", "Right"]] }
-		];
+		]);
 	}
 	// Refit on text changes, late font loads and OBS source resizes.
 	function fitReadout(root, wrap, el, origin, padding) {
@@ -184,17 +193,14 @@
 			{ key: "date", label: "Date", type: "select", group: "Content", default: "", options: [["", "Hidden"], ["stamp", "JAN 5 2026"], ["weekday", "MON JAN 5"], ["long", "Monday, January 5"], ["short", "Jan 5"], ["numeric", "01/05/2026"], ["iso", "2026-01-05"]] },
 			{ key: "label", label: "Label (e.g. MY TIME)", type: "text", group: "Content", default: "" },
 			{ key: "hourly", label: "Animate on the hour", type: "bool", group: "Content", default: false },
-		].concat(SSO.pictureFields(.75), [
-			{ key: "boxwidth", label: "Box width (0 = auto)", type: "number", group: "Layout", min: 0, max: 3840, default: 0, show: { style: adjustable } },
-			{ key: "boxheight", label: "Box height (0 = auto)", type: "number", group: "Layout", min: 0, max: 2160, default: 0, show: { style: adjustable } }
-		], lookFields()),
+		].concat(SSO.pictureFields(.75), lookFields({ clock: true })),
 		presets: [
 			{ name: "Simple digital", tags: ["simple"], values: {} },
 			{ name: "Big date clock", tags: ["simple"], values: { date: "long", bgopacity: 0, font: "Bebas Neue", fontsize: 96 } },
 			{ name: "Analog", tags: ["elegant", "simple"], values: { style: "analog", bgopacity: 0, fontsize: 160 } },
 			{ name: "Flip cards", tags: ["retro"], values: { style: "flip", bgopacity: 0, font: "Oswald", fontsize: 72, seconds: true } },
 			{ name: "Neon local time", tags: ["cyber"], values: { label: "Local time", glow: true, accent: "ff3ec8", fg: "ffe6fb", font: "Orbitron", bgopacity: 0, fontsize: 56 } },
-			{ name: "Violet date bar", tags: ["gaming", "simple"], values: { style: "bar", date: "stamp", font: "Montserrat", fontsize: 26, bg: "171717", bgopacity: 1, radius: 0, accent: "574afd", shadow: false } },
+			{ name: "Framed date bar", tags: ["gaming", "simple"], values: { style: "bar", date: "stamp", font: "Montserrat", fontsize: 26, bg: "0b1923", bgopacity: 1, radius: 0, accent: "079b9a", corners: "8fffe0", shadow: false } },
 			{ name: "Plain date line", tags: ["simple"], values: { style: "line", date: "stamp", font: "Montserrat", fontsize: 26, bgopacity: 0, radius: 0 } },
 			{ name: "Black date card", tags: ["simple"], values: { date: "numeric", fontsize: 48, bgopacity: 1, radius: 8, shadow: false, boxwidth: 182, boxheight: 102 } },
 			{ name: "News desk", tags: ["pro"], values: { style: "split", date: "weekday", font: "Barlow Condensed", fontsize: 45, radius: 3, bg: "101927", bgopacity: 1, accent: "d52748", shadow: false, hourly: true } },
@@ -239,8 +245,8 @@
 			".ck-gleam{overflow:hidden;border-radius:inherit;pointer-events:none;}",
 			".ck-strike .ck-gleam:after{content:'';position:absolute;top:0;bottom:0;width:90%;background:linear-gradient(110deg,transparent 25%,#ffffff48 50%,transparent 55%,#ffffff2b 60%,transparent 72%);animation:ck-shine 1.65s ease-in-out both;}",
 			"@keyframes ck-shine{from{transform:translateX(-100%)}to{transform:translateX(120%)}}",
-			".ck-bar .ck-face{border:4px solid var(--ck-a);}",
-			".ck-bar:after{content:'';position:absolute;top:0;left:0;right:0;height:9px;background:linear-gradient(135deg,#e245f4 50%,transparent 51%) left top/9px 9px no-repeat,linear-gradient(225deg,#e245f4 50%,transparent 51%) right top/9px 9px no-repeat;border-radius:inherit;}",
+			".ck-bar .ck-face{border:var(--ck-border) solid var(--ck-a);}",
+			".ck-bar:after{content:'';position:absolute;top:0;left:0;right:0;height:9px;background:linear-gradient(135deg,var(--ck-corner) 50%,transparent 51%) left top/9px 9px no-repeat,linear-gradient(225deg,var(--ck-corner) 50%,transparent 51%) right top/9px 9px no-repeat;border-radius:inherit;}",
 			".ck-line .tm-big,.ck-bar .tm-big{font-weight:400;font-variant-numeric:proportional-nums;letter-spacing:-.026em;word-spacing:.025em;transform:scaleX(.93);-webkit-text-stroke:.024em;}",
 			".ck-line .ck-fit,.ck-bar .ck-fit{left:2%;right:2%;}",
 			".ck-split .ck-face:before{content:'';position:absolute;top:0;bottom:0;left:0;width:44%;background:linear-gradient(150deg,#ffffff1c,transparent 65%,#0002),var(--ck-a);transform:skewX(-12deg);margin-left:-3%;box-shadow:4px 0 0 var(--ck-bg),7px 0 0 var(--ck-a);z-index:1;}",
@@ -298,6 +304,10 @@
 			if (c.style === "photo" && c.picture === "blue-hour-rooftop") { el.classList.add("ck-skyline"); }
 			el.style.setProperty("--ck-bg", SSO.rgba(c.bg, c.bgopacity));
 			el.style.setProperty("--ck-a", SSO.color(c.accent));
+			if (c.style === "bar") {
+				el.style.setProperty("--ck-border", c.border + "px");
+				el.style.setProperty("--ck-corner", c.border ? SSO.color(c.corners) : "transparent");
+			}
 			var label = c.label ? '<div class="tm-label">' + esc(c.label) + "</div>" : "";
 			var date = c.date && !inline ? '<div class="tm-sub"></div>' : "";
 			var readout = analog ? "" : '<div class="tm-big' + (c.style === "flip" ? " fl" : "") + '"></div>';

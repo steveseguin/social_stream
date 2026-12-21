@@ -3,22 +3,29 @@
  * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
  */
 (function (showOverlay) {
-	var params = new URLSearchParams(location.search);
 	var root = document.getElementById("sso-root");
+	var params = new URLSearchParams(root.dataset.settings || location.search);
 	var type = params.get("t") || "";
-	var packs = Array.prototype.slice.call(document.getElementById("overlay-packs").content.querySelectorAll("script"));
-	packs = packs.filter(function (pack) {
-		if (!pack.dataset.styles || type === "*") return true;
-		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
-			pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
-	});
-	var selected = type && type !== "*" ? packs.filter(function (pack) {
-		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
-	}) : [];
-	// Standalone worlds and celebrations need only their own pack (or packs: a kit and its theme files) and the two
-	// shared engines. Composable templates can use backgrounds from any pack.
-	if (selected.length) {
-		packs = packs.filter(function (pack) { return selected.indexOf(pack) !== -1 || pack.dataset.types === "*"; });
+	// Downloaded HTML already has its scripts in order and has no URL query string.
+	if (root.dataset.settings) { showOverlay(params, root, type); return; }
+	var template = document.getElementById("overlay-packs");
+	var packs;
+	if (SSO.viewerPacks) {
+		packs = SSO.viewerPacks(template, params);
+	} else {
+		// Older cached cores left pack selection to the viewer. Keep the same script order and style filters.
+		var selected = false;
+		packs = Array.prototype.filter.call(template.content.querySelectorAll("script"), function (pack) {
+			var matches = type && type !== "*" && (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
+			if (type !== "*" && pack.dataset.styles && (!matches || pack.dataset.styles.split(" ").indexOf(params.get("style")) === -1)) { return false; }
+			if (matches) { selected = true; }
+			return true;
+		});
+		if (selected) {
+			packs = packs.filter(function (pack) {
+				return pack.dataset.types === "*" || (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
+			});
+		}
 	}
 	var remaining = packs.length;
 	packs.forEach(function (pack) {
@@ -32,7 +39,8 @@
 	});
 })(function (params, root, type) {
 	var def = SSO.get(type);
-	var cfg = def && SSO.readConfig(def);
+	var cfg = def && SSO.readConfig(def, root.dataset.settings);
+	if (cfg && root.dataset.picture) { cfg.embeddedPicture = root.dataset.picture; }
 	var trigger = def && SSO.alertFor(def, cfg);
 
 	// The alert box owns the session and plays this viewer through its existing hosted-moment channel.
@@ -89,6 +97,7 @@
 	// page sends {ssoPlay: {name: ..., amount: ...}, ssoId: n}; {ssoStop: true} clears it early. It answers with
 	// {ssoReady, ssoLength} once loaded, {ssoPlaying: seconds, ssoId} when a play starts and {ssoDone: true, ssoId} when it ends.
 	var ctx = { params: params, preview: params.has("preview"), hosted: params.has("hosted") && window.parent !== window, playNow: false };
+	if (SSO.enableMic) SSO.enableMic(def, root, cfg, ctx);
 	// Track template timers so a replay doesn't leave old loops running.
 	var timers = [];
 	var nativeInterval = window.setInterval;
@@ -107,6 +116,7 @@
 		clearRoot();
 		if (window.SSNSound) SSNSound.start(type, cfg, ctx);
 		def.render(root, cfg, ctx);
+		if (SSO.micDrawn) SSO.micDrawn();
 	}
 
 	if (cfg.huecycle > 0) {

@@ -6,8 +6,8 @@ Social Stream can mark incoming messages with role flags such as `bot`, `host`, 
 
 To hide links from normal Twitch users but keep Moobot links visible:
 
-1. In the popup, open `Global settings and tools` > `Message - Visibility` > `Assign roles/classes to certain users`.
-2. Add `moobot:twitch` to `Identify by name who are bots`.
+1. In full mode, open **Settings > User roles and display names**.
+2. Under **Bots**, enter `moobot`, select **Twitch** and click **Add**.
 3. In the dock or featured link options, enable `Replace links in messages with just '[Link]'`.
 4. Enable `Allow links from bots`.
 5. Copy the updated overlay link and use that new URL in OBS/browser sources.
@@ -28,7 +28,7 @@ These settings classify messages before they are sent to overlays and integratio
 
 Captured user IDs and manually entered display names are both supported. User IDs are checked first when present, followed by the displayed chat name.
 
-Use comma-separated entries. Add a source suffix when needed, such as `name:twitch`, `name:youtube`, or `name:kick`.
+Select **All sources** or a specific platform before clicking **Add**. You can also paste comma-separated entries such as `name:twitch, name:youtube, name:kick`.
 
 ## Global Role Filters
 

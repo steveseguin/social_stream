@@ -96,9 +96,13 @@
 	const MESSAGE_KEY_TTL = 5 * 60 * 1000;
 	const MAX_MESSAGE_KEYS = 500;
 	var seenMessageKeys = new Map();
+	var legacyRowKeys = new WeakMap();
 	var pendingMessageNodes = new WeakSet();
 	var messageRetryCounts = new WeakMap();
 	var observedContainer = null;
+	const X_CHAT_LIST = '[role="region"][data-element-scroller]';
+	var lastChatIndex = null;
+	var incompleteChatRows = new Set();
 	var xStudioResolverFrame = null;
 	var xStudioResolverStarted = false;
 	var xNotLiveReloadTimer = null;
@@ -556,11 +560,19 @@
 				avatarKey = avatar.getAttribute("data-testid") || "";
 			}
 		} catch(e) {}
-		return [
+		const key = [
 			avatarKey,
 			String(username || chatname || "").toLowerCase(),
 			normalizeMessageKey(msg)
 		].join("|");
+		// Identical rows still on screen together are separate messages. Rebuilding
+		// the same list must yield the same keys, even with new DOM nodes.
+		legacyRowKeys.set(row, key);
+		let occurrence = 0;
+		for (let prior = row.previousElementSibling; prior; prior = prior.previousElementSibling) {
+			if (legacyRowKeys.get(prior) === key) occurrence++;
+		}
+		return occurrence ? occurrence + "|" + key : key;
 	}
 
 	function buildMessageKeyFromRow(row) {
@@ -632,6 +644,18 @@
 			if (direct) {
 				return direct;
 			}
+			const list = document.querySelector(X_CHAT_LIST + '[aria-label="Chat messages"]');
+			if (list) return list;
+			// The label is translated. Keep the fallback local to the chat panel.
+			const composer = document.querySelector('textarea[aria-autocomplete="list"]');
+			if (composer) {
+				let panel = composer.parentElement;
+				while (panel && panel !== document.body && !panel.matches("main")) {
+					const region = panel.querySelector(X_CHAT_LIST + "[aria-label]");
+					if (region) return region;
+					panel = panel.parentElement;
+				}
+			}
 		} catch(e) {}
 
 		try {
@@ -688,6 +712,39 @@
 		return null;
 	}
 	
+	// X virtualizes the list. Indexes survive scrolls and list rebuilds, while
+	// nodes can be reused and two messages can have the same author and text.
+	function readChatList(target) {
+		if (target !== observedContainer || !target.isConnected || lastXRoute !== location.pathname) return;
+		const history = lastChatIndex === null;
+		const previous = history ? -1 : lastChatIndex;
+		lastChatIndex = previous;
+		const rows = target.querySelectorAll("ul > li[data-index]");
+		for (const row of rows) {
+			const index = Number(row.dataset.index);
+			if (!Number.isSafeInteger(index) || index < 0) continue;
+			if (index <= previous && !incompleteChatRows.has(index)) continue;
+			lastChatIndex = Math.max(lastChatIndex, index);
+			if (history || !isExtensionOn) continue;
+
+			const name = row.querySelector('a[href^="/"] [dir="auto"]');
+			const body = row.querySelector(".whitespace-pre-wrap");
+			const text = body && body.textContent.trim();
+			if (!name || !name.textContent.trim() || !text) {
+				incompleteChatRows.add(index);
+				continue;
+			}
+			incompleteChatRows.delete(index);
+			const username = name.closest("a").pathname.slice(1);
+			const avatar = row.querySelector(".x-avatar img");
+			sendChatMessage(name.textContent.trim(), username, settings.textonlymode ? text : escapeHtml(text),
+				avatar ? avatar.currentSrc || avatar.src : "", "");
+		}
+		for (const index of incompleteChatRows) {
+			if (index < lastChatIndex - MAX_MESSAGE_KEYS) incompleteChatRows.delete(index);
+		}
+	}
+
 	function processMessage(ele){
 		if (!isSupportedXLivePage()){
 			return;
@@ -793,7 +850,10 @@
 		rememberMessageKey(currentMsg);
 		messageRetryCounts.delete(row);
 		row.skip = true;
-		
+		sendChatMessage(chatname, username, msg, chatimg, nameColor);
+	}
+
+	function sendChatMessage(chatname, username, msg, chatimg, nameColor) {
 		var data = {};
 		data.chatname = chatname;
 		if (username){
@@ -921,6 +981,8 @@
 			return;
 		}
 		lastXRoute = currentRoute;
+		lastChatIndex = null;
+		incompleteChatRows.clear();
 		clearXViewerCount();
 		stopObservingXChat();
 		clearXChatOnlyLayout();
@@ -1095,6 +1157,12 @@
 			} catch(e) {}
 		}
 		observedContainer = target;
+		if (target.matches(X_CHAT_LIST)) {
+			readChatList(target);
+			observer = new window.MutationObserver(function() { readChatList(target); });
+			observer.observe(target, { childList: true, subtree: true, characterData: true, attributeFilter: ["data-index"] });
+			return;
+		}
 		markExistingMessagesAsSkipped(target);
 
 		var onMutationsObserved = function(mutations) {

@@ -17,6 +17,8 @@
 	const BREAKS_MAX_SEALED_LENGTH = 190000;
 
 	const SSAPP_ACTIONS = {
+		getRestreamSummary: ["restreamSummary"],
+		restreamPreset: ["restreamPreset"],
 		getSources: ["sourceControls", "list"],
 		getSource: ["sourceControls", "get"],
 		addSource: ["sourceControls", "add"],
@@ -369,6 +371,14 @@
 	};
 
 	const SSAPP_ACTION_DESCRIPTORS = {
+		restreamPreset: { owner: "ssapp", phase: 3, category: "multistream", label: "Paired Multistream preset",
+			risk: "disruptive", callback: "guaranteed", valueSchema: { type: "object", additionalProperties: false,
+				required: ["hostInstanceId", "controllerId", "presetId", "operation", "nonce", "timestamp", "signature"],
+				properties: { hostInstanceId: { type: "string" }, controllerId: { type: "string" }, presetId: { type: "string" },
+					operation: { enum: ["start", "stop"] }, nonce: { type: "string" }, timestamp: { type: "integer" },
+					signature: { type: "string" }, planId: { type: "string" }, confirm: { const: true } } } },
+		getRestreamSummary: { owner: "ssapp", phase: 3, category: "multistream", label: "Multistream summary", risk: "read-only", callback: "guaranteed",
+			valueSchema: { type: "object", required: ["hostInstanceId"], properties: { hostInstanceId: { type: "string" } }, additionalProperties: false } },
 		getSources: { owner: "ssapp", phase: 1, category: "sources", label: "List desktop sources", risk: "read-only", valueSchema: SOURCE_LIST_VALUE_SCHEMA, callback: "guaranteed" },
 		getSource: { owner: "ssapp", phase: 1, category: "sources", label: "Get desktop source", risk: "read-only", valueSchema: SOURCE_ID_VALUE_SCHEMA, callback: "guaranteed" },
 		addSource: { owner: "ssapp", phase: 3, category: "sources", label: "Add desktop source", risk: "mutating", callback: "guaranteed" },
@@ -472,6 +482,8 @@
 			// App-level lifecycle and settings remain local-only. Remote controllers operate
 			// public capture sources through Social Stream's existing transports.
 			appControls: false,
+			restreamSummary: options.restreamSummary === true,
+			restreamPreset: options.restreamPreset === true,
 			sourceControls: capabilityValue(options, "sourceControls", {
 				list: true,
 				get: true,

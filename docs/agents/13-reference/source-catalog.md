@@ -146,6 +146,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Vercel Demo | standard | [vercel.js](../../../sources/vercel.js) |  |
 | Versus.cam | standard | [generic.js](../../../sources/generic.js) |  |
 | Vertical Pixel Zone | standard | [verticalpixelzone.js](../../../sources/verticalpixelzone.js) |  |
+| Vidstur | standard | [vidstur.js](../../../sources/vidstur.js) |  |
 | Vimeo | standard | [vimeo.js](../../../sources/vimeo.js) |  |
 | VK Live | standard | [vklive.js](../../../sources/vklive.js) |  |
 | VK Play Live | popout | [vkplay.js](../../../sources/vkplay.js) |  |
@@ -316,6 +317,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/velora.js](../../../sources/velora.js) | `velora.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/vercel.js](../../../sources/vercel.js) | `maestro-launcher.vercel.app` | `sharestreamid` |
 | [sources/verticalpixelzone.js](../../../sources/verticalpixelzone.js) | `verticalpixelzone.com` | `textonlymode` |
+| [sources/vidstur.js](../../../sources/vidstur.js) | `vidstur.com` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/vimeo.js](../../../sources/vimeo.js) | `vimeo.com`, `www.vimeo.com` | `textonlymode` |
 | [sources/vklive.js](../../../sources/vklive.js) | `vk.com` | `textonlymode` |
 | [sources/vkplay.js](../../../sources/vkplay.js) |  | `textonlymode` |

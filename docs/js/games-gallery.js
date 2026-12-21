@@ -52,7 +52,8 @@
         else if(game.id==='fossilclub') fields.push(['diglayers','Layers per column',4,3,7]);
         else if(game.id==='shuttersafari') fields.push(['snaptime','Seconds per photo',16,6,60]);
         var sound=window.SSNSound && SSNSound.games[game.id];
-        if(!fields.length && !sound) return;
+        var mic=window.SSNMic && SSNMic.games.indexOf(game.id)!==-1;
+        if(!fields.length && !sound && !mic) return;
         var options=el('details',null,'game-options'), controls=optionsByGame[game.id]=[];
         options.appendChild(el('summary','Game options'));
         fields.forEach(function(f){
@@ -97,6 +98,7 @@
             settings.appendChild(volume);settings.appendChild(listen);options.appendChild(settings);
             controls.push(enable,volume);
         });
+        if(mic) SSNMic.controls(options,controls,game.id==='christmasmouse'||game.id==='cranberryturkey');
         options.oninput=function(){
             var current=cards.find(function(item){return item.game===game;});
             if(current.preview)current.preview.href=gameURL(game,true);
@@ -138,6 +140,7 @@
         controlsForGame.forEach(function(input){
             if(input.name.indexOf('ssn')===0){
                 if(preview && !editor)return;
+                if(input.disabled)return;
                 if(input.type==='range'){
                     var flag=controlsForGame.find(function(control){return control.name+'vol'===input.name;});
                     if(!flag.checked || input.value===input.defaultValue)return;

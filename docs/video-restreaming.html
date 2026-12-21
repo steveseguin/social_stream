@@ -62,6 +62,7 @@
                 <a href="#youtube-feed">Use a watch link</a>
                 <a href="#obs-input">Use OBS</a>
                 <a href="#destinations">Add destinations</a>
+                <a href="#relays">Upload once</a>
                 <a href="#quality">Set quality</a>
                 <a href="#upload">Fix upload delays</a>
                 <a href="#whip">More encoder options</a>
@@ -110,7 +111,7 @@
 
             <section class="guide-card">
                 <h2 id="obs-input">Send video directly from OBS</h2>
-                <p>Choose this route if you want OBS to send one stream to SSN on the same computer. SSN handles the uploads, including YouTube if you add it.</p>
+                <p>On the same computer, SSN handles one upload per destination. To send just one stream from home, <a href="self-host-multistream.html">run SSN on a server</a>.</p>
                 <div class="guide-step-layout">
                     <div>
                         <ol>
@@ -118,6 +119,7 @@
                             <li>In OBS, choose <strong>Custom...</strong> under <strong>Settings &gt; Stream</strong>. Use <strong>Copy server URL</strong> and <strong>Copy stream key</strong> in SSN to fill in the matching OBS fields.</li>
                             <li>Use H.264 video and AAC audio. Click <strong>Start Streaming</strong> in OBS.</li>
                             <li>Look for <strong>Receiving video</strong> in SSN, then <a href="#destinations">add your destinations</a>.</li>
+                            <li>You can also <a href="self-host-multistream.html#automatic">start selected channels when OBS connects</a> under <strong>RTMP input settings</strong>.</li>
                         </ol>
                     </div>
                     <figure class="guide-shot">
@@ -153,6 +155,111 @@
                         <a href="images/guides/restream-start-channels.png"><img src="images/guides/restream-start-channels.png" width="1094" height="488" loading="lazy" alt="Twitch and Kick saved with individual Start buttons. Start all is highlighted beside Stop all and Add destination."></a>
                     </figure>
                 </div>
+                <h3 id="relays">Upload once and reach several channels</h3>
+                <p>Choose one relay below. Leave <strong>Passthrough</strong> selected to keep your original H.264 video. Click <strong>Save destination</strong>, then <strong>Start</strong> on the relay alone. Starting the same channels directly in SSN sends extra copies.</p>
+                <details class="guide-extra" id="meshcast">
+                    <summary>Connect Meshcast and choose your channels</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <h4>Connect your account</h4>
+                            <ol>
+                                <li>In SSN, choose <strong>Add destination... &gt; Meshcast</strong>. Click <strong>Connect Meshcast</strong>.</li>
+                                <li>In your browser, sign in and choose or create a stream.</li>
+                                <li>Leave monitoring and publishing checked. To switch individual channels from SSN, also allow <strong>Enable, disable and retry</strong>.</li>
+                                <li>Click <strong>Allow and return</strong>. SSN waits for you to start the upload.</li>
+                            </ol>
+                            <p>Access lasts one day unless you choose 30 days. To renew access or change permissions, use <strong>Edit &gt; Reconnect</strong> while stopped.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-meshcast-connect.png"><img src="images/guides/restream-meshcast-connect.png" width="679" height="905" loading="lazy" alt="Meshcast stream selector with monitoring, publishing and individual channel control checked."></a></figure>
+                    </div>
+                    <div class="guide-step-layout">
+                        <div>
+                            <h4>Go live</h4>
+                            <ol>
+                                <li>Back in SSN, click <strong>Manage channels</strong>. Add your destinations in Meshcast and turn on the ones you want live.</li>
+                                <li>Return to SSN and click <strong>Save destination</strong>. Click <strong>Start</strong> next to Meshcast.</li>
+                                <li>Check the list. If a channel is missing, cancel and open <strong>Channels &gt; Manage channels</strong>. Otherwise click <strong>Start broadcast</strong>.</li>
+                                <li>Open <strong>Channels</strong>. <strong>Forwarding</strong> means Meshcast is sending video. Check playback on each platform.</li>
+                            </ol>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-meshcast-start.png"><img src="images/guides/restream-meshcast-start.png" width="550" height="428" loading="lazy" alt="Start confirmation showing the Meshcast server, remaining bandwidth and enabled channels."></a></figure>
+                    </div>
+                    <h4>Stop the right stream</h4>
+                    <ul>
+                        <li><strong>Disable</strong> stops one channel. Wait for <strong>Off</strong>.</li>
+                        <li><strong>Stop</strong> ends the upload from SSN. Reconnect protection can keep channels live.</li>
+                        <li><strong>End broadcast</strong> closes all channels and cancels reconnect protection. This needs the extra permission to end the entire broadcast. You can also end it in Meshcast.</li>
+                    </ul>
+                    <details class="guide-extra">
+                        <summary>Use a manual RTMP key instead</summary>
+                        <div class="guide-step-layout">
+                            <div>
+                                <p>Choose your stream in <a href="https://app.meshcast.io/studio">Meshcast Studio</a>. Set up the channels in <a href="https://app.meshcast.io/restream">Restream</a>. Paste the server and key into SSN and save the destination.</p>
+                                <p>For optional <strong>Channel controls</strong>, enter your stream ID and a <a href="https://app.meshcast.io/settings/api-tokens">Meshcast token</a> restricted to that stream. Choose <code>credentials:read</code> and <code>restreams:read</code>. Add <code>restreams:control</code> to enable, disable or retry channels.</p>
+                            </div>
+                            <figure class="guide-shot"><a href="images/guides/restream-relay-mesh.png"><img src="images/guides/restream-relay-mesh.png" width="654" height="704" loading="lazy" alt="Meshcast destination with Connect Meshcast above the manual RTMP server and key fields."></a></figure>
+                        </div>
+                    </details>
+                </details>
+                <details class="guide-extra" id="cloudflare-stream">
+                    <summary>Use Cloudflare Stream</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <ol>
+                                <li>In Cloudflare Stream, create a live input. Under <strong>Outputs</strong>, <a href="https://developers.cloudflare.com/stream/stream-live/simulcasting/">add your channels</a>.</li>
+                                <li>Copy the live input's RTMPS stream key.</li>
+                                <li>In SSN, choose <strong>Add destination... &gt; Cloudflare Stream</strong> and paste the key. SSN fills in the standard live server.</li>
+                            </ol>
+                            <p>To manage channels in SSN, open <strong>Channel controls</strong>. Enter the account ID, live input UID and an API token. Use <strong>Stream Read</strong> to view outputs or <strong>Stream Write</strong> to enable or disable them.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-cloud.png"><img src="images/guides/restream-relay-cloud.png" width="654" height="549" loading="lazy" alt="Cloudflare Stream destination with the RTMPS key field and optional channel controls."></a></figure>
+                    </div>
+                </details>
+                <details class="guide-extra" id="remote-ssn">
+                    <summary>Send video to another SSN</summary>
+                    <div class="guide-step-layout">
+                        <ol>
+                            <li>On the other computer, <a href="self-host-multistream.html">set up SSN</a>. Enable RTMP input and choose the channels under <strong>Go live when OBS connects</strong>.</li>
+                            <li>Open <strong>OBS on another computer</strong>. Copy the SSH command and run it on the sending computer. Leave that terminal open.</li>
+                            <li>On the sending computer, choose <strong>Add destination... &gt; Self-hosted SSN</strong>. Paste the other SSN's <strong>Server URL for OBS</strong> and stream key.</li>
+                        </ol>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-self.png"><img src="images/guides/restream-relay-self.png" width="654" height="618" loading="lazy" alt="Self-hosted SSN destination with the forwarded server address and stream key fields."></a></figure>
+                    </div>
+                </details>
+                <p>If you saved channel controls, click <strong>Channels</strong> beside the relay and use <strong>Refresh</strong> to check it. Enabling a channel can put you on air immediately. Check each platform's preview for picture and sound.</p>
+                <details class="guide-extra" id="meshcast-monitor">
+                    <summary>Monitor Meshcast when another app sends the video</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <p>Already streaming to Meshcast from OBS or VDO.Ninja? Check your channels in SSN without starting another upload.</p>
+                            <ol>
+                                <li>In SSN, open <strong>Multistream &gt; Monitor Meshcast</strong> and click <strong>Connect Meshcast</strong>.</li>
+                                <li>Choose your stream in the browser, allow monitoring and return to SSN.</li>
+                            </ol>
+                            <p>Already have a <a href="https://app.meshcast.io/settings/api-tokens">token</a> with <code>restreams:read</code>? Choose <strong>Use an API token</strong> and enter your stream ID and token. Click <strong>Monitor channels</strong>.</p>
+                            <p>SSN checks about every 10 seconds while this view is open. <strong>Disconnect</strong> closes the monitor and leaves your broadcast running.</p>
+                        </div>
+                        <figure class="guide-shot">
+                            <a href="images/guides/restream-meshcast-monitor.png"><img src="images/guides/restream-meshcast-monitor.png" width="948" height="343" loading="lazy" alt="Read-only Meshcast monitor with outgoing bitrate, dropped frames and time connected."></a>
+                            <figcaption>Check the last update time and look for <strong>Forwarding</strong>.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+                <h3>Other ways to share video</h3>
+                <details class="guide-extra" id="srt-output">
+                    <summary>Send video to an SRT listener</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <ol>
+                                <li>Start your receiver in <strong>Listener</strong> mode. Copy its SRT URL, including the port and any stream ID.</li>
+                                <li>Choose <strong>Add destination... &gt; SRT / MPEG-TS</strong>. Paste the URL, such as <code>srt://host:9000</code>.</li>
+                                <li>If the receiver uses a passphrase, enter it once. Save the destination and click <strong>Start</strong>.</li>
+                            </ol>
+                            <p>SSN connects as the caller. If the connection fails, check the port and passphrase, then make sure your FFmpeg build supports SRT.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-srt.png"><img src="images/guides/restream-relay-srt.png" width="654" height="553" loading="lazy" alt="SRT destination with a listener URL, optional passphrase and Passthrough selected."></a></figure>
+                    </div>
+                </details>
                 <details class="guide-extra" id="chunkcast">
                     <summary>Share a one-time viewer link with Chunkcast</summary>
                     <p>Choose <strong>Add destination... &gt; Chunkcast</strong>, then <strong>Save destination</strong> and <strong>Start</strong>. No account or stream key is needed. Use <strong>Open viewer</strong> to check playback and <strong>Copy viewer link</strong> to share. Anyone with the link can watch.</p>
@@ -173,17 +280,17 @@
                     <div>
                         <p><strong>Auto</strong> copies compatible H.264 video. If a Twitch or Kick upload from YouTube falls behind, SSN can retry just that channel at up to 720p and 3,000 kbps, then 480p and 1,400 kbps.</p>
                         <p><strong>Passthrough</strong> keeps the original H.264 resolution, frame rate and bitrate. Choose it when the picture already fits the channel and your upload can keep up.</p>
-                        <p><strong>Transcode</strong> lets you set limits from the start. Choose <strong>Max resolution</strong> first, then <strong>Max video kbps</strong>. For example, try 720p and 3,000 kbps for a struggling channel. SSN re-encodes at up to 30 fps.</p>
+                        <p><strong>Transcode</strong> lets you limit the bitrate for one channel. Choose <strong>Max resolution</strong> before setting <strong>Max video kbps</strong>. Leave <strong>Max frame rate</strong> at 30 fps or choose 60 fps to keep smooth motion from a 60 fps source.</p>
                     </div>
                     <figure class="guide-shot">
-                        <a href="images/guides/restream-quality.png"><img src="images/guides/restream-quality.png" width="1094" height="712" loading="lazy" alt="Transcode selected with a 720p maximum, 3,000 kbps maximum video bitrate and CPU (x264) encoder."></a>
+                        <a href="images/guides/restream-quality.png"><img src="images/guides/restream-quality.png" width="1092" height="656" loading="lazy" alt="Transcode set to 1080p, 60 fps and 5,500 kbps using NVIDIA NVENC."></a>
                     </figure>
                 </div>
-                <p>Click <strong>Save changes</strong>, then <strong>Start</strong>. If you need 60 fps at a specific bitrate, <a href="#two-qualities">set it in OBS</a> and use Passthrough.</p>
+                <p>Click <strong>Save changes</strong>, then <strong>Start</strong>. If the upload still falls behind, try 720p at 30 fps and 3,000 kbps. You can also <a href="#two-qualities">set the quality in OBS</a> and use Passthrough.</p>
                 <details class="guide-extra">
                     <summary>Choose a video encoder or share a transcode</summary>
                     <p>Under <strong>Transcode &gt; Video encoder</strong>, choose CPU (x264) or a hardware encoder supported by your computer and FFmpeg build. Options include NVIDIA NVENC, Intel Quick Sync, AMD AMF and Apple VideoToolbox on Mac. Keep libx264 available for Auto and CPU fallback. The active row shows which encoder started.</p>
-                    <p>For SRT, SRTLA, RTSP and UDP inputs, match the encoder, resolution and bitrate on multiple destinations before starting them to share one transcode. Each destination still uses its own upload bandwidth.</p>
+                    <p>For SRT, SRTLA, RTSP and UDP inputs, match the encoder, resolution, frame rate and bitrate on multiple destinations before starting them to share one transcode. Each destination still uses its own upload bandwidth.</p>
                     <p>SSN copies compatible audio and converts it when needed. RTMP uses AAC and WHIP uses Opus.</p>
                 </details>
             </section>
@@ -194,7 +301,7 @@
                     <div>
                         <h3>Watch the delay</h3>
                         <p><strong>Upload ~4.7 s behind</strong> means about five seconds of video are waiting inside SSN. Twitch or Kick can add more delay. The numbers in MiB show how much of the upload queue is in use.</p>
-                        <p>If the delay shrinks, let the upload catch up. If it keeps growing, <a href="#quality">lower the bitrate</a> on that destination.</p>
+                        <p>If the delay shrinks, let the upload catch up. If it keeps growing, <a href="#quality">lower the bitrate</a> on that destination. To get notified automatically, <a href="multistream-alerts.html">set up a Multistream alert</a>.</p>
                     </div>
                     <figure class="guide-shot">
                         <a href="images/guides/restream-upload.png"><img src="images/guides/restream-upload.png" width="1094" height="648" loading="lazy" alt="Two channels are streaming. Twitch has 4.7 MiB queued and Kick has 4.8 MiB queued. Stop all is highlighted."></a>
@@ -260,6 +367,12 @@
     <script data-copy-markdown src="js/main.js"></script>
     <script>
         document.getElementById("current-year").textContent = new Date().getFullYear();
+        function openMeshcastGuide() {
+            if (location.hash !== '#meshcast' && location.hash !== '#meshcast-monitor') return;
+            document.getElementById(location.hash.slice(1)).open = true;
+        }
+        openMeshcastGuide();
+        window.addEventListener('hashchange', openMeshcastGuide);
     </script>
 </body>
 </html>
