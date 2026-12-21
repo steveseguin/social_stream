@@ -281,7 +281,7 @@ Repeated symptoms:
 Historical support actions:
 
 - Ask for exact SSN version, app vs extension, OS, browser, platform source, and connection mode.
-- For app bugs, ask whether the build loads local Social Stream source or bundled/remote source.
+- For app bugs, ask whether the build loads local Social Stream Ninja source or bundled/remote source.
 - For extension bugs, ask whether Web Store or manual GitHub build is installed.
 
 Docs impact:

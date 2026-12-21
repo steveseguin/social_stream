@@ -4463,8 +4463,10 @@ function updateAiOverlayGeneratedLinks(baseURL, streamID, password, versionParam
   const cohostElement = document.getElementById("cohost");
   const cohostLink = document.getElementById("cohostlink");
   if (cohostElement && typeof cohostElement.raw === "string" && cohostElement.raw) {
-    let cohostUrl = removeQueryParamWithValue(cohostElement.raw, "aioverlay");
-    cohostUrl = updateURL("aioverlay=" + encodeURIComponent(label), cohostUrl);
+    const cohostHashIndex = cohostElement.raw.indexOf("#");
+    const cohostHash = cohostHashIndex >= 0 ? cohostElement.raw.slice(cohostHashIndex).replace(/&aioverlay=[^&]*/g, "") : "";
+    let cohostUrl = removeQueryParamWithValue(cohostHashIndex >= 0 ? cohostElement.raw.slice(0, cohostHashIndex) : cohostElement.raw, "aioverlay");
+    cohostUrl = updateURL("aioverlay=" + encodeURIComponent(label), cohostUrl) + cohostHash;
     cohostElement.raw = cleanURL(cohostUrl);
     if (cohostLink) {
       displayPopupLink(cohostLink, cohostElement.raw, getGeneratedLinkDisplayUrl(cohostElement, cohostElement.raw));
@@ -5214,6 +5216,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   } else {
     templateParams.delete("spotlightmotion");
   }
+  const allowVoiceCommands = document.getElementById("allowVoiceCommands30");
+  if (spotlight && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
+  else templateParams.delete("allowvoicecommands");
   if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
@@ -8783,6 +8788,29 @@ if (generatedLinkBaseOverride) {
 	baseURL = generatedLinkBaseOverride;
 }
 
+function streamInfoLinkOptions() {
+	const params = new URLSearchParams();
+	const dock = document.getElementById("dock");
+	const current = new URL(dock?.raw || document.getElementById("docklink").href, baseURL);
+	["server2", "server3", "localserver", "localserverport"].forEach(name => {
+		if (current.searchParams.has(name)) params.set(name, current.searchParams.get(name));
+	});
+	return { base: baseURL, params: params.toString() };
+}
+window.addEventListener("message", event => {
+	if (parent !== window && event.source === parent && event.data?.streamInfoLink && event.ports[0]) {
+		event.ports[0].postMessage(streamInfoLinkOptions());
+	}
+});
+document.getElementById("open-stream-info")?.addEventListener("click", () => {
+	if (parent !== window) return parent.postMessage({ openStreamInfo: true }, "*");
+	const link = new URL(chrome.runtime.getURL("stream-info.html"));
+	const options = streamInfoLinkOptions();
+	link.search = options.params;
+	if (Beta) link.searchParams.set("beta", "1");
+	chrome.tabs.create({ url: link.href });
+});
+
 // Studio and gallery links follow the overlay host so beta users can see new presets.
 function openGalleryWithSession(event) {
 	var link = event.currentTarget;
@@ -9245,6 +9273,12 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
             // Preserve imported links that explicitly combine transparency and chroma.
             'transparent': sync && 'chromacolor',
             'chromacolor': sync && 'transparent',
+            'aligncenter': ['alignright', 'split', 'inline', 'largeavatar', 'horizontal'],
+            'alignright': 'aligncenter',
+            'split': 'aligncenter',
+            'inline': 'aligncenter',
+            'largeavatar': 'aligncenter',
+            'horizontal': 'aligncenter',
             'includeprivate': 'privateonly',
             'privateonly': 'includeprivate',
             'nobeepmod': 'beeponlymod',
@@ -18399,7 +18433,7 @@ function openSpotlightChatPreview() {
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
     const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos", "stripmemberships",
-        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
+        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick", "allowvoicecommands",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
         "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
         "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];

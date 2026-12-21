@@ -164,13 +164,13 @@ function toDataURL(url, callback) {
 		observer.observe(target, config);
 	}
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(function(){
 		var chatContainer = document.querySelector('#root')
 		if (chatContainer){
 			if (!chatContainer.marked){
-				console.log("social stream activated");
+				console.log("Social Stream Ninja activated");
 				chatContainer.marked=true;
 				chatContainer.querySelectorAll("div>div>div>div>span").forEach(ele=>{
 					ele.skip = true;

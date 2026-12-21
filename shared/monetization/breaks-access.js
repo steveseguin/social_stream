@@ -2,7 +2,7 @@
 	"use strict";
 	// The session relay repeats requests and replies to everyone in the room, and the session ID sits in every
 	// overlay link. So Breaks records travel encrypted, and the key only ever lives in the private link's fragment.
-	var invalid = "This private Breaks link is no longer valid. Open Breaks again from Social Stream.";
+	var invalid = "This private Breaks link is no longer valid. Open Breaks again from Social Stream Ninja.";
 	// The session relay closes the sender's connection above about 204,800 characters, so sealed messages stay under that.
 	var maxSealed = 190000;
 	function subtle() {

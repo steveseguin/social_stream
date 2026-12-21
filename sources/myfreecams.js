@@ -212,13 +212,13 @@
 		observer.observe(target, config);
 	}
 	
-	console.log("Social Stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	var checkReady = setInterval(function(){
 		
 		var mainChat = document.querySelector("#chat_contents");
 		if (mainChat){ // just in case 
-			console.log("Social Stream Start");
+			console.log("Social Stream Ninja Start");
 			clearInterval(checkReady);
 			
 			setTimeout(function(){
@@ -226,7 +226,7 @@
 				for (var i = 0;i<clear.length;i++){
 					clear[i].ignore = true; // don't let already loaded messages to re-load.
 				}
-				console.log("Social Stream ready to go");
+				console.log("Social Stream Ninja ready to go");
 				onElementInserted( document.querySelector("#chat_contents"));
 			},2500);
 		} 

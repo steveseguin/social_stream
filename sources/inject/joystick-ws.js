@@ -52,5 +52,5 @@
 	});
 
 	window.WebSocket = PatchedWebSocket;
-	console.log("Social Stream: Joystick WebSocket interceptor loaded");
+	console.log("Social Stream Ninja: Joystick WebSocket interceptor loaded");
 })();

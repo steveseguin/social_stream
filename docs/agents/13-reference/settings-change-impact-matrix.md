@@ -145,7 +145,7 @@ URL parameters are page-specific. `dock.html`, `featured.html`, `poll.html`, `ti
 
 ### "The app and extension share settings."
 
-They can use the same Social Stream source files, but they do not share the same browser profile. The app has Electron IPC, localStorage app state, cached settings, source-window partitions, and backup/mirror behavior.
+They can use the same Social Stream Ninja source files, but they do not share the same browser profile. The app has Electron IPC, localStorage app state, cached settings, source-window partitions, and backup/mirror behavior.
 
 ### "The app lost settings because a tiny payload appeared."
 

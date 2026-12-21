@@ -2,7 +2,7 @@
 (function() {
 	if (window.__ssnTikTokCaptureLoaded) return;
 	window.__ssnTikTokCaptureLoaded = true;
-	console.log("Social stream injected");
+	console.log("Social Stream Ninja injected");
 	const avatarCache = {
 		_cache: {},
 		MAX_SIZE: 501,
@@ -4160,7 +4160,7 @@
 		}
 		
 		console.log("subtree: "+subtree);
-		////console.log("Attempting to start social stream on target:", target);
+		////console.log("Attempting to start Social Stream Ninja on target:", target);
 		observer = new MutationObserver((mutations) => {
 			try {
 				if (!isExtensionOn) return;

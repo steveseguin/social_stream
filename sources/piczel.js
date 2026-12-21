@@ -250,13 +250,13 @@ function pushMessage(data){
 		var observer = new MutationObserver(onMutationsObserved);
 		observer.observe(target, config);
 	}
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	
 	
 	setInterval(function(){ // clear existing messages; just too much for a stream.
 		if (document.querySelector("#PiczelChat") && !document.querySelector("#PiczelChat").marked){
 			document.querySelector("#PiczelChat").marked = true;
-			console.log("LOADED SocialStream EXTENSION");
+			console.log("Loaded Social Stream Ninja extension");
 			
 			try{
 				if (location.pathname.startsWith("/chat/")){

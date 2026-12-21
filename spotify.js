@@ -1,4 +1,4 @@
-// Spotify Integration Module for Social Stream
+// Spotify Integration Module for Social Stream Ninja
 
 class SpotifyIntegration {
 	constructor() {

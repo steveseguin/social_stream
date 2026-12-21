@@ -33,7 +33,7 @@ Public repo docs describe the product as:
 | Surface | Role | Typical User |
 | --- | --- | --- |
 | Browser extension | Captures messages from supported browser pages and popout chats | Streamers already using Chrome/Edge/Brave/Firefox sessions |
-| Standalone desktop app | Electron app that manages sources and loads Social Stream code without browser extension install | Users who want source management, app windows, and fewer browser throttling issues |
+| Standalone desktop app | Electron app that manages sources and loads Social Stream Ninja code without browser extension install | Users who want source management, app windows, and fewer browser throttling issues |
 | Dock (`dock.html`) | Main control/dashboard page for chat, queueing, pinning, filtering, chat sending, TTS controls, and source state | Streamer/moderator/operator |
 | Featured overlay (`featured.html`) | Shows selected/featured chat messages | OBS/production output |
 | Alert/tool pages | Waitlist, polls, games, tip jar, credits, emotes, multi-alerts, timers, AI/bot/cohost pages | Streamer production extras |
@@ -61,7 +61,7 @@ Use the standalone app when:
 Boundary from `ssapp` instructions:
 
 - Source edits belong in `<social_stream repo>`.
-- The standalone app loads Social Stream source files remotely from that repo at app startup.
+- The standalone app loads Social Stream Ninja source files remotely from that repo at app startup.
 - `ssapp/resources/social_stream_fallback` is a rebuilt fallback bundle, not the primary source.
 
 ## Core User Workflow

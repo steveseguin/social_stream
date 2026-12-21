@@ -207,7 +207,7 @@ playBtn.addEventListener('click', async () => {
         if (!isSSAPP && chrome.runtime.lastError) {
             console.error('Chrome runtime error:', chrome.runtime.lastError);
             // Check if it's just the extension being off
-            statusText.textContent = 'Please ensure Social Stream is ON';
+            statusText.textContent = 'Please ensure Social Stream Ninja is ON';
             messageCountDiv.textContent = 'Enable the extension in the popup menu';
             // Don't reset controls - let the timer keep running
         } else if (response && response.error) {

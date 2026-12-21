@@ -21,7 +21,7 @@
     "OAuth scopes, account permissions, and API limits matter.": "OAuthスコープ、アカウント権限、APIの上限が関係します。",
     "Open the YouTube live chat page or the mode-specific source page.": "YouTubeライブチャットページ、またはモード固有のソースページを開きます。",
     "Open the live chat where the extension can read it.": "拡張機能が読み取れる場所でライブチャットを開きます。",
-    "Search for YouTube first. Social Stream separates live chat from static comments because they are different workflows.": "まずYouTubeを検索してください。ライブチャットと静的コメントは使い方が異なるため、Social Streamでは別々に扱っています。",
+    "Search for YouTube first. Social Stream Ninja separates live chat from static comments because they are different workflows.": "まずYouTubeを検索してください。ライブチャットと静的コメントは使い方が異なるため、Social Stream Ninjaでは別々に扱っています。",
     "Start From Supported Sites": "対応サイト一覧から始める",
     "Static video comments": "通常動画のコメント",
     "Subscriber data can be delayed by YouTube and may only include public subscriptions.": "登録者データはYouTube側で遅延する場合があり、公開された登録だけが含まれることがあります。",

@@ -19,7 +19,7 @@ This section covers how agents should reason about SSN development work across t
 
 ## Most Important Rules
 
-- `social_stream` is the source of truth for Social Stream source behavior.
+- `social_stream` is the source of truth for Social Stream Ninja source behavior.
 - `ssapp` is the Electron desktop wrapper and app-specific runtime/build repo.
 - Do not treat `ssapp/resources/social_stream_fallback` as source.
 - Before adding a first-class source file, use `../13-reference/customization-path-decision-matrix.md` to rule out simpler URL/CSS, custom overlay, API/WebSocket, Event Flow, or local custom-hook paths.

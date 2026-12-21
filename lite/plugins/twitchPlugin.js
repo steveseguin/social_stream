@@ -96,7 +96,14 @@ export class TwitchPlugin extends BasePlugin {
     signOut.type = 'button';
     signOut.className = 'btn btn--ghost';
     signOut.textContent = 'Sign out';
-    signOut.addEventListener('click', () => this.signOut());
+    signOut.addEventListener('click', () => {
+      if (!window.showOAuthSignOut) return this.signOut();
+      window.showOAuthSignOut('Twitch', () => this.signOut(), () => {
+        const saved = storage.get(TOKEN_KEY);
+        if (!saved || saved.accessToken !== this.token?.accessToken) return null;
+        return { accessToken: saved.accessToken, clientId: saved.clientId || storage.get(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID };
+      });
+    });
     signOut.disabled = !this.token;
 
     actions.appendChild(authButton);
@@ -176,8 +183,8 @@ export class TwitchPlugin extends BasePlugin {
 
     if (this.signOutBtn) {
       const signedIn = Boolean(this.token) && !this.isTokenExpired();
-      this.signOutBtn.disabled = !signedIn;
-      this.signOutBtn.hidden = !signedIn;
+      this.signOutBtn.disabled = !this.token;
+      this.signOutBtn.hidden = !this.token;
       if (this.signInHelp) this.signInHelp.hidden = signedIn;
     }
 
@@ -261,6 +268,7 @@ export class TwitchPlugin extends BasePlugin {
 
     const tokenData = {
       accessToken: access,
+      clientId: storage.get(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID,
       tokenType: params.get('token_type') || 'Bearer',
       expiresAt: Date.now() + (expires - 60) * 1000
     };

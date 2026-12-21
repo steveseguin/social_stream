@@ -392,7 +392,7 @@
 		});
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	setInterval(start, 2000);
 	setInterval(checkViewers, 30000);

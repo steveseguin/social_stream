@@ -256,7 +256,7 @@
 		});
 	}
 
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 	observeChat([]);
 	new MutationObserver(observeChat).observe(document, { childList: true, subtree: true, characterData: true });
 	setInterval(checkViewers, 2000);

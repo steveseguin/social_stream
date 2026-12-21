@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Social Stream Ninja | Live Social Messaging for Content Creators</title>
     <meta name="description" content="Bring your live chats together with Social Stream Ninja. Get the free app or browser extension for OBS overlays, text-to-speech and stream automation.">
-    <meta name="keywords" content="social stream, live chat, OBS overlay, chat relay, multi-platform chat, content creators, live streaming tools">
+    <meta name="keywords" content="Social Stream Ninja, live chat, OBS overlay, chat relay, multi-platform chat, content creators, live streaming tools">
     <meta name="author" content="Social Stream Ninja">
     <link rel="icon" type="image/x-icon" href="./favicon.ico">
     <script async defer src="./thirdparty/buttons.js"></script>
@@ -419,7 +419,7 @@ h4:hover::after, h5:hover::after, h6:hover::after {
 		<ul>
 		<li>twitch.tv - pop out chat to trigger</li>
 		<li>youtube live - pop out the chat to trigger (studio or guest view); or add &amp;socialstream to the YT link</li>
-		<li>youtube static comments - click SS in the top right corner of Youtube, then select the message you wish to publish inside the YT comment section via the new buttons there.</li>
+		<li>youtube static comments - click SSN in the top right corner of YouTube, then select the message you wish to publish inside the YT comment section via the new buttons there.</li>
 		<li>facebook live - guest view, publisher view, or the producer's pop-up chat on the web is supported.</li>
 		<li>workplace.com - (same setup as Facebook)</li>
 		<li>zoom.us (web version)</li>
@@ -518,22 +518,22 @@ h4:hover::after, h5:hover::after, h6:hover::after {
 		<p>Please note also that you will need to manually update the extension to access newer versions; it currently does not auto-update aspects of the extension; just the dock and single overlay page auto-update as they are hosted online.</p>
 		<h4 id="seeing-an-error-message">Seeing an error message?</h4>
 		<p>If you see the browser say there is an "Error", specifically a manifest v2 warning or something, you can safely ignore it.  It is not actually an error and will not impact the function of the extension.</p>
-		<p>Something of concern though is Google will be updating Chrome browsers on January 2023 to block many popular Chrome extensions, including many Adblockers and also Social Stream Ninja. I'm working to resolve this concern, but Social Stream Ninja may end up having diminished functionality if Google has their way. If necessary, Social Stream may evolve into a downloadable app instead to avoid these limiations, but I'm hoping to avoid that if possible.</p>
+		<p>Something of concern though is Google will be updating Chrome browsers on January 2023 to block many popular Chrome extensions, including many Adblockers and also Social Stream Ninja. I'm working to resolve this concern, but Social Stream Ninja may end up having diminished functionality if Google has their way. If necessary, Social Stream Ninja may evolve into a downloadable app instead to avoid these limiations, but I'm hoping to avoid that if possible.</p>
 		<h4 id="updating">Updating</h4>
 		<p>To update, just download the extension, replace the old files with the new files, and then reload the extension or completely restart the browser.  If just reloading the extension, you may then need to also reload any open chat sites that you wish to use Social Stream Ninja with.</p>
 		<p>You can download the newest version here: <a href="https://github.com/steveseguin/social_stream/archive/refs/heads/main.zip">https://github.com/steveseguin/social_stream/archive/refs/heads/main.zip</a></p>
 		<p>Please note: DO NOT Uninstall the extension if you want to update it. This will delete all your settings.  Replace the files, and reload the extension or browser instead.  If you MUST uninstall, you can export your settings to disk and reload them after you have reinstalled.  </p>
 		<p>New app integrations do not auto-update; just the overlay and dock page will auto-update. It's suggeseted you update every now and then manually, or whenever you encounter a bug.  I'll try to resolve this issue down the road, perhaps with a standalone desktop app eventually.</p>
 		<p>And for a video that covers two ways to update the extension: <a href="https://youtu.be/Zql6Q5H2Eqw?t=612">https://youtu.be/Zql6Q5H2Eqw?t=612</a></p>
-		<p>(If using the Standalone app version of SocialStream, and not the extension, it will auto update when you reload/reopen)</p>
+		<p>(If using the Standalone app version of Social Stream Ninja, and not the extension, it will auto update when you reload/reopen)</p>
 		<h4 id="firefox-support">Firefox support</h4>
 		<p>I no longer offer official Firefox support, but you can still try to get it going with the steps below:</p>
 		<ul>
-		<li><p>Download+extract or clone the SocialStream code somewhere.</p>
+		<li><p>Download+extract or clone the Social Stream Ninja code somewhere.</p>
 		</li>
 		<li><p>Go to <code>about:debugging#/runtime/this-firefox</code> in Firefox and select Load Temporary Add-on. </p>
 		</li>
-		<li><p>Select any file inside the SocialStream folder.</p>
+		<li><p>Select any file inside the Social Stream Ninja folder.</p>
 		</li>
 		<li><p>You're done.  This is a temporary install and none of the settings made will be persist, including your session ID.</p>
 		</li>
@@ -567,7 +567,7 @@ h4:hover::after, h5:hover::after, h6:hover::after {
 		<li>Ensure that VDO.Ninja works with your browser, as if not, webRTC may be disabled and so this Social Stream Ninja extension will not work also.</li>
 		<li>If using Facebook live chat, please sure you are viewing the page as a "viewer", not as a publisher, and that you are connected to WiFi or Ethernet, and not mobile LTE/4G/5G.</li>
 		<li>The auto-responder requires you to be signed in to the social endpoint and that you have access to chat; ensure you accept any disclaimer and try issuing a test message first.</li>
-		<li>Try using the extension in Incognito mode or try disabling all other browser extensions, then reloading the browser, and trying again.  Many extension types will conflict with Socialstream, causing certain functions to fail.</li>
+		<li>Try using the extension in Incognito mode or try disabling all other browser extensions, then reloading the browser, and trying again.  Many extension types will conflict with Social Stream Ninja, causing certain functions to fail.</li>
 		</ul>
 		<h3 id="customize">Customize</h3>
 		<p>There are quite a few toggles available to customize functions and styles, but these toggles often just apply URL parameters. You can as a result, just manually apply the parameters yourself, opening up more fine-grain control.  A list of some of the options are available below.</p>
@@ -706,7 +706,7 @@ h4:hover::after, h5:hover::after, h6:hover::after {
 		<p>You can send messages to Social Stream Ninja via the hosted server ingest API, and you can also send messages from Social Stream Ninja to remote third-parties. Many options are supported; perhaps more than what is listed below.</p>
 		<p>A simple use case is to ingest a donation from a third party via webhook. You can push those dono notifications to Social Stream Ninja and show as an overlay. You can also use a third-party service to overlay messages captured by Social Stream Ninja. More below.</p>
 		<h4 id="social-streams-server-api-ingest-and-clear-messages-via-remote-request">Social Stream Ninja's server API (ingest and clear messages via remote request)</h4>
-		<p>If using the MIDI API isn't something you can use, you can also check out the hosted API service to send messages to SocialStream, which will be redirected to your social live chat sites.  This API works with a Stream Deck or custom applications.</p>
+		<p>If using the MIDI API isn't something you can use, you can also check out the hosted API service to send messages to Social Stream Ninja, which will be redirected to your social live chat sites.  This API works with a Stream Deck or custom applications.</p>
 		<p>This API end point supports WSS, HTTPS GET, and HTTP POST (JSON).  Support for this API must be toggled on in the menu settings; there's several different toggles you may want to enable, depending on which HTTP/WSS API you want to use</p>
 		<h5 id="a-couple-common-examples">A couple common examples</h5>
 		<p>An overly simple example of how to use the GET API would be: <a href="https://io.socialstream.ninja/XXXXXXXXXX/sendChat/null/Hello">https://io.socialstream.ninja/XXXXXXXXXX/sendChat/null/Hello</a>, which sends HELLO.  Replace XXXXX with your Social Stream Ninja session ID.  Other options, like <code>https://io.socialstream.ninja/XXXXXXXXXX/clearOverlay</code> should work, too.</p>

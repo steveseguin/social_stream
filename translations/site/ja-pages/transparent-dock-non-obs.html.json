@@ -10,7 +10,7 @@
     "Dark mode": "ダークモード",
     "Green page background": "緑のページ背景",
     "Hide menu bar": "メニューバーを隠す（Hide menu bar）",
-    "If the Dock URL is opened in MELD, the Social Stream desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "MELD、Social Streamデスクトップアプリ、その他のブラウザ表示領域でDock URLを開くと、大きな灰色の四角と下部メニューバーが表示される場合があります。ドックは動作していますが、ページ背景がまだ透明になっていません。",
+    "If the Dock URL is opened in MELD, the Social Stream Ninja desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "MELD、Social Stream Ninjaデスクトップアプリ、その他のブラウザ表示領域でDock URLを開くと、大きな灰色の四角と下部メニューバーが表示される場合があります。ドックは動作していますが、ページ背景がまだ透明になっていません。",
     "If the Grey Box Remains": "灰色の四角が残る場合",
     "Light mode": "ライトモード",
     "Make the chat Dock transparent and hide its bottom menu when you are not using OBS.": "OBSを使わない場合に、チャットドックを透明にし、下部メニューを隠します。",

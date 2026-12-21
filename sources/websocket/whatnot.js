@@ -279,7 +279,7 @@
 	function connect() {
 		if (active) return;
 		if (!window.ninjafy || !window.SSNWhatnotChat) {
-			setStatus("error", "Open this chat source in an updated Social Stream desktop app.");
+			setStatus("error", "Open this chat source in an updated Social Stream Ninja desktop app.");
 			return;
 		}
 		if (!bridgeReady) { setStatus("connecting", "Waiting for the app connection..."); return; }

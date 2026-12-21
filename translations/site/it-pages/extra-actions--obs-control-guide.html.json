@@ -2,11 +2,11 @@
   "strings": {
     "(filter to": "(filtra su",
     ", and password matches. Port": ", e la password corrisponde. La porta",
-    ", keep Social Stream and the destination chat connected, then save and enable the flow": ", mantieni connessi Social Stream e la chat di destinazione, poi salva e attiva il flusso",
+    ", keep Social Stream Ninja and the destination chat connected, then save and enable the flow": ", mantieni connessi Social Stream Ninja e la chat di destinazione, poi salva e attiva il flusso",
     ", plus values added by earlier flow nodes such as": ", oltre ai valori aggiunti dai nodi precedenti del flusso, come",
     ". It starts disabled and contains three branches in one flow:": ". Parte disattivato e contiene tre rami in un solo flusso:",
     ". Otherwise OBS may continue displaying the file contents instead of the text sent by Event Flow.": ". Altrimenti OBS potrebbe continuare a mostrare il contenuto del file anziché il testo inviato da Event Flow.",
-    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream also resets the switch to OFF.": ". L'interruttore attende un evento di avvio OBS; caricarlo durante una diretta già in corso non lo imposta su ON. Anche riavviare Social Stream riporta l'interruttore su OFF.",
+    ". The switch waits for an OBS start event; loading it during an existing stream does not turn it ON. Restarting Social Stream Ninja also resets the switch to OFF.": ". L'interruttore attende un evento di avvio OBS; caricarlo durante una diretta già in corso non lo imposta su ON. Anche riavviare Social Stream Ninja riporta l'interruttore su OFF.",
     "1. Connect Flow Actions to OBS": "1. Connetti Flow Actions a OBS",
     "2. Add OBS nodes to a flow": "2. Aggiungi nodi OBS a un flusso",
     "3. OBS triggers": "3. Trigger OBS",

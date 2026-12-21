@@ -1112,7 +1112,7 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "notiktoklinks": {
     type: "boolean",
     category: "custom_injection",
-    description: "Remove links when sending messages to Tiktok from SocialStreamNinja"
+    description: "Remove links when sending messages to Tiktok from Social Stream Ninja"
   },
   "aiChatbotEnabled": {
     type: "boolean",
@@ -1572,7 +1572,7 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "spotifyAnnounceNewTrack": {
     type: "boolean",
     category: "now_playing_features",
-    description: "When enabled, Social Stream announces new tracks in its overlays/relays (not posted to platform chat)."
+    description: "When enabled, Social Stream Ninja announces new tracks in its overlays/relays (not posted to platform chat)."
   },
   "spotifyBotName": {
     type: "text",

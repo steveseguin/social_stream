@@ -1516,7 +1516,7 @@
         }
 
         state.lastSelectedLabel = sourceLabel;
-        document.title = 'Social Stream - Rumble API Source' + (sourceLabel ? ' (' + sourceLabel + ')' : '');
+        document.title = 'Social Stream Ninja - Rumble API Source' + (sourceLabel ? ' (' + sourceLabel + ')' : '');
 
         setChip(els.sourceChip, 'Source: ' + sourceLabel + (sourceType ? ' [' + sourceType + ']' : ''), sourceType ? 'good' : '');
         setChip(els.streamChip, 'Stream: ' + streamLabel, stream && stream.is_live ? 'good' : (stream ? 'warn' : 'bad'));

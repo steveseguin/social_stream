@@ -8,6 +8,7 @@
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>YouTube Sign-In</title>
+	<link rel="stylesheet" href="../../shared/utils/oauthSignOut.css">
 	<style>
 		:root {
 			color-scheme: dark;
@@ -75,13 +76,14 @@
 <body>
 	<main>
 		<h1>YouTube Sign-In</h1>
-		<p>This page stores the YouTube websocket sign-in session used by Social Stream.</p>
+		<p>This page stores the YouTube websocket sign-in session used by Social Stream Ninja.</p>
 		<div id="youtube-auth-status" aria-live="polite"></div>
 		<div class="actions">
 			<button id="youtube-auth-signin" type="button">Sign in with YouTube</button>
 			<button id="youtube-auth-signout" class="secondary" type="button">Sign out</button>
 		</div>
 	</main>
+	<script src="../../shared/utils/oauthSignOut.js"></script>
 	<script src="youtube_auth.js"></script>
 </body>
 </html>

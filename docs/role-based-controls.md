@@ -1,6 +1,6 @@
 # Role-Based Chat Controls
 
-Social Stream can mark incoming messages with role flags such as `bot`, `host`, `mod`, `vip`, and `admin`. Some source captures set these automatically when the platform exposes the role. The popup can also mark users by name so the same role behavior works across sources and overlays.
+Social Stream Ninja can mark incoming messages with role flags such as `bot`, `host`, `mod`, `vip`, and `admin`. Some source captures set these automatically when the platform exposes the role. The popup can also mark users by name so the same role behavior works across sources and overlays.
 
 ## Quick Moobot Setup
 

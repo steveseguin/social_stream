@@ -1,6 +1,6 @@
 # Prerecorded TTS phrases
 
-Piper and eSpeak voices for other languages read English by their own rules. A Portuguese or Spanish voice drops the silent "h", so "hi" comes out as a short "i". When a chat message is only one of these short English phrases ("hi", "hello everyone", "good night", ...), Social Stream plays the matching clip here instead, after the sender's name in the selected voice. English voices and longer messages are unchanged.
+Piper and eSpeak voices for other languages read English by their own rules. A Portuguese or Spanish voice drops the silent "h", so "hi" comes out as a short "i". When a chat message is only one of these short English phrases ("hi", "hello everyone", "good night", ...), Social Stream Ninja plays the matching clip here instead, after the sender's name in the selected voice. English voices and longer messages are unchanged.
 
 The phrase list lives in `TTS.phraseClips` in [tts.js](../../tts.js). Clips play at normal pace whatever the speech speed; slowed versions blurred the "h" again.
 

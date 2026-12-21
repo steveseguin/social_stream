@@ -43,7 +43,7 @@ Use the platform picker for the capture method, then check the event guide for w
 A source may read chat while lacking the account permissions to reply, moderate or report subscriber events. SharePlay's callback returns sign-in to the connector. The manifest loads the adapters under `sources/` for Teams and Vercel. Root files with the same names are separate copies.
 
 - **[Forward a Chrome tab to SSApp](../../chrome-tab-to-desktop.html)** `popup.js`, `js/desktop-chat.js`, `background.js`, `../ssapp/resources/chrome-chat.js`, `../ssapp/main.js` and `../ssapp/index.html`.
-- **Pages** `shareplay-callback.html`, [TikTok via Euler for the Chrome extension](../../../sources/websocket/tiktok.html).
+- **Pages** `shareplay-callback.html`, [TikTok via Euler for the Chrome extension](../../../sources/websocket/tiktok.html). [Receive webhook alerts](../../kick-setup-authentication.html#webhook-alerts) is in `sources/websocket/kick.html` and `sources/websocket/kick.js`.
 - **Root scripts** `teams.js`, `vercel.js`.
 - **Guides** [YouTube setup](../../youtube-setup-guide.html), [YouTube API project](../../youtube-project-setup.html), [Twitch EventSub](../../twitch-eventsub-setup.html), [Twitch bot accounts](../../twitch-bot-account-chatbot.html), [Joystick.TV chat setup](../../joystick-setup.html), [Kick sign-in](../../kick-setup-authentication.html), [TikTok quick start](../../tiktok-quick-start.html), [TikTok](../../tiktok-guide.html), [TikTok app modes](../../tiktok-app-modes-guide.html), [TikTok signing](../../tiktok-signing.html), [TikFinity setup](../../tikfinity-setup.html), [StreamElements chat](../../streamelements-chat-guide.html), [Events by platform and capture mode](../../events-alerts-compatibility.html), [Event reference](../../event-reference.html).
 
@@ -77,6 +77,15 @@ Combine layers existing browser sources. The widget importer handles compatible 
 - **Root scripts** `combine.js`, `streamelements-importer.js`, `custom_sample.js`.
 - **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html) with [fixed-camera scenes](../../animated-stream-backgrounds.html#fixed-scenes) and [psychedelic light shows](../../animated-stream-backgrounds.html#psychedelic), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
 - **Pre-styled chat overlays** (`chatoverlaytemplate`) use `shared/config/chat-overlay-editor.js`, `shared/config/chat-overlay-style.js`, `docs/js/overlay-gallery.js` and `docs/js/overlay-customizer.js`. `recover.js` opens existing links in the gallery. `docs/js/gallery-autofill.js` connects **Apply to popup** to `background.js`. [Live preview and background settings](../../overlay-template-quick-start.html#chat-fonts).
+
+### Stream Info
+
+Open **Stream Info** in SSApp or under **Global settings and tools** in the extension. Select channels and edit shared fields, or expand a channel to edit it separately. Only changed fields are sent. Use **Refresh** to check changes made on the platform.
+
+- Twitch and Kick support title, category and available tags. YouTube supports title, description and category. Choose **Connect account > YouTube** to pick a different live or scheduled broadcast without switching chat.
+- Joystick.TV uses the authorized bot for title and tags. VPZone uses the channel owner's title and category.
+- For OBS, copy the private link from **OBS dock** into **Docks > Custom Browser Docks**. Keep Social Stream Ninja and the signed-in editors open. **Reset link** disconnects existing Stream Info docks.
+- The [editor](../../../stream-info.html) and [shared controls](../../../shared/stream-info/) use the existing [source editors](../../../sources/websocket/). Multistream is optional.
 
 ### OBS, camera and stream video
 

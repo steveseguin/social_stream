@@ -1,6 +1,6 @@
 # Social Stream Ninja creator media pack
 
-Logos, graphics, and a short promo for your videos, streams, and social posts. Link viewers to **[socialstream.ninja](https://socialstream.ninja/)**.
+Logos, graphics, and a short promo for your videos, streams, and social posts. Link to **[socialstream.ninja](https://socialstream.ninja/)**. For voiceovers, say "Social Stream Ninja dot com" (SocialStreamNinja.com).
 
 **Quick start:** grab the [15-second promo](https://socialstream.ninja/media/creator-pack/video/social-stream-ninja-15s-1080p.mp4), choose a [transparent logo](#logos), or copy a script from [AD-COPY.txt](AD-COPY.txt). For OBS setup and editing tips, see [START-HERE.txt](START-HERE.txt).
 

@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": ". Теперь страница сама показывает входящий чат на прозрачном фоне. Ей не нужна другая вкладка Lite, док-панель или ретрансляционное соединение; она не передаёт сообщения другим оверлеям сеанса.",
     "1. Set up your overlay": "1. Настройте оверлей",
     "2. Choose your sources": "2. Выберите источники",
-    "3. Use your existing Social Stream setup": "3. Используйте существующую настройку Social Stream",
+    "3. Use your existing Social Stream Ninja setup": "3. Используйте существующую настройку Social Stream Ninja",
     "A source is idle or shows an error": "Источник неактивен или показывает ошибку",
     "Activity's": "Элементы управления в разделе «Активность»",
     "Add it under OBS's": "Добавьте его в OBS в разделе",

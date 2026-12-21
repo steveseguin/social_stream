@@ -129,7 +129,7 @@
     "in a From Source trigger for Shorts messages, and": "用於 Shorts 訊息的來源觸發器，而",
     "is a broad DOM-capture fallback. It looks for common chat rows, names, messages, avatars, and inputs. It starts with": "是通用 DOM 擷取備援。它尋找常見聊天列、名稱、訊息、大頭貼與輸入欄位。它以下列類型開始：",
     "is safer than changing type per message. External integrations commonly use a deliberate value such as": "比每則訊息都變更類型更安全。外部整合通常使用明確選定的值，例如",
-    "is the canonical source identifier on an incoming Social Stream payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "是傳入 Social Stream 承載資料中的標準來源識別碼。疊加畫面、URL 篩選器、API 與 Event Flow 用它區分平台與來源變體。",
+    "is the canonical source identifier on an incoming Social Stream Ninja payload. Overlays, URL filters, APIs, and Event Flow use it to tell platforms and source variants apart.": "是傳入 Social Stream Ninja 承載資料中的標準來源識別碼。疊加畫面、URL 篩選器、API 與 Event Flow 用它區分平台與來源變體。",
     "keeps a source available for replies/status while suppressing its normal captured messages.": "使來源仍可用於回覆／狀態，同時抑制其正常擷取的訊息。",
     "rather than silently renaming it.": "，不要悄悄將其重新命名。",
     "response is an outbound-routeability signal. Shared YouTube controls may group both variants, while Relay Chat adds exact Shorts URL context for destination matching.": "回應表明傳出可路由性。共用 YouTube 控制項可能將兩個變體歸為一組，而聊天中繼會新增準確的 Shorts URL 脈絡來比對目標。",

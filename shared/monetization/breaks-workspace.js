@@ -503,7 +503,7 @@
 			status.appendChild(node("span", "Unsaved"));
 			status.appendChild(
 				button("Discard edits", function () {
-					if (!state) return say("Connect to Social Stream first.", true);
+					if (!state) return say("Connect to Social Stream Ninja first.", true);
 					clearDraft(name);
 					say("Edits discarded.");
 					if (name === "spot") pick(selected);
@@ -871,7 +871,7 @@
 			controls();
 		}
 		function stockForm(item) {
-			if (!state) return say("Connect to Social Stream first.", true);
+			if (!state) return say("Connect to Social Stream Ninja first.", true);
 			item = item || {};
 			stockRevision = state.revision;
 			["id", "name", "quantity", "cost", "currency", "note"].forEach(function (k) {
@@ -1152,7 +1152,7 @@
 				);
 				actions.appendChild(
 					button("Use 1 in this break", function () {
-						if (!state) return say("Connect to Social Stream first.", true);
+						if (!state) return say("Connect to Social Stream Ninja first.", true);
 						if (!state.active) return say("Start a break first.", true);
 						if (s.quantity < 1) return say("No stock remaining.", true);
 						send("breakStockUse", { stockId: s.id, quantity: 1 });
@@ -1208,7 +1208,7 @@
 					var linked = state.stock.filter(function (s) { return listingKey(s) === sellerListingKey(i); })[0];
 					row.appendChild(
 						button(linked ? "Edit linked stock" : "Add to stock", function () {
-							if (!state) return say("Connect to Social Stream first.", true);
+							if (!state) return say("Connect to Social Stream Ninja first.", true);
 							if (linked) { stockForm(linked); f("stock-name").focus(); return; }
 							if (drafts["stock:"] && !confirm("Replace the unsaved new stock item?")) return;
 							delete drafts["stock:"];
@@ -1262,12 +1262,12 @@
 			}
 			if (next && next.unchanged) {
 				if (next.hostOn === false) {
-					say("Social Stream is off. Turn it on to send the overlay.", true);
+					say("Social Stream Ninja is off. Turn it on to send the overlay.", true);
 					connectionError = true;
 				}
 				return;
 			}
-			if (!next || !next.breaks) throw new Error("Breaks requires updated Social Stream sources.");
+			if (!next || !next.breaks) throw new Error("Breaks requires updated Social Stream Ninja sources.");
 			var prior = state,
 				changed = !prior || prior.revision !== next.breaks.revision;
 			state = next.breaks;
@@ -1408,7 +1408,7 @@
 			controls();
 			if (!prior && !b && currentTab === "live") show("setup");
 			if (next.hostOn === false) {
-				say("Social Stream is off. Turn it on to send the overlay.", true);
+				say("Social Stream Ninja is off. Turn it on to send the overlay.", true);
 				connectionError = true;
 			}
 		}
@@ -2060,7 +2060,7 @@
 				else manual();
 				return;
 			}
-			if (!state) return say("Connect to Social Stream first.", true);
+			if (!state) return say("Connect to Social Stream Ninja first.", true);
 			if (action === "new-stock") { stockForm(); f("stock-name").focus(); return; }
 			if (action === "history-export") return exportBoard(archiveId ? openedBreak() : b);
 			if (action === "history-record") return exportRecord(archiveId ? openedBreak() : b);
@@ -2169,7 +2169,7 @@
 		links();
 		show("live");
 		if (!SSNBreaksAccess.validKey(key))
-			lock("Open Breaks from Social Stream's Money tab to use its private link.");
+			lock("Open Breaks from Social Stream Ninja's Money tab to use its private link.");
 		return {
 			refresh: refresh,
 			disconnected: function () {

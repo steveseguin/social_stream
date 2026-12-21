@@ -60,7 +60,7 @@ Important boundaries:
 Both are supported product surfaces.
 
 - Browser extension: best when the user already has normal browser sessions, cookies, and site access working. It captures chat from supported web pages and popout chats through content scripts.
-- Standalone desktop app: Electron app that loads Social Stream source files and manages source windows without requiring the extension. It can avoid some browser visibility/throttling problems and organize sources better, but some platform sign-in flows may block embedded browsers.
+- Standalone desktop app: Electron app that loads Social Stream Ninja source files and manages source windows without requiring the extension. It can avoid some browser visibility/throttling problems and organize sources better, but some platform sign-in flows may block embedded browsers.
 - Hosted/overlay pages: `dock.html`, `featured.html`, alert pages, games, API examples, and tool pages can be used with either surface as long as the session ID and transport settings match.
 
 If the extension and standalone app use the same session ID at the same time, do not assume both can publish/control the same workflow cleanly. For support, isolate one surface first.
@@ -235,9 +235,9 @@ Common examples:
 
 It is a capture source. Pages under `sources/websocket/*.html` are setup/control pages that connect to a platform socket, API, or source service and then forward normalized SSN messages. They are not normal OBS overlays.
 
-Use `docs/agents/08-platform-sources/websocket-source-pages.md` for Bilibili, IRC, Joystick, Nostr, Social Stream Chat, StageTEN, Streamlabs, Velora, VPZone, and shared WebSocket assets. YouTube, Twitch, Kick, Rumble, and Facebook WebSocket/API source pages route to their dedicated platform docs.
+Use `docs/agents/08-platform-sources/websocket-source-pages.md` for Bilibili, IRC, Joystick, Nostr, NinjaChatter, StageTEN, Streamlabs, Velora, VPZone, and shared WebSocket assets. YouTube, Twitch, Kick, Rumble, and Facebook WebSocket/API source pages route to their dedicated platform docs.
 
-For send-back questions, do not assume support just because a source page exists. Bilibili, IRC, Joystick, Velora, and VPZone have inspected send paths; Nostr is read-only; Streamlabs is event ingestion; Social Stream Chat and StageTEN need source-checking before promising extension/API send-back.
+For send-back questions, do not assume support just because a source page exists. Bilibili, IRC, Joystick, Velora, and VPZone have inspected send paths; Nostr is read-only; Streamlabs is event ingestion; NinjaChatter and StageTEN need source-checking before promising extension/API send-back.
 
 ### Is this embedded chat widget supported?
 
@@ -315,7 +315,7 @@ Ask which YouTube mode:
 
 - Live chat DOM mode: use the YouTube popout chat, studio chat, guest view, or a supported `live_chat` URL.
 - YouTube watch page shortcut: the README mentions adding `&socialstream` to the YouTube link.
-- Static comments: click the SS control on YouTube and manually select comments.
+- Static comments: click the SSN control on YouTube and manually select comments.
 - WebSocket/API mode: requires source-page setup and is the better route for richer events. Some YouTube events require WebSocket mode and Google API permissions.
 
 Also check that the user reloaded the YouTube chat after extension reload and that permissions/auth are valid for sending chat or moderation actions.

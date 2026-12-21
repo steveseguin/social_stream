@@ -639,7 +639,7 @@
                             </tr>
                             <tr>
                                 <td class="status-event"><code>viewer_update</code></td>
-                                <td>30s poll of Social Stream’s viewer endpoint (fallback to page scrape on quota errors).</td>
+                                <td>30s poll of Social Stream Ninja’s viewer endpoint (fallback to page scrape on quota errors).</td>
                                 <td><code>meta</code> is the live viewer integer; contributes to aggregated <code>viewer_updates</code> in the background script.</td>
                             </tr>
                         </tbody>
@@ -753,7 +753,7 @@
 
                     <div class="alert-note">
                         <strong>YouTube Subscriber Alerts (<code>new_follower</code>)</strong>
-                        <p>Social Stream can now detect new YouTube subscribers using the <code>myRecentSubscribers</code> API endpoint. This works similarly to Streamlabs subscriber alerts.</p>
+                        <p>Social Stream Ninja can now detect new YouTube subscribers using the <code>myRecentSubscribers</code> API endpoint. This works similarly to Streamlabs subscriber alerts.</p>
                         <p><strong>How it works:</strong></p>
                         <ul>
                             <li>Polls the YouTube API every 5 minutes for recent subscribers</li>
@@ -763,7 +763,7 @@
                             <li>Groups bursts larger than three new subscribers by default so reconnects do not flood overlays or Event Flow</li>
                             <li>Requires WebSocket mode to be enabled in extension settings</li>
                         </ul>
-                        <p><strong>Limitations (these are YouTube API restrictions, not Social Stream limitations):</strong></p>
+                        <p><strong>Limitations (these are YouTube API restrictions, not Social Stream Ninja limitations):</strong></p>
                         <ul>
                             <li><strong>No guaranteed delivery delay</strong> &ndash; SSN polls every five minutes, but the API may return delayed or incomplete results. Do not rely on a fixed four-hour window.</li>
                             <li><strong>Public subscriptions only</strong> &ndash; Subscribers who have set their subscription list to private will not trigger alerts. Subscriptions are private by default on YouTube.</li>
@@ -839,7 +839,7 @@
                             </tr>
                             <tr>
                                 <td class="status-event"><code>viewer_update</code></td>
-                                <td>30s fetch to Social Stream viewer proxy (fallback 0 on error).</td>
+                                <td>30s fetch to Social Stream Ninja viewer proxy (fallback 0 on error).</td>
                                 <td><code>meta</code> integer viewer count.</td>
                             </tr>
                             <tr>
@@ -969,7 +969,7 @@
                             <tr>
                                 <td class="status-event"><code>user_banned</code></td>
                                 <td>EventSub <code>channel.ban</code>, or IRC <code>CLEARCHAT</code> fallback when EventSub ban events are unavailable.</td>
-                                <td>Metadata-only event for moderation widgets. <code>meta</code> includes username/display name, user ID, avatar/profile URL, moderator, reason, ban/timeout duration, and permanence.</td>
+                                <td>Use <code>meta</code> for the affected user's profile, timeout duration and permanent ban status. <code>meta.moderator</code>, <code>meta.moderatorId</code> and <code>meta.reason</code> are empty strings.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1065,7 +1065,7 @@
                     <h3>OBS Flow Actions</h3>
                     <p class="source-note">Implementation: <code>actions.html</code> through OBS WebSocket v5 events, with <code>dock.html</code> OBS Browser Source events as a fallback</p>
                     <ul class="requirements">
-                        <li>Keep the Flow Actions overlay open with the same Social Stream session as the Event Flow editor/background, or keep the dock loaded inside OBS.</li>
+                        <li>Keep the Flow Actions overlay open with the same Social Stream Ninja session as the Event Flow editor/background, or keep the dock loaded inside OBS.</li>
                         <li>Configure OBS WebSocket v5 on OBS 28+; the default URL is <code>ws://127.0.0.1:4455</code>.</li>
                         <li>These are Event Flow system events. They do not include <code>chatname</code> or <code>chatmessage</code>, and extra OBS details stay inside <code>meta</code>.</li>
                     </ul>
@@ -1453,7 +1453,7 @@
                     <h3>Kick – Websocket/Bridge</h3>
                     <p class="source-note">Implementation: <code>sources/websocket/kick.js</code> with shared helpers under <code>providers/kick/core.js</code></p>
                     <ul class="requirements">
-                        <li>OAuth via the Social Stream Kick bridge. Current scopes are <code>user:read</code>, <code>channel:read</code>, <code>channel:write</code>, <code>channel:rewards:read</code>, <code>chat:write</code>, <code>events:subscribe</code>, <code>moderation:ban</code>, <code>moderation:chat_message:manage</code>, and <code>kicks:read</code>. Tokens are refreshed automatically.</li>
+                        <li>OAuth via the Social Stream Ninja Kick bridge. Current scopes are <code>user:read</code>, <code>channel:read</code>, <code>channel:write</code>, <code>channel:rewards:read</code>, <code>chat:write</code>, <code>events:subscribe</code>, <code>moderation:ban</code>, <code>moderation:chat_message:manage</code>, and <code>kicks:read</code>. Tokens are refreshed automatically.</li>
                         <li>Kick webhook provisioning may take several minutes; the UI lists active subscriptions per channel.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Kick – Websocket/Bridge table">
@@ -1529,7 +1529,7 @@
                             <tr>
                                 <td class="status-event"><code>user_banned</code></td>
                                 <td><code>moderation.banned</code> from the bridge/webhook, or Kick chat socket ban events.</td>
-                                <td>Metadata-only event for moderation widgets. <code>meta</code> includes username/display name, user ID, avatar/profile URL, moderator, reason, ban/timeout duration, and permanence.</td>
+                                <td>Use <code>meta</code> for the affected user's profile, timeout duration and permanent ban status. <code>meta.moderator</code>, <code>meta.moderatorId</code> and <code>meta.reason</code> are empty strings.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1663,7 +1663,7 @@
                     <h3>Hou.la</h3>
                     <p class="source-note">Implementations: <code>sources/houla.js</code> (standard chat capture), <code>sources/websocket/houla.js</code> (event key).</p>
                     <ul class="requirements">
-                        <li>Connects with Socket.IO to the Hou.la event channel (<code>https://api.hou.la/events</code>, path <code>/ws</code>) using an event key (<code>hle_</code>) the creator generates in the Hou.la Studio. Open the page with the Social Stream Ninja extension or in SSApp. Messages use the normal Social Stream settings and destinations.</li>
+                        <li>Connects with Socket.IO to the Hou.la event channel (<code>https://api.hou.la/events</code>, path <code>/ws</code>) using an event key (<code>hle_</code>) the creator generates in the Hou.la Studio. Open the page with the Social Stream Ninja extension or in SSApp. Messages use the normal Social Stream Ninja settings and destinations.</li>
                         <li>The event-key page is read-only. Neither mode synchronizes deletions; remove deleted messages from the dock manually. Message formatting follows the Text-only setting. Standard capture forwards new chat rows, excluding existing history, pending comments and visible deletion notices; use the event-key page for donation values, gifts, follows and viewer counts.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Hou.la - WebSocket table">
@@ -1767,7 +1767,7 @@
                             <tr>
                                 <td>Ignored internal notifications</td>
                                 <td><code>ChatMessageReceived</code>, device state, and unmapped widget refreshes such as tip-goal/PvP/subathon state.</td>
-                                <td>These are transport or page-state notifications, not Social Stream events. They are not converted into invented <code>snake_case</code> event names; the real <code>ChatChannel/new_message</code> row remains the single chat payload.</td>
+                                <td>These are transport or page-state notifications, not Social Stream Ninja events. They are not converted into invented <code>snake_case</code> event names; the real <code>ChatChannel/new_message</code> row remains the single chat payload.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -2348,7 +2348,7 @@
                     <p class="source-note">Implementation: <code>sources/websocket/rumble.js</code></p>
                     <ul class="requirements">
                         <li>Requires the creator-owned Live Stream API URL from <code>https://rumble.com/account/livestream-api</code>. Rumble documents that this URL includes the live stream key, does not require separate authentication, and should only be shared with trusted third parties.</li>
-                        <li>Read-only transport. The public Rumble Live Stream API docs do not describe an official chat-send endpoint, so this source relays messages/events into Social Stream but does not send chat back to Rumble.</li>
+                        <li>Read-only transport. The public Rumble Live Stream API docs do not describe an official chat-send endpoint, so this source relays messages/events into Social Stream Ninja but does not send chat back to Rumble.</li>
                         <li><code>livestreams[].chat</code> only populates while the selected stream is live. Use <code>?streamId=...</code> to pin a specific stream when the API exposes more than one; invalid IDs now fail instead of silently falling back to another stream.</li>
                         <li>The page also resolves <code>https://rumble.com/chat/popup/&lt;livestreams[].id&gt;</code> so you can open the normal injected popup chat directly without first loading the broadcaster's <code>/live</code> page.</li>
                     </ul>

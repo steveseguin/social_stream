@@ -217,7 +217,7 @@ function updateActionButtons() {
     els.clearAuthBtn.hidden = !signedIn && !state.accessToken && (!state.authInFlight || isElectronFacebookContext());
     els.clearAuthBtn.disabled = !!state.authInFlight && isElectronFacebookContext();
     els.clearAuthBtn.textContent = signedIn ? 'Sign out' : state.authInFlight ? 'Cancel sign-in' : 'Clear token';
-    els.clearAuthBtn.title = signedIn ? 'Sign out of Social Stream. Your Facebook account stays signed in.' : '';
+    els.clearAuthBtn.title = signedIn ? 'Sign out of Social Stream Ninja. Your Facebook account stays signed in.' : '';
     els.clearAuthBtn.classList.toggle('button-secondary', !signedIn);
   }
   els.connectBtn.disabled = state.connected || !canConnectNow();
@@ -243,6 +243,10 @@ function normalizeVideoId(value) {
     const parsed = new URL(trimmed);
     const watchId = parsed.searchParams.get('v');
     if (watchId && /^\d+$/.test(watchId)) return watchId;
+    if (parsed.protocol === 'https:' && /(^|\.)facebook\.com$/i.test(parsed.hostname)) {
+      const reel = parsed.pathname.match(/^\/reel\/(\d+)\/?$/i);
+      if (reel) return reel[1];
+    }
   } catch (err) {}
   return trimmed;
 }
@@ -460,7 +464,7 @@ function relayAuthPayloadToOpener(payload, popupNonce) {
 }
 
 function finishAuthRelay(payload, popupNonce) {
-  setStatus('connecting', 'Returning your Facebook sign-in to Social Stream...');
+  setStatus('connecting', 'Returning your Facebook sign-in to Social Stream Ninja...');
   relayAuthPayloadToOpener(payload, popupNonce).then((delivered) => {
     if (!delivered) {
       // No opener answered (closed or reloaded): use the sign-in in this window instead.
@@ -1069,7 +1073,7 @@ function clearAuthSelection() {
   updateInputs();
   updatePageOptions();
   saveConfig();
-  setStatus('disconnected', 'Signed out of Social Stream.');
+  setStatus('disconnected', 'Signed out of Social Stream Ninja.');
   updateActionButtons();
 }
 

@@ -7,7 +7,7 @@ node tests/popup-search.test.js
 node tests/popup-search-electron.test.cjs
 ```
 
-The desktop suite requires Playwright in this checkout and an installed sibling `ssapp` checkout. Set `SSAPP_REPO` to use a different app checkout. It launches the actual Electron app with local Social Stream assets and a fresh temporary profile, restarts that profile, and closes its own app afterward. Existing app sessions and source channels are not used. A free loopback port is chosen for the local relay.
+The desktop suite requires Playwright in this checkout and an installed sibling `ssapp` checkout. Set `SSAPP_REPO` to use a different app checkout. It launches the actual Electron app with local Social Stream Ninja assets and a fresh temporary profile, restarts that profile, and closes its own app afterward. Existing app sessions and source channels are not used. A free loopback port is chosen for the local relay.
 
 Coverage:
 

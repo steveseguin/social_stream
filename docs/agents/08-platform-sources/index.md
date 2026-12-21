@@ -32,7 +32,7 @@ For support-facing high-volume platform questions, start with `priority-platform
 - `discord.md`: heavy extraction pass started.
 - `generic-and-custom-sources.md`: heavy extraction pass started.
 - `manual-static-and-helper-sources.md`: static/manual source helpers, injected WebSocket interceptors, and VDO/helper scripts.
-- `websocket-source-pages.md`: grouped source-page/API/socket workflows for Bilibili, IRC, Joystick, Nostr, Social Stream Chat, StageTEN, Streamlabs, Velora, VPZone, and shared assets.
+- `websocket-source-pages.md`: grouped source-page/API/socket workflows for Bilibili, IRC, Joystick, Nostr, NinjaChatter, StageTEN, Streamlabs, Velora, VPZone, and shared assets.
 - `communication-and-sensitive-sources.md`: grouped private communication, meeting, and assistant page sources for ChatGPT/OpenAI, Slack, Telegram, WhatsApp, Google Meet, Microsoft Teams, Zoom, Webex, and Amazon Chime.
 - `embedded-chat-widget-sources.md`: grouped embedded widget and IRC-style sources for CBOX, Chatroll, KiwiIRC, QuakeNet, Minnit Chat, and Online Church.
 - `live-commerce-sources.md`: grouped live shopping and auction sources for Amazon Live, eBay Live, and Whatnot, including commerce metadata boundaries.

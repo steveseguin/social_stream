@@ -194,7 +194,7 @@ function toDataURL(url, callback) {
 	
 	
 	
-	console.log("social stream injected");
+	console.log("Social Stream Ninja injected");
 
 	var firstRun = false;
 	

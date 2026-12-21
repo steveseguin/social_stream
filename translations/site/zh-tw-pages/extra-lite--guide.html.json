@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": "。頁面現在會在透明背景上顯示自己接收的聊天。它不需要另一個 Lite 分頁、停駐面板或轉送連接，也不會向其他工作階段疊加畫面提供資料。",
     "1. Set up your overlay": "1. 設定疊加畫面",
     "2. Choose your sources": "2. 選擇來源",
-    "3. Use your existing Social Stream setup": "3. 使用現有 Social Stream 設定",
+    "3. Use your existing Social Stream Ninja setup": "3. 使用現有 Social Stream Ninja 設定",
     "A source is idle or shows an error": "來源閒置或顯示錯誤",
     "Activity's": "Activity 的",
     "Add it under OBS's": "將其新增至 OBS 的",

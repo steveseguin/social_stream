@@ -1681,7 +1681,7 @@
 
 	// ---------- Main loop ----------
 
-	console.log("LOADED SocialStream EXTENSION");
+	console.log("Loaded Social Stream Ninja extension");
 
 		setTimeout(function(){
 			startNotifInboxPolling();

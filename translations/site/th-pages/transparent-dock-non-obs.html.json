@@ -11,7 +11,7 @@
     "Copy the updated Dock URL and replace the old URL in the app where you display it. If it is already open, reload it.": "คัดลอก URL แผงด็อกที่อัปเดตแล้วไปแทน URL เก่าในแอปที่ใช้แสดง หากเปิดอยู่แล้ว ให้โหลดใหม่",
     "Green page background": "พื้นหลังหน้าสีเขียว",
     "Hide menu bar": "ซ่อนแถบเมนู (Hide menu bar)",
-    "If the Dock URL is opened in MELD, the Social Stream desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "หากเปิด URL แผงด็อกใน MELD แอปเดสก์ท็อป Social Stream หรือแอปที่ฝังเบราว์เซอร์อื่น อาจเห็นสี่เหลี่ยมสีเทาขนาดใหญ่และแถบเมนูด้านล่าง แผงด็อกทำงานอยู่ เพียงแต่พื้นหลังหน้ายังไม่โปร่งใส",
+    "If the Dock URL is opened in MELD, the Social Stream Ninja desktop app, or another browser container, it may show a large grey rectangle and a bottom menu bar. The Dock is working; its page background is simply not transparent yet.": "หากเปิด URL แผงด็อกใน MELD แอปเดสก์ท็อป Social Stream Ninja หรือแอปที่ฝังเบราว์เซอร์อื่น อาจเห็นสี่เหลี่ยมสีเทาขนาดใหญ่และแถบเมนูด้านล่าง แผงด็อกทำงานอยู่ เพียงแต่พื้นหลังหน้ายังไม่โปร่งใส",
     "If the Grey Box Remains": "หากกล่องสีเทายังอยู่",
     "Make the chat Dock transparent and hide its bottom menu when you are not using OBS.": "ทำให้แผงด็อกแชตโปร่งใสและซ่อนเมนูด้านล่างเมื่อไม่ได้ใช้ OBS",
     "OBS Browser Sources are transparent by default, so this manual setting is mainly needed for MELD, desktop overlay windows, and other non-OBS browser containers.": "แหล่งข้อมูลเบราว์เซอร์ใน OBS โปร่งใสโดยค่าเริ่มต้น การตั้งค่านี้จึงจำเป็นหลัก ๆ สำหรับ MELD หน้าต่างโอเวอร์เลย์เดสก์ท็อป และแอปที่ฝังเบราว์เซอร์อื่นที่ไม่ใช่ OBS",

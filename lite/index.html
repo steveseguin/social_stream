@@ -27,6 +27,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Live Chat for Mobile and OBS | Social Stream Ninja Lite</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="../shared/utils/oauthSignOut.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -260,6 +261,7 @@
             <label class="activity-toggle"><input type="checkbox" id="reader-compact">Compact rows</label>
             <label class="activity-toggle"><input type="checkbox" id="reader-black">OLED black</label>
             <label class="activity-toggle"><input type="checkbox" id="reader-time">Show time</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-bottom">Newest messages at the bottom</label>
             <label class="activity-toggle" id="reader-wake-row" hidden><input type="checkbox" id="reader-wake">Keep screen awake</label>
             <label class="reader-field">Slow mode
               <select id="reader-delay" title="Space out new messages on this screen">
@@ -300,7 +302,7 @@
       <div class="activity__feed">
         <button type="button" id="reader-live" class="btn" hidden>Jump to live</button>
         <div id="activity-log" class="activity__log" role="log" aria-label="Recent activity" tabindex="0" aria-live="polite"></div>
-        <button type="button" id="activity-latest" class="btn" hidden>↑ Latest messages</button>
+        <button type="button" id="activity-latest" class="btn" hidden>Latest messages</button>
       </div>
     </section>
   </main>
@@ -322,6 +324,7 @@
 
   <iframe id="dock-relay" title="Dock relay" class="dock-relay" hidden aria-hidden="true"></iframe>
 
+  <script src="../shared/utils/oauthSignOut.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

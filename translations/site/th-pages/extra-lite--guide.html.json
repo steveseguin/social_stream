@@ -6,7 +6,7 @@
     ". The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.": " ตอนนี้หน้าจะแสดงแชตขาเข้าของตัวเองบนพื้นหลังโปร่งใส โดยไม่ต้องมีแท็บ Lite แผงด็อก หรือการเชื่อมต่อส่งต่ออื่น และไม่ส่งข้อมูลให้โอเวอร์เลย์อื่นในเซสชัน",
     "1. Set up your overlay": "1. ตั้งค่าโอเวอร์เลย์",
     "2. Choose your sources": "2. เลือกแหล่งข้อมูล",
-    "3. Use your existing Social Stream setup": "3. ใช้การตั้งค่า Social Stream ที่มีอยู่",
+    "3. Use your existing Social Stream Ninja setup": "3. ใช้การตั้งค่า Social Stream Ninja ที่มีอยู่",
     "A source is idle or shows an error": "แหล่งข้อมูลไม่ทำงานหรือแสดงข้อผิดพลาด",
     "Activity's": "ตัวเลือกของ Activity ได้แก่",
     "Add it under OBS's": "เพิ่มใน OBS ภายใต้",
