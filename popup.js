@@ -1281,11 +1281,11 @@ function decodeImportedCssParamValue(encodedValue) {
 	}
 }
 
-function getImportedParamCheckboxState(params, paramValue, allParamValues, targetId) {
+function getImportedParamCheckboxState(params, paramValue, allParamValues) {
 	var parts = String(paramValue || "").split("=");
 	var rawKey = parts.shift();
 	var expectedValue = parts.length ? parts.join("=") : null;
-	var effectiveKey = normalizeParamKey(rawKey, targetId);
+	var effectiveKey = normalizeParamKey(rawKey);
 	var values = params.getAll(effectiveKey);
 
 	if (!values.length) {
@@ -1398,11 +1398,6 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	var params = parsedUrl.searchParams;
-	if (targetId === 'hypemeter' && params.has('opacity')) {
-		var opacity = params.get('opacity') || '0.3';
-		if (!params.has('pageopacity') && parseFloat(opacity) > 0) params.set('pageopacity', opacity);
-		params.delete('opacity');
-	}
 	if (targetId === 'reactions') {
 		var minInput = document.getElementById('reactions-minlikes');
 		var minimum = validReactionMinimum(minInput, params.has('minlikes') ? params.get('minlikes') : minInput.defaultValue);
@@ -1426,7 +1421,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var loadedControlCount = 0;
 
 	checkboxes.forEach(function(element) {
-		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues, targetId);
+		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues);
 		if (nextChecked) {
 			loadedControlCount++;
 		}
@@ -1439,7 +1434,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var numberSelector = "[data-" + numberType + "]";
 	Array.prototype.slice.call(document.querySelectorAll(numberSelector)).forEach(function(element) {
 		var setting = element.dataset[numberType];
-		var effectiveKey = normalizeParamKey(setting, targetId);
+		var effectiveKey = normalizeParamKey(setting);
 		if (paramNum === 1 && !linkOwnedNumberKeys[effectiveKey]) {
 			return;
 		}
@@ -5707,7 +5702,7 @@ function renderHypePreview(frame, select) {
 		parent.style.setProperty('--topbar-background', bar);
 	}
 	doc.body.style.backgroundColor = color('pagebg');
-	doc.body.style.opacity = params.has('opacity') ? document.getElementById('hype-opacity-range').value : '';
+	doc.body.style.opacity = params.has('pageopacity') ? document.getElementById('hype-opacity-range').value : '';
 	if (params.has('nooutline')) parent.style.textShadow = 'none';
 	track.className = viewers && (chatters || likes) ? '' : 'short';
 	track.textContent = '';
@@ -9110,7 +9105,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     const parts = paramValue.split('=');
     const keyOnly = parts[0]; // e.g., 'scale' or 'darkmode'
     const valueInAttr = parts.length > 1 ? parts[1] : undefined; // e.g., '0.77' or undefined
-    const effectiveKey = normalizeParamKey(keyOnly, targetId);
+    const effectiveKey = normalizeParamKey(keyOnly);
     const isDockChroma = paramType === 'param1' && effectiveKey === 'chroma';
     if (targetId === 'reactions' && keyOnly === 'minlikes' && ele.checked) {
         const input = document.getElementById('reactions-minlikes');
@@ -10162,8 +10157,7 @@ function getPercentFromChromaValue(chromaValue) {
     return Math.max(0, Math.min(100, percent));
 }
 
-function normalizeParamKey(key, targetId) {
-    if (targetId === 'hypemeter' && key === 'opacity') return 'pageopacity';
+function normalizeParamKey(key) {
     return key === 'chromaalpha' || key === 'chromacolor' ? 'chroma' : key;
 }
 
@@ -10222,7 +10216,7 @@ function handleNumberSetting(ele, sync) {
             (targetId === 'leaderboard' && (settingValue === 'updateinterval' || settingValue === 'rotateinterval'));
         if (isStandaloneNumber || (checkbox && checkbox.checked)) {
             const targetElement = document.getElementById(targetId);
-            const effectiveKey = normalizeParamKey(settingValue, targetId);
+            const effectiveKey = normalizeParamKey(settingValue);
             targetElement.raw = removeQueryParamWithValue(targetElement.raw, effectiveKey);
             let valueForParam = ele.value;
             if (settingValue === 'chromaalpha') {

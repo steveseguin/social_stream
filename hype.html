@@ -449,26 +449,12 @@ if (urlParams.has("transparent")) {
 if (pageBgParam) {
     document.documentElement.style.setProperty("--background-color", pageBgParam, "important");
 }
-// Older links with opacity=0 were visible because the fade-in overrode body opacity.
-var pageOpacity = urlParams.get("pageopacity");
-if (pageOpacity === null && urlParams.has("opacity")) {
-    var legacyOpacity = urlParams.get("opacity") || "0.3";
-    if (parseFloat(legacyOpacity) > 0) pageOpacity = legacyOpacity;
-}
-if (pageOpacity !== null) {
-    html.style.opacity = pageOpacity || "0.3";
-    // Chromium paints solid canvas colors outside root opacity. Keep the color in the image layers.
-    if (computedStyle.opacity < 1 && (pageBgParam || body.style.backgroundColor)) {
-        var pageColor = getComputedStyle(body).backgroundColor;
-        body.style.backgroundColor = "transparent";
-        var paintPageBackground = function () {
-            body.style.backgroundImage = "";
-            var image = getComputedStyle(body).backgroundImage;
-            var fill = "linear-gradient(" + pageColor + ", " + pageColor + ")";
-            body.style.backgroundImage = image === "none" ? fill : image + ", " + fill;
-        };
-        paintPageBackground();
-        if (cssStylesheet) cssStylesheet.addEventListener("load", paintPageBackground);
+// The fade-in used to override legacy opacity values. Only an explicit pageopacity fades the tracker.
+if (urlParams.has("pageopacity")) {
+    html.style.opacity = urlParams.get("pageopacity") || "0.3";
+    if (computedStyle.opacity < 1 && (pageBgParam || body.style.backgroundColor) && computedStyle.backgroundImage === "none") {
+        // Keep the body color inside the fade while allowing OBS to override it with transparent CSS.
+        html.style.backgroundImage = "linear-gradient(transparent, transparent)";
     }
 }
 if (urlParams.has("nooutline")) {

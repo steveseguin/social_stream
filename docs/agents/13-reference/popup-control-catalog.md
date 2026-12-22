@@ -807,7 +807,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `onlyquestions` | Only show messages marked as questions | dock / param1 / dock |
 | `onlysupporters` | Only include supporters | credits / param13 / credits |
 | `onlytwitch` | Only show Twitch messages (no other sources) | dock / param1 / dock • overlay / param2 / overlay |
-| `opacity` | Page opacity 0.30 / Page opacity / Panel opacity 1.00 / Panel opacity | dock / numbersetting • dock / param1 / dock • hypemeter / numbersetting4, param4 / hypemeter • meta / numbersetting29, param29 / hypetrain • meta / numbersetting24, param24 / meta • waitlist / numbersetting5, param5 / waitlist |
+| `opacity` | Page opacity 0.30 / Page opacity / Panel opacity 1.00 / Panel opacity | dock / numbersetting • dock / param1 / dock • meta / numbersetting29, param29 / hypetrain • meta / numbersetting24, param24 / meta • waitlist / numbersetting5, param5 / waitlist |
 | `openai` | Capture OpenAI chat | global / setting |
 | `openaicustommodelx` | Custom model name | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
 | `openaicustomvoice` | Custom voice name | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
@@ -831,6 +831,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
 | `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
+| `pageopacity` | Page opacity 0.30 / Page opacity | hypemeter / numbersetting4, param4 / hypemeter |
 | `palbottom` | Bottom offset (px) | games / optionparam20 / Pixel Pals |
 | `palbubbles` | Chat bubbles | games / optionparam20 / Pixel Pals |
 | `palcast` | Automatic cast | games / optionparam20 / Crossover Arcade |
