@@ -225,6 +225,7 @@
 		chatObserverTarget = target;
 		previous = [];
 		if (!target){ return; }
+		keepChatActive();
 		processRender(true);
 		observer.observe(target, { childList: true, subtree: true, characterData: true,
 			attributes: true, attributeFilter: ["src", "data-watch-chat-menu"] });
@@ -235,81 +236,84 @@
 		if (!chatObserverTarget || !chatObserverTarget.isConnected || channel !== location.pathname){ attachObserver(); }
 	}, 1000);
 
-	///////// the following is a loopback webrtc trick to get chrome to not throttle this tab when not visible.
-	try {
-		var receiveChannelCallback = function (event) {
-			remoteConnection.datachannel = event.channel;
-			remoteConnection.datachannel.onmessage = function (e) {};
-			remoteConnection.datachannel.onopen = function (e) {};
-			remoteConnection.datachannel.onclose = function (e) {};
-			setInterval(function () {
-				remoteConnection.datachannel.send("KEEPALIVE");
-			}, 1000);
-		};
-		var errorHandle = function (e) {};
-		var localConnection = new RTCPeerConnection();
-		var remoteConnection = new RTCPeerConnection();
-		localConnection.onicecandidate = e => !e.candidate || remoteConnection.addIceCandidate(e.candidate).catch(errorHandle);
-		remoteConnection.onicecandidate = e => !e.candidate || localConnection.addIceCandidate(e.candidate).catch(errorHandle);
-		remoteConnection.ondatachannel = receiveChannelCallback;
-		localConnection.sendChannel = localConnection.createDataChannel("sendChannel");
-		localConnection.sendChannel.onopen = function (e) {
-			localConnection.sendChannel.send("CONNECTED");
-		};
-		localConnection.sendChannel.onclose = function (e) {};
-		localConnection.sendChannel.onmessage = function (e) {};
-		localConnection
-			.createOffer()
-			.then(offer => localConnection.setLocalDescription(offer))
-			.then(() => remoteConnection.setRemoteDescription(localConnection.localDescription))
-			.then(() => remoteConnection.createAnswer())
-			.then(answer => remoteConnection.setLocalDescription(answer))
-			.then(() => {
-				localConnection.setRemoteDescription(remoteConnection.localDescription);
-				console.log("KEEP ALIVE TRICk ENABLED");
-			})
-			.catch(errorHandle);
-	} catch (e) {
-		console.log(e);
-	}
+	// Start the background-tab workaround only when there is a chat to capture.
+	function keepChatActive(){
+		if (keepChatActive.started){ return; }
+		keepChatActive.started = true;
+		try {
+			var receiveChannelCallback = function (event) {
+				remoteConnection.datachannel = event.channel;
+				remoteConnection.datachannel.onmessage = function (e) {};
+				remoteConnection.datachannel.onopen = function (e) {};
+				remoteConnection.datachannel.onclose = function (e) {};
+				setInterval(function () {
+					remoteConnection.datachannel.send("KEEPALIVE");
+				}, 1000);
+			};
+			var errorHandle = function (e) {};
+			var localConnection = new RTCPeerConnection();
+			var remoteConnection = new RTCPeerConnection();
+			localConnection.onicecandidate = e => !e.candidate || remoteConnection.addIceCandidate(e.candidate).catch(errorHandle);
+			remoteConnection.onicecandidate = e => !e.candidate || localConnection.addIceCandidate(e.candidate).catch(errorHandle);
+			remoteConnection.ondatachannel = receiveChannelCallback;
+			localConnection.sendChannel = localConnection.createDataChannel("sendChannel");
+			localConnection.sendChannel.onopen = function (e) {
+				localConnection.sendChannel.send("CONNECTED");
+			};
+			localConnection.sendChannel.onclose = function (e) {};
+			localConnection.sendChannel.onmessage = function (e) {};
+			localConnection
+				.createOffer()
+				.then(offer => localConnection.setLocalDescription(offer))
+				.then(() => remoteConnection.setRemoteDescription(localConnection.localDescription))
+				.then(() => remoteConnection.createAnswer())
+				.then(answer => remoteConnection.setLocalDescription(answer))
+				.then(() => {
+					localConnection.setRemoteDescription(remoteConnection.localDescription);
+					console.log("KEEP ALIVE TRICk ENABLED");
+				})
+				.catch(errorHandle);
+		} catch (e) {
+			console.log(e);
+		}
 
-	function preventBackgroundThrottling() {
-		window.onblur = null;
-		window.blurred = false;
-		document.hidden = false;
-		document.mozHidden = false;
-		document.webkitHidden = false;
+		function preventBackgroundThrottling() {
+			window.onblur = null;
+			window.blurred = false;
+			document.hidden = false;
+			document.mozHidden = false;
+			document.webkitHidden = false;
 
-		document.hasFocus = () => true;
-		window.onFocus = () => true;
+			document.hasFocus = () => true;
+			window.onFocus = () => true;
 
-		Object.defineProperties(document, {
-			mozHidden: { value: false, configurable: true },
-			msHidden: { value: false, configurable: true },
-			webkitHidden: { value: false, configurable: true },
-			hidden: { value: false, configurable: true, writable: true },
-			visibilityState: {
-				get: () => "visible",
-				configurable: true
-			}
+			Object.defineProperties(document, {
+				mozHidden: { value: false, configurable: true },
+				msHidden: { value: false, configurable: true },
+				webkitHidden: { value: false, configurable: true },
+				hidden: { value: false, configurable: true, writable: true },
+				visibilityState: {
+					get: () => "visible",
+					configurable: true
+				}
+			});
+		}
+
+		const events = [
+			"visibilitychange",
+			"webkitvisibilitychange",
+			"blur",
+			"mozvisibilitychange",
+			"msvisibilitychange"
+		];
+
+		events.forEach(event => {
+			window.addEventListener(event, (e) => {
+				e.stopImmediatePropagation();
+				e.preventDefault();
+			}, true);
 		});
+
+		setInterval(preventBackgroundThrottling, 200);
 	}
-
-	const events = [
-		"visibilitychange",
-		"webkitvisibilitychange",
-		"blur",
-		"mozvisibilitychange",
-		"msvisibilitychange"
-	];
-
-	events.forEach(event => {
-		window.addEventListener(event, (e) => {
-			e.stopImmediatePropagation();
-			e.preventDefault();
-		}, true);
-	});
-
-	setInterval(preventBackgroundThrottling, 200);
-
 })();
