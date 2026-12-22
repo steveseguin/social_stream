@@ -281,6 +281,7 @@
                     <p><strong>Older installs:</strong> OBS 27 and the old obs-websocket 4.x plugin usually use port <code>4444</code>. Social Stream Ninja Flow Actions use the v5 request model, so <code>4444</code> setups are not compatible without upgrading OBS / obs-websocket.</p>
                 </div>
                 <div class="callout danger" style="margin-top: 14px;">
+                    <p><strong>Chrome on the same computer as OBS:</strong> If Chrome asks whether to let this trusted site access apps on this computer, allow it to connect to OBS. If the first attempt fails, click <strong>Connect</strong> again. If you previously blocked access, check this site’s permission in Chrome.</p>
                     <p><strong>Browser note:</strong> some external browsers block <code>ws://</code> from an <code>https://</code> page. If that happens, use this from OBS Browser Source or point it at a secure websocket endpoint.</p>
                 </div>
             </section>
@@ -436,12 +437,15 @@
 
         let obs = null;
 
-        function getCompatibilityHint(url) {
+        function getCompatibilityHint(url, connectionFailed = false) {
             const hints = [];
             if (String(url || '').includes(':4444')) {
                 hints.push('Port 4444 usually indicates obs-websocket 4.x. This tester expects the v5 API from OBS 28+.');
             }
             if (window.location.protocol === 'https:' && /^ws:\/\//i.test(url || '')) {
+                if (connectionFailed && /^ws:\/\/127\.0\.0\.1:4455\/?$/i.test(String(url || ''))) {
+                    hints.push('If Chrome asks whether to let this trusted site access apps on this computer, allow it to connect to OBS, then click Connect again. If access was blocked, check this site’s permission in Chrome.');
+                }
                 hints.push('Some browsers block ws:// from an https:// page.');
             }
             return hints.join(' ');
@@ -536,7 +540,7 @@
                 log('OBS connection failed.', {
                     url,
                     error: message,
-                    hint: getCompatibilityHint(url)
+                    hint: getCompatibilityHint(url, true)
                 });
                 return null;
             }
