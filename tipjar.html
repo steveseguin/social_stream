@@ -4425,7 +4425,7 @@
             let match = String(raw).trim().match(/^(?:tier\s*)?([123])(?:000)?$/i);
             if (!match && !data.tier && !meta.tier) {
                 const notice = String(data.chatmessage || '').split(' - ')[0];
-                match = notice.match(/\b(?:subscribed at|resubscribed at|gifted (?:a|\d+))\s+tier\s*([123])\b/i);
+                match = notice.match(/\b(?:subscribed at|resubscribed at|gifted (?:a|\d+)|gifting \d+)\s+tier\s*([123])\b/i);
             }
             const tier = 'tier' + (match ? match[1] : '1');
             return readNumberParam('twitch' + tier, getGiftValue('twitch', tier), 0);
