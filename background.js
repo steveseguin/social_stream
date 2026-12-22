@@ -18214,9 +18214,12 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	if (control === "pinMessage" || control === "unpinMessage") {
 		const tabId = Number(payload.tid);
 		if (payload.type !== "twitch" || !Number.isInteger(tabId) || tabId <= 0) return;
-		sendSourceControlMessageToTab(tabId, {
-			type: "SOURCE_CONTROL", control: control, platform: "twitch", payload: payload
-		}, new Set(["twitch"]));
+		// SSApp exposes its source windows through tabs.query, without tabs.get.
+		chrome.tabs.query({}, function (tabs) {
+			const tab = (tabs || []).find(entry => entry.id === tabId);
+			if (chrome.runtime.lastError || !tab || getWebsocketSourcePlatformFromUrl(tab.url) !== "twitch") return;
+			chrome.tabs.sendMessage(tab.id, { type: "SOURCE_CONTROL", control, platform: "twitch", payload }, function () { chrome.runtime.lastError; });
+		});
 		return;
 	}
 	const platforms = new Set(getSourceControlPlatforms(payload.type || payload.platform || ""));
