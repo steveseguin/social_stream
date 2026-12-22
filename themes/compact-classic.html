@@ -25,6 +25,7 @@ URL PARAMETERS:
   limitbadges=N     show the first N badges per message (maxbadges also works)
   monoicons         grayscale platform icons and badges
   chatcolors=all    assign a consistent color to each viewer (missing = only uncolored names)
+  namecolors=kick:53fc18,youtube:all,twitch:missing  override name colors per platform
   avoidcolors=HEX   skip hues near comma-separated hex colors when generating name colors
   chatname=%23RRGGBB  set a fixed name color
   stripmemberships  hide membership labels on sub/member notices (plain chat never shows one)
@@ -58,6 +59,7 @@ Keep this file Chrome-80 friendly: no <script type="module">, no top-level impor
 <script src="../libs/objects.js"></script>
 <script src="../shared/utils/chatHtml.js"></script>
 <script src="../shared/utils/chatBadges.js"></script>
+<script src="../shared/config/name-colors.js"></script>
 <link rel="stylesheet" href="../shared/utils/chatBadges.css">
 <script type="text/javascript" src="../js/local-server-url.js"></script>
 <script src="../shared/utils/chatOverlayFilters.js"></script>
@@ -314,12 +316,14 @@ body.ultra .content-img {
 </div>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
+    var platformColors = window.SSNNameColors ? SSNNameColors.read(urlParams.get("namecolors")) : Object.create(null);
+    if (Object.keys(platformColors).length) document.body.classList.add("classic-platform-colors");
     var nameMode = urlParams.get("chatcolors");
     if (urlParams.has("randomcolorall")) nameMode = "all";
     else if (urlParams.has("randomcolor")) nameMode = "missing";
     if (nameMode === "all" || nameMode === "missing") document.body.classList.add("classic-name-colors");
 </script>
-<script src="../shared/config/chat-overlay-style.js?v=7"></script>
+<script src="../shared/config/chat-overlay-style.js?v=8"></script>
 <script>
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
     // Transport migration guard: only pages with full server parity may skip the legacy bridge.
@@ -671,38 +675,7 @@ body.ultra .content-img {
         return hideBadges ? "" : SocialStreamBadges.render(data.chatbadges, { limit: badgeLimit });
     }
 
-    // Build the allowed hues once. A magenta key also affects nearby pinks and purples.
-    function nameHues() {
-        var excluded = [];
-        var avoid = urlParams.get("avoidcolors") || "";
-        if (avoid && (typeof rgbToHsl !== "function" || typeof hexToRgb !== "function")) return [];
-        var colors = avoid.split(",", 12);
-        colors.forEach(function (value) {
-            var hex = value.trim().replace(/^#/, "");
-            if (!/^[0-9a-f]{6}$/i.test(hex)) return;
-            var rgb = hexToRgb(hex);
-            var hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-            if (hsl.s) excluded.push(hsl.h * 360);
-        });
-        var hues = [];
-        for (var hue = 0; hue < 360; hue++) {
-            var allowed = excluded.every(function (key) {
-                var distance = Math.abs(hue - key);
-                return Math.min(distance, 360 - distance) > 45;
-            });
-            if (allowed) hues.push(hue);
-        }
-        return hues;
-    }
-    var hues = document.body.classList.contains("classic-name-colors") ? nameHues() : null;
-    function viewerColor(data) {
-        if (!hues.length) return "var(--classic-neutral, #fff)";
-        var id = String(data.userid || data.username || data.chatname).toLowerCase();
-        var hash = 0;
-        for (var i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) | 0;
-        var hue = hues[(Math.imul(hash, 2654435761) >>> 0) % hues.length];
-        return "hsl(" + hue + ", 90%, var(--classic-lightness, 72%))";
-    }
+    var hues = window.SSNNameColors && SSNNameColors.allowedHues(urlParams.get("avoidcolors"));
 
     // Cross-transport dedupe: in server mode the same feed message can arrive over both
     // the websocket relay and the VDO.Ninja bridge; render only the first copy.
@@ -772,7 +745,12 @@ body.ultra .content-img {
         messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
-        if (hues && data.chatname && (nameMode === "all" || !nameColor)) nameColor = viewerColor(data);
+        var rule = platformColors[String(data.type || "").toLowerCase()];
+        var mode = rule || nameMode;
+        if (rule && rule !== "all" && rule !== "missing") nameColor = "#" + rule;
+        else if (window.SSNNameColors && data.chatname && (mode === "all" || (mode === "missing" && !nameColor))) {
+            nameColor = SSNNameColors.viewerColor(data, hues);
+        }
         if (!nameColor && typeof getColorFromType === 'function' && data.type) {
             try { nameColor = getColorFromType(data.type); } catch (e) {}
         }
@@ -787,7 +765,7 @@ body.ultra .content-img {
             ? "<img class='source-icon' src='https://socialstream.ninja/sources/images/" + safeType + ".png' alt='" + safeType + "' onerror=\"this.style.display='none'\">" : "";
         var badgesHtml = buildBadges(data);
         var nameHtml = data.chatname
-            ? "<span class='name' style='color:" + nameColor + "'>" + escapeHtml(data.chatname) + "</span>" : "";
+            ? "<span class='name" + (rule ? " platform-name" : "") + "' style='color:" + nameColor + "'>" + escapeHtml(data.chatname) + "</span>" : "";
         var donation = data.hasDonation || data.donation || "";
         var colonHtml = (data.chatname && (data.chatmessage || donation)) ? "<span class='colon'>:</span>" : "";
         // As in the dock, a member's ordinary chat has no label. Notices keep theirs.

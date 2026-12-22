@@ -1507,6 +1507,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 			saveImportedLinkControl(element, textType, setting, importedValue);
 		}
 		handleColorAndPalette(element);
+		if (setting === "namecolors") element.dispatchEvent(new Event("namecolors-loaded"));
 		if (setting === "sourceicons") element.dispatchEvent(new Event("sourceicons-loaded"));
 		if (commaTagInputs.indexOf(element.id) !== -1) {
 			refreshCommaTagInput(element.id);
@@ -5068,6 +5069,7 @@ function showAppliedChatPreset(changes) {
       if (field.id === "spotlight-currency") ensureSelectValueOption(field, change.value);
       if (field.type === "checkbox") field.checked = change.value;
       else field.value = change.value;
+      if (change.key === "namecolors") field.dispatchEvent(new Event("namecolors-loaded"));
       if (change.key === "overlayPreset") syncChatOverlayTemplateConfig(change.value);
       else if (change.key !== "chatPageBackgrounds") updateSettings(field, false);
     });
@@ -5099,6 +5101,10 @@ function openChatPresetEditor() {
 function openChatOverGameplay() {
   if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
   ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
+}
+
+function classicGeneratesNames(mode) {
+  return ChatOverlayEditor.generatesNames(mode, document.getElementById("classic-platform-colors").value);
 }
 
 function syncChatOverlayTemplateConfig(templatePath) {
@@ -5135,7 +5141,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
     const mode = document.getElementById("classic-name-colors").value;
     document.getElementById("classic-badge-limit").parentNode.hidden = document.getElementById("popup-30-nobadges").checked;
     document.getElementById("classic-name-color").hidden = mode !== "fixed";
-    document.getElementById("classic-avoid-colors").parentNode.hidden = mode !== "all" && mode !== "missing";
+    document.getElementById("classic-avoid-colors").parentNode.hidden = !classicGeneratesNames(mode);
   }
   const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
     (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
@@ -5252,7 +5258,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   // Classic and Ultra share a renderer. Only include active controls on those two links.
   const classic = document.getElementById("classic-chat-options");
   if (classic && (page === "themes/compact-classic.html" || /\/themes\/compact-classic\.html\?/.test(templateElement.raw))) {
-    ["limitbadges", "monoicons", "chatcolors", "chatname", "avoidcolors"].forEach(function (key) {
+    ["limitbadges", "monoicons", "chatcolors", "chatname", "avoidcolors", "namecolors"].forEach(function (key) {
       templateParams.delete(key);
     });
     if (page === "themes/compact-classic.html") {
@@ -5266,8 +5272,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
         useField("chatname", "classic-name-color");
       } else if (mode === "all" || mode === "missing") {
         templateParams.set("chatcolors", mode);
-        useField("avoidcolors", "classic-avoid-colors");
       }
+      useField("namecolors", "classic-platform-colors");
+      if (classicGeneratesNames(mode)) useField("avoidcolors", "classic-avoid-colors");
     }
   }
   // Keep Homepage Chat's saved layout out of the other compact styles.
@@ -5966,6 +5973,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             if (ele) {
                 ele.value = settingObj[textParamKey];
                 updateSettings(ele, sync);
+                if (key === "namecolors") ele.dispatchEvent(new Event("namecolors-loaded"));
                 if (key === "sourceicons") ele.dispatchEvent(new Event("sourceicons-loaded"));
 
                 const paramEle = document.querySelector(`input[data-param${paramNum}='${key}']`);
@@ -14855,6 +14863,11 @@ async function testThermalPrinterAlignment() {
 }
 
 document.addEventListener("DOMContentLoaded", async function(event) {
+    if (window.setupNameColorPicker) {
+        document.querySelectorAll("details.name-color-picker").forEach(function (panel) {
+            setupNameColorPicker(panel, panel.querySelector("input"), updateSettings);
+        });
+    }
     ['espeak', 'piper'].forEach(function (provider) {
         const original = document.getElementById(provider + 'VoiceSelect');
         const spotlight = document.getElementById('spotlight-' + provider + 'voice');

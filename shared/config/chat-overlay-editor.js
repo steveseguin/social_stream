@@ -7,7 +7,7 @@ var ChatOverlayEditor = (function () {
         "spotlightlook spotlightmotion spotlightstats platformcounts platformlikes nodeltas spotlightlang currency jumbo " +
         "hidecommands showonlydonos stripreplyto showdeleted hidefollows hideraids rankperiod notopdonors giftburst " +
         "viewermilestone hypehighlights noraidcards bigtip cardseconds chroma chatpagebg ln " +
-        "limitbadges monoicons chatcolors avoidcolors " +
+        "limitbadges monoicons chatcolors avoidcolors namecolors " +
         "chattext chatname chatnamesize chatshadow chatbold chatsquare chatavatar chaticonsize chatmotion " +
         "chatbg chatopacity chatgap chatpadding chatradius chatborder chatedge artheight motion physics presetoverrides " +
         "height safetop safebottom safeleft saferight namesize avatarsize square opacity radius gap padding inset " +
@@ -77,6 +77,10 @@ var ChatOverlayEditor = (function () {
             params.delete("avatar");
             params.delete("noavatar");
         }
+    }
+
+    function generatesNames(mode, rules) {
+        return mode === "all" || mode === "missing" || /:(all|missing)\s*(,|$)/i.test(rules);
     }
 
     function marginsDisabled(value) {
@@ -264,6 +268,10 @@ var ChatOverlayEditor = (function () {
                 put(key, type, input.value);
             } else if (name === "chatname" && type === "textparam30") {
                 if (/^#[a-f0-9]{6}$/i.test(value)) put(key, type, value);
+            } else if (name === "namecolors" && type === "textparam30") {
+                if (!value || (value.length <= 4096 && value.split(",").every(function (entry) {
+                    return /^[a-z0-9][a-z0-9_-]*:(all|missing|[a-f0-9]{6})$/i.test(entry.trim());
+                }))) put(key, type, value || "");
             } else if (name === "avoidcolors" && type === "textparam30") {
                 if (!value || (value.length <= 96 && value.split(",").every(function (hex) {
                     return /^#?[a-f0-9]{6}$/i.test(hex.trim());
@@ -299,7 +307,7 @@ var ChatOverlayEditor = (function () {
     }
 
     return { normalizeChatOptions: normalizeChatOptions, setArtwork: setArtwork, marginsDisabled: marginsDisabled,
-        normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
+        generatesNames: generatesNames, normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
         pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground, needsTransparentWindow: needsTransparentWindow,
         popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

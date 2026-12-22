@@ -299,6 +299,8 @@
                 // Template links inherit main-chat options when built by the popup.
                 importControls((schema.groups[1] || []).filter(function (control) {
                     var key = control.key.split('=')[0];
+                    // The Dock and Classic store their username choices independently.
+                    if (key === 'namecolors' || key === 'avoidcolors') return false;
                     return !used.has(key === 'chromaalpha' ? 'chroma' : key);
                 }));
             }

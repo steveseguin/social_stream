@@ -24,6 +24,7 @@
 		<script type="text/javascript" src="./libs/objects.js"></script>
 <script src="./shared/utils/chatBadges.js"></script>
 <script src="./shared/config/source-icons.js"></script>
+<script src="./shared/config/name-colors.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
 <link data-dock-style rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
@@ -4123,7 +4124,8 @@
 				});
 			}
 			var showbadges = true;
-			var colorized = false;
+			var platformNameColors = urlParams.has("namecolors") && window.SSNNameColors ? SSNNameColors.read(urlParams.get("namecolors")) : null;
+			var nameHues = window.SSNNameColors && SSNNameColors.allowedHues(urlParams.get("avoidcolors"));
 			var nameColorMode = "none";
 			var horizontal = false;
 			var horizontalReverse = false;
@@ -5746,7 +5748,6 @@
 			} else if (urlParams.has("colorednames") || urlParams.has("color")) {
 				nameColorMode = "supplied";
 			}
-			colorized = nameColorMode !== "none";
 
 			if (urlParams.has("largecontent")) {
 				var largeContentScale = parseFloat(urlParams.get("largecontent"));
@@ -7839,13 +7840,16 @@
 			}
 
 			function getDockNameColor(data) {
-				if (!data || !data.chatname || !colorized) {
-					return "";
-				}
+				if (!data || !data.chatname) return "";
+				var rule = platformNameColors && platformNameColors[String(data.type || "").toLowerCase()];
+				var mode = rule || nameColorMode;
+				if (mode === "none") return "";
+				if (rule && rule !== "all" && rule !== "missing") return "#" + rule;
 
 				// Source colours land in a style attribute; an invalid value counts as missing.
 				var suppliedColor = data.nameColor ? sanitizeRelayCssColor(data.nameColor) : "";
-				if (nameColorMode === "all" || (nameColorMode === "missing" && !suppliedColor)) {
+				if (mode === "all" || (mode === "missing" && !suppliedColor)) {
+					if (nameHues) return SSNNameColors.viewerColor(data, nameHues);
 					var identity = data.userid || data.username || data.chatname;
 					return getColorFromString(String(identity).toLowerCase());
 				}

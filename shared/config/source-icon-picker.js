@@ -10,16 +10,8 @@
     const choices = el('choices');
     const status = el('status');
     const requests = new Map();
-    const brands = {tiktok:'TikTok', twitch:'Twitch', youtube:'YouTube', youtubeshorts:'YouTube Shorts', kick:'Kick', facebook:'Facebook', instagram:'Instagram', instagramlive:'Instagram Live', zoom_poll:'Zoom poll', obs:'OBS'};
-    const label = key => brands[key] || formatSourceLabel(key);
+    const label = icons.platformLabel;
     let lastChoices = '';
-
-    function platforms(config) {
-        const pinned = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook', 'instagram'];
-        const others = new Set(icons.platforms.concat('zoom_poll', 'external', 'obs', 'ftjmedia', config.only || [], Object.keys(config.sources)));
-        for (const key of pinned) others.delete(key);
-        return pinned.concat(Array.from(others).sort());
-    }
 
     function setSources(input, keys) {
         const previous = input.value;
@@ -32,7 +24,7 @@
     function render() {
         if (!panel.open) return;
         const config = icons.read(field.value);
-        const keys = platforms(config);
+        const keys = icons.platformKeys((config.only || []).concat(Object.keys(config.sources)));
         setSources(select, keys);
         const key = select.value;
         const entry = config.sources[key] || {};

@@ -5660,6 +5660,14 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                     <input type="color" aria-labelledby="dock_name_color_label" data-color="dock_name_color" id="dock_name_color_palette" class="colorPicker" />
                                 </div>
+                                <details class="name-color-picker popup-settings-panel popup-subsection" data-search-row data-search-label="Name colors by platform" data-keywords="custom username colors by source YouTube Twitch Kick Discord TikTok random fallback">
+                                    <summary>Name colors by platform</summary>
+                                    <input type="text" id="dock-platform-colors" data-textparam1="namecolors" hidden>
+                                </details>
+                                <div class="textInputContainer" title="Skip these colors and nearby shades when generating names. Enter hex colors separated by commas." data-keywords="chroma key exclude pink purple">
+                                    <input type="text" id="dock-avoid-colors" class="textInput instant" data-textparam1="avoidcolors" autocomplete="off" placeholder="ff00ff, 9147ff" maxlength="96" />
+                                    <label for="dock-avoid-colors">Colors to avoid (hex)</label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -17482,6 +17490,10 @@ details.wrapper[open] > .collapsible-text {
                                         </div>
                                         <input type="color" class="colorPicker" id="classic-name-color" aria-label="Name color" data-textparam30="chatname" value="#38bdf8" hidden />
                                     </div>
+                                    <details class="name-color-picker popup-settings-panel popup-subsection" data-search-row data-search-label="Name colors by platform" data-keywords="custom username colors by source YouTube Twitch Kick Discord TikTok random fallback">
+                                        <summary>Name colors by platform</summary>
+                                        <input type="text" id="classic-platform-colors" data-textparam30="namecolors" hidden>
+                                    </details>
                                     <div class="textInputContainer" hidden title="Skip these colors and nearby shades when generating names. Enter hex colors separated by commas." data-keywords="chroma key exclude pink purple">
                                         <label for="classic-avoid-colors">Colors to avoid (hex)</label>
                                         <input class="textInput" id="classic-avoid-colors" data-textparam30="avoidcolors" type="text" autocomplete="off" placeholder="ff00ff, 9147ff" maxlength="96" />
@@ -19763,19 +19775,21 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/packs.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=chat8">
+        <link rel="stylesheet" href="popup-ui.css?v=chat9">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=11"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=12"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
         <script src="shared/utils/linkPrivacy.js?v=privacy4"></script>
-        <script type="text/javascript" src="popup.js?v=classic1"></script>
-        <script src="shared/config/source-icons.js"></script>
-        <script src="shared/config/source-icon-picker.js"></script>
+        <script type="text/javascript" src="popup.js?v=namecolors1"></script>
+        <script src="shared/config/source-icons.js?v=2"></script>
+        <script src="shared/config/name-colors.js"></script>
+        <script src="shared/config/name-color-picker.js"></script>
+        <script src="shared/config/source-icon-picker.js?v=2"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>

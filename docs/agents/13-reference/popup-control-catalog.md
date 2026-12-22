@@ -122,7 +122,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `autostart` | Start listening when the page opens / Start automatically when the page loads | captions / param34 / captions • timer / param26 / timer |
 | `autoyoutubememberchat` | Auto-feature YouTube monthly member chat | dock / param1 / dock |
 | `avatar` | Show avatars | chatoverlaytemplate / param30 / chatoverlaytemplate |
-| `avoidcolors` | Colors to avoid (Compact Classic and Ultra) | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
+| `avoidcolors` | Colors to avoid (hex) | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Compact Classic and Ultra) |
 | `backdrop` | Background | giveaway / optionparam14 / giveaway |
 | `bademotes` | Emotes to filter out. eg: 🍆💩 | emoteswall / param3, textparam3 / emoteswall |
 | `badgebytitle` | Place platform badge beside alert title | multialerts / param25 / multialerts |
@@ -727,6 +727,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `namebubbleradius` | Name bubble radius (px) | dock / textparam1 / dock |
 | `namebubbletext` | Name bubble text color | dock / textparam1 / dock |
 | `namecolor` | Default name font color | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Spotlight Chat) |
+| `namecolors` | Name colors by platform | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Compact Classic and Ultra) |
 | `namefilter` | Alt-keyword filter will match on name-only | dock / param1 / dock |
 | `nanoedgevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `neurosync` | Send TTS as PCM audio to 127.0.0.1:5000 instead | ai / param10 / chatbot • dock / param1 / dock |

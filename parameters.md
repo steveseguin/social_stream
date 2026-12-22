@@ -59,6 +59,8 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `color` or `colorednames` | boolean | Displays username colors supplied by the source |
 | `randomcolor` | boolean | Preserves supplied username colors and deterministically generates a color when one is missing |
 | `randomcolorall` | boolean | Deterministically generates every username color, overriding supplied colors |
+| `namecolors` | platform rules | Override name colors per platform, e.g. `kick:53fc18,youtube:all,twitch:missing`. Use six hex digits, `all` to generate every color, or `missing` to fill in missing colors. |
+| `avoidcolors` | hex colors | Skip nearby hues when generating name colors, e.g. `ff00ff,9147ff`. Supplied and fixed colors are unchanged. |
 | `fontcolor` | hex color | Overrides the body text color |
 | `namecolor` | hex color | Overrides the username text color |
 | `fontweight` | number or keyword | Sets font weight for message text |

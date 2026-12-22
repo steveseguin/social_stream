@@ -208,11 +208,19 @@
                 </div>
 
                 <div class="guide-card">
+                    <h3 id="platforms">Choose colors by platform</h3>
+                    <p>Open <strong>Name colors by platform</strong> under <strong>Username colors</strong> in the Dock or <strong>Overlay Theme Options</strong> in <a href="overlay-template-quick-start.html#compact-classic">Compact Classic and Ultra</a>. Each link has its own settings.</p>
+                    <p>Pick a platform. Choose <strong>One color</strong> and click the swatch, <strong>Random for all</strong> for a consistent color per viewer, or <strong>Fill missing</strong> to keep supplied colors and generate the rest. Choose <strong>Use default</strong> to remove that platform's override.</p>
+                    <p>For example, <code>&amp;namecolors=kick:53fc18,youtube:all,twitch:missing</code> makes Kick names green, generates colors for everyone on YouTube and fills in missing Twitch colors.</p>
+                    <p>For chroma keying, choose <strong>Generate colors for every name</strong> in the Dock or <strong>Random for all</strong> in Classic. Enter the key color in <strong>Colors to avoid (hex)</strong>, such as <code>ff00ff</code> for magenta. Only generated colors skip those shades. Pick fixed colors away from the key.</p>
+                </div>
+
+                <div class="guide-card">
                     <h3>If the names are still one color</h3>
                     <ol class="guide-steps">
-                        <li>Confirm one option is on under the Dock's <strong>Username colors</strong> section.</li>
+                        <li>Check the Dock's <strong>Username colors</strong> and any overrides under <strong>Name colors by platform</strong>.</li>
                         <li>For platforms without username colors, choose <strong>Generate colors for uncolored names</strong>.</li>
-                        <li>Check that the Dock URL contains <code>&amp;color</code>, <code>&amp;randomcolor</code>, or <code>&amp;randomcolorall</code>.</li>
+                        <li>Check that the Dock URL contains <code>&amp;color</code>, <code>&amp;randomcolor</code>, <code>&amp;randomcolorall</code>, or <code>&amp;namecolors=</code> with your platform choices.</li>
                         <li>Refresh any Dock tab or OBS Browser Source that was already open.</li>
                         <li>Check your custom CSS for a rule that forces every <code>.hl-name</code> to the same color.</li>
                     </ol>

@@ -335,6 +335,18 @@ window.createOverlayCustomizer = function (gallery) {
       mode.title = 'Fill missing keeps supplied name colors and generates the rest.';
       if (/^#[0-9a-f]{6}$/i.test(params.get('chatname'))) mode.value = 'fixed';
       color('chatname', 'Name color', '#38bdf8');
+      var picker = document.createElement('details');
+      picker.className = 'name-color-picker';
+      var heading = document.createElement('summary');
+      heading.textContent = 'Name colors by platform';
+      picker.appendChild(heading);
+      var rules = document.createElement('input');
+      rules.type = 'hidden';
+      rules.name = 'namecolors';
+      rules.value = params.get('namecolors') || '';
+      picker.appendChild(rules);
+      group.appendChild(picker);
+      setupNameColorPicker(picker, rules, change);
       var avoid = field('avoidcolors', 'Colors to avoid (hex)', 'text');
       avoid.placeholder = 'ff00ff, 9147ff';
       avoid.maxLength = 96;
@@ -429,7 +441,8 @@ window.createOverlayCustomizer = function (gallery) {
         var mode = fields.chatcolors.value;
         fields.limitbadges.disabled = fields.nobadges.checked;
         fields.chatname.parentNode.hidden = fields.chatname.disabled = mode !== 'fixed';
-        fields.avoidcolors.parentNode.hidden = fields.avoidcolors.disabled = mode !== 'all' && mode !== 'missing';
+        var generated = ChatOverlayEditor.generatesNames(mode, fields.namecolors.value);
+        fields.avoidcolors.parentNode.hidden = fields.avoidcolors.disabled = !generated;
       }
       if (fields.safe) {
         fields.safetop.disabled = fields.safebottom.disabled = fields.safeleft.disabled = fields.saferight.disabled = fields.safe.checked;
