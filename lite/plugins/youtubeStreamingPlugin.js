@@ -38,7 +38,7 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
       return;
     }
 
-    if (!this.isTokenValid()) {
+    if (!this.canUseToken()) {
       this.log('YouTube token expired; streaming cannot start.');
       return;
     }
@@ -53,7 +53,7 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
     client
       .start({
         chatId: this.liveChatId,
-        token: this.token
+        token: this.token.accessToken
       })
       .catch((error) => {
         if (this.state !== 'connected') {
@@ -71,9 +71,9 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
     const client = createYouTubeLiveChat({
       mode: 'stream',
       logger: createLogger(this),
-      tokenProvider: async () => this.token,
       chatIdResolver: async () => this.liveChatId,
-      fetchImplementation: (...args) => fetch(...args),
+      // Renew on the request itself so retries keep the stream's continuation token.
+      fetchImplementation: (url, options) => this.fetchYouTube(url, options),
       abortControllerFactory: () => new AbortController()
     });
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
 <script src="shared/utils/documentation.js"></script>
     <script type="application/ld+json">
     {
@@ -8,10 +9,23 @@
       "@type": "WebSite",
       "name": "Social Stream Ninja",
       "alternateName": "SSN",
-      "url": "https://socialstream.ninja/"
+      "url": "https://socialstream.ninja/",
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Social Stream Ninja",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "isAccessibleForFree": true,
+        "featureList": [
+          "Multistream chat for YouTube, Twitch, TikTok, Kick, Facebook Live and more",
+          "OBS chat dock and featured message overlays",
+          "Stream alerts and text-to-speech",
+          "Chat moderation and message relaying",
+          "Event Flow automation, polls and giveaways"
+        ]
+      }
     }
     </script>
-    <meta charset="UTF-8">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
@@ -37,24 +51,24 @@
     </script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Social Stream Ninja | One Live Chat for Every Platform</title>
-    <meta name="description" content="Bring 100+ chat sources together with custom OBS overlays, alerts, text-to-speech and Event Flow automation. Free, open source and yours to customize.">
-    <meta name="keywords" content="Social Stream Ninja, live chat, OBS overlay, custom overlays, stream alerts, event flow, self hosting, text to speech, chat relay, multi-platform chat, content creators, live streaming tools, youtube chat, twitch chat, facebook live">
+    <title>Social Stream Ninja | Multistream Chat and OBS Overlays</title>
+    <meta name="description" content="Combine YouTube, Twitch, TikTok, Kick and Facebook Live in one free chat dock. Show messages in OBS, play alerts and read chat aloud.">
+    <meta name="keywords" content="Social Stream Ninja, multistream chat, OBS chat dock, chat overlay, YouTube Live, Twitch, TikTok LIVE, Kick, Facebook Live, Instagram Live, Rumble, Discord, stream alerts, text-to-speech, chat relay, Event Flow">
     <meta name="author" content="Social Stream Ninja">
     <link rel="canonical" href="https://socialstream.ninja/">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://socialstream.ninja/">
-    <meta property="og:title" content="Social Stream Ninja | One Live Chat for Every Platform">
-    <meta property="og:description" content="Bring 100+ chat sources together with custom OBS overlays, alerts, text-to-speech and Event Flow automation. Free, open source and yours to customize.">
+    <meta property="og:title" content="Social Stream Ninja | Multistream Chat and OBS Overlays">
+    <meta property="og:description" content="Combine YouTube, Twitch, TikTok, Kick and Facebook Live in one free chat dock. Show messages in OBS, play alerts and read chat aloud.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/">
-    <meta name="twitter:title" content="Social Stream Ninja | One Live Chat for Every Platform">
-    <meta name="twitter:description" content="Bring 100+ chat sources together with custom OBS overlays, alerts, text-to-speech and Event Flow automation. Free, open source and yours to customize.">
+    <meta name="twitter:title" content="Social Stream Ninja | Multistream Chat and OBS Overlays">
+    <meta name="twitter:description" content="Combine YouTube, Twitch, TikTok, Kick and Facebook Live in one free chat dock. Show messages in OBS, play alerts and read chat aloud.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
 
     <link rel="icon" href="./icons/favicon.ico" type="image/x-icon">
@@ -83,7 +97,7 @@
 		gap: 1rem;
 		margin-top: 2.8rem;
 	}
-	.hero-proof span {
+	.hero-proof span, .hero-proof a {
 		padding: .65rem 1.1rem;
 		border: 1px solid var(--border-color);
 		border-radius: 999px;
@@ -92,6 +106,7 @@
 		font-size: 1.4rem;
 		font-weight: 600;
 	}
+	.hero-proof a { color: var(--primary-color); text-decoration: underline; text-underline-offset: .2em; }
 	.hero::after {
 		content: "";
 		position: absolute;
@@ -194,7 +209,7 @@
     <section class="hero">
         <div class="container">
             <div class="hero-content">
-                <h1>One live chat. Every platform. Your stream, your way.</h1>
+                <h1>One chat for all your streams.</h1>
                 <p>Bring messages from YouTube, Twitch, TikTok, Facebook, Kick, and more into one dashboard. Make it your own with custom overlays, alerts, text-to-speech, and automation.</p>
                 <div class="hero-buttons">
                     <a href="./docs/download.html" class="btn btn-primary">Get Social Stream Ninja</a>
@@ -202,7 +217,7 @@
                 </div>
                 <a class="hero-lite" href="./lite/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18.5h2"/></svg>Open Lite in your browser</a>
                 <div class="hero-proof" aria-label="Product highlights">
-                    <span>100+ sources</span>
+                    <a href="#supported-platforms">100+ sources</a>
                     <span>Free &amp; open source</span>
                     <span>Chrome &amp; desktop</span>
                 </div>
@@ -220,6 +235,64 @@
         </div>
     </section>
 
+    <section class="platforms" id="supported-platforms">
+        <div class="container">
+            <h2>Supported Platforms</h2>
+            <p class="section-subtitle">Find the setup steps for your platform.</p>
+            <div class="platform-logos" translate="no">
+                <a href="./docs/supported-sites.html#site=YouTube%20Live"><img src="./sources/images/youtube.png" alt="" width="24" height="24" loading="lazy">YouTube Live</a>
+                <a href="./docs/supported-sites.html#site=Twitch"><img src="./sources/images/twitch.png" alt="" width="24" height="24" loading="lazy">Twitch</a>
+                <a href="./docs/supported-sites.html#site=TikTok%20Live"><img src="./sources/images/tiktok.png" alt="" width="24" height="24" loading="lazy">TikTok LIVE</a>
+                <a href="./docs/supported-sites.html#site=Kick.com"><img src="./sources/images/kick.png" alt="" width="24" height="24" loading="lazy">Kick</a>
+                <a href="./docs/supported-sites.html#site=Facebook%20Live"><img src="./sources/images/facebook.png" alt="" width="24" height="24" loading="lazy">Facebook Live</a>
+                <a href="./docs/supported-sites.html#site=Instagram%20Live"><img src="./sources/images/instagram.png" alt="" width="24" height="24" loading="lazy">Instagram Live</a>
+                <a href="./docs/supported-sites.html#site=Rumble"><img src="./sources/images/rumble.png" alt="" width="24" height="24" loading="lazy">Rumble</a>
+                <a href="./docs/supported-sites.html#site=X%20Live%20(Twitter)"><img src="./sources/images/x.png" alt="" width="24" height="24" loading="lazy">X (Twitter)</a>
+                <a href="./docs/supported-sites.html#site=LinkedIn%20Events"><img src="./sources/images/linkedin.png" alt="" width="24" height="24" loading="lazy">LinkedIn Events</a>
+                <a href="./docs/supported-sites.html#site=Discord"><img src="./sources/images/discord.png" alt="" width="24" height="24" loading="lazy">Discord</a>
+                <a href="./docs/supported-sites.html#site=Zoom"><img src="./sources/images/zoom.png" alt="" width="24" height="24" loading="lazy">Zoom</a>
+                <a href="./docs/supported-sites.html#site=Restream.io%20Chat"><img src="./sources/images/restream.png" alt="" width="24" height="24" loading="lazy">Restream</a>
+                <a href="./docs/supported-sites.html#site=Whatnot"><img src="./sources/images/whatnot.png" alt="" width="24" height="24" loading="lazy">Whatnot</a>
+                <a href="./docs/supported-sites.html#site=eBay%20Live"><img src="./sources/images/ebay.png" alt="" width="24" height="24" loading="lazy">eBay Live</a>
+                <a href="./docs/supported-sites.html#site=Amazon%20Live"><img src="./sources/images/amazon.png" alt="" width="24" height="24" loading="lazy">Amazon Live</a>
+                <a href="./docs/supported-sites.html#site=Vimeo"><img src="./sources/images/vimeo.png" alt="" width="24" height="24" loading="lazy">Vimeo</a>
+                <a href="./docs/supported-sites.html#site=Substack"><img src="./sources/images/substack.png" alt="" width="24" height="24" loading="lazy">Substack</a>
+                <a href="./docs/supported-sites.html#site=Threads.net"><img src="./sources/images/threads.png" alt="" width="24" height="24" loading="lazy">Threads</a>
+                <a href="./docs/supported-sites.html#site=Google%20Meet"><img src="./sources/images/meet.png" alt="" width="24" height="24" loading="lazy">Google Meet</a>
+                <a href="./docs/supported-sites.html#site=Microsoft%20Teams"><img src="./sources/images/teams.png" alt="" width="24" height="24" loading="lazy">Microsoft Teams</a>
+                <a href="./docs/supported-sites.html#site=Webex"><img src="./sources/images/webex.png" alt="" width="24" height="24" loading="lazy">Webex</a>
+                <a href="./docs/supported-sites.html#site=VDO.Ninja"><img src="./sources/images/vdoninja.png" alt="" width="24" height="24" loading="lazy">VDO.Ninja</a>
+                <a href="./docs/supported-sites.html#site=Riverside.fm"><img src="./sources/images/riverside.png" alt="" width="24" height="24" loading="lazy">Riverside.fm</a>
+                <a href="./docs/supported-sites.html#site=Slack"><img src="./sources/images/slack.png" alt="" width="24" height="24" loading="lazy">Slack</a>
+                <a href="./docs/supported-sites.html#site=Telegram"><img src="./sources/images/telegram.png" alt="" width="24" height="24" loading="lazy">Telegram</a>
+                <a href="./docs/supported-sites.html#site=WhatsApp%20Web"><img src="./sources/images/whatsapp.png" alt="" width="24" height="24" loading="lazy">WhatsApp Web</a>
+                <a href="./docs/supported-sites.html#site=ChatGPT"><img src="./sources/images/openai.png" alt="" width="24" height="24" loading="lazy">ChatGPT</a>
+                <a href="./docs/supported-sites.html#site=Streamlabs"><img src="./sources/images/streamlabs.png" alt="" width="24" height="24" loading="lazy">Streamlabs</a>
+                <a href="./docs/supported-sites.html#site=StreamElements"><img src="./sources/images/streamelements.png" alt="" width="24" height="24" loading="lazy">StreamElements</a>
+                <a href="./docs/supported-sites.html#site=TikFinity%20Activity%20Feed"><img src="./sources/images/tikfinity.png" alt="" width="24" height="24" loading="lazy">TikFinity</a>
+                <a href="./docs/supported-sites.html#site=Bilibili.com"><img src="./sources/images/bilibili.png" alt="" width="24" height="24" loading="lazy">Bilibili.com</a>
+                <a href="./docs/supported-sites.html#site=SoopLive"><img src="./sources/images/sooplive.png" alt="" width="24" height="24" loading="lazy">SOOP</a>
+                <a href="./docs/supported-sites.html#site=Chzzk.naver.com"><img src="./sources/images/chzzk.png" alt="" width="24" height="24" loading="lazy">CHZZK</a>
+                <a href="./docs/supported-sites.html#site=TwitCasting"><img src="./sources/images/twitcasting.png" alt="" width="24" height="24" loading="lazy">TwitCasting</a>
+                <a href="./docs/supported-sites.html#site=Steam%20Broadcasts"><img src="./sources/images/steam.png" alt="" width="24" height="24" loading="lazy">Steam Broadcasts</a>
+                <a href="./docs/supported-sites.html#site=Picarto.tv"><img src="./sources/images/picarto.png" alt="" width="24" height="24" loading="lazy">Picarto.tv</a>
+                <a href="./docs/supported-sites.html#site=Owncast"><img src="./sources/images/owncast.png" alt="" width="24" height="24" loading="lazy">Owncast</a>
+                <a href="./docs/supported-sites.html#site=PeerTube"><img src="./sources/images/peertube.png" alt="" width="24" height="24" loading="lazy">PeerTube</a>
+                <a href="./docs/supported-sites.html#site=Odysee"><img src="./sources/images/odysee.png" alt="" width="24" height="24" loading="lazy">Odysee</a>
+                <a href="./docs/supported-sites.html#site=Bitchute"><img src="./sources/images/bitchute.png" alt="" width="24" height="24" loading="lazy">BitChute</a>
+                <a href="./docs/supported-sites.html#site=Mixcloud%20Live"><img src="./sources/images/mixcloud.png" alt="" width="24" height="24" loading="lazy">Mixcloud Live</a>
+                <a href="./docs/supported-sites.html#site=YouNow"><img src="./sources/images/younow.png" alt="" width="24" height="24" loading="lazy">YouNow</a>
+                <a href="./docs/supported-sites.html#site=Altstream"><img src="./sources/images/altstream.png" alt="" width="24" height="24" loading="lazy">Altstream</a>
+                <a href="./docs/supported-sites.html#site=LFG.tv"><img src="./sources/images/lfg.png" alt="" width="24" height="24" loading="lazy">LFG.tv</a>
+                <a href="./docs/supported-sites.html#site=Joystick.tv"><img src="./sources/images/joystick.png" alt="" width="24" height="24" loading="lazy">Joystick.tv</a>
+                <a href="./docs/supported-sites.html#site=VPZone.tv"><img src="./sources/images/vpzone.png" alt="" width="24" height="24" loading="lazy">VPZone.tv</a>
+                <a href="./docs/supported-sites.html#site=Favorited"><img src="./sources/images/favorited.png" alt="" width="24" height="24" loading="lazy">Favorited</a>
+                <a href="./docs/supported-sites.html#site=Livestream.com"><img src="./sources/images/livestream.png" alt="" width="24" height="24" loading="lazy">Livestream.com</a>
+            </div>
+            <a href="./docs/supported-sites.html" class="btn btn-secondary">See the full list →</a>
+        </div>
+    </section>
+
     <section class="features-preview">
         <div class="container">
             <h2>Why Choose Social Stream Ninja?</h2>
@@ -228,42 +301,49 @@
                     <div class="feature-icon">
                         <img src="./media/site/icon-chat.webp" alt="Chat Icon">
                     </div>
-                    <h3>Multi-Platform Support</h3>
-                    <p>Connect with Facebook, YouTube, Twitch, Zoom, Instagram, TikTok and more - all from one dashboard.</p>
+                    <h3><a href="./docs/dock-live-guide.html">Multistream Chat</a></h3>
+                    <p>Filter chat, pin messages and queue viewer questions in one OBS dock.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">
                         <img src="./media/site/icon-featured-chat-overlay.webp" alt="Overlay Icon">
                     </div>
-                    <h3>Featured Chat Overlay</h3>
+                    <h3><a href="./docs/featured-customization-guide.html">Featured Chat Overlay</a></h3>
                     <p>Display selected messages on stream with customizable themes and animations.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">
                         <img src="./media/site/icon-bot-commands.webp" alt="Bot Icon">
                     </div>
-                    <h3>Event Flow &amp; Commands</h3>
+                    <h3><a href="./actions/event-flow-guide.html">Event Flow &amp; Commands</a></h3>
                     <p>Build triggers and actions in the visual Event Flow editor, or set up chat commands and timers.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
                     </div>
-                    <h3>Stream Alerts</h3>
+                    <h3><a href="./docs/alerts-customization-guide.html">Stream Alerts</a></h3>
                     <p>Celebrate follows, memberships, donations, and other supported events with animations and sounds.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">
                         <img src="./media/site/icon-text-to-speech.webp" alt="TTS Icon">
                     </div>
-                    <h3>Text-to-Speech</h3>
+                    <h3><a href="./docs/tts-setup-guide.html">Text-to-Speech</a></h3>
                     <p>Convert chat messages to speech with free and premium TTS services.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>
+                    </div>
+                    <h3><a href="./docs/moderation-filtering-guide.html">Chat Moderation</a></h3>
+                    <p>Hide spam, block users and filter words before messages appear on stream.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">
                         <img src="./media/site/icon-message-relaying.webp" alt="Relay Icon">
                     </div>
-                    <h3>Message Relaying</h3>
+                    <h3><a href="./docs/chat-relay-guide.html">Message Relaying</a></h3>
                     <p>Automatically send messages from one platform to others with cross-platform chat.</p>
                 </div>
 				
@@ -271,14 +351,14 @@
 					<div class="feature-icon">
 						<img src="./media/site/icon-game.webp" alt="Games Icon">
 					</div>
-					<h3>Interactive Games</h3>
+					<h3><a href="./docs/games-gallery.html">Interactive Games</a></h3>
 					<p>Battle Royale mini-game and viewer engagement tools to keep your chat entertained.</p>
 				</div>
 				<div class="feature-card">
 					<div class="feature-icon">
 						<img src="./media/site/icon-polls.webp" alt="Poll Icon">
 					</div>
-					<h3>Polls and Giveaways</h3>
+					<h3><a href="./docs/polls-giveaways-waitlists-guide.html">Polls and Giveaways</a></h3>
 					<p>Create interactive polls, votes, and host giveaways, all with customizable themes.</p>
 				</div>
 				
@@ -315,49 +395,6 @@
 			</div>
 		</div>
 	</section>
-
-<section class="platforms">
-    <div class="container">
-        <h2>Supported Platforms</h2>
-        <p class="section-subtitle">Connect with audiences across all your favorite platforms</p>
-        <div class="platform-logos">
-            <img src="./sources/images/youtube.png" alt="YouTube">
-            <img src="./sources/images/twitch.png" alt="Twitch">
-            <img src="./sources/images/facebook.png" alt="Facebook">
-            <img src="./sources/images/tiktok.png" alt="TikTok">
-            <img src="./sources/images/instagram.png" alt="Instagram">
-            <img src="./sources/images/zoom.png" alt="Zoom">
-            <img src="./sources/images/discord.png" alt="Discord">
-            <img src="./sources/images/kick.png" alt="Kick">
-            <img src="./sources/images/rumble.png" alt="Rumble">
-            <img src="./sources/images/altstream.png" alt="Altstream" title="Altstream (altstream.online)">
-			<img src="./sources/images/x.png" alt="X">
-			<img src="./sources/images/openai.png" alt="ChatGPT">
-            
-            <!-- Added 25 more popular platforms -->
-            <img src="./sources/images/linkedin.png" alt="LinkedIn">
-            <img src="./sources/images/telegram.png" alt="Telegram">
-            <img src="./sources/images/whatsapp.png" alt="WhatsApp">
-            <img src="./sources/images/teams.png" alt="Microsoft Teams">
-            <img src="./sources/images/webex.png" alt="Webex">
-            <img src="./sources/images/slack.png" alt="Slack">
-            <img src="./sources/images/vimeo.png" alt="Vimeo">
-            <img src="./sources/images/odysee.png" alt="Odysee">
-            <img src="./sources/images/bilibili.png" alt="Bilibili">
-            <img src="./sources/images/threads.png" alt="Threads">
-			<img src="./sources/images/lfg.png" alt="LFG">
-            
-            <img src="./sources/images/bitchute.png" alt="BitChute">
-            <img src="./sources/images/younow.png" alt="YouNow">
-            <img src="./sources/images/livestream.png" alt="Livestream">
-            <img src="./sources/images/mixcloud.png" alt="Mixcloud">
-            <img src="./sources/images/restream.png" alt="Restream">
-            <img src="./sources/images/substack.png" alt="Substack">
-        </div>
-        <p class="platforms-more">Over 100 platforms supported!</p>
-        <a href="./docs/supported-sites.html" class="btn btn-text">See the full list →</a>
-    </div>
-</section>
 
 	<section class="discord-banner">
 		<div class="container">

@@ -1834,6 +1834,7 @@ function loadSettings(item, resave = false) {
 	log("loadSettings (or saving new settings)", item);
 	let reloadNeeded = false;
 	let normalizedSettings = false;
+	const previousStreamId = streamID;
 	const { storedId, storedState } = getPersistedSession();
 	const hasIncomingSettings = !!(item && item.settings && Object.keys(item.settings).length);
 	const isFirstRun = !storedId && !(item && item.streamID) && storedState === null && !(item && "state" in item) && !hasIncomingSettings;
@@ -1931,6 +1932,10 @@ function loadSettings(item, resave = false) {
 			settings[pattern] = findExistingEvents(pattern, { settings });
 		});
 	}
+
+	if (!loadedFirst) loadDockBlockState();
+	else if (previousStreamId !== streamID) resetDockBlockState();
+	if (dockBlockIds.size) reconcileDockBlockIds();
 
 	if (isFirstRun && !getSettingFlag("beginnerMode")) {
 		settings.beginnerMode = { setting: true };
@@ -6669,7 +6674,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 					const storageError = chrome.runtime.lastError;
 					if (!storageError && (request.setting === "blacklistusers" || request.setting === "blacklistuserstoggle")) {
 						notifyBlockedUsersChanged(request.setting === "blacklistuserstoggle");
-						if (isExtensionOn && previousBlocks) notifyRemovedBlocks(previousBlocks);
+						if (previousBlocks) notifyRemovedBlocks(previousBlocks);
 					}
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
 						messagePopup({chatBackgroundEdit});
@@ -8182,6 +8187,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 			persistSession({ streamId: streamID, state: isExtensionOn });
 			if (previousRelaySession !== streamID) {
+				resetDockBlockState();
 				// Each relay socket joins its room once. Recreate both enabled routes
 				// before sending chat or actions for the newly selected session.
 				clearTimeout(reconnectionTimeout);
@@ -11148,6 +11154,9 @@ function setupSocketDock() {
 		if (streamID !== joinedDockSession || socketserverDock !== joinedDockSocket) return;
 		conConDock = 0;
 		socketserverDock.send(JSON.stringify({ join: streamID, out: 4, in: 3 }));
+		if (settings.server2 && dockBlockSequence && isExtensionOn && !settings.disablehost) {
+			socketserverDock.send(JSON.stringify(dockBlockSnapshot()));
+		}
 		if (typeof window.requestPointsLeaderboardBroadcast === "function") {
 			window.requestPointsLeaderboardBroadcast("connected", { immediate: true });
 		}
@@ -11294,6 +11303,9 @@ function markP2PPeerConnected(uuid, label) {
 	if (uuid && label) {
 		connectedPeers[uuid] = label;
 		if (label === "music" && window.musicService) window.musicService.publish();
+		if (label === "dock" && dockBlockSequence && isExtensionOn && !settings.disablehost) {
+			sendDataP2P(dockBlockSnapshot(), uuid);
+		}
 	}
 }
 
@@ -14795,6 +14807,12 @@ function handleOverlayControlRequest(data, socket, replyChannel, allowSnapshot) 
 		if (pending && pending.session === streamID && pending.target === data.ssnControlAck.target) pending.resolve(true);
 		return true;
 	}
+	if (data.ssnControlRequest && data.ssnControlRequest.target === "dockBlocks") {
+		if (allowSnapshot && replyChannel === 3 && dockBlockSequence && socket === socketserverDock && socket.readyState === 1) {
+			socket.send(JSON.stringify(dockBlockSnapshot()));
+		}
+		return true;
+	}
 	if (data.ssnControlRequest && data.ssnControlRequest.target === "leaderboard") {
 		if (allowSnapshot || settings.server3) {
 			const session = streamID;
@@ -18228,23 +18246,87 @@ function parseBlockedUsers(value) {
 	}).filter(user => user.username);
 }
 
+// Rejoining Docks only need to check blocks they previously received. Never
+// publish the saved list (which can include manually entered accounts).
+const dockBlockIds = new Map();
+let dockBlockEpoch = overlayStateEpoch;
+let dockBlockSequence = 0;
+
+// Keep the host's IDs across a background reload. The saved settings remain
+// authoritative, including when a backup is imported or the list is cleared.
+function saveDockBlockState() {
+	try {
+		localStorage.setItem("ssnDockBlocks", JSON.stringify({
+			session: streamID, epoch: dockBlockEpoch, through: dockBlockSequence, ids: Array.from(dockBlockIds)
+		}));
+	} catch (e) {}
+}
+
+function resetDockBlockState() {
+	dockBlockIds.clear();
+	dockBlockSequence = 0;
+	dockBlockEpoch = overlayStateEpoch + ":" + (++overlayStateSequence);
+	try { localStorage.removeItem("ssnDockBlocks"); } catch (e) {}
+}
+
+function loadDockBlockState() {
+	try {
+		const saved = JSON.parse(localStorage.getItem("ssnDockBlocks"));
+		if (!saved) return;
+		if (saved.session !== streamID || typeof saved.epoch !== "string" || !saved.epoch ||
+			!Number.isSafeInteger(saved.through) || saved.through < 1 || !Array.isArray(saved.ids)) {
+			return resetDockBlockState();
+		}
+		for (const [key, id] of saved.ids) {
+			if (typeof key !== "string" || !Number.isSafeInteger(id) || id < 1 || id > saved.through) return resetDockBlockState();
+			dockBlockIds.set(key, id);
+		}
+		dockBlockEpoch = saved.epoch;
+		dockBlockSequence = saved.through;
+	} catch (e) { resetDockBlockState(); }
+}
+
+function dockBlockSnapshot() {
+	return {
+		action: "syncDockBlocks", epoch: dockBlockEpoch, through: dockBlockSequence,
+		enabled: !!settings.blacklistuserstoggle, active: Array.from(dockBlockIds.values())
+	};
+}
+
 function notifyBlockedUsersChanged(syncToggle) {
 	const enabled = !!settings.blacklistuserstoggle;
 	// The Dock already knows its blocks. Only the popup needs the saved list.
-	if (syncToggle && isExtensionOn) broadcastDockControl({ action: "hideBlockedUsers", value: enabled });
+	if (syncToggle && isExtensionOn) {
+		dockBlockSequence++;
+		saveDockBlockState();
+		broadcastDockControl({ action: "hideBlockedUsers", value: enabled, epoch: dockBlockEpoch, through: dockBlockSequence });
+	}
 	const update = { blockedUsers: { value: settings.blacklistusers?.textsetting || "", enabled } };
 	// Direct popup replies aren't merged into SSApp's persisted state.
 	if (isSSAPP) ipcRenderer.send("fromBackgroundPopupResponse", { forPopup: update });
 	else messagePopup(update);
 }
 
-function notifyRemovedBlocks(previous) {
-	// Compare with the current list in case the user was blocked again while saving.
+function reconcileDockBlockIds() {
+	const before = dockBlockIds.size;
 	const remaining = new Map();
 	for (const { username, type } of parseBlockedUsers(settings.blacklistusers?.textsetting)) {
 		if (!remaining.has(username)) remaining.set(username, new Set());
 		remaining.get(username).add(type);
 	}
+	for (const key of dockBlockIds.keys()) {
+		const [name, source] = key.split(":");
+		const types = remaining.get(name);
+		if (!types || (!types.has(source) && !types.has("*"))) dockBlockIds.delete(key);
+	}
+	if (dockBlockIds.size !== before) saveDockBlockState();
+	return remaining;
+}
+
+function notifyRemovedBlocks(previous) {
+	// Compare with the current list in case the user was blocked again while saving.
+	const remaining = reconcileDockBlockIds();
+	if (!isExtensionOn) return;
 	for (const user of parseBlockedUsers(previous)) {
 		const types = remaining.get(user.username);
 		if (types?.has(user.type)) continue;
@@ -18311,7 +18393,14 @@ function blockUser(data, syncToSource = true) {
 		}
 
 		if (isExtensionOn) {
-			sendToDestinations({ blockUser: userToBlock });
+			const key = userToBlock.username + ":" + userToBlock.type;
+			if (!dockBlockIds.has(key)) {
+				dockBlockIds.set(key, ++dockBlockSequence);
+				saveDockBlockState();
+			}
+			sendToDestinations({ blockUser: Object.assign({}, userToBlock, {
+				epoch: dockBlockEpoch, blockId: dockBlockIds.get(key)
+			}) });
 		}
 		const sourceControlUser = Object.assign({}, userToBlock, {
 			chatname: data.username || data.chatname

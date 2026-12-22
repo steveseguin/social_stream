@@ -60,7 +60,10 @@ SSN is free to use. Some optional integrations, AI services, and voice providers
 <a id="supported-sites"></a>
 ## 🌐 Supported platforms
 
-SSN includes integrations for livestreaming services, social networks, meetings, and community chat. Examples include YouTube, Twitch, TikTok, Kick, Facebook, Instagram, Rumble, Altstream (altstream.online), Discord, Zoom, Microsoft Teams, Google Meet, Slack, Telegram, and WhatsApp.
+- **Live chat** from YouTube Live, Twitch, TikTok LIVE, Kick, Facebook Live, Instagram Live, Rumble, Altstream (altstream.online), Bilibili, Owncast, PeerTube and more.
+- **Live shopping** on Whatnot, eBay Live and Amazon Live.
+- **Meetings and communities** including Zoom, Google Meet, Microsoft Teams, Webex, VDO.Ninja, Discord, Slack, Telegram and WhatsApp Web.
+- **Alerts and activity feeds** from Streamlabs, StreamElements and TikFinity.
 
 **[Browse supported sites and setup instructions](https://socialstream.ninja/docs/supported-sites.html)** for each platform’s capture method and limitations. Some sources need a pop-out chat; others require an explicit opt-in toggle or authentication. The [sources directory](sources/) contains the capture implementations, including newer and experimental integrations.
 

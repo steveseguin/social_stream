@@ -283,6 +283,8 @@ const state = {
         pusherConfigRecoveryAt: 0,
         pusherConfigError: '',
         pusherStatus: 'disconnected',
+        pusherChatReadyAt: 0,
+        pusherChannelReadyAt: 0,
         pusherConnectTimer: null,
         pusherPingTimer: null,
         pusherReconnectTimer: null,
@@ -4052,6 +4054,8 @@ function disconnectPusherSocket() {
         state.socket.pusherWs = null;
     }
     state.socket.pusherStatus = 'disconnected';
+    state.socket.pusherChatReadyAt = 0;
+    state.socket.pusherChannelReadyAt = 0;
     state.socket.pusherLastActivityAt = 0;
     state.socket.pusherActivityTimeoutMs = 0;
 }
@@ -4256,11 +4260,8 @@ function handlePusherMessage(event) {
         state.socket.status = 'connected';
         updateSocketState({ status: 'connected' });
         log('Pusher chat socket connected.');
-        const bridge = state.bridge.source;
-        if (bridge?.hostedChannelId && !state.bridge.chatDisabled) {
-            bridge.pusherStartedAt = Date.now();
-            bridge.handoffChatIds = new Set();
-        }
+        state.socket.pusherChatReadyAt = 0;
+        state.socket.pusherChannelReadyAt = 0;
         const subscription = subscribePusherChannels('connect');
         if (subscription.channels.length && !subscription.sentSubscription) {
             recoverPusherSocket('subscribe_send_failed', {
@@ -4281,7 +4282,7 @@ function handlePusherMessage(event) {
         }, Math.min(timeout * 1000 * 0.75, PUSHER_PING_INTERVAL_MS));
         startPusherWatchdog(timeout);
         startPusherResubscribeTimer();
-        // Pusher is now handling chat — reconnect bridge with noChat if needed
+        // Custom bridges keep switching on connection as before.
         syncBridgeChatMode();
         return;
     }
@@ -4289,6 +4290,15 @@ function handlePusherMessage(event) {
     if (eventName === 'pusher_internal:subscription_succeeded') {
         const channelName = payload.channel || '';
         log(`Pusher subscribed to: ${channelName}`);
+        // Keep the first confirmation time across periodic resubscriptions.
+        if (channelName === 'chatrooms.' + state.socket.chatroomId + '.v2' && !state.socket.pusherChatReadyAt) {
+            state.socket.pusherChatReadyAt = Date.now();
+        } else if (channelName === 'channel.' + state.socket.channelId && !state.socket.pusherChannelReadyAt) {
+            state.socket.pusherChannelReadyAt = Date.now();
+        } else {
+            return;
+        }
+        syncBridgeChatMode();
         return;
     }
 
@@ -6815,9 +6825,16 @@ async function maybeAutoStart(force = false) {
     }
 }
 
+function pusherHandlesBridgeChat(hosted) {
+    // Hosted noChat suppresses chat and channel alerts together. channel_ carries
+    // KicksGifted, which remains on the feed independently of noChat.
+    return state.socket.pusherStatus === 'connected' &&
+        (!hosted || !!(state.socket.pusherChatReadyAt && state.socket.pusherChannelReadyAt));
+}
+
 function syncBridgeChatMode() {
     if (!state.tokens?.access_token || state.bridge.status !== 'connected') return;
-    const pusherActive = state.socket.pusherStatus === 'connected';
+    const pusherActive = pusherHandlesBridgeChat(state.bridge.source?.hostedChannelId);
     if (pusherActive === state.bridge.chatDisabled) return;
     connectBridge(true);
 }
@@ -6873,7 +6890,7 @@ async function readKickBridgeStream(source, url, signal) {
         const { done, value } = await reader.read();
         if (signal.aborted) return;
         if (done) {
-            if (state.bridge.source !== source) return;
+            if (state.bridge.source !== source) return source.onerror();
             // The bridge closes the old stream when its credential expires.
             if (token !== state.tokens?.access_token) return connectBridge();
             return source.onerror();
@@ -6904,9 +6921,12 @@ function connectBridge(switchChatMode = false) {
         log('Unable to determine Kick bridge URL.', 'error');
         return;
     }
-    const pusherActive = state.socket.pusherStatus === 'connected';
     try {
         let bridgeUrl = state.bridgeUrl;
+        const endpoint = new URL(bridgeUrl, window.location.href);
+        const hosted = new URL(DEFAULT_CONFIG.bridgeUrl);
+        const isHosted = endpoint.origin === hosted.origin && endpoint.pathname === hosted.pathname;
+        const pusherActive = pusherHandlesBridgeChat(isHosted);
         if (state.channelId) {
             bridgeUrl = appendBridgeParam(bridgeUrl, 'channel', String(state.channelId));
         }
@@ -6915,21 +6935,26 @@ function connectBridge(switchChatMode = false) {
             log('Bridge connected with noChat (Pusher handles chat).');
         }
         const url = new URL(bridgeUrl, window.location.href);
-        const hosted = new URL(DEFAULT_CONFIG.bridgeUrl);
         // Custom bridges retain their existing transport and never receive
         // the hosted bridge's bearer credential.
-        const controller = url.origin === hosted.origin && url.pathname === hosted.pathname
-            ? new AbortController() : null;
+        const controller = isHosted ? new AbortController() : null;
         // A mode switch keeps the same owner's alert feed live until the new
         // request succeeds. All other changes close both streams immediately.
         const previous = switchChatMode && controller && state.channelId &&
             state.bridge.source?.hostedChannelId === state.channelId ? state.bridge.source : null;
-        if (previous) kickAutoBan?.forgetSplit?.();
-        else disconnectBridge();
+        if (previous) {
+            // A fresh mode switch supersedes any pending retry of the last one.
+            clearBridgeRetry();
+            kickAutoBan?.forgetSplit?.();
+        } else disconnectBridge();
         if (controller && !state.channelId) return;
         const source = controller ? {
             hostedChannelId: state.channelId,
-            feed: previous?.feed || { channelId: state.channelId, controller: new AbortController(), ready: false, force: false },
+            noChat: pusherActive,
+            feed: previous?.feed || {
+                channelId: state.channelId, controller: new AbortController(), ready: false, force: false,
+                chatIds: new Set()
+            },
             previous,
             previousIds: previous ? new Set() : null,
             close() {
@@ -6950,10 +6975,11 @@ function connectBridge(switchChatMode = false) {
         source.onopen = () => {
             if (state.bridge.source !== source) return;
             if (source.previous) {
-                // A direct copy can still be in flight when the relay closes.
-                if (pusherActive && source.previous.handoffChatIds) {
-                    source.handoffChatIds = source.previous.handoffChatIds;
-                    setTimeout(() => { source.handoffChatIds = null; }, 5000);
+                // A late full feed can hold messages from the outage. Only discard
+                // a pending noChat request when the direct socket drops.
+                if (pusherActive && !source.previous.ended && !pusherHandlesBridgeChat(true)) {
+                    keepPrevious();
+                    return;
                 }
                 source.previous.close();
                 source.previous = null;
@@ -6972,7 +6998,17 @@ function connectBridge(switchChatMode = false) {
             if (controller) syncBridgeChatMode();
         };
 
+        function keepPrevious() {
+            state.bridge.source = source.previous;
+            state.bridge.chatDisabled = source.previous.noChat;
+            source.previous = null;
+            source.close();
+            state.bridge.status = 'connected';
+            updateBridgeState();
+        }
+
         source.onerror = () => {
+            source.ended = true;
             if (state.bridge.source !== source) return;
             const now = Date.now();
             const lastLogged = state.bridge.lastErrorLoggedAt || 0;
@@ -6985,6 +7021,13 @@ function connectBridge(switchChatMode = false) {
                     : 'Unable to reach the bridge. Retrying shortly...';
                 log(message, severity);
                 state.bridge.lastErrorLoggedAt = now;
+            }
+            // Only a same-owner mode switch has a previous stream. Authorization
+            // failures and sign-out still close both streams immediately.
+            if (source.previous && !source.previous.ended) {
+                keepPrevious();
+                scheduleBridgeRetry();
+                return;
             }
             state.bridge.status = 'disconnected';
             updateBridgeState();
@@ -7007,29 +7050,31 @@ function connectBridge(switchChatMode = false) {
                 const packet = JSON.parse(evt.data);
                 // During a handoff both streams can carry the same webhook.
                 // Only match Kick's event ID, never the viewer or message text.
-                if (source.previousIds && !KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) {
+                const overlaps = KICK_PUSHER_OVERLAP_EVENTS.has(packet.type);
+                if (source.previousIds && !overlaps) {
                     if (source.previousIds.delete(packet.messageId)) return;
                     // Shared events arrive in order. A new ID ends the overlap.
                     source.previousIds = null;
                 }
-                if (current !== source) {
-                    if (KICK_PUSHER_OVERLAP_EVENTS.has(packet.type)) {
-                        // Chat copies share an ID. For alerts without a shared ID,
-                        // only recover webhooks signed before the direct subscription.
-                        if (!source.pusherStartedAt || packet.verified !== true) return;
-                        if (packet.type !== 'chat.message.sent' || !packet.body?.message_id) {
+                if (controller && overlaps) {
+                    if (current !== source && (source.noChat || packet.verified !== true)) return;
+                    // Either subscription can start delivering while the other is pending.
+                    const chat = packet.type === 'chat.message.sent';
+                    const readyAt = chat ? state.socket.pusherChatReadyAt : state.socket.pusherChannelReadyAt;
+                    if (!source.noChat && readyAt) {
+                        if (packet.verified !== true) return;
+                        if (!chat || !packet.body?.message_id) {
                             const sentAt = toTimestampMs(packet.timestamp);
-                            if (!sentAt || sentAt >= source.pusherStartedAt) return;
+                            if (!sentAt || sentAt >= readyAt) return;
                         }
                         // Keep the channel check, but skip live chat suppression and auto-ban.
                         processBridgeEvent(packet);
                         return;
                     }
-                    if (packet.messageId) {
-                        current.previousIds.add(packet.messageId);
-                        if (current.previousIds.size > KICK_BRIDGE_HANDOFF_LIMIT) {
-                            current.previousIds.delete(current.previousIds.values().next().value);
-                        }
+                } else if (current !== source && packet.messageId) {
+                    current.previousIds.add(packet.messageId);
+                    if (current.previousIds.size > KICK_BRIDGE_HANDOFF_LIMIT) {
+                        current.previousIds.delete(current.previousIds.values().next().value);
                     }
                 }
                 if (kickAutoBan && kickAutoBan.enabled && state.bridge.source === source && !state.bridge.chatDisabled &&
@@ -7056,11 +7101,15 @@ function connectBridge(switchChatMode = false) {
     }
 }
 
-function disconnectBridge() {
+function clearBridgeRetry() {
     if (state.bridge.retryTimer) {
         clearTimeout(state.bridge.retryTimer);
         state.bridge.retryTimer = null;
     }
+}
+
+function disconnectBridge() {
+    clearBridgeRetry();
     if (state.bridge.source) {
         kickAutoBan?.forgetSplit?.();
         state.bridge.source.close();
@@ -7075,9 +7124,8 @@ function scheduleBridgeRetry() {
     if (state.bridge.retryTimer) return;
     state.bridge.retryTimer = setTimeout(() => {
         state.bridge.retryTimer = null;
-        if (state.bridgeUrl) {
-            connectBridge();
-        }
+        if (state.bridge.source) syncBridgeChatMode();
+        else if (state.bridgeUrl) connectBridge();
     }, 5000);
 }
 
@@ -7395,6 +7443,9 @@ function shouldIgnoreBridgeChatEvent(packet) {
     if (type !== 'chat.message.sent') return false;
     // Don't ignore events that came from the socket itself
     if (packet?.source === 'socket') return false;
+    // Activity from the last socket cannot cover the gap before a new subscription.
+    if (state.bridge.source?.hostedChannelId && state.socket.pusherStatus === 'connected' &&
+        !state.socket.pusherChatReadyAt && packet.verified === true && packet.body?.message_id) return false;
     if (!supportsLocalSocket() && state.socket.pusherStatus !== 'connected') return false;
     if (state.socket?.status !== 'connected') return false;
     const lastSocketChatAt = Number(state.socket?.lastChatEventAt || 0);
@@ -7416,15 +7467,13 @@ async function forwardChatMessage(evt, bridgeMeta) {
         }
         const rawMessageId = message?.id || payload.message_id || payload.id || null;
         const nativeMessageId = rawMessageId == null ? '' : String(rawMessageId).trim();
-        const bridge = state.bridge.source;
-        const handoffIds = (bridge?.previous || bridge)?.handoffChatIds;
-        if (handoffIds && nativeMessageId) {
-            if (handoffIds.has(nativeMessageId)) return;
-            // Once the old feed closes, only check for late direct copies.
-            if (bridge.previous || !state.bridge.chatDisabled) {
-                handoffIds.add(nativeMessageId);
-                if (handoffIds.size > KICK_BRIDGE_HANDOFF_LIMIT) handoffIds.delete(handoffIds.values().next().value);
-            }
+        // Both directions of a mode switch share the same owner's feed.
+        // A delayed copy may arrive after either stream has closed.
+        const feed = state.bridge.source?.feed;
+        if (nativeMessageId && feed?.channelId === channelId && feed?.chatIds) {
+            if (feed.chatIds.has(nativeMessageId)) return;
+            feed.chatIds.add(nativeMessageId);
+            if (feed.chatIds.size > KICK_BRIDGE_HANDOFF_LIMIT) feed.chatIds.delete(feed.chatIds.values().next().value);
         }
         const bridgeMessageId = bridgeMeta?.messageId || null;
         const resolvedId = rawMessageId ?? bridgeMessageId;

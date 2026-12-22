@@ -50,7 +50,11 @@
 					document.querySelector("#connect-btn")?.parentElement.classList.add("stream-info-chat");
 					if (platform === "joystick") {
 						const guide = document.querySelector(".wrap > .card:first-child a");
-						if (guide) guide.parentElement.replaceChildren("Use a bot installed on your Joystick channel. ", guide);
+						if (guide) {
+							const parent = guide.parentElement;
+							parent.textContent = "Use a bot installed on your Joystick channel. ";
+							parent.appendChild(guide);
+						}
 					} else {
 						const status = document.querySelector("#status-text");
 						if (status) status.textContent = "Edits apply to the signed-in channel.";

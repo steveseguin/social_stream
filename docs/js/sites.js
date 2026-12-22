@@ -2039,6 +2039,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Initial population of sites
     populateSites(sitesData);
+    const requestedSite = new URLSearchParams(location.hash.slice(1)).get("site");
+    const match = sitesData.find(site => site.name === requestedSite);
+    if (match) openSiteModal(match);
 });

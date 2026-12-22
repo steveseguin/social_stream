@@ -5202,6 +5202,8 @@
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
 			let hideBlockedUsers = true;
+			let dockBlockEpoch = "";
+			let dockBlockRevision = 0;
 			const blockedAccountIds = new Map();
 			const blockedNames = new Map();
 
@@ -6092,6 +6094,9 @@
 				socketserverExtension.onopen = function () {
 					conConExtension = 1;
 					socketserverExtension.send(JSON.stringify({ join: roomID.split(",")[0], out: 3, in: 4 }));
+					if (server2 && dockBlockEpoch) {
+						socketserverExtension.send(JSON.stringify({ ssnControlRequest: { target: "dockBlocks" } }));
+					}
 					console.log("output channel: 3, input channel: 4");
 				};
 
@@ -9741,8 +9746,19 @@
 					} else if (data.action == "twitchTimeoutResult") {
 						handleSourceTimeoutResult(data);
 						return true;
+					} else if (data.action === "syncDockBlocks" && typeof data.epoch === "string" &&
+						typeof data.enabled === "boolean" && Number.isSafeInteger(data.through) && Array.isArray(data.active)) {
+						const active = new Set(data.active);
+						if (data.epoch === dockBlockEpoch && data.through >= dockBlockRevision) {
+							hideBlockedUsers = data.enabled;
+							dockBlockRevision = data.through;
+						}
+						filterDockBlocks(entry => entry.epoch !== data.epoch || entry.blockId > data.through || active.has(entry.blockId));
+						return true;
 					} else if (data.action === "hideBlockedUsers" && typeof data.value === "boolean") {
 						hideBlockedUsers = data.value;
+						dockBlockEpoch = data.epoch || "";
+						dockBlockRevision = data.through || 0;
 						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
@@ -10917,8 +10933,28 @@
 				const key = userid || name;
 				if (!blocks.has(key)) blocks.set(key, []);
 				const entries = blocks.get(key);
-				if (!entries.some(entry => entry.type === type && entry.username === username)) {
-					entries.push({ type, username });
+				let saved = entries.find(entry => entry.type === type && entry.username === username);
+				if (!saved) {
+					saved = { type, username };
+					entries.push(saved);
+				}
+				if (!localOnly && user.epoch && user.blockId) {
+					if (dockBlockEpoch !== user.epoch) {
+						dockBlockEpoch = user.epoch;
+						dockBlockRevision = 0;
+					}
+					saved.epoch = user.epoch;
+					saved.blockId = user.blockId;
+					// A row with userId or authorChannelId was initially blocked by
+					// display name. Link that fallback to the same saved block.
+					if (userid && blockedNames.has(name)) {
+						for (const entry of blockedNames.get(name)) {
+							if (entry.type === type && entry.username === username) {
+								entry.epoch = user.epoch;
+								entry.blockId = user.blockId;
+							}
+						}
+					}
 				}
 
 				const sources = type === "youtube" ? ["youtube", "youtubeshorts"] : [type];
@@ -10933,10 +10969,14 @@
 				if (!user || !user.username || !user.type || typeof user.type !== "string") return;
 				const type = normalizeSourceControlType(user.type);
 				const keep = Array.isArray(user.keep) ? user.keep.map(source => normalizeSourceControlType(String(source))) : [];
+				filterDockBlocks(entry => entry.username !== user.username ||
+					(type === "*" ? keep.includes(entry.type) : entry.type !== type));
+			}
+
+			function filterDockBlocks(keep) {
 				for (const blocks of [blockedAccountIds, blockedNames]) {
 					for (const [key, entries] of blocks) {
-						const remaining = entries.filter(entry => entry.username !== user.username ||
-							(type === "*" ? keep.includes(entry.type) : entry.type !== type));
+						const remaining = entries.filter(keep);
 						if (!remaining.length) blocks.delete(key);
 						else if (remaining.length !== entries.length) blocks.set(key, remaining);
 					}
