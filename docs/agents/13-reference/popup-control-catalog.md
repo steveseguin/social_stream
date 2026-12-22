@@ -122,6 +122,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `autostart` | Start listening when the page opens / Start automatically when the page loads | captions / param34 / captions • timer / param26 / timer |
 | `autoyoutubememberchat` | Auto-feature YouTube monthly member chat | dock / param1 / dock |
 | `avatar` | Show avatars | chatoverlaytemplate / param30 / chatoverlaytemplate |
+| `avoidcolors` | Colors to avoid (Compact Classic and Ultra) | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `backdrop` | Background | giveaway / optionparam14 / giveaway |
 | `bademotes` | Emotes to filter out. eg: 🍆💩 | emoteswall / param3, textparam3 / emoteswall |
 | `badgebytitle` | Place platform badge beside alert title | multialerts / param25 / multialerts |
@@ -196,9 +197,11 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
+| `chatcolors` | Name colors (Compact Classic and Ultra) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatgptApiKey` | OpenAI API Key | ai / textsetting |
 | `chatgptmodel` | ChatGPT Model to use | ai / textsetting |
 | `chatmode` | View & Chat-only mode. (Can't pin or feature) | dock / param1 / dock |
+| `chatname` | Name color (Compact Classic and Ultra) | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `chatonly` | Make chat input the full menu bar | dock / param1 / dock |
 | `chatPageBackgrounds` | Overlay background (Default, Transparent, Custom color and opacity) per preset | chatoverlaytemplate / textsetting / `chatpagebg` |
 | `chatpoints` | Count chat messages as temporary points | scoreboard / param21 / scoreboard |
@@ -648,6 +651,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `listedwordspellings` | Match disguised spellings | global / setting |
 | `listedwordsplit` | Match across messages | global / setting |
 | `limit` | Limit total messages to / Message limit / Visible alerts / Maximum visible reactions: / Limit emotes shown: | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • emoteswall / numbersetting3, param3 / emoteswall • multialerts / optionparam25 / multialerts • overlay / optionparam2 / overlay • reactions / numbersetting27, param27 / reactions |
+| `limitbadges` | Badge limit (Compact Classic and Ultra) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |
 | `limitcharactersstate` |  | global / setting |
@@ -701,6 +705,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `modLLMonly` | Will respond to Moderators only | ai / setting |
 | `modnamesext` | Moderators | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
+| `monoicons` | Grayscale icons and badges (Compact Classic and Ultra) | chatoverlaytemplate / param30 / chatoverlaytemplate |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / stickers, custom media, gifts, donation choices and shared sets (`alertpack`, textparam25), `beep` and `beepvolume` |
 | `sticker-alert-packs` | [Animated alert packs](../../sticker-gallery.html#setup) | global / Points System / Sticker rewards / pack toggles and prices in `stickerRewards` (0 for free), Points off links to `enablePointsSystem` |

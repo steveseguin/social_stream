@@ -320,13 +320,29 @@ window.createOverlayCustomizer = function (gallery) {
     number('chaticonsize', 'Icon size (px)', 'Auto', 8, 64);
     toggle('noicon', 'Hide platform icons');
     toggle('nobadges', 'Hide badges');
+    if (classic) {
+      number('limitbadges', 'Badge limit', 'All', 0);
+      toggle('monoicons', 'Grayscale icons and badges');
+    }
     if (!spotlight) toggle('time', 'Timestamps');
     toggle('stripmemberships', 'Hide memberships');
     toggle('hidebots', 'Hide bots');
     if (spotlight) toggle('hidecommands', 'Hide commands');
     section('Text and colors');
     themeColor('chattext', 'Text', '#ffffff');
-    if (style !== 'kinetic-alloy' && style !== 'kinetic-paste') themeColor(spotlight ? 'namecolor' : 'chatname', 'Name', '#bba9ff');
+    if (classic) {
+      var mode = choose('chatcolors', 'Name colors', {'': 'Theme default', missing: 'Fill missing', all: 'Random for all', fixed: 'One color'});
+      mode.title = 'Fill missing keeps supplied name colors and generates the rest.';
+      if (/^#[0-9a-f]{6}$/i.test(params.get('chatname'))) mode.value = 'fixed';
+      color('chatname', 'Name color', '#38bdf8');
+      var avoid = field('avoidcolors', 'Colors to avoid (hex)', 'text');
+      avoid.placeholder = 'ff00ff, 9147ff';
+      avoid.maxLength = 96;
+      avoid.value = params.get('avoidcolors') || '';
+      avoid.title = 'Skip these colors and nearby shades when generating names. Enter hex colors separated by commas.';
+    } else if (style !== 'kinetic-alloy' && style !== 'kinetic-paste') {
+      themeColor(spotlight ? 'namecolor' : 'chatname', 'Name', '#bba9ff');
+    }
     number('chatnamesize', 'Name size (px)', 'Auto', 8, 72);
     choose('chatshadow', 'Text shadow', {'': 'Theme default', on: 'On', off: 'Off'});
     toggle('chatbold', 'Bold text');
@@ -409,6 +425,12 @@ window.createOverlayCustomizer = function (gallery) {
       var hidden = fields.noavatar ? fields.noavatar.checked : !fields.avatar.checked;
       fields.chatsquare.disabled = fields.chatavatar.disabled = hidden;
       fields.chaticonsize.disabled = fields.noicon.checked;
+      if (fields.chatcolors) {
+        var mode = fields.chatcolors.value;
+        fields.limitbadges.disabled = fields.nobadges.checked;
+        fields.chatname.parentNode.hidden = fields.chatname.disabled = mode !== 'fixed';
+        fields.avoidcolors.parentNode.hidden = fields.avoidcolors.disabled = mode !== 'all' && mode !== 'missing';
+      }
       if (fields.safe) {
         fields.safetop.disabled = fields.safebottom.disabled = fields.safeleft.disabled = fields.saferight.disabled = fields.safe.checked;
       }
@@ -452,6 +474,12 @@ window.createOverlayCustomizer = function (gallery) {
     var value = input.value, key = input.name;
     // Integer options are read as decimal digits by the overlays, even for entries like 12.0.
     if (input.type === 'number' && value !== '') value = String(input.valueAsNumber);
+    if (key === 'chatcolors') {
+      if (value === 'fixed') {
+        params.set('chatname', form.elements.chatname.value);
+        value = '';
+      } else params.delete('chatname');
+    }
     if (key === 'chatart') {
       ChatOverlayEditor.setArtwork(params, value);
       if (/^studio-/.test(params.get('style')) && params.get('chatmotion') === 'off') params.delete('chatmotion');

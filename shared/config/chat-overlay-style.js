@@ -55,7 +55,13 @@
         set(row, "background", fill);
     }
     set(text, "color", ink);
-    set(name, "color", byline);
+    // A card fill normally supplies a uniform text color. Keep Classic's per-viewer hues legible instead.
+    if (fill && !color("chatname") && document.body.classList.contains("classic-name-colors")) {
+        set(name, "--classic-lightness", light ? "30%" : "72%");
+        set(name, "--classic-neutral", light ? "#101218" : "#fff");
+    } else {
+        set(name, "color", byline);
+    }
     set(name, "font-size", pixels("chatnamesize", 8, 72));
     if (params.has("chatbold")) set(text, "font-weight", "700");
     var shadow = params.get("chatshadow");

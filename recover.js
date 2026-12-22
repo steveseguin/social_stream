@@ -195,6 +195,9 @@
                     put('chatPageBackgrounds', 'textsetting', JSON.stringify(backgrounds));
                     used.add('chatpagebg');
                 }
+                if (group.target.value.split('?')[0] === 'themes/compact-classic.html' && /^#[a-f0-9]{6}$/i.test(params.get('chatname'))) {
+                    params.set('chatcolors', 'fixed');
+                }
                 // Homepage card styles share names with unrelated dock controls.
                 if (group.target.value === 'themes/compact-glass.html?style=homepage') {
                     var cardStyles = ['opacity', 'padding', 'namecolor'].filter(function (key) { return params.has(key); });
@@ -233,6 +236,8 @@
                     var rawKey = parts.shift();
                     var paramKey = rawKey === 'chromaalpha' ? 'chroma' : rawKey;
                     if (!params.has(paramKey)) return;
+                    if (number === 30 && control.element.closest('#classic-chat-options') &&
+                        group.target.value.split('?')[0] !== 'themes/compact-classic.html') return;
                     // Keep preset defaults out of shared settings. Homepage colors stay in the gallery.
                     if (number === 30 && rawKey === 'ultra' && group.target.value === 'themes/compact-classic.html?ultra') return;
                     if (type === 'textparam30' && rawKey === 'namecolor' && group.target.value.split('?')[0] !== 'stream-chat.html') return;

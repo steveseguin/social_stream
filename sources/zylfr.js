@@ -1,4 +1,7 @@
 (function () {
+	if (window.__SSN_ZYLFR_ACTIVE__) return;
+	window.__SSN_ZYLFR_ACTIVE__ = true;
+
 	const CONFIG = {
 		SOURCE_TYPE: "zylfr",
 		LOG_SELECTOR: '#chatLog, [role="log"][aria-label="Chat messages"], aside[aria-label="Live chat"] [role="log"]'
@@ -8,7 +11,7 @@
 	let chatObserverTarget = null;
 	const observer = new MutationObserver(onMutations);
 	const done = new WeakSet();
-	const seen = new Set();
+	const seen = new Map();
 	let channel = "";
 
 	function escapeHtml(unsafe){
@@ -143,8 +146,9 @@
 		if (send && !parsed){ return; }
 		done.add(row);
 		if (id){
-			seen.add(id);
-			if (seen.size > 5000){ seen.delete(seen.values().next().value); }
+			seen.set(id, send);
+			if (send){ parsed.data.meta = { messageId: channel + ":" + id }; }
+			if (seen.size > 5000){ seen.delete(seen.keys().next().value); }
 		}
 		if (send){ pushMessage(parsed.data); }
 	}
@@ -198,12 +202,18 @@
 	function onMutations(records){
 		if (!chatObserverTarget.isConnected || location.pathname !== channel){ attachObserver(); return; }
 		const changed = new Set();
+		const removed = new Set();
+		let appended = false;
 		// On connect and reconnect Zylfr adds its welcome and history in one render.
 		let history = false;
 		records.forEach(function(record){
 			if (record.target === chatObserverTarget){
+				record.removedNodes.forEach(function(node){
+					if (node.nodeType === 1 && node.matches(".msg[data-mid]")){ removed.add(node.dataset.mid); }
+				});
 				record.addedNodes.forEach(function(node){
 					if (node.nodeType !== 1){ return; }
+					appended = true;
 					if (node.matches(".msg.system") && node.textContent.indexOf("Welcome to the chat") === 0){ history = true; }
 					if (node.matches(".msg")){ changed.add(node); }
 				});
@@ -212,6 +222,18 @@
 				if (el){ changed.add(el.closest(".msg")); }
 			}
 		});
+		// Appending rows also evicts old chat. A deletion removes a row
+		// without appending its replacement or a fresh history batch.
+		if (isExtensionOn && !history && !appended && removed.size){
+			chatObserverTarget.querySelectorAll(".msg[data-mid]").forEach(function(row){
+				removed.delete(row.dataset.mid);
+			});
+			removed.forEach(function(id){
+				if (!seen.get(id)){ return; }
+				seen.set(id, false);
+				sendToApp({ delete: { type: CONFIG.SOURCE_TYPE, meta: { messageId: channel + ":" + id } } });
+			});
+		}
 		changed.forEach(function(row){ processRow(row, history); });
 	}
 

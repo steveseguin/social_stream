@@ -7,6 +7,7 @@ var ChatOverlayEditor = (function () {
         "spotlightlook spotlightmotion spotlightstats platformcounts platformlikes nodeltas spotlightlang currency jumbo " +
         "hidecommands showonlydonos stripreplyto showdeleted hidefollows hideraids rankperiod notopdonors giftburst " +
         "viewermilestone hypehighlights noraidcards bigtip cardseconds chroma chatpagebg ln " +
+        "limitbadges monoicons chatcolors avoidcolors " +
         "chattext chatname chatnamesize chatshadow chatbold chatsquare chatavatar chaticonsize chatmotion " +
         "chatbg chatopacity chatgap chatpadding chatradius chatborder chatedge artheight motion physics presetoverrides " +
         "height safetop safebottom safeleft saferight namesize avatarsize square opacity radius gap padding inset " +
@@ -84,6 +85,15 @@ var ChatOverlayEditor = (function () {
 
     function normalizeChatOptions(path, params) {
         normalizeSpotlight(path, params);
+        if (path.split("?")[0] === "themes/compact-classic.html") {
+            if (params.has("maxbadges") && !params.has("limitbadges")) params.set("limitbadges", params.get("maxbadges"));
+            if (params.get("limitbadges") === "") params.set("limitbadges", "2");
+            if (params.has("randomcolorall")) params.set("chatcolors", "all");
+            else if (params.has("randomcolor")) params.set("chatcolors", "missing");
+            params.delete("maxbadges");
+            params.delete("randomcolor");
+            params.delete("randomcolorall");
+        }
         var studio = path.indexOf("themes/compact-glass.html?style=studio-") === 0;
         var scene = path.indexOf("themes/compact-clean.html?style=scene-") === 0;
         if (!studio && !scene) return;
@@ -236,6 +246,7 @@ var ChatOverlayEditor = (function () {
             var key = input.dataset[type], pair = key.split("="), name = pair[0];
             if (fields.indexOf(name) < 0 || display.indexOf(name) < 0 || name === "chroma" || name === "fontfamily") return;
             if (!home && input.closest("#homepage-chat-options")) return;
+            if (input.closest("#classic-chat-options") && path.split("?")[0] !== "themes/compact-classic.html") return;
             // A preset flag must not become a shared switch for other chat presets.
             if (name === "ultra" && path === "themes/compact-classic.html?ultra") return;
             var value = params.get(name);
@@ -251,9 +262,16 @@ var ChatOverlayEditor = (function () {
                     put("currency", "optionparam30", currency === "USD" ? "" : currency);
                 }
                 put(key, type, input.value);
+            } else if (name === "chatname" && type === "textparam30") {
+                if (/^#[a-f0-9]{6}$/i.test(value)) put(key, type, value);
+            } else if (name === "avoidcolors" && type === "textparam30") {
+                if (!value || (value.length <= 96 && value.split(",").every(function (hex) {
+                    return /^#?[a-f0-9]{6}$/i.test(hex.trim());
+                }))) put(key, type, value || "");
             } else if (spot && name === "namecolor" && type === "textparam30") {
                 if (!value || /^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) put(key, type, value || "");
             } else if (input.tagName === "SELECT") {
+                if (name === "chatcolors" && /^#[a-f0-9]{6}$/i.test(params.get("chatname"))) value = "fixed";
                 value = selectValue(name, value, input, params);
                 if (value && !Array.prototype.some.call(input.options, function (o) { return o.value === value; })) return;
                 put(key, type, value || "");

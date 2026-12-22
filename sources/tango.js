@@ -1,4 +1,7 @@
 (function () {
+	if (window.__SSN_TANGO_ACTIVE__) return;
+	window.__SSN_TANGO_ACTIVE__ = true;
+
 	const CONFIG = {
 		SOURCE_TYPE: "tango",
 		ROW_SELECTOR: "div[data-testid^='chat-event-']",

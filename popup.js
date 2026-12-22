@@ -5128,6 +5128,15 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const homepage = normalizedPath === "themes/compact-glass.html" && selectedLook === "homepage";
   const homeOptions = document.getElementById("homepage-chat-options");
   if (homeOptions) homeOptions.style.display = homepage ? "" : "none";
+  const classic = document.getElementById("classic-chat-options");
+  const isClassic = normalizedPath === "themes/compact-classic.html";
+  if (classic) classic.style.display = isClassic ? "" : "none";
+  if (classic && isClassic) {
+    const mode = document.getElementById("classic-name-colors").value;
+    document.getElementById("classic-badge-limit").parentNode.hidden = document.getElementById("popup-30-nobadges").checked;
+    document.getElementById("classic-name-color").hidden = mode !== "fixed";
+    document.getElementById("classic-avoid-colors").parentNode.hidden = mode !== "all" && mode !== "missing";
+  }
   const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
     (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
   const artworkOption = document.getElementById("chat-artwork-option");
@@ -5239,6 +5248,27 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   else templateParams.delete("allowvoicecommands");
   if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
+  }
+  // Classic and Ultra share a renderer. Only include active controls on those two links.
+  const classic = document.getElementById("classic-chat-options");
+  if (classic && (page === "themes/compact-classic.html" || /\/themes\/compact-classic\.html\?/.test(templateElement.raw))) {
+    ["limitbadges", "monoicons", "chatcolors", "chatname", "avoidcolors"].forEach(function (key) {
+      templateParams.delete(key);
+    });
+    if (page === "themes/compact-classic.html") {
+      const limit = document.getElementById("classic-badge-limit");
+      if (!templateParams.has("nobadges") && limit.value && limit.validity.valid) {
+        templateParams.set("limitbadges", String(limit.valueAsNumber));
+      }
+      if (document.getElementById("classic-mono-icons").checked) templateParams.set("monoicons", "");
+      const mode = document.getElementById("classic-name-colors").value;
+      if (mode === "fixed") {
+        useField("chatname", "classic-name-color");
+      } else if (mode === "all" || mode === "missing") {
+        templateParams.set("chatcolors", mode);
+        useField("avoidcolors", "classic-avoid-colors");
+      }
+    }
   }
   // Keep Homepage Chat's saved layout out of the other compact styles.
   const homeOptions = document.getElementById("homepage-chat-options");
@@ -10451,8 +10481,8 @@ function updateSettings(ele, sync = true, value = null) {
         if (sync && !ele.reportValidity()) return;
     }
     // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
-    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
-        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
+    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30 || ele.dataset.textparam30) && ele.closest) {
+        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options, #classic-chat-options");
         if (group && group.style.display === "none") return;
     }
     // Keep the existing simpletts2 setting while presenting a positive name switch.

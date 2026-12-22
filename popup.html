@@ -16885,7 +16885,7 @@ details.wrapper[open] > .collapsible-text {
 					<label class="collapsible-label" for="wrapper-overlay-theme-options"><span data-translate="chat-quick-settings">Quick settings</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-                            <div id="chat-background-settings" data-keywords="page color transparency transparent opacity" hidden>
+                            <div id="chat-background-settings" data-keywords="page color transparency transparent opacity chroma key green screen" hidden>
                                 <input type="hidden" id="chat-page-backgrounds" data-textsetting="chatPageBackgrounds" />
                                 <div class="textInputContainer">
                                     <label for="chat-page-mode">Overlay background</label>
@@ -17461,6 +17461,32 @@ details.wrapper[open] > .collapsible-text {
 										🏷️ Hide chat badges
 									</label>
 								</div>
+                                <div id="classic-chat-options" style="display:none">
+                                    <div class="textInputContainer" title="Leave blank to show all badges. The platform icon is separate." data-keywords="max badges limitbadges">
+                                        <label for="classic-badge-limit">Badge limit</label>
+                                        <input type="number" id="classic-badge-limit" class="textInput" data-optionparam30="limitbadges" min="0" step="1" placeholder="All" />
+                                    </div>
+                                    <div class="popup-toggle-row" title="Remove color from platform icons and badges for chroma keying.">
+                                        <label class="switch"><input type="checkbox" id="classic-mono-icons" data-param30="monoicons" /><span class="slider round"></span></label>
+                                        <label for="classic-mono-icons">Grayscale icons and badges</label>
+                                    </div>
+                                    <div class="colorInputRow" data-keywords="random username colors">
+                                        <div class="textInputContainer">
+                                            <label for="classic-name-colors">Name colors</label>
+                                            <select class="textInput" id="classic-name-colors" data-optionparam30="chatcolors">
+                                                <option value="">Theme default</option>
+                                                <option value="missing">Random for uncolored names</option>
+                                                <option value="all">Random for all</option>
+                                                <option value="fixed">One color</option>
+                                            </select>
+                                        </div>
+                                        <input type="color" class="colorPicker" id="classic-name-color" aria-label="Name color" data-textparam30="chatname" value="#38bdf8" hidden />
+                                    </div>
+                                    <div class="textInputContainer" hidden title="Skip these colors and nearby shades when generating names. Enter hex colors separated by commas." data-keywords="chroma key exclude pink purple">
+                                        <label for="classic-avoid-colors">Colors to avoid (hex)</label>
+                                        <input class="textInput" id="classic-avoid-colors" data-textparam30="avoidcolors" type="text" autocomplete="off" placeholder="ff00ff, 9147ff" maxlength="96" />
+                                    </div>
+                                </div>
 								<div id="compact-clean-membership-option">
 									<label class="switch">
 										<input id="popup-30-stripmemberships" type="checkbox" data-param30="stripmemberships" aria-labelledby="compact-clean-hide-membership-labels" />
@@ -19741,13 +19767,13 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=8"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=11"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
         <script src="shared/utils/linkPrivacy.js?v=privacy4"></script>
-        <script type="text/javascript" src="popup.js?v=privacy2"></script>
+        <script type="text/javascript" src="popup.js?v=classic1"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

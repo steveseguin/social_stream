@@ -672,18 +672,7 @@ export class YoutubePlugin extends BasePlugin {
       refreshToken: null
     };
 
-    storage.set(TOKEN_KEY, tokenData);
-    this.token = tokenData;
-    this.refreshSubscriberCapability(tokenData, { force: true });
-    this.refreshStatus();
-
-    if (this.messenger.getSessionId()) {
-      this.setState('connecting');
-      this.log('Authorization successful. Connecting to live chat...');
-      this.setupLiveChat();
-    } else {
-      this.log('Authorization successful. Start a session and press Connect when ready.');
-    }
+    this.finishSignIn(tokenData);
   }
 
   async completeAuthorizationCodeFlow(params) {
@@ -740,6 +729,15 @@ export class YoutubePlugin extends BasePlugin {
       expiresAt: expiresIn ? Date.now() + Math.max((expiresIn - 60) * 1000, 0) : null
     };
 
+    this.finishSignIn(tokenData);
+  }
+
+  finishSignIn(tokenData) {
+    // An interactive login can change channels. Keep explicit chat selections,
+    // but discover the signed-in channel's broadcast again.
+    this.channelInfo = null;
+    storage.remove(CHANNEL_KEY);
+    if (this.chatIdSource === 'auto') this.clearStoredLiveChatId({ silent: true });
     storage.set(TOKEN_KEY, tokenData);
     this.token = tokenData;
     this.refreshSubscriberCapability(tokenData, { force: true });
@@ -780,7 +778,7 @@ export class YoutubePlugin extends BasePlugin {
     return this.isTokenValid() || Boolean(this.token?.refreshToken && !this.token.requiresSignIn);
   }
 
-  markSignInExpired(token) {
+  markSignInExpired(token, message) {
     // Keep the saved credentials available for Clear saved sign-in and revocation.
     token.expiresAt = 0;
     token.requiresSignIn = true;
@@ -789,7 +787,7 @@ export class YoutubePlugin extends BasePlugin {
       storage.set(TOKEN_KEY, token);
     }
     this.refreshStatus();
-    return youtubeAuthError();
+    return youtubeAuthError(message);
   }
 
   async refreshAccessToken() {
@@ -838,7 +836,7 @@ export class YoutubePlugin extends BasePlugin {
       const status = error.status;
       if (status && status !== 408 && status !== 429 && status < 500 &&
           !['temporarily_unavailable', 'server_error'].includes(error.payload?.error)) {
-        throw youtubeAuthError('Could not renew the YouTube sign-in. Please reconnect.');
+        throw this.markSignInExpired(token, 'Could not renew the YouTube sign-in. Please reconnect.');
       }
     }
     if (useSavedToken()) return;
@@ -1150,6 +1148,10 @@ export class YoutubePlugin extends BasePlugin {
       return;
     }
     if (!this.canUseToken()) {
+      if (this.token?.requiresSignIn) {
+        this.reportError(youtubeAuthError());
+        return;
+      }
       this.setState('idle');
       this.log('YouTube token expired during polling.');
       return;

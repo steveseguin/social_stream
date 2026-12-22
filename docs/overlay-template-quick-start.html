@@ -102,6 +102,13 @@
             </div>
 
             <div class="guide-card">
+                <h3 id="compact-classic">Compact Classic and Compact Ultra</h3>
+                <p>In <strong>Quick settings</strong>, open <strong>Overlay Theme Options</strong>. Set <strong>Badge limit</strong> to 2 to keep the first two badges beside the platform icon. Leave it blank to show all badges.</p>
+                <p>For a separate chat recording, set <strong>Overlay background</strong> to <strong>Custom color</strong> at 100% opacity. Choose <strong>Random for all</strong> under <strong>Name colors</strong>. In <strong>Colors to avoid (hex)</strong>, enter the key color, such as <code>ff00ff</code> for magenta. Separate multiple hex colors with commas. Generated names skip nearby shades too. Use <strong>Grayscale icons and badges</strong> if the key also removes parts of those images.</p>
+                <p>For an existing link, replace <code>&amp;chatpagebg=transparent&amp;transparent=</code> with <code>&amp;chatpagebg=ff00ffff</code> for solid magenta. Add <code>&amp;limitbadges=2&amp;chatcolors=all&amp;avoidcolors=ff00ff&amp;monoicons</code>. To keep colors supplied by viewers' platforms, use <code>&amp;chatcolors=missing</code> instead.</p>
+            </div>
+
+            <div class="guide-card">
                 <h3 id="chat-filters">Filter one chat overlay</h3>
                 <p>In OBS, open the Browser Source properties and add <code>&amp;filterevents=reward</code> to the end of the URL to hide channel point redeems. Click <strong>OK</strong>. Repeat for each chat layout you want to filter. Other overlays and alerts keep receiving the events.</p>
                 <ul>

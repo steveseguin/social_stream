@@ -281,7 +281,9 @@ export class TwitchPlugin extends BasePlugin {
 
   signOut() {
     this.disable();
-    storage.remove(TOKEN_KEY);
+    if (this.token && storage.get(TOKEN_KEY)?.accessToken === this.token.accessToken) {
+      storage.remove(TOKEN_KEY);
+    }
     this.token = null;
     this.identity = null;
     this.refreshStatus();

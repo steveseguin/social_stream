@@ -282,7 +282,13 @@
 		} catch (e) {
 			state.tokens = null;
 		}
-		if (state.tokens && state.tokens.access_token) state.cfg.token = state.tokens.access_token;
+		if (state.tokens) {
+			state.cfg.token = state.tokens.access_token;
+			if (!state.tokens.loginId && state.tokens.refresh_token) {
+				state.tokens.loginId = randomVerifier();
+				saveTokens();
+			}
+		}
 	}
 
 	function saveTokens() {
@@ -576,6 +582,7 @@
 		if (!json || !json.access_token) throw new Error("VPZone did not return an access token.");
 		state.meUsername = null;
 		state.tokens = {
+			loginId: (previous && previous.loginId) || randomVerifier(),
 			access_token: json.access_token,
 			token_type: json.token_type || "Bearer",
 			refresh_token: json.refresh_token || (previous && previous.refresh_token) || "",
@@ -604,27 +611,46 @@
 		});
 	}
 
-	function refreshOAuthToken() {
+	async function refreshOAuthToken() {
 		var previous = state.tokens;
 		if (!previous || !previous.refresh_token || previous.access_token !== state.cfg.token) {
-			return Promise.reject(new Error("Check VPZone sign-in."));
+			throw new Error("Check VPZone sign-in.");
 		}
 		if (state.tokenRefresh && state.tokenRefresh.previous === previous) return state.tokenRefresh.promise;
+		// Another window can renew both tokens. Only follow the original login,
+		// never an account switch or a manually entered token.
+		function useSavedRenewal() {
+			var saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
+			if (state.tokens === previous && state.cfg.token === previous.access_token && saved && saved.access_token) {
+				if (saved.access_token === previous.access_token && saved.refresh_token === previous.refresh_token) return false;
+				if (previous.loginId && saved.loginId === previous.loginId) {
+					state.tokens = saved;
+					state.cfg.token = saved.access_token;
+					if (els.token) els.token.value = saved.access_token;
+					updateAuthChip();
+					return true;
+				}
+			}
+			var changed = new Error("VPZone sign-in changed. Reload to continue.");
+			changed.signInChanged = true;
+			throw changed;
+		}
+		if (useSavedRenewal()) {
+			previous = state.tokens;
+			if (!previous.expires_at || previous.expires_at > Date.now()) return previous;
+		}
 		var request = tokenRequest({
 			grant_type: "refresh_token",
 			client_id: state.cfg.clientId || DEFAULT_CLIENT_ID,
 			refresh_token: previous.refresh_token
 		}).then(function (json) {
-			var saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
-			if (state.tokens !== previous || state.cfg.token !== previous.access_token ||
-				!saved || saved.access_token !== previous.access_token || saved.refresh_token !== previous.refresh_token) {
-				var changed = new Error("VPZone sign-in changed. Reconnect to continue.");
-				changed.signInChanged = true;
-				throw changed;
-			}
+			if (useSavedRenewal()) return state.tokens;
 			storeTokenResponse(json, previous);
 			log("VPZone sign-in refreshed.", "success");
 			return json;
+		}, function (error) {
+			if (useSavedRenewal()) return state.tokens;
+			throw error;
 		}).finally(function () {
 			if (state.tokenRefresh && state.tokenRefresh.promise === request) state.tokenRefresh = null;
 		});
@@ -1904,7 +1930,7 @@
 					return;
 				}
 				state.active = false;
-				setStatus("error", "Check VPZone sign-in and reconnect.");
+				setStatus("error", error.signInChanged ? error.message : "Check VPZone sign-in and reconnect.");
 				syncButtons();
 			});
 		}

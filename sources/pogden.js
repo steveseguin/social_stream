@@ -1,4 +1,7 @@
 (function () {
+	if (window.__SSN_POGDEN_ACTIVE__) return;
+	window.__SSN_POGDEN_ACTIVE__ = true;
+
 	const CONFIG = {
 		SOURCE_TYPE: "pogden",
 		LOG_SELECTOR: 'ol.c2-log, ol[aria-label="Chat messages"]'
@@ -8,7 +11,7 @@
 	let chatObserverTarget = null;
 	const observer = new MutationObserver(onMutations);
 	const done = new WeakSet();
-	const seen = new Set();
+	const seen = new Map();
 	let channel = "";
 	let welcomeAt = 0;
 
@@ -179,18 +182,27 @@
 	}
 
 	function processRow(row, history){
-		if (!row || row.parentElement !== chatObserverTarget || done.has(row)){ return; }
+		if (!row || row.parentElement !== chatObserverTarget){ return; }
 		const id = row.dataset.msgId;
-		if (id && seen.has(id)){ return; }
-		if (row.matches(".c2-msg--deleted, .c2-hl") || row.querySelector(".c2-deleted")){ history = true; }
+		// Pogden marks the existing line deleted, including in moderator view.
+		const deleted = row.matches(".c2-msg--deleted") || row.querySelector(".c2-deleted");
+		if (deleted && id && seen.get(id)){
+			seen.set(id, false);
+			if (isExtensionOn){
+				sendToApp({ delete: { type: CONFIG.SOURCE_TYPE, meta: { messageId: channel + ":" + id } } });
+			}
+		}
+		if (done.has(row) || (id && seen.has(id))){ return; }
+		if (deleted || row.matches(".c2-hl")){ history = true; }
 		const send = isExtensionOn && !history;
 		const parsed = send && parseRow(row);
 		// A live row may still be waiting for its author, text or emote.
 		if (send && !parsed){ return; }
 		done.add(row);
 		if (id){
-			seen.add(id);
-			if (seen.size > 5000){ seen.delete(seen.values().next().value); }
+			seen.set(id, send);
+			if (send){ parsed.data.meta = { messageId: channel + ":" + id }; }
+			if (seen.size > 5000){ seen.delete(seen.keys().next().value); }
 		}
 		if (send){ pushMessage(parsed.data); }
 	}

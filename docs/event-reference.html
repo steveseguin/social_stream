@@ -2233,6 +2233,7 @@
                     <ul class="requirements">
                         <li>Open <code>https://zylfr.online/c/CHANNEL?popout=chat</code>.</li>
                         <li>Chat uses <code>type: "zylfr"</code>. Platform level, channel level and roles appear in <code>chatbadges</code>. The profile image goes in <code>chatimg</code> and attached images in <code>contentimg</code>.</li>
+                        <li>Chat and deletion messages share the channel-scoped <code>meta.messageId</code>.</li>
                     </ul>
                 </article>
 
@@ -2242,6 +2243,7 @@
                     <ul class="requirements">
                         <li>Keep the channel page open at <code>https://thexive.com/channel/CHANNEL</code>.</li>
                         <li>Chat uses <code>type: "xive"</code>. Badge labels appear in <code>chatbadges</code> and GIF attachments in <code>contentimg</code>.</li>
+                        <li>When Xive supplies a matching message ID, chat and deletion messages share the stream-scoped <code>meta.messageId</code>.</li>
                     </ul>
                 </article>
 
@@ -2251,6 +2253,7 @@
                     <ul class="requirements">
                         <li>Open <code>https://sver.tv/CHANNEL/chat</code>.</li>
                         <li>Chat uses <code>type: "sver"</code>. Role, tier, supporter and subscriber labels appear in <code>chatbadges</code>. The first emote goes in <code>contentimg</code>.</li>
+                        <li>Deletions in the chat panel use the original SSN message <code>id</code>.</li>
                     </ul>
                 </article>
 
@@ -2260,6 +2263,7 @@
                     <ul class="requirements">
                         <li>Open <code>https://www.pogden.com/en/popout/chat/CHANNEL</code>.</li>
                         <li>Chat uses <code>type: "pogden"</code>. The display name goes in <code>chatname</code> and the handle in <code>username</code>. Badges and first-chat flags appear in <code>chatbadges</code>. The first emote goes in <code>contentimg</code>.</li>
+                        <li>Chat and deletion messages share the channel-scoped <code>meta.messageId</code>.</li>
                     </ul>
                 </article>
 

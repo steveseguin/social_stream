@@ -22,6 +22,11 @@ URL PARAMETERS:
   align=left|right  anchor side (default left)
   avatar            show a small inline avatar
   nobadges          hide platform badges
+  limitbadges=N     show the first N badges per message (maxbadges also works)
+  monoicons         grayscale platform icons and badges
+  chatcolors=all    assign a consistent color to each viewer (missing = only uncolored names)
+  avoidcolors=HEX   skip hues near comma-separated hex colors when generating name colors
+  chatname=%23RRGGBB  set a fixed name color
   stripmemberships  hide membership labels on sub/member notices (plain chat never shows one)
   noicon            hide the small source platform icon
   time              show a clock timestamp per message
@@ -178,6 +183,8 @@ html, body {
     max-width: 100% !important;
     max-height: 100% !important;
 }
+.monoicons .message > .source-icon,
+.monoicons .message > .badge { filter: grayscale(1); }
 .source-icon {
     width: 0.82em;
     height: 0.82em;
@@ -305,9 +312,15 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js?v=5"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
+    var nameMode = urlParams.get("chatcolors");
+    if (urlParams.has("randomcolorall")) nameMode = "all";
+    else if (urlParams.has("randomcolor")) nameMode = "missing";
+    if (nameMode === "all" || nameMode === "missing") document.body.classList.add("classic-name-colors");
+</script>
+<script src="../shared/config/chat-overlay-style.js?v=7"></script>
+<script>
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
     // Transport migration guard: only pages with full server parity may skip the legacy bridge.
     var TRANSPORT_CAPABILITIES = {
@@ -353,6 +366,9 @@ body.ultra .content-img {
     var deleteOnlyLast = urlParams.has("deleteonlylast");
     var showAvatar = urlParams.has("avatar");
     var hideBadges = urlParams.has("nobadges");
+    var badgeCount = urlParams.get(urlParams.has("limitbadges") ? "limitbadges" : "maxbadges");
+    var badgeLimit = badgeCount === "" ? 2 : /^\d+$/.test(badgeCount) ? Number(badgeCount) : undefined;
+    if (urlParams.has("monoicons")) document.body.classList.add("monoicons");
     var hideIcon = urlParams.has("noicon");
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
@@ -652,7 +668,40 @@ body.ultra .content-img {
     }, 1000);
 
     function buildBadges(data) {
-        return hideBadges ? "" : SocialStreamBadges.render(data.chatbadges);
+        return hideBadges ? "" : SocialStreamBadges.render(data.chatbadges, { limit: badgeLimit });
+    }
+
+    // Build the allowed hues once. A magenta key also affects nearby pinks and purples.
+    function nameHues() {
+        var excluded = [];
+        var avoid = urlParams.get("avoidcolors") || "";
+        if (avoid && (typeof rgbToHsl !== "function" || typeof hexToRgb !== "function")) return [];
+        var colors = avoid.split(",", 12);
+        colors.forEach(function (value) {
+            var hex = value.trim().replace(/^#/, "");
+            if (!/^[0-9a-f]{6}$/i.test(hex)) return;
+            var rgb = hexToRgb(hex);
+            var hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+            if (hsl.s) excluded.push(hsl.h * 360);
+        });
+        var hues = [];
+        for (var hue = 0; hue < 360; hue++) {
+            var allowed = excluded.every(function (key) {
+                var distance = Math.abs(hue - key);
+                return Math.min(distance, 360 - distance) > 45;
+            });
+            if (allowed) hues.push(hue);
+        }
+        return hues;
+    }
+    var hues = document.body.classList.contains("classic-name-colors") ? nameHues() : null;
+    function viewerColor(data) {
+        if (!hues.length) return "var(--classic-neutral, #fff)";
+        var id = String(data.userid || data.username || data.chatname).toLowerCase();
+        var hash = 0;
+        for (var i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) | 0;
+        var hue = hues[(Math.imul(hash, 2654435761) >>> 0) % hues.length];
+        return "hsl(" + hue + ", 90%, var(--classic-lightness, 72%))";
     }
 
     // Cross-transport dedupe: in server mode the same feed message can arrive over both
@@ -723,6 +772,7 @@ body.ultra .content-img {
         messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
+        if (hues && data.chatname && (nameMode === "all" || !nameColor)) nameColor = viewerColor(data);
         if (!nameColor && typeof getColorFromType === 'function' && data.type) {
             try { nameColor = getColorFromType(data.type); } catch (e) {}
         }
@@ -786,7 +836,15 @@ body.ultra .content-img {
     if (galleryPreview) {
         var sample = document.createElement("script");
         sample.src = "../docs/js/chat-demo.js?v=gallery2";
-        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
+        sample.onload = function () {
+            window.previewHomepageChat(function (data) {
+                // Show the badge limit on a sample row with more than one badge.
+                if (data.type === "twitch" && data.chatbadges) {
+                    data.chatbadges.push(new URL("../icons/vip.png", location.href).href, new URL("../icons/host.png", location.href).href);
+                }
+                addMessageToOverlay(data);
+            }, true);
+        };
         document.head.appendChild(sample);
     } else if (!useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");

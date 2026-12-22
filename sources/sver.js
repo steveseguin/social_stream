@@ -1,4 +1,7 @@
 (function () {
+	if (window.__SSN_SVER_ACTIVE__) return;
+	window.__SSN_SVER_ACTIVE__ = true;
+
 	const CONFIG = {
 		SOURCE_TYPE: "sver",
 		LOG_SELECTOR: 'ol.chat-messages, section[aria-label="Chat"] ol, ol[role="log"]'
@@ -8,6 +11,7 @@
 	let chatObserverTarget = null;
 	const observer = new MutationObserver(onMutations);
 	const done = new WeakSet();
+	const receipts = new WeakMap();
 
 	function escapeHtml(unsafe){
 		try {
@@ -127,7 +131,15 @@
 		// A live row may still be waiting for its author, text or emote.
 		if (send && !parsed){ return; }
 		done.add(row);
-		if (send){ pushMessage(parsed.data); }
+		if (send){
+			const receipt = { path: location.pathname, removed: false };
+			receipts.set(row, receipt);
+			sendToApp({ message: parsed.data }, function(response){
+				if (!response || !response.id){ return; }
+				receipt.id = response.id;
+				if (receipt.removed){ removeMessage(receipt); }
+			});
+		}
 	}
 
 	function sendToApp(request, callback){
@@ -140,8 +152,13 @@
 		} catch(e){}
 	}
 
-	function pushMessage(data){
-		if (isExtensionOn){ sendToApp({ message: data }); }
+	// S.V.E.R doesn't put its message ID on the row. Use the exact
+	// ID allocated by SSN, including when removal beats the receipt.
+	function removeMessage(receipt){
+		receipt.removed = true;
+		if (receipt.id && isExtensionOn && receipt.path === location.pathname){
+			sendToApp({ delete: { type: CONFIG.SOURCE_TYPE, id: receipt.id } });
+		}
 	}
 
 	function chatInput(){
@@ -179,12 +196,25 @@
 	function onMutations(records){
 		if (!chatObserverTarget.isConnected){ attachObserver(); return; }
 		const changed = new Set();
+		const removed = [];
+		let appended = false;
+		let trimmed = false;
 		// S.V.E.R turns live announcements on after rendering its initial snapshot.
 		const history = chatObserverTarget.getAttribute("aria-live") === "off";
 		records.forEach(function(record){
 			if (record.target === chatObserverTarget){
+				// S.V.E.R trims back to 100 rows within 80px of the bottom.
+				const log = chatObserverTarget;
+				if (record.removedNodes.length && record.nextSibling === log.firstElementChild &&
+					log.childElementCount === 100 && log.scrollHeight - log.scrollTop - log.clientHeight < 80){
+					trimmed = true;
+				}
+				record.removedNodes.forEach(function(node){
+					if (node.nodeType === 1 && node.matches("li")){ removed.push(node); }
+				});
 				record.addedNodes.forEach(function(node){
 					if (node.nodeType !== 1){ return; }
+					if (node.matches("li:not(.muted)")){ appended = true; }
 					if (node.matches("li")){ changed.add(node); }
 				});
 			} else {
@@ -192,6 +222,12 @@
 				if (el){ changed.add(el.closest("li")); }
 			}
 		});
+		// Skip timed overlays, snapshots, replacements and scrollback trimming.
+		if (isExtensionOn && !history && !appended && !trimmed && removed.length === 1 &&
+			!removed[0].isConnected && receipts.has(removed[0]) &&
+			chatObserverTarget.matches("section.chat.panel ol.chat-messages[role=log]")){
+			removeMessage(receipts.get(removed[0]));
+		}
 		changed.forEach(function(row){ processRow(row, history); });
 	}
 

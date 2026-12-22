@@ -1,4 +1,7 @@
 (function () {
+	if (window.__SSN_XIVE_ACTIVE__) return;
+	window.__SSN_XIVE_ACTIVE__ = true;
+
 	const CONFIG = {
 		SOURCE_TYPE: "xive",
 		CONTAINER_SELECTOR: "[data-watch-chat-list], div.overflow-y-auto.p-3.space-y-2\\.5",
@@ -14,7 +17,8 @@
 	let chatObserverTarget = null;
 	let channel = "";
 	let previous = [];
-	const seen = new Set();
+	let snapshot = null;
+	const seen = new Map();
 	const observer = new MutationObserver(function(){
 		if (!chatObserverTarget.isConnected || channel !== location.pathname){ attachObserver(); return; }
 		processRender(false);
@@ -101,7 +105,7 @@
 		const data = baseData();
 		data.chatname = username;
 		data.nameColor = nameColor;
-		data.chatmessage = escapeHtml(message);
+		data.chatmessage = message;
 		data.chatimg = "";
 		// Text badges: plain strings are read as image URLs by the overlay.
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
@@ -110,25 +114,64 @@
 		return data;
 	}
 
+	// Xive announces the rows it is about to paint, including IDs that
+	// signed-out viewers cannot read from the moderation menus.
+	document.addEventListener("xive:stream-chat-messages", function(event){
+		const root = chatObserverTarget && chatObserverTarget.closest("[data-watch-chat]");
+		const detail = event.detail;
+		if (!root || !detail || !detail.streamId || root.dataset.streamId !== detail.streamId ||
+			!Array.isArray(detail.messages) || channel !== location.pathname){ return; }
+		const ids = new Set();
+		const byText = new Map();
+		detail.messages.forEach(function(m){
+			if (!m || !m.id || m.is_system || m.stream_id !== detail.streamId){ return; }
+			ids.add(m.id);
+			if (!m.user_id || typeof m.content !== "string"){ return; }
+			const key = JSON.stringify([m.user_id, m.content.trim()]);
+			if (!byText.has(key)){ byText.set(key, []); }
+			byText.get(key).push(m.id);
+		});
+		// The main stream retains only its last 100 messages. A growing
+		// window can lose older IDs without the broadcaster deleting them.
+		if (snapshot && snapshot.stream === detail.streamId && isExtensionOn &&
+			!detail.opponentStreamId && detail.messages.length < 100 && ids.size < snapshot.ids.size){
+			// A poll can repaint once per deletion before the DOM observer runs.
+			snapshot.ids.forEach(function(id){
+				if (ids.has(id) || !seen.get(id)){ return; }
+				seen.set(id, false);
+				sendToApp({ delete: { type: CONFIG.SOURCE_TYPE, meta: { messageId: detail.streamId + ":" + id } } });
+			});
+		}
+		snapshot = { stream: detail.streamId, ids: ids, byText: byText };
+	});
+
 	// Xive replaces every row on a redraw. Signed-in users get message IDs
 	// on the action menus. For viewers without menus, match each prior row
 	// at most once, in order, allowing for pruning and moderation removals.
 	function processRender(history){
 		const current = [];
 		let next = 0;
+		const offsets = new Map();
 		chatObserverTarget.querySelectorAll(CONFIG.ROW_SELECTOR).forEach(function(row){
 			if (row.matches(CONFIG.EVENT_SELECTOR)){ return; }
 			const menu = row.querySelector("[data-watch-chat-menu]");
-			const id = menu && menu.getAttribute("data-watch-chat-menu");
+			let id = menu && menu.getAttribute("data-watch-chat-menu");
 			const data = parseRow(row);
 			const author = row.querySelector(CONFIG.NAME_SELECTOR);
 			const uid = author && author.getAttribute("data-chat-user");
-			const key = id || (data && JSON.stringify([uid, data.chatname, data.chatmessage, data.contentimg]));
+			if (snapshot && data && uid){
+				const text = JSON.stringify([uid, data.chatmessage]);
+				const matches = snapshot.byText.get(text);
+				const index = offsets.get(text) || 0;
+				if (matches && !id){ id = matches[index]; }
+				offsets.set(text, index + 1);
+			}
+			const key = data && JSON.stringify([uid, data.chatname, data.chatmessage, data.contentimg]);
 			let known = history || !isExtensionOn || (id && seen.has(id));
-			if (key){
+			if (id || key){
 				for (let i = next; i < previous.length; i++){
 					const old = previous[i];
-					if (old.key !== key){ continue; }
+					if (id && old.id ? old.id !== id : !key || old.key !== key){ continue; }
 					next = i + 1;
 					known = known || old.done;
 					break;
@@ -139,12 +182,19 @@
 			if (!id && !known && previous[next] && !previous[next].key && previous[next].uid === uid){
 				known = previous[next++].done;
 			}
-			if (data && !known){ pushMessage(data); }
-			if (id && (data || known)){
-				seen.add(id);
-				if (seen.size > 5000){ seen.delete(seen.values().next().value); }
+			if (data && !known){
+				if (snapshot && id && snapshot.ids.has(id)){
+					data.meta = { messageId: snapshot.stream + ":" + id };
+				}
+				// Compare the original text before applying the current output format.
+				data.chatmessage = escapeHtml(data.chatmessage);
+				pushMessage(data);
 			}
-			current.push({ key: key, uid: uid, done: !!(known || data) });
+			if (id && (data || known) && !seen.has(id)){
+				seen.set(id, !!(data && data.meta && data.meta.messageId));
+				if (seen.size > 5000){ seen.delete(seen.keys().next().value); }
+			}
+			current.push({ key: key, uid: uid, id: id, done: !!(known || data) });
 		});
 		previous = current;
 	}
@@ -224,6 +274,7 @@
 		observer.disconnect();
 		chatObserverTarget = target;
 		previous = [];
+		snapshot = null;
 		if (!target){ return; }
 		keepChatActive();
 		processRender(true);
