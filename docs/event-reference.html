@@ -121,6 +121,7 @@
                                     <li><a href="#meetme-dom">MeetMe</a></li>
                                     <li><a href="#velora">Velora</a></li>
                                     <li><a href="#parti">Parti</a></li>
+                                    <li><a href="#tango">Tango Live</a></li>
                                     <li><a href="#razo">Razo</a></li>
                                     <li><a href="#chzzk">CHZZK</a></li>
                                     <li><a href="#rumble-dom">Rumble DOM</a></li>
@@ -2209,6 +2210,18 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="tango">
+                    <h3>Tango Live - Chat Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/tango.js</code></p>
+                    <ul class="requirements">
+                        <li>Open a live stream at <code>https://tango.me/stream/USERNAME</code> or <code>https://www.tango.me/stream/USERNAME</code>. Chat rows are read from the DOM, and a redundant long-poll of <code>stream-pullevents.tango.me</code> covers rows that the DOM path misses. Both paths dedupe on the event ID.</li>
+                        <li>Chat uses <code>type: &quot;tango&quot;</code>. Join rows (&quot;X started watching&quot;) and system rows such as battle results are skipped. VIP rows carry <code>membership: &quot;vip&quot;</code>.</li>
+                        <li>Gift rows emit <code>event: &quot;gift&quot;</code> with the coin amount in <code>hasDonation</code>. This source does not supply a USD <code>donoValue</code>.</li>
+                        <li>Viewer counts come from the API poll as <code>viewer_update</code> with an integer <code>meta</code>, and only when viewer-count capture or hype mode is enabled. The shared <em>Hide viewer counts from these sources</em> setting also applies.</li>
+                        <li>Rows already in the log when capture attaches are skipped, so a reload does not replay history.</li>
+                    </ul>
                 </article>
 
                 <article class="platform-card" id="razo">
