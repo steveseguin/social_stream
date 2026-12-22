@@ -1,0 +1,15 @@
+name: Recheck overlay microphone and Kokoro startup on current beta
+on:
+  push:
+    branches: ['dot/recheck-overlay-mic-kokoro-dec22']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/overlay-mic-startup.test.cjs tests/kokoro-desktop-idle.test.cjs
