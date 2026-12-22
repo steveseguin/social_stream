@@ -81,8 +81,9 @@
 			case "subscription":
 				message.event = "new-subscriber";
 				message.membership = "SUBSCRIBER";
-				message.subtitle = (detail.amount || detail.months || 1) + " months";
-				message.chatmessage = detail.message || "Subscribed for " + (detail.amount || 1) + " months!";
+				var months = detail.amount || detail.months || 1;
+				message.subtitle = months + (Number(months) === 1 ? " month" : " months");
+				message.chatmessage = detail.message || "Subscribed for " + message.subtitle + "!";
 				if (detail.gifted || detail.sender) {
 					message.event = "giftredemption";
 					message.chatmessage = "Gift subscription from " + (detail.sender || "someone") + "!";
