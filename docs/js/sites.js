@@ -1666,6 +1666,18 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
+			name: 'Xive',
+			icon: 'thexive.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>URL: https://thexive.com/channel/CHANNEL</li>
+					<li>Keep the channel page open</li>
+				</ul>
+			`
+		},
+		{
 			name: 'RokFin',
 			icon: 'rokfin.png',
 			description: 'Creator-focused content platform.',
