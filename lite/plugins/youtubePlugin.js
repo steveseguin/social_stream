@@ -696,11 +696,12 @@ export class YoutubePlugin extends BasePlugin {
 
     const storedState = storage.get(STATE_KEY, null);
     if (!storedState || storedState !== state) {
-      storage.remove(STATE_KEY);
       throw new Error('OAuth state mismatch for YouTube.');
     }
 
-    storage.remove(STATE_KEY);
+    // Consume the callback once. A new sign-in or sign-out cancels this exchange
+    // even if it happens in another Lite dock while the server is responding.
+    storage.set(STATE_KEY, { exchanging: state });
 
     const storedRedirect = storage.get(REDIRECT_KEY, null);
     storage.remove(REDIRECT_KEY);
@@ -713,8 +714,13 @@ export class YoutubePlugin extends BasePlugin {
         code,
         redirect_uri: redirectUrl
       });
+      if (storage.get(STATE_KEY)?.exchanging !== state) {
+        throw new Error('YouTube sign-in changed. Reload this page to reconnect.');
+      }
     } catch (err) {
       throw new Error(err?.message || 'Failed to exchange YouTube authorization code.');
+    } finally {
+      if (storage.get(STATE_KEY)?.exchanging === state) storage.remove(STATE_KEY);
     }
 
     const expiresIn = parseInt(tokenResponse.expires_in, 10) || 0;
@@ -875,6 +881,8 @@ export class YoutubePlugin extends BasePlugin {
 
   signOut() {
     this.disable();
+    storage.remove(STATE_KEY);
+    storage.remove(REDIRECT_KEY);
     storage.remove(PINNED_ID_KEY);
     this.manualId = '';
     if (this.chatIdInput) this.chatIdInput.value = '';
