@@ -814,8 +814,10 @@ export class YoutubePlugin extends BasePlugin {
       if (generation === this.pollGeneration && this.token === token &&
           saved?.refreshToken === token.refreshToken && !saved.requiresSignIn) {
         if (saved.accessToken === token.accessToken) return false;
-        if (saved.accessToken && saved.expiresAt > Date.now()) {
+        if (saved.accessToken) {
           Object.assign(token, saved);
+          // A sleeping dock may outlive another dock's replacement token.
+          if (!(token.expiresAt > Date.now())) return false;
           this.refreshStatus();
           return true;
         }
