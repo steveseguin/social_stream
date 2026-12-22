@@ -1,25 +1,8 @@
 (function () {
-	//////////////////////////////
-	// 1) Site-level configuration
-	// Status: TESTED in the standalone app (Dec 11 2026) on live streams;
-	// chat and gift rows were captured. Verified against the live
-	// tango.me DOM (Oct 14 2026).
-	//
-	// Row classification (ALL rows share `div[data-testid^='chat-event-']`;
-	// the TYPE is the CSS modifier on the row — testid does NOT encode type):
-	//   .I8PsW.cnf1w  -> real user message (but see SYSTEM_USERNAMES below)
-	//   .I8PsW        -> VIP user message (bare; avatar carries avatar-vip-label)
-	//   .I8PsW.LRNNr  -> "X started watching" join event  -> skipped
-	//   .I8PsW.NzH2A  -> gift event                       -> captured as event
-	// System announcements ("Battle Results:", "Top Gifter:") render as
-	// .I8PsW.cnf1w — identical to real messages — so they are filtered by
-	// username text. (Payload `type` enum: JOIN, MESSAGE, MESSAGE_NEWBIE,
-	// GIFT, MULTI_BROADCAST, ... — available on the pullevents API path.)
-	//////////////////////////////
 	const CONFIG = {
 		SOURCE_TYPE: "tango",
 		ROW_SELECTOR: "div[data-testid^='chat-event-']",
-		LIST_SELECTOR: ".VoShF .Wuuru, .iuPqY .VoShF",
+		LIST_SELECTOR: ".VoShF .Wuuru, .iuPqY .VoShF, .VoShF [data-testid=virtuoso-item-list]",
 		NAME_SELECTOR: ".Hhi6n, .P7wV2",
 		MSG_SELECTOR: ".KR99L",
 		AVATAR_SELECTOR: "div[data-testid^='avatar-']",
@@ -27,30 +10,18 @@
 		VIP_SELECTOR: "[data-testid='avatar-vip-label']",
 		GIFT_SELECTOR: "[data-testid^='gift-event-']",
 		GIFT_AMOUNT_SELECTOR: "[data-testid='gift-price-coins-number']",
-		FOCUS_INPUT_SELECTOR: "textarea, input[type='text'], [contenteditable='true']",
 		// System announcement usernames that render as message rows.
 		SYSTEM_USERNAMES: ["Battle Results:", "Top Gifter:", "Tango Official"],
-		// API redundancy path (HTTP polling — Tango chat is NOT websocket).
-		// GET https://stream-pullevents.tango.me/stream/social/v1/web/<streamId>/richFragment?version=<n>
-		// Returns {version, viewerCount, textEvents[], joinEvents[], ...}.
-		// textEvents[].id (uuid) == DOM row data-testid "chat-event-<uuid>" suffix -> shared dedupe.
-		// Manifest needs host_permissions: https://stream-pullevents.tango.me/*
-		API_BASE: "https://stream-pullevents.tango.me/stream/social/v1/web",
-		API_POLL_MS: 4000 // backoff when not on a stream page or extension off; live polls chain immediately
+		API_BASE: "https://stream-pullevents.tango.me/stream/social/v1/web/"
 	};
 
-	//////////////////////////////
-	// 2) Runtime state
-	//////////////////////////////
 	let settings = {};
 	let isExtensionOn = true;
+	const pendingGifts = new WeakSet();
 	let chatObserver = null;
 	let chatObserverTarget = null;
 	const seenIds = new Set(); // shared DOM + API dedupe, keyed on event uuid
-	let apiVersion = 0;
-	let apiVersionStream = ""; // the stream that issued the apiVersion cursor
-	let apiTimer = null;
-	let apiFailCount = 0; // backoff when the API rejects us (e.g. bad version cursor)
+	const fragments = new Set();
 
 	function markSeen(id){
 		if (!id){ return false; }
@@ -65,14 +36,12 @@
 	}
 
 	// DOM rows: data-testid="chat-event-<uuid>" -> uuid. API: textEvents[].id -> uuid.
+
 	function uuidOfTestid(testid){
 		const m = /^chat-event-(.+)$/.exec(testid || "");
 		return m ? m[1] : (testid || "");
 	}
 
-	//////////////////////////////
-	// 3) Helpers
-	//////////////////////////////
 	function escapeHtml(unsafe){
 		try {
 			if (!unsafe){ return ""; }
@@ -117,7 +86,7 @@
 			const v = (av.getAttribute(attr) || "").trim();
 			if (v){ return v; }
 		}
-		// fallback: background-image (inline or computed) — lazy avatars often live here
+		// fallback: background-image (inline or computed), lazy avatars often live here
 		try {
 			const inlines = av.style && av.style.backgroundImage;
 			let m = inlines && inlines.match(/url\(["']?([^"')]+)["']?\)/);
@@ -131,9 +100,6 @@
 		return "";
 	}
 
-	//////////////////////////////
-	// 4) Parsing logic
-	//////////////////////////////
 	function baseData(){
 		return {
 			chatname: "",
@@ -194,42 +160,38 @@
 		return data;
 	}
 
-	// seedOnly: mark the row as already captured, but send nothing. Used for
-	// rows that are already in the log when the observer attaches.
-	function processRow(row, seedOnly){
-		if (!row || !row.matches){ return; }
-		try { if (!row.matches(CONFIG.ROW_SELECTOR)){ return; } } catch(e){ return; }
-		if (row.dataset.ssnDone){ return; }
-
+	function processRow(row, seedOnly, allowUnpriced){
+		if (!row || !row.matches || !row.matches(CONFIG.ROW_SELECTOR)){ return; }
 		const uuid = uuidOfTestid(row.getAttribute("data-testid"));
-		if (uuid && seenIds.has(uuid)){ return; } // already captured by either path
-
-		const kind = classifyRow(row);
-		if (kind === "join"){ return; } // "X started watching" — not chat
-
-		const data = (kind === "gift") ? parseGiftRow(row) : parseMessageRow(row);
-		if (!data){
-			// Row has no text yet. Live rows stay unmarked for a later pass;
-			// rows seeded from the log are history, so mark them done, and
-			// reserve their shared ID so a later complete API copy cannot
-			// send them either.
-			if (seedOnly){
-				row.dataset.ssnDone = "1";
-				markSeen(uuid);
-			}
+		if (!uuid || seenIds.has(uuid)){ return; }
+		if (seedOnly || !isExtensionOn){
+			markSeen(uuid);
 			return;
 		}
 
-		// Mark the shared ID only after the parse succeeds, so a row that was
-		// incomplete (and a later complete API copy) still reaches SSN once.
-		if (markSeen(uuid)){ return; } // a second copy of an event we captured
-		row.dataset.ssnDone = "1";
-		if (!seedOnly){ pushMessage(data); }
+		const kind = classifyRow(row);
+		if (kind === "join"){ return; }
+		const data = kind === "gift" ? parseGiftRow(row) : parseMessageRow(row);
+		if (!data || !data.chatname){ return; }
+
+		// A gift and its price can render separately. Subsequent mutations
+		// can deliver the priced gift immediately. Keep unpriced gifts too.
+		if (kind === "gift" && !data.hasDonation && !allowUnpriced){
+			if (!pendingGifts.has(row)){
+				pendingGifts.add(row);
+				const stream = streamIdFromUrl();
+				setTimeout(function(){
+					pendingGifts.delete(row);
+					if (stream === streamIdFromUrl() && uuid === uuidOfTestid(row.getAttribute("data-testid"))){
+						processRow(row, false, true);
+					}
+				}, 1500);
+			}
+			return;
+		}
+		if (!markSeen(uuid)){ pushMessage(data); }
 	}
 
-	//////////////////////////////
-	// 4b) API polling path (redundant)
-	//////////////////////////////
 	function streamIdFromUrl(){
 		try {
 			const m = /^\/stream\/([A-Za-z0-9_-]+)/.exec(window.location.pathname || "");
@@ -266,118 +228,107 @@
 		pushMessage(data);
 	}
 
-	// The richFragment endpoint long-polls: the server holds the request open
-	// until new events arrive (or a server-side timeout). So polling must be
-	// CHAINED (one request at a time, re-poll immediately after each response),
-	// never overlapping setInterval — overlapping hangs pile up and deliver late.
-	function pollApiChained(){
-		if (!isExtensionOn){
-			apiTimer = setTimeout(pollApiChained, CONFIG.API_POLL_MS);
-			return;
-		}
-		const streamId = streamIdFromUrl();
-		if (!streamId){
-			apiTimer = setTimeout(pollApiChained, CONFIG.API_POLL_MS);
-			return;
-		}
-		// The version cursor belongs to one stream. Start at 0 on a new stream.
-		if (streamId !== apiVersionStream){
-			apiVersion = 0;
-			apiVersionStream = streamId;
-		}
-		const url = CONFIG.API_BASE + "/" + encodeURIComponent(streamId) +
-				"/richFragment?version=" + encodeURIComponent(String(apiVersion));
-		const ctrl = new AbortController();
-		const timeout = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 45000);
-		fetch(url, { credentials: "include", cache: "no-store", signal: ctrl.signal })
-			.then(function(r){ return r.ok ? r.json() : null; })
-			.then(function(d){
-				clearTimeout(timeout);
-				// Discard a late response for a stream the page has left.
-				if (streamIdFromUrl() !== streamId){ return; }
-				if (d && typeof d === "object" && d.code !== "FAILED_BAD_REQUEST"){
-					apiFailCount = 0;
-					if (d.version){ apiVersion = d.version; }
-					const events = d.textEvents;
-					if (Array.isArray(events)){ events.forEach(processApiTextEvent); }
-					try {
-						const vc = d.detail && d.detail.viewerCount;
-						if (typeof vc === "number" && isFinite(vc) &&
-							(settings.showviewercount || settings.hypemode)){
-							pushMessage({ type: CONFIG.SOURCE_TYPE, event: "viewer_update", meta: vc });
-						}
-					} catch(e){}
-				} else {
-					apiFailCount++;
+	// The page selects short-lived fragment versions using its own stream
+	// window. Version zero is rejected, and a response repeats the requested
+	// version. Read each advertised fragment once, including on silent DOMs.
+	function watchFragment(entry, history){
+		if (entry.name.indexOf("/richFragment?") < 0){ return; }
+		const id = streamIdFromUrl();
+		if (!id){ return; }
+		const url = new URL(entry.name);
+		const path = "/stream/social/v1/web/" + id + "/richFragment";
+		if (url.origin === location.origin){
+			if (url.pathname !== "/api/visitors" + path && url.pathname !== "/api" + path && url.pathname !== path){ return; }
+		} else if (url.origin !== "https://stream-pullevents.tango.me" || url.pathname !== path){ return; }
+
+		const version = url.searchParams.get("version");
+		if (!/^\d+$/.test(version)){ return; }
+		const key = id + ":" + version;
+		if (fragments.has(key)){ return; }
+		fragments.add(key);
+		if (fragments.size > 1000){ fragments.delete(fragments.values().next().value); }
+		if (history || !isExtensionOn){ return; }
+
+		// Use only the stream and version, never forward a page URL or headers.
+		const request = CONFIG.API_BASE + id + "/richFragment?version=" + version;
+		fetch(request, { credentials: "include", cache: "no-store" })
+			.then(function(response){ return response.ok ? response.json() : null; })
+			.then(function(data){
+				if (!isExtensionOn || id !== streamIdFromUrl() || !data || (data.code && data.code !== "OK")){ return; }
+				if (Array.isArray(data.textEvents)){ data.textEvents.forEach(processApiTextEvent); }
+				const count = data.detail && data.detail.viewerCount;
+				if (Number.isFinite(count) && (settings.showviewercount || settings.hypemode)){
+					pushMessage({ type: CONFIG.SOURCE_TYPE, event: "viewer_update", meta: count });
 				}
-			})
-			.catch(function(){ clearTimeout(timeout); apiFailCount++; /* DOM path still covers */ })
-			.finally(function(){
-				// re-poll quickly on success (long-poll wake); back off on repeated
-				// rejection (e.g. version cursor invalid — DOM remains primary)
-				const delay = apiFailCount > 3 ? 30000 : 500;
-				apiTimer = setTimeout(pollApiChained, delay);
-			});
+			}).catch(function(){});
 	}
 
-	function startApiPolling(){
-		if (apiTimer){ return; }
-		pollApiChained();
+	function watchFragments(){
+		if (typeof PerformanceObserver !== "function"){ return; }
+		const observer = new PerformanceObserver(function(list){
+			list.getEntries().forEach(function(entry){ watchFragment(entry, false); });
+		});
+		observer.observe({ entryTypes: ["resource"] });
+		performance.getEntriesByType("resource").forEach(function(entry){ watchFragment(entry, true); });
 	}
 
-	//////////////////////////////
-	// 5) Bridge + command handling
-	//////////////////////////////
-	function pushMessage(data){
+	function sendToApp(request, callback){
 		try {
-			chrome.runtime.sendMessage(chrome.runtime.id, { message: data }, function(){});
-		} catch(e){}
-	}
-
-	function focusChatInput(){
-		const input = document.querySelector(CONFIG.FOCUS_INPUT_SELECTOR);
-		if (input && input.focus){
-			input.focus();
-			return true;
-		}
-		return false;
-	}
-
-	chrome.runtime.onMessage.addListener(function(request, sender, sendResponse){
-		try {
-			if (request === "getSource") { sendResponse(CONFIG.SOURCE_TYPE); return; }
-			if (request === "focusChat") { sendResponse(focusChatInput()); return; }
-			if (request && typeof request === "object" && ("settings" in request || "state" in request)){
-				if ("settings" in request){ settings = request.settings || {}; }
-				if ("state" in request){ isExtensionOn = !!request.state; }
-				sendResponse(true);
-				return;
+			if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id){
+				chrome.runtime.sendMessage(chrome.runtime.id, request, callback || function(){});
+			} else if (window.ninjafy && window.ninjafy.sendMessage){
+				window.ninjafy.sendMessage(null, request, callback || null, window.__SSAPP_TAB_ID__);
 			}
 		} catch(e){}
-		sendResponse(false);
-	});
+	}
 
-	chrome.runtime.sendMessage(chrome.runtime.id, { getSettings: true }, function(response){
-		if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError) { return; }
-		response = response || {};
-		if (response.settings) { settings = response.settings; }
-		if ("state" in response) { isExtensionOn = !!response.state; }
-	});
+	function pushMessage(data){
+		if (isExtensionOn){ sendToApp({ message: data }); }
+	}
 
-	//////////////////////////////
-	// 6) MutationObserver bootstrap (re-attach only; capture is event-driven)
-	//////////////////////////////
+	function chatInput(){
+		if (!(streamIdFromUrl() && chatObserverTarget && chatObserverTarget.isConnected)){ return null; }
+		const input = document.querySelector("[data-testid=\"chat-input\"] textarea, [data-testid=\"chat-input\"] input, textarea[data-testid=\"chat-input\"], input[data-testid=\"chat-input\"], [contenteditable=\"true\"][data-testid=\"chat-input\"], textarea[aria-label=\"Chat message\"], input[aria-label=\"Chat message\"], textarea[placeholder=\"Send a message\"], input[placeholder=\"Send a message\"]");
+		if (!input || input.disabled || input.readOnly || input.getAttribute("aria-disabled") === "true"){ return null; }
+		return input;
+	}
+
+	function updateSettings(request){
+		if (!request || typeof request !== "object"){ return; }
+		if ("settings" in request){ settings = request.settings || {}; }
+		if ("state" in request){ isExtensionOn = !!request.state; }
+	}
+
+	if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage){
+		chrome.runtime.onMessage.addListener(function(request, sender, respond){
+			if (request === "getSource"){ respond(chatInput() ? CONFIG.SOURCE_TYPE : false); return; }
+			if (request === "focusChat"){
+				const input = chatInput();
+				if (input){ input.focus(); }
+				respond(!!input && document.activeElement === input);
+				return;
+			}
+			if (request && typeof request === "object" && ("settings" in request || "state" in request)){
+				updateSettings(request);
+				respond(true);
+				return;
+			}
+			respond(false);
+		});
+	}
+	sendToApp({ getSettings: true }, updateSettings);
+
 	function processRowIfInLog(node){
 		try {
 			let el = node;
 			if (el && el.nodeType !== 1){ el = el.parentElement; }
 			const row = el && el.closest ? el.closest(CONFIG.ROW_SELECTOR) : null;
-			if (row && !row.dataset.ssnDone){ processRow(row); }
+			if (row){ processRow(row); }
 		} catch(e){}
 	}
 
 	function onMutations(mutations){
-		if (!isExtensionOn){ return; }
+
 		mutations.forEach(function(m){
 			// Text or a child inserted inside an existing row (e.g. message text
 			// that loads after the row): retry the enclosing row.
@@ -400,7 +351,7 @@
 			if (known){ return known; }
 		} catch(e){}
 		// Walk up from a chat row to the ancestor holding several rows.
-		// (row.parentElement alone is wrong — each row sits in its own wrapper,
+		// (row.parentElement alone is wrong, each row sits in its own wrapper,
 		// so new messages arrive as siblings, never as children.)
 		try {
 			const rows = document.querySelectorAll(CONFIG.ROW_SELECTOR);
@@ -423,7 +374,8 @@
 		if (chatObserver){ try { chatObserver.disconnect(); } catch(e){} }
 		const MO = window.MutationObserver || window.WebKitMutationObserver;
 		chatObserver = new MO(onMutations);
-		chatObserver.observe(target, { childList: true, subtree: true });
+		chatObserver.observe(target, { childList: true, subtree: true, characterData: true,
+			attributes: true, attributeFilter: ["data-testid", "class"] });
 		chatObserverTarget = target;
 
 		// Rows already in the log are history: record their IDs, send nothing.
@@ -440,7 +392,7 @@
 
 	console.log(`social stream injected (${CONFIG.SOURCE_TYPE})`);
 	attachObserver();
-	startApiPolling(); // redundant API path; DOM observer is primary
+	watchFragments();
 
 	///////// the following is a loopback webrtc trick to get chrome to not throttle this tab when not visible.
 	try {
@@ -479,15 +431,14 @@
 	} catch (e) {
 		console.log(e);
 	}
-	
-	
+
 	function preventBackgroundThrottling() {
 		window.onblur = null;
 		window.blurred = false;
 		document.hidden = false;
 		document.mozHidden = false;
 		document.webkitHidden = false;
-		
+
 		document.hasFocus = () => true;
 		window.onFocus = () => true;
 
@@ -496,7 +447,7 @@
 			msHidden: { value: false, configurable: true },
 			webkitHidden: { value: false, configurable: true },
 			hidden: { value: false, configurable: true, writable: true },
-			visibilityState: { 
+			visibilityState: {
 				get: () => "visible",
 				configurable: true
 			}

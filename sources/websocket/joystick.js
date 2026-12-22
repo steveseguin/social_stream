@@ -118,6 +118,7 @@ function sdApply(j,onlyMissing=false){
   streamEditor.loaded(streamOwner.id,streamOwner.slug,fields);
   sdPreview();return;
  }
+ if(streamEditor?.only&&typeof d.stream_title==='string')streamEditor.loaded(null,null,d);
  if(els.stitle&&typeof d.stream_title==='string'&&(!onlyMissing||!els.stitle.value))els.stitle.value=d.stream_title;
  if(els.stags&&tags&&(!onlyMissing||els.stags.disabled)){els.stags.value=tags.join(', ');els.stags.dataset.current=els.stags.value;els.stags.disabled=false;st.sdToken=(st.tokens&&st.tokens.access_token)||'';}
  sdPreview();

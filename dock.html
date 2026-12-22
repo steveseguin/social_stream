@@ -9756,6 +9756,9 @@
 						filterDockBlocks(entry => entry.epoch !== data.epoch || entry.blockId > data.through || active.has(entry.blockId));
 						return true;
 					} else if (data.action === "hideBlockedUsers" && typeof data.value === "boolean") {
+						// A second copy can arrive late over the other Dock transport.
+						if (data.epoch && data.epoch === dockBlockEpoch && Number.isSafeInteger(data.through) &&
+							data.through < dockBlockRevision) return true;
 						hideBlockedUsers = data.value;
 						dockBlockEpoch = data.epoch || "";
 						dockBlockRevision = data.through || 0;

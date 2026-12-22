@@ -5093,7 +5093,7 @@ function updateKickStreamEditorFields(channel, owner) {
         updateKickStreamDetailsPreview();
         return;
     }
-    kickEditor?.loaded(null);
+    kickEditor?.loaded(null, null, values);
     if (els.streamTitle) {
         els.streamTitle.value = values.title || '';
     }

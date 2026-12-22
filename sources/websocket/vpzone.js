@@ -51,7 +51,8 @@
 		sending: false,
 		socket: null,
 		reconnectTimer: null,
-		refreshTimer: null,
+		tokenRefresh: null,
+		socketAttempt: 0,
 		currentChannel: "",
 		lastViewerCount: null,
 		lastStatus: "",
@@ -289,13 +290,6 @@
 			if (state.tokens && state.tokens.access_token) localStorage.setItem(TOKEN_KEY, JSON.stringify(state.tokens));
 			else localStorage.removeItem(TOKEN_KEY);
 		} catch (e) {}
-	}
-
-	function scheduleRefresh() {
-		if (state.refreshTimer) {
-			clearTimeout(state.refreshTimer);
-			state.refreshTimer = null;
-		}
 	}
 
 	function tokenExpiresAt(json) {
@@ -578,13 +572,13 @@
 		});
 	}
 
-	function storeTokenResponse(json) {
+	function storeTokenResponse(json, previous) {
 		if (!json || !json.access_token) throw new Error("VPZone did not return an access token.");
 		state.meUsername = null;
 		state.tokens = {
 			access_token: json.access_token,
 			token_type: json.token_type || "Bearer",
-			refresh_token: json.refresh_token || (state.tokens && state.tokens.refresh_token) || "",
+			refresh_token: json.refresh_token || (previous && previous.refresh_token) || "",
 			expires_at: tokenExpiresAt(json)
 		};
 		state.cfg.token = state.tokens.access_token;
@@ -592,7 +586,6 @@
 		saveConfig();
 		syncStateToUi();
 		updateAuthChip();
-		scheduleRefresh();
 	}
 
 	function exchangeOAuthCode(code, saved) {
@@ -612,16 +605,31 @@
 	}
 
 	function refreshOAuthToken() {
-		if (!state.tokens || !state.tokens.refresh_token) return Promise.resolve(null);
-		return tokenRequest({
+		var previous = state.tokens;
+		if (!previous || !previous.refresh_token || previous.access_token !== state.cfg.token) {
+			return Promise.reject(new Error("Check VPZone sign-in."));
+		}
+		if (state.tokenRefresh && state.tokenRefresh.previous === previous) return state.tokenRefresh.promise;
+		var request = tokenRequest({
 			grant_type: "refresh_token",
 			client_id: state.cfg.clientId || DEFAULT_CLIENT_ID,
-			refresh_token: state.tokens.refresh_token
+			refresh_token: previous.refresh_token
 		}).then(function (json) {
-			storeTokenResponse(json);
+			var saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
+			if (state.tokens !== previous || state.cfg.token !== previous.access_token ||
+				!saved || saved.access_token !== previous.access_token || saved.refresh_token !== previous.refresh_token) {
+				var changed = new Error("VPZone sign-in changed. Reconnect to continue.");
+				changed.signInChanged = true;
+				throw changed;
+			}
+			storeTokenResponse(json, previous);
 			log("VPZone sign-in refreshed.", "success");
 			return json;
+		}).finally(function () {
+			if (state.tokenRefresh && state.tokenRefresh.promise === request) state.tokenRefresh = null;
 		});
+		state.tokenRefresh = { previous: previous, promise: request };
+		return request;
 	}
 
 	function startOAuth() {
@@ -711,10 +719,7 @@
 		var saved = {};
 		var decodedState = decodeOAuthState(returnedState);
 		var returnedStateValue = decodedState && decodedState.state ? decodedState.state : returnedState;
-		if (!code && !error) {
-			scheduleRefresh();
-			return Promise.resolve(false);
-		}
+		if (!code && !error) return Promise.resolve(false);
 		try { saved = JSON.parse(localStorage.getItem(OAUTH_KEY) || "{}") || {}; } catch (e) {}
 		if (error) {
 			cleanupOAuthUrl();
@@ -889,7 +894,8 @@
 		if (!channel) return Promise.reject(new Error("Channel is required."));
 		if (!token) return Promise.reject(new Error("Sign in to VPZone before sending chat."));
 		return postChatMessage(channel, message, token).catch(function (error) {
-			if (!didRefresh && error && error.status === 401 && state.tokens && state.tokens.refresh_token) {
+			if (!didRefresh && error && error.status === 401 && state.tokens && state.tokens.refresh_token &&
+				token === state.tokens.access_token && token === state.cfg.token) {
 				log("VPZone sign-in expired. Refreshing.", "warn");
 				return refreshOAuthToken().then(function () {
 					return postChatMessage(channel, message, String(state.cfg.token || ""));
@@ -1874,13 +1880,34 @@
 		}, RECONNECT_DELAY_MS);
 	}
 
-	function openSocket(isReconnect) {
+	function openSocket(isReconnect, renewed) {
 		var channel = normalizeChannel(state.currentChannel || state.cfg.channel);
 		var wsUrl;
 		var displayUrl;
 		var socket;
 		if (!state.active) return;
 		if (!channel) throw new Error("Channel is required.");
+		var attempt = ++state.socketAttempt;
+		// Only renew the saved OAuth login for VPZone's own chat endpoint.
+		var tokens = state.tokens;
+		if (!renewed && tokens && tokens.refresh_token && tokens.access_token === state.cfg.token &&
+			tokens.expires_at && tokens.expires_at <= Date.now() && state.cfg.wsUrl === DEFAULT_CONFIG.wsUrl) {
+			setStatus("connecting", "Refreshing VPZone sign-in...");
+			return refreshOAuthToken().then(function () {
+				if (state.active && attempt === state.socketAttempt) openSocket(isReconnect, true);
+			}, function (error) {
+				if (!state.active || attempt !== state.socketAttempt) return;
+				if (state.tokens === tokens && state.cfg.token === tokens.access_token &&
+					!error.signInChanged && !isInvalidGrant(error) &&
+					(!error.status || error.status === 408 || error.status === 429 || error.status >= 500)) {
+					scheduleReconnect("VPZone sign-in unavailable. Retrying.");
+					return;
+				}
+				state.active = false;
+				setStatus("error", "Check VPZone sign-in and reconnect.");
+				syncButtons();
+			});
+		}
 		wsUrl = buildSocketUrl(channel, !!isReconnect);
 		displayUrl = normalizeWs(state.cfg.wsUrl);
 		closeSocket();

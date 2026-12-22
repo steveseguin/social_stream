@@ -214,6 +214,16 @@
                         <figcaption>A money goal in the Goal Meter style.</figcaption>
                     </figure>
 
+                    <h3 id="subscription-values">Add subs to a money goal</h3>
+                    <ol class="guide-steps">
+                        <li>In <strong>Style, Goal, and Filters</strong>, choose <strong>Total donation value</strong>. Leave Hype Cup Scoring off and both the paid event and donation type filters on All.</li>
+                        <li>Open <strong>Subscription values (USD)</strong> and turn on <strong>Include estimated sub values</strong> (<code>&amp;subvalues</code>).</li>
+                        <li>Set the value of each Twitch tier and the YouTube default. For specific YouTube levels, enter one per line, for example <code>Silver=5</code> and <code>Gold=10</code>. Use 0 to skip a level.</li>
+                        <li>Copy the updated link into OBS. This goal saves a separate total. To carry over your progress, enter the old total under <strong>Starting amount</strong> before copying.</li>
+                    </ol>
+                    <p>These are estimates. Missing tiers use Twitch Tier 1 or the YouTube default. A gift of three $5 memberships adds $15 once. You can exclude gifts or include resub alerts. Only events that reach the overlay count.</p>
+                    <p>For <strong>two team bars</strong>, choose <strong>Fluid Goal Bar</strong>, set <strong>Source filter</strong> to YouTube, pick a title, color and goal, then copy the link. Repeat with Twitch. Add each link as its own OBS Browser Source using the same session.</p>
+
                     <h3>Count Super Chats instead of money</h3>
                     <ol class="guide-steps">
                         <li>Leave <strong>Hype Cup Scoring</strong> off.</li>
@@ -256,7 +266,7 @@
                     <p>Each of you presses <strong>Reset my Versus count</strong> in the Tip Jar settings when the race starts. The board uses the follow time for Twitch and YouTube, and counts TikTok follows as they arrive. Use <strong>Set my Versus count</strong> to correct your side.</p>
                     <p>YouTube and Twitch followers arrive through their WebSocket (API) sources, and YouTube has to be signed in as the channel owner. TikTok follows come through the normal TikTok capture.</p>
 
-                    <h3>Count subs and memberships too</h3>
+                    <h3>Count subs and memberships as points</h3>
                     <ol class="guide-steps">
                         <li>Turn on <strong>Hype Cup Scoring</strong>.</li>
                         <li>Leave <strong>Donation type filter</strong> on <strong>All donations</strong>.</li>
@@ -278,7 +288,7 @@
                             <thead><tr><th>YouTube event</th><th>How it counts</th></tr></thead>
                             <tbody>
                                 <tr><td data-label="YouTube event">Super Chat / Super Sticker</td><td data-label="How it counts">Its value for a money goal, one for a donation-count goal, or your configured donation points in Hype mode. The event must pass your filters.</td></tr>
-                                <tr><td data-label="YouTube event">Gifted memberships</td><td data-label="How it counts">Hype only: number of gifts &times; gift points. YouTube doesn't send the price, so the cash value is unknown.</td></tr>
+                                <tr><td data-label="YouTube event">Gifted memberships</td><td data-label="How it counts">Each gift adds the estimated membership value when enabled, one toward a paid sub count, or the configured gift points in Hype mode.</td></tr>
                                 <tr><td data-label="YouTube event">Someone receiving a gift</td><td data-label="How it counts">Ignored by default, so gifts aren't counted twice.</td></tr>
                                 <tr><td data-label="YouTube event">Jewels / virtual gifts</td><td data-label="How it counts">Use the matching donation type filter.</td></tr>
                             </tbody>
@@ -312,7 +322,7 @@
                         <thead><tr><th>Problem</th><th>Try this</th></tr></thead>
                         <tbody>
                             <tr><td data-label="Problem">Nothing updates</td><td data-label="Try this">Check the source is on, the session IDs match, and your filters allow that event.</td></tr>
-                            <tr><td data-label="Problem">Memberships or subs don't count</td><td data-label="Try this">Turn on Hype Cup Scoring and set Donation type filter to All donations.</td></tr>
+                            <tr><td data-label="Problem">Memberships or subs don't count</td><td data-label="Try this">For a money goal, enable <a href="#subscription-values">estimated sub values</a>. For points, turn on Hype Cup Scoring. Use All donations and turn off Exclude alert events from dock.</td></tr>
                             <tr><td data-label="Problem">Gifted memberships add too little</td><td data-label="Try this">They use your gift points setting, not a price. Raise the points.</td></tr>
                             <tr><td data-label="Problem">Gifted memberships count twice</td><td data-label="Try this">Turn off Count individual gift recipients.</td></tr>
                             <tr><td data-label="Problem">Gifted memberships shouldn't count</td><td data-label="Try this">Turn on Exclude YouTube gifted memberships.</td></tr>

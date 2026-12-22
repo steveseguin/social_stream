@@ -972,6 +972,7 @@
 				['stream-title', 'stream-category', 'btn-update-channel'].forEach(function(id) {
 					if (g(id)) g(id).disabled = !streamCanEdit || streamPending === 'save';
 				});
+				if (g('stream-title')?.readOnly && g('btn-update-channel')) g('btn-update-channel').disabled = true;
 				if (g('stream-tags')) {
 					g('stream-tags').disabled = !streamCanEdit || streamPending === 'save' || g('stream-tags').dataset.loaded !== 'true';
 				}

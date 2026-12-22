@@ -24,6 +24,7 @@ LANGUAGE_LOCALES = {"es": "es_ES", "pt-br": "pt_BR", "ru": "ru_RU", "fr": "fr_FR
 PUBLIC_ROOT_PAGES = {
     "index.html", "landing.html", "beta.html", "fonts.html", "privacy.html",
     "TOS.html", "streamelements-importer.html", "streamerbot.html", "overlays/index.html",
+    "actions/getting-started.html", "actions/node-reference.html",
 }
 PUBLIC_GUIDE_FOLDERS = {"docs", "lite", "streamdeck"}
 SKIP_DIRECTORIES = {

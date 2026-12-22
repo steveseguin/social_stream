@@ -371,6 +371,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `excludeAlertsDock` | Exclude alert events from dock | multialerts / setting |
 | `excludefiltered` | Exclude filtered messages from auto-selecting | dock / param1 / dock |
 | `excludegiftpurchase` | Exclude YouTube gifted memberships | tipjar / param12 / tipjar |
+| `excludesubgifts` | Exclude gifted subs | tipjar / param12 / tipjar |
 | `excludeReplyingTo` | Exclude 'Replying to @user' from replies | global / setting |
 | `exit` | Exit Animation: | overlay / optionparam2 / overlay |
 | `exitmotion` | Exit animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
@@ -1086,9 +1087,11 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `subathonsub` | Minutes per sub | meta / textparam24 / meta |
 | `subathontip` | Minutes per $1 tipped | meta / textparam24 / meta |
 | `subpoints` | Sub/member points: | tipjar / optionparam12 / tipjar |
+| `subrenewals` | Include resub alerts | tipjar / param12 / tipjar |
 | `subslabel` | Subs label | meta / textparam24 / meta |
 | `subsound` | Subscription sound | multialerts / textparam25 / multialerts |
 | `substyle` | Subscription preset | multialerts / optionparam25 / multialerts |
+| `subvalues` | Include estimated sub values | tipjar / param12 / tipjar |
 | `swipe` | Slide out to the left | overlay / param2 / overlay |
 | `swipeleft` | Messages slide in from the right | dock / param1 / dock |
 | `swiperight` | Slide in from the left | dock / param1 / dock |
@@ -1161,6 +1164,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `twichadmute` | Automatically mute Twitch video ads | global / setting |
 | `twitch_username` | Twitch | global / textsetting |
 | `twitchcheckfollowers` | Check Twitch chatters for follower status | global / setting |
+| `twitchtier1` | Twitch Tier 1 / Prime | tipjar / optionparam12 / tipjar |
+| `twitchtier2` | Twitch Tier 2 | tipjar / optionparam12 / tipjar |
+| `twitchtier3` | Twitch Tier 3 | tipjar / optionparam12 / tipjar |
 | `twolines` | Message appears on its own line under name | dock / param1 / dock |
 | `typewriter=30` | Messages get typed in char-by-char | dock / param1 / dock |
 | `ultra` | Extra compact rows | chatoverlaytemplate / param30 / chatoverlaytemplate |
@@ -1234,6 +1240,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `youtubeAudioPicker` | Enable YouTube audio output picker (in-page) | global / setting |
 | `youtubechannelname` | Use YouTube channel names (WebSocket) | overlay / param2 / overlay |
 | `youtubeLargerFont` | Larger font for Youtube Popout chat | global / setting |
+| `ytlevels` | YouTube levels (one per line) | tipjar / textparam12 / tipjar |
+| `ytmember` | YouTube default | tipjar / optionparam12 / tipjar |
 
 ## Popup actions
 

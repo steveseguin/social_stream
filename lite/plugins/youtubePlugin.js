@@ -774,7 +774,7 @@ export class YoutubePlugin extends BasePlugin {
     return this.isTokenValid() || Boolean(this.token?.refreshToken && !this.token.requiresSignIn);
   }
 
-  requireSignIn(token) {
+  markSignInExpired(token) {
     // Keep the saved credentials available for Clear saved sign-in and revocation.
     token.expiresAt = 0;
     token.requiresSignIn = true;
@@ -783,7 +783,7 @@ export class YoutubePlugin extends BasePlugin {
       storage.set(TOKEN_KEY, token);
     }
     this.refreshStatus();
-    throw youtubeAuthError();
+    return youtubeAuthError();
   }
 
   async refreshAccessToken() {
@@ -826,7 +826,7 @@ export class YoutubePlugin extends BasePlugin {
       });
     } catch (error) {
       if (useSavedToken()) return;
-      if (error.payload?.error === 'invalid_grant') this.requireSignIn(token);
+      if (error.payload?.error === 'invalid_grant') throw this.markSignInExpired(token);
       const status = error.status;
       if (status && status !== 408 && status !== 429 && status < 500 &&
           !['temporarily_unavailable', 'server_error'].includes(error.payload?.error)) {
@@ -869,7 +869,7 @@ export class YoutubePlugin extends BasePlugin {
       response = await send();
     }
     // A subscriber lookup alone must never invalidate a working chat connection.
-    if (response.status === 401 && current() && !optional) this.requireSignIn(token);
+    if (response.status === 401 && current() && !optional) throw this.markSignInExpired(token);
     return response;
   }
 

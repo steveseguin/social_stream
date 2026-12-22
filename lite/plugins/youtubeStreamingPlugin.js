@@ -50,6 +50,7 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
 
     const client = this.ensureStreamClient();
     client.stop({ suppressStatus: true });
+    this.retryingStreamAuth = false;
     client
       .start({
         chatId: this.liveChatId,
@@ -97,9 +98,25 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
     );
 
     disposers.push(
+      client.on(YOUTUBE_LIVE_CHAT_EVENTS.DEBUG, ({ type }) => {
+        if (type === 'stream_chunk') this.retryingStreamAuth = false;
+      })
+    );
+
+    disposers.push(
       client.on(YOUTUBE_LIVE_CHAT_EVENTS.ERROR, (error) => {
         if (this.state !== 'connected') {
           return;
+        }
+        // An open stream can report a 401 inside a successful HTTP response.
+        // Let the client's normal retry resume at the last page after renewal.
+        if (error.status === 401 && this.token) {
+          if (!this.retryingStreamAuth && this.token.refreshToken && !this.token.requiresSignIn) {
+            this.retryingStreamAuth = true;
+            this.token.expiresAt = 0;
+            return;
+          }
+          error = this.markSignInExpired(this.token);
         }
         const reason = error.detail?.error?.errors?.[0]?.reason;
         if (error.code !== 'TOKEN_EXPIRED' && (!error.status || error.status === 408 ||

@@ -320,7 +320,7 @@
 			"matches": ["https://zylfr.online/*"]
 		},
 		{
-			"js": ["./sources/thexive.js"],
+			"js": ["./sources/xive.js"],
 			"matches": ["https://thexive.com/*", "https://www.thexive.com/*"]
 		},
 		{

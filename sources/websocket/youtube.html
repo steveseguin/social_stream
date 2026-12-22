@@ -6322,15 +6322,11 @@ function enableBackgroundKeepAlive() {
 			return null;
 		}
 		try {
-			const response = await fetchWithTimeout(
+			const data = await fetchWithTimeout(
 				`https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=${encodeURIComponent(targetVideoId)}`,
 				5000,
-				{ 'Authorization': `Bearer ${token}` }
+				{ 'Authorization': `Bearer ${token}` }, true
 			);
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-			const data = await response.json();
 			return data.items && data.items.length ? data.items[0] : null;
 		} catch (error) {
 			console.error('Error fetching YouTube video snippet:', error);
@@ -6368,8 +6364,36 @@ function enableBackgroundKeepAlive() {
 		categoryInput.value = value;
 	}
 
+	// Hold the same lock for local and dashboard edits, starting before the
+	// snippet read. A later PUT would otherwise restore the other editor's fields.
+	async function withYouTubeSaveLock(row, save) {
+		const bridge = window.ninjafy || window.__ssapp;
+		if (bridge?.sendMessage) {
+			const request = release => new Promise(resolve => {
+				bridge.sendMessage(null, {
+					type: 'toBackground', data: { cmd: 'youtubeStreamInfoLock', video: row.video, release }
+				}, resolve);
+			});
+			const result = await request(false);
+			if (result?.ok) {
+				try { return await save(); }
+				finally { await request(true); }
+			}
+			// Older desktop versions share the browser lock within each sign-in.
+			if (result?.error !== 'Unsupported background command') {
+				throw new Error(result?.error || 'Could not check for another save.');
+			}
+		}
+		if (!navigator.locks?.request) return save();
+		return navigator.locks.request('ssn-stream-info:' + row.video, { ifAvailable: true }, lock => {
+			if (!lock) throw new Error('Another change is in progress.');
+			return save();
+		});
+	}
+
 	let editorBroadcasts, metadataRead = 0;
 	const youtubeEditor = window.SSNStreamEditor?.('youtube', {
+		withSaveLock: withYouTubeSaveLock,
 		valid: row => hasCurrentYouTubeStreamDetails() && !currentVideoMetadataForeign &&
 			row.video === currentVideoMetadataId && row.id === 'youtube:' + authenticatedChannelId + ':' + row.video,
 		refresh: explicit => youtubeEditor.only && explicit ? loadEditorBroadcasts() : refreshCurrentVideoMetadata(),
@@ -6429,8 +6453,9 @@ function enableBackgroundKeepAlive() {
 		const select = document.getElementById('stream-category');
 		if (category && select && !Array.from(select.options).some(option => option.value === category))
 			select.add(new Option('Category ' + category, category));
+		// Match textarea line endings without changing the original snippet used by title-only saves.
 		return youtubeEditor.loaded(authenticatedChannelId, username, {
-			title: snippet.title || '', description: snippet.description || '', category
+			title: snippet.title || '', description: (snippet.description || '').replace(/\r\n?/g, '\n'), category
 		}, targetVideoId, editorBroadcasts);
 	}
 
@@ -6497,6 +6522,7 @@ function enableBackgroundKeepAlive() {
 		if (reloadButton) reloadButton.disabled = youtubeStreamDetailBusy;
 		if (youtubeEditor?.only) {
 			document.getElementById('update-stream-info').disabled = !ready;
+			document.getElementById('stream-category').disabled = !ready;
 			document.getElementById('discard-stream-edits').disabled = youtubeStreamDetailBusy;
 		}
 		const note = document.getElementById('stream-details-note');
@@ -6590,15 +6616,11 @@ function enableBackgroundKeepAlive() {
 			return null;
 		}
 		try {
-			const response = await fetchWithTimeout(
+			const data = await fetchWithTimeout(
 				'https://www.googleapis.com/youtube/v3/videoCategories?part=snippet&regionCode=US',
 				5000,
-				{ 'Authorization': `Bearer ${token}` }
+				{ 'Authorization': `Bearer ${token}` }, true
 			);
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-			const data = await response.json();
 			const categories = Array.isArray(data.items) ? data.items : [];
 			const exactMatch = categories.find((item) => (item?.snippet?.title || '').toLowerCase() === query.toLowerCase());
 			const partialMatch = categories.find((item) => (item?.snippet?.title || '').toLowerCase().includes(query.toLowerCase()));
@@ -6669,9 +6691,12 @@ function enableBackgroundKeepAlive() {
 			return false;
 		}
 		metadataRead++;
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 10000);
 		try {
 			const response = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', {
 				method: 'PUT',
+				signal: controller.signal,
 				headers: {
 					'Content-Type': 'application/json',
 					'Authorization': `Bearer ${token}`
@@ -6698,6 +6723,8 @@ function enableBackgroundKeepAlive() {
 			console.error('Error updating YouTube metadata:', error);
 			lastVideoMetadataError = 'Could not reach YouTube.';
 			return false;
+		} finally {
+			clearTimeout(timeout);
 		}
 	}
 

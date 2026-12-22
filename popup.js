@@ -9338,6 +9338,8 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
             'pagebg': 'transparent'
         },
         param12: {
+            'subvalues': sync && 'hype',
+            'hype': sync && 'subvalues',
             'resetoncomplete': 'noresetoncomplete',
             'noresetoncomplete': 'resetoncomplete'
         },
@@ -17294,7 +17296,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	for (var i=0;i<iii.length;i++){
 		iii[i].onchange = updateSettings;
 	}
-	var iii = document.querySelectorAll("input[type='text'][class*='instant']");
+	// Update the link while typing so wrapping it on blur cannot move the next switch under the pointer.
+	var iii = document.querySelectorAll("input[type='text'][class*='instant'], #tipjar-sub-values textarea, #tipjar-sub-values input[type='number']");
 	for (var i=0;i<iii.length;i++){
 		iii[i].oninput = updateSettings;
 	}
@@ -18072,6 +18075,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				}
 				msg.selectedGoal = {
 					hype: !!document.querySelector('[data-param12="hype"]')?.checked,
+					subValues: !!document.querySelector('[data-param12="subvalues"]')?.checked,
 					excludeGiftPurchase: !!document.querySelector('[data-param12="excludegiftpurchase"]')?.checked
 				};
 				var tipjarSourceSelect = document.querySelector('[data-optionparam12="tipjarsource"]');

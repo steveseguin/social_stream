@@ -1647,8 +1647,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://tango.me/* and https://www.tango.me/*</li>
-					<li>Open a live stream; no popout needed</li>
+					<li>Open a live stream on tango.me and copy its /stream/ link.</li>
 					<li>Viewer counts need viewer-count capture or hype mode</li>
 				</ul>
 			`
@@ -1660,19 +1659,19 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'popout',
 			instructions: `
 				<ul>
-					<li>URL: https://zylfr.online/c/CHANNEL?popout=chat</li>
+					<li>https://zylfr.online/c/CHANNEL?popout=chat</li>
 					<li>Use the chat popout</li>
 				</ul>
 			`
 		},
 		{
 			name: 'Xive',
-			icon: 'thexive.png',
+			icon: 'xive.png',
 			description: 'Live streaming platform.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://thexive.com/channel/CHANNEL</li>
+					<li>https://thexive.com/channel/CHANNEL</li>
 					<li>Keep the channel page open</li>
 				</ul>
 			`
@@ -1684,7 +1683,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://sver.tv/CHANNEL/chat</li>
+					<li>https://sver.tv/CHANNEL/chat</li>
 					<li>Use the chat page</li>
 				</ul>
 			`
@@ -1696,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'popout',
 			instructions: `
 				<ul>
-					<li>URL: https://www.pogden.com/en/popout/chat/CHANNEL</li>
+					<li>https://www.pogden.com/en/popout/chat/CHANNEL</li>
 					<li>Use the chat popout</li>
 				</ul>
 			`

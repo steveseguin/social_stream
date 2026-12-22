@@ -483,10 +483,13 @@ test('Random Chance editor displays zero consistently in its description and bot
 
 test('YouTube API Super Chat emits one paid row, with normal chat and backlog behavior preserved', async () => {
     const source = read('sources/websocket/youtube.html');
+    const connectionStart = source.indexOf('function getLiveChatConnection(');
+    const connectionEnd = source.indexOf('async function handleLiveChatStreamPayload(', connectionStart);
     const handlerStart = source.indexOf('async function processLiveChatResponseData(');
     const handlerEnd = source.indexOf('function normalizeYouTubeSignInTargetValue(', handlerStart);
     const paidStart = source.indexOf('function processSuperChat(');
     const paidEnd = source.indexOf('function processYouTubeGift(', paidStart);
+    assert.ok(connectionStart >= 0 && connectionEnd > connectionStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart && paidStart >= 0 && paidEnd > paidStart);
     const queued = [], sent = [];
     const chatStatus = {};
@@ -494,6 +497,8 @@ test('YouTube API Super Chat emits one paid row, with normal chat and backlog be
         document: { getElementById: () => ({ setAttribute: (key, value) => { chatStatus[key] = value; } }) },
         youtubeApiMessageIds: new Map(), getYouTubeMessageKey: id => id, lastMessageTimeIds: new Set(),
         youtubeRecommendedInterval: 5000, lastSuccessfulPollTime: 0, currentStream: null, videoId: null,
+        liveChatId: 'fixture-chat', liveChatConnectionGeneration: 0, waitingForChatAfter503: false,
+        lastPollingTime: Date.now(), youtubeAutoBan: undefined,
         initialBacklogProcessing: false, initialBacklogTimestamp: 0, lastMessageTime: null, nextPageToken: null,
         LIVE_CHAT_MAX_RESULTS: 200, consecutiveMaxMessages: 0, consecutiveEmptyPolls: 0, quickPollCount: 0,
         slowerPollingMode: false, isPageVisible: false, youtubeShorts: false, settings: {},
@@ -502,7 +507,8 @@ test('YouTube API Super Chat emits one paid row, with normal chat and backlog be
         applySourceIdentity: row => row, preserveKnownModerator: row => row,
         getTranslation: (key, fallback) => fallback, addEvent() {}
     });
-    vm.runInContext(source.slice(handlerStart, handlerEnd) + source.slice(paidStart, paidEnd), context);
+    vm.runInContext(source.slice(connectionStart, connectionEnd) + source.slice(handlerStart, handlerEnd)
+        + source.slice(paidStart, paidEnd), context);
     const paid = { id: 'fixture-paid', authorDetails: { displayName: 'Fixture', channelId: 'fixture-user' },
         snippet: { type: 'superChatEvent', publishedAt: '2026-09-05T12:00:00Z', displayMessage: 'Thanks!',
             superChatDetails: { amountDisplayString: '$5.00', userComment: 'Thanks!', tier: 1 } } };

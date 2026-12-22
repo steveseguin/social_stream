@@ -13888,7 +13888,7 @@ details.wrapper[open] > .collapsible-text {
 				<input type="checkbox" id="help-tipjar" class="link-help-toggle">
 				<div class="link-help-content">
 					<strong>Track donations or build a mixed supporter goal.</strong>
-					<p>Normal mode counts donations and paid messages. Enable Hype Cup scoring to also count memberships and subscriptions.</p>
+					<p>Use Subscription values for a money goal with estimated subs, or Hype Cup Scoring for points.</p>
 					<ul>
 						<li>Running total of all donations</li>
 						<li>Optional count goals for Super Chats and Super Stickers</li>
@@ -14205,6 +14205,51 @@ details.wrapper[open] > .collapsible-text {
                                     </select>
                                     <small style="display: block; opacity: 0.8;">Count goals take priority over Hype scoring. The follower and sub options add 1 per new supporter and ignore donations; YouTube subscribers need the YouTube API source and a public subscription.</small>
                                 </div>
+                                <details id="tipjar-sub-values" class="options popup-subsection popup-settings-panel">
+                                    <summary><span class="popup-control-icon" aria-hidden="true">⭐</span>Subscription values (USD)</summary>
+                                    <div title="Add Twitch subs and YouTube memberships to Total donation value. Leave Hype Cup off and both donation filters on All. Enter 0 to skip a tier.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="subvalues" aria-labelledby="tipjar-subvalues-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-subvalues-label"><span class="popup-control-icon" aria-hidden="true">💵</span>Include estimated sub values</span>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier1" class="textInput" data-optionparam12="twitchtier1" min="0" step="0.01" placeholder="4.99" title="Also used when Twitch omits the tier." />
+                                        <label for="tipjar-twitchtier1">Twitch Tier 1 / Prime</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier2" class="textInput" data-optionparam12="twitchtier2" min="0" step="0.01" placeholder="9.99" title="USD per Tier 2 sub." />
+                                        <label for="tipjar-twitchtier2">Twitch Tier 2</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier3" class="textInput" data-optionparam12="twitchtier3" min="0" step="0.01" placeholder="24.99" title="USD per Tier 3 sub." />
+                                        <label for="tipjar-twitchtier3">Twitch Tier 3</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-ytmember" class="textInput" data-optionparam12="ytmember" min="0" step="0.01" placeholder="4.99" title="Used when the level is missing or has no price below." />
+                                        <label for="tipjar-ytmember">YouTube default</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <textarea id="tipjar-ytlevels" class="textInput" data-textparam12="ytlevels" rows="2" placeholder="Silver=5&#10;Gold=10" title="One level per line. Use the name shown by YouTube followed by = and its USD value."></textarea>
+                                        <label for="tipjar-ytlevels">YouTube levels (one per line)</label>
+                                    </div>
+                                    <div title="Add the tier value when a resubscription alert arrives.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="subrenewals" aria-labelledby="tipjar-subrenewals-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-subrenewals-label"><span class="popup-control-icon" aria-hidden="true">🔄</span>Include resub alerts</span>
+                                    </div>
+                                    <div title="Skip Twitch gift subs and YouTube gifted memberships for this money goal.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="excludesubgifts" aria-labelledby="tipjar-excludesubgifts-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-excludesubgifts-label"><span class="popup-control-icon" aria-hidden="true">🎁</span>Exclude gifted subs</span>
+                                    </div>
+                                    <a class="popup-guide-link" href="https://socialstream.ninja/docs/tip-jar-goal-meter.html#subscription-values" target="_blank" rel="noopener" data-translate="commerce-setup-guide">Setup guide</a>
+                                </details>
                                 <div>
                                     <label><span class="popup-control-icon" aria-hidden="true">🔎</span>Paid event filter:</label>
                                     <select data-optionparam12="tipjarevent" class="textInput">

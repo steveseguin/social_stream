@@ -22,6 +22,7 @@
 		const only = detailsOnly;
 		if (only) {
 			const setup = function () {
+				if (!current) setLoading(true);
 				const panel = document.querySelector("#stream-details,#kick-stream-details");
 				if (panel) panel.open = true;
 				document.body.dataset.streamInfo = platform;
@@ -68,6 +69,21 @@
 		}
 		function input(name) { return document.getElementById("stream-" + name); }
 
+		// The first load has no saved values to compare a draft against. Leave
+		// sign-in and Reload available while the dedicated editor is waiting.
+		function setLoading(waiting) {
+			if (!only || platform === "vpzone") return;
+			for (const name of ["title", "description", "category", "tags"]) {
+				const field = input(name);
+				if (field && field.tagName !== "SELECT") field.readOnly = waiting;
+			}
+			// Twitch and YouTube re-enable Save after their own access checks.
+			if (waiting || platform === "kick" || platform === "joystick") {
+				const button = document.querySelector("#update-stream-info,#save-stream-details,#btn-update-channel");
+				if (button) button.disabled = waiting;
+			}
+		}
+
 		function savedValue(name, text) {
 			if (name === "tags") return text.split(",").map(s => s.trim()).filter(Boolean).join(", ");
 			return name === "title" ? text.trim() : text;
@@ -112,7 +128,13 @@
 		}
 
 		function loaded(owner, label, fields, video, broadcasts) {
-			if (!owner) { current = null; return; }
+			if (!owner) {
+				current = null;
+				// A successful local read can lack the owner ID needed by the dashboard.
+				setLoading(!fields);
+				return;
+			}
+			if (!current) setLoading(false);
 			const id = [platform, owner, video || ""].join(":");
 			const previous = current && id === current.id ? current.fields : {};
 			Object.keys(fields).forEach(function (name) { display(name, fields[name], previous[name]); });
@@ -151,6 +173,14 @@
 
 		function snapshot() { return current && adapter.valid(current) ? current : null; }
 
+		function withSaveLock(row, save) {
+			if (!adapter.withSaveLock) return save();
+			return adapter.withSaveLock(row, () => {
+				if (snapshot()?.id !== row.id) throw new Error("Channel or sign-in changed. Refresh first.");
+				return save();
+			});
+		}
+
 		function confirmSave(row, changes) {
 			if (snapshot()?.id !== row.id) return false;
 			for (const [name, text] of Object.entries(changes)) {
@@ -182,7 +212,7 @@
 							throw new Error("Details changed. Review your edits.");
 					}
 				}
-				const result = await submit(changes);
+				const result = await withSaveLock(row, () => submit(changes));
 				if (!result) return result;
 				if (!confirmSave(row, changes)) throw new Error("Save unconfirmed. Reload to check.");
 				// The platform may return a name for a verified category ID. Keep
@@ -229,17 +259,19 @@
 				}
 				if (request.op !== "save") throw new Error("Unknown request.");
 				validate(request.changes);
-				const verified = await adapter.refresh();
-				if (!verified || !snapshot() || row.id !== current.id)
-					throw new Error("Could not verify this channel. Refresh first.");
-				validate(request.changes);
-				for (const name of Object.keys(request.changes)) {
-					if (!request.base || current.fields[name] !== request.base[name])
-						return { row: current, error: "Details changed. Review your edits." };
-				}
-				const result = await adapter.save(request.changes, verified);
-				if (!result || !confirmSave(row, request.changes)) return { uncertain: true };
-				return { row: current };
+				return await withSaveLock(row, async () => {
+					const verified = await adapter.refresh();
+					if (!verified || !snapshot() || row.id !== current.id)
+						throw new Error("Could not verify this channel. Refresh first.");
+					validate(request.changes);
+					for (const name of Object.keys(request.changes)) {
+						if (!request.base || current.fields[name] !== request.base[name])
+							return { row: current, error: "Details changed. Review your edits." };
+					}
+					const result = await adapter.save(request.changes, verified);
+					if (!result || !confirmSave(row, request.changes)) return { uncertain: true };
+					return { row: current };
+				});
 			} catch (error) {
 				return { error: error.message || "Could not update stream details.", uncertain: !!error.uncertain };
 			} finally { busy = false; }

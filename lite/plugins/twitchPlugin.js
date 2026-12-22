@@ -392,13 +392,14 @@ export class TwitchPlugin extends BasePlugin {
   }
 
   async validateToken(attempt = this.connectionAttempt) {
+    const token = this.token;
     const res = await fetch('https://id.twitch.tv/oauth2/validate', {
       headers: {
-        Authorization: `OAuth ${this.token.accessToken}`
+        Authorization: `OAuth ${token.accessToken}`
       }
     });
 
-    if (attempt !== this.connectionAttempt) return;
+    if (attempt !== this.connectionAttempt || token !== this.token) return;
     if (!res.ok) {
       this.signOut();
       this.reportError(new Error('Twitch token invalid or expired. Please reconnect.'));
@@ -406,7 +407,16 @@ export class TwitchPlugin extends BasePlugin {
     }
 
     const data = await res.json();
-    if (attempt !== this.connectionAttempt) return;
+    if (attempt !== this.connectionAttempt || token !== this.token) return;
+    // The implicit callback can omit expires_in. Validation gives the remaining lifetime.
+    const seconds = Number(data.expires_in);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      token.expiresAt = Date.now() + Math.max(0, seconds - 60) * 1000;
+      if (storage.get(TOKEN_KEY)?.accessToken === token.accessToken) {
+        storage.set(TOKEN_KEY, token);
+      }
+      this.refreshStatus();
+    }
     this.identity = {
       login: data.login,
       userId: data.user_id,
