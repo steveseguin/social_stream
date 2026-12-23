@@ -1,4 +1,4 @@
-name: Verify five beta drafts together
+name: Verify six beta drafts together
 on:
   push:
     branches: [dot/verify-five-beta-drafts-172e9df7]
@@ -18,7 +18,7 @@ jobs:
           git remote add origin https://github.com/steveseguin/social_stream.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 5ddbb7c1c93508f6c755f5cf556838a12249e180 d89251331754337424c000603868fce8c3e002fa 6eda4a9e66f85122b222b924eba08823d67b5959
+          git fetch --no-tags --depth=1 --filter=blob:none origin 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 5ddbb7c1c93508f6c755f5cf556838a12249e180 d89251331754337424c000603868fce8c3e002fa 6eda4a9e66f85122b222b924eba08823d67b5959 b6d9198b795c0008590666415f0332d6e85c3466
           git read-tree "$BASE"
           : > paths.txt
           echo "Apply #1091 172e9df7ed07abebf649e4956337df398059712c -> c58601ddc30603ca9d77431e8e7fa76ddb4c0a65"
@@ -136,10 +136,41 @@ jobs:
           test "$(wc -l < paths.txt)" -eq 12
           test -z "$(sort paths.txt | uniq -d)"
           test "$(git diff --cached --name-only "$BASE" | wc -l)" -eq 12
+          echo "Apply #1096 172e9df7ed07abebf649e4956337df398059712c -> b6d9198b795c0008590666415f0332d6e85c3466"
+          git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c b6d9198b795c0008590666415f0332d6e85c3466 | tee -a paths.txt
+          git diff --binary 172e9df7ed07abebf649e4956337df398059712c b6d9198b795c0008590666415f0332d6e85c3466 > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            if [[ "$file" != "tipjar.html" ]]; then
+              test "$(git rev-parse ":$file")" = "$(git rev-parse "b6d9198b795c0008590666415f0332d6e85c3466:$file")"
+            fi
+          done < <(git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c b6d9198b795c0008590666415f0332d6e85c3466)
+          test "$(wc -l < paths.txt)" -eq 18
+          test "$(sort paths.txt | uniq -d)" = "tipjar.html"
+          test "$(git diff --cached --name-only "$BASE" | wc -l)" -eq 17
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import tempfile
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          with tempfile.TemporaryDirectory() as temp:
+              files = [Path(temp)/name for name in ('upgrades.html','base.html','gift-count.html')]
+              for file, sha in zip(files, ('6eda4a9e66f85122b222b924eba08823d67b5959', '172e9df7ed07abebf649e4956337df398059712c', 'b6d9198b795c0008590666415f0332d6e85c3466')):
+                  file.write_bytes(git('cat-file','blob',sha+':tipjar.html'))
+              merged = git('merge-file','-p', *map(str, files))
+              assert merged == git('cat-file','blob',':tipjar.html')
+              print('tipjar.html independent three-way merge exactly equals combined index blob')
+          PY
           while IFS= read -r file; do
             mkdir -p "$(dirname "$file")"
             git cat-file blob ":$file" > "$file"
-          done < paths.txt
+          done < <(sort -u paths.txt)
+          for path in lite/plugins/twitchPlugin.js lite/plugins/basePlugin.js; do
+            mkdir -p "$(dirname "$path")"
+            git cat-file blob "$BASE:$path" > "$path"
+          done
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
@@ -161,8 +192,11 @@ jobs:
           node --check chathistory.js
           node --check message-ai-export.js
           node --input-type=module --check < lite/plugins/youtubePlugin.js
+          node --input-type=module --check < providers/twitch/chatClient.js
+          node --check sources/twitch.js
+          node --check sources/websocket/twitch.js
           node tests/chat-retention-deferred.test.cjs
-          node --test tests/chat-history-export-retention.test.cjs tests/lite-youtube-subscriber-lifecycle.test.cjs tests/message-ai-export-lifecycle.test.cjs tests/tipjar-membership-upgrades.test.cjs
+          node --test tests/chat-history-export-retention.test.cjs tests/lite-youtube-subscriber-lifecycle.test.cjs tests/message-ai-export-lifecycle.test.cjs tests/tipjar-membership-upgrades.test.cjs tests/tipjar-twitch-single-gift-count.test.cjs
       - name: Exercise AI export using composed real retention helper
         shell: bash
         run: |
