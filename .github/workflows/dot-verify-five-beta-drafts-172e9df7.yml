@@ -1,0 +1,122 @@
+name: Verify five beta drafts together
+on:
+  push:
+    branches: [dot/verify-five-beta-drafts-172e9df7]
+permissions:
+  contents: read
+jobs:
+  exact-compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compose exact patches on owner beta and run targeted CPU gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=172e9df7ed07abebf649e4956337df398059712c
+          git init
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 5ddbb7c1c93508f6c755f5cf556838a12249e180 d89251331754337424c000603868fce8c3e002fa 6eda4a9e66f85122b222b924eba08823d67b5959
+          git read-tree "$BASE"
+          : > paths.txt
+          echo "Apply #1091 172e9df7ed07abebf649e4956337df398059712c -> c58601ddc30603ca9d77431e8e7fa76ddb4c0a65"
+          git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 | tee -a paths.txt
+          git diff --binary 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            test "$(git rev-parse ":$file")" = "$(git rev-parse "c58601ddc30603ca9d77431e8e7fa76ddb4c0a65:$file")"
+          done < <(git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65)
+          echo "Apply #1092 c182cb1024f871cd5244442fb254cbeb101ad88f -> 568432c61bda5b21e4c1ebb572e26772168da802"
+          git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 | tee -a paths.txt
+          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            test "$(git rev-parse ":$file")" = "$(git rev-parse "568432c61bda5b21e4c1ebb572e26772168da802:$file")"
+          done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802)
+          echo "Apply #1093 c182cb1024f871cd5244442fb254cbeb101ad88f -> 5ddbb7c1c93508f6c755f5cf556838a12249e180"
+          git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180 | tee -a paths.txt
+          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180 > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            test "$(git rev-parse ":$file")" = "$(git rev-parse "5ddbb7c1c93508f6c755f5cf556838a12249e180:$file")"
+          done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180)
+          echo "Apply #1094 c182cb1024f871cd5244442fb254cbeb101ad88f -> d89251331754337424c000603868fce8c3e002fa"
+          git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa | tee -a paths.txt
+          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            test "$(git rev-parse ":$file")" = "$(git rev-parse "d89251331754337424c000603868fce8c3e002fa:$file")"
+          done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa)
+          echo "Apply #1095 172e9df7ed07abebf649e4956337df398059712c -> 6eda4a9e66f85122b222b924eba08823d67b5959"
+          git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 | tee -a paths.txt
+          git diff --binary 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 > /tmp/composition.patch
+          git apply --cached --check --binary /tmp/composition.patch
+          git apply --cached --binary /tmp/composition.patch
+          while IFS= read -r file; do
+            test "$(git rev-parse ":$file")" = "$(git rev-parse "6eda4a9e66f85122b222b924eba08823d67b5959:$file")"
+          done < <(git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959)
+          test "$(wc -l < paths.txt)" -eq 12
+          test -z "$(sort paths.txt | uniq -d)"
+          test "$(git diff --cached --name-only "$BASE" | wc -l)" -eq 12
+          while IFS= read -r file; do
+            mkdir -p "$(dirname "$file")"
+            git cat-file blob ":$file" > "$file"
+          done < paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          old = 'c182cb1024f871cd5244442fb254cbeb101ad88f'
+          current = '172e9df7ed07abebf649e4956337df398059712c'
+          for path, count in [('background.js', 3), ('shared/utils/chatRetention.js', 7)]:
+              diff = subprocess.check_output(['git','diff','--unified=0',old,current,'--',path]).decode()
+              owner = [line[1:].strip() for line in diff.splitlines() if line.startswith('+') and line[1:].lstrip().startswith('//')]
+              assert len(owner) == count, (path, owner)
+              actual = Path(path).read_text().splitlines()
+              for line in owner:
+                  assert line in [entry.strip() for entry in actual], (path, line)
+              print(f'Preserved {count} owner comment lines: {path}')
+          PY
+          node --version
+          node --check background.js
+          node --check db.js
+          node --check shared/utils/chatRetention.js
+          node --check chathistory.js
+          node --check message-ai-export.js
+          node --input-type=module --check < lite/plugins/youtubePlugin.js
+          node tests/chat-retention-deferred.test.cjs
+          node --test tests/chat-history-export-retention.test.cjs tests/lite-youtube-subscriber-lifecycle.test.cjs tests/message-ai-export-lifecycle.test.cjs tests/tipjar-membership-upgrades.test.cjs
+      - name: Exercise AI export using composed real retention helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('tests/message-ai-export-lifecycle.test.cjs')
+          t = p.read_text()
+          old = '    const retention = { version: 1 };'
+          new = """    const storage = new Map();
+              const retentionWindow = { addEventListener() {} };
+              vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../shared/utils/chatRetention.js"), "utf8"), {
+                  window: retentionWindow,
+                  localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
+                  crypto: require("node:crypto").webcrypto, TextEncoder
+              });
+              const retention = retentionWindow.SSNChatRetention;
+              assert.equal(retention.install({version: 1, twitch: [], kick: [], empty: true}), true);"""
+          assert t.count(old) == 1
+          t = t.replace(old, new)
+          old = '        sends, downloads, delays, retention, node, timers,'
+          assert t.count(old) == 1
+          t = t.replace(old, old + '\n        installList(version) { assert.equal(retention.install({version, twitch: ["ab".repeat(32)], kick: []}), true); },')
+          old = 'page.retention.version = 2;'
+          assert t.count(old) == 4
+          t = t.replace(old, 'page.installList(2);')
+          p.with_name('message-ai-export-lifecycle-real-list.test.cjs').write_text(t)
+          PY
+          node --test tests/message-ai-export-lifecycle-real-list.test.cjs
