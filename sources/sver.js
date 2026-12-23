@@ -100,25 +100,45 @@
 			});
 		} catch(e){}
 
-		// Message: .chat-body text only.
-		let message = (bodyEl.textContent || "").trim();
+		const emotes = bodyEl.querySelectorAll("img.chat-emote");
+		let message = "";
 		let contentimg = "";
-		try {
-			const emotes = bodyEl.querySelectorAll("img.chat-emote");
-			if (emotes.length){
-				contentimg = emotes[0].src || emotes[0].currentSrc || "";
-				if (!message){
-					// Emote-only message: fall back to the alt text.
-					message = (emotes[0].getAttribute("alt") || "").trim();
+		if (emotes.length > 1){
+			// Keep emotes in place, including those wrapped in a picture or signature.
+			function append(node){
+				if (node.nodeType === 3){
+					message += escapeHtml(node.nodeValue);
+					return;
 				}
+				if (node.nodeType !== 1 || node.matches(".signature-card")){ return; }
+				if (node.matches("img.chat-emote")){
+					const src = node.src || node.currentSrc || "";
+					const label = node.alt || node.title || "";
+					if (!settings.textonlymode && /^https:\/\//i.test(src)){
+						message += '<img class="regular-emote" src="' + escapeHtml(src) + '" alt="' + escapeHtml(label) + '">';
+					} else {
+						message += escapeHtml(label);
+					}
+					return;
+				}
+				node.childNodes.forEach(append);
 			}
-		} catch(e){}
+			bodyEl.childNodes.forEach(append);
+			message = message.trim();
+		} else {
+			message = escapeHtml((bodyEl.textContent || "").trim());
+		}
+		// Keep the existing attachment for a single emote or an unlabeled image.
+		if (emotes.length === 1 || (!message && emotes.length)){
+			contentimg = emotes[0].src || emotes[0].currentSrc || "";
+			if (!message){ message = escapeHtml((emotes[0].alt || "").trim()); }
+		}
 		if (!message && !contentimg){ return null; }
 
 		const data = baseData();
 		data.chatname = username;
 		data.nameColor = nameColor;
-		data.chatmessage = escapeHtml(message);
+		data.chatmessage = message;
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
 		data.contentimg = contentimg || "";
 		return { data: data };
@@ -196,7 +216,7 @@
 	function onMutations(records){
 		if (!chatObserverTarget.isConnected){ attachObserver(); return; }
 		const changed = new Set();
-		const removed = [];
+		const removed = new Set();
 		let appended = false;
 		let trimmed = false;
 		// S.V.E.R turns live announcements on after rendering its initial snapshot.
@@ -210,7 +230,7 @@
 					trimmed = true;
 				}
 				record.removedNodes.forEach(function(node){
-					if (node.nodeType === 1 && node.matches("li")){ removed.push(node); }
+					if (node.nodeType === 1 && node.matches("li")){ removed.add(node); }
 				});
 				record.addedNodes.forEach(function(node){
 					if (node.nodeType !== 1){ return; }
@@ -223,10 +243,15 @@
 			}
 		});
 		// Skip timed overlays, snapshots, replacements and scrollback trimming.
-		if (isExtensionOn && !history && !appended && !trimmed && removed.length === 1 &&
-			!removed[0].isConnected && receipts.has(removed[0]) &&
+		if (isExtensionOn && !history && !appended && !trimmed && removed.size &&
 			chatObserverTarget.matches("section.chat.panel ol.chat-messages[role=log]")){
-			removeMessage(receipts.get(removed[0]));
+			removed.forEach(function(row){
+				const receipt = receipts.get(row);
+				if (!row.isConnected && receipt){
+					receipts.delete(row);
+					removeMessage(receipt);
+				}
+			});
 		}
 		changed.forEach(function(row){ processRow(row, history); });
 	}
