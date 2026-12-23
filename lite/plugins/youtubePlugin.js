@@ -186,6 +186,7 @@ export class YoutubePlugin extends BasePlugin {
     this.seenSubscriberKeys = new Set(cachedKeys);
     this.lastSubscriberTimestamp = Number(cachedSubscribers?.timestamp) || 0;
     this.subscriberPollTimer = null;
+    this.subscriberPollGeneration = 0;
     this.subscriberFeatureUnavailable = false;
     this.subscriberErrorNotified = false;
   }
@@ -1888,30 +1889,43 @@ export class YoutubePlugin extends BasePlugin {
     if (this.state !== 'connected') {
       return;
     }
+    this.stopSubscriberWatcher();
     this.scheduleSubscriberPoll(0);
   }
 
+  isSubscriberPollCurrent(generation, chatGeneration, token) {
+    return generation === this.subscriberPollGeneration &&
+      chatGeneration === this.pollGeneration && token === this.token &&
+      this.state === 'connected' && !this.subscriberFeatureUnavailable;
+  }
+
   scheduleSubscriberPoll(delay = SUBSCRIBER_POLL_INTERVAL) {
-    if (this.subscriberFeatureUnavailable) {
+    const generation = this.subscriberPollGeneration;
+    const chatGeneration = this.pollGeneration;
+    const token = this.token;
+    const current = () => this.isSubscriberPollCurrent(generation, chatGeneration, token);
+    if (!current()) {
       return;
     }
     if (this.subscriberPollTimer) {
       window.clearTimeout(this.subscriberPollTimer);
     }
     this.subscriberPollTimer = window.setTimeout(async () => {
+      if (!current()) return;
       this.subscriberPollTimer = null;
       try {
         await this.pollRecentSubscribers();
       } catch (err) {
-        this.debugLog('YouTube subscriber poll failed', { error: err?.message || err });
+        if (current()) this.debugLog('YouTube subscriber poll failed', { error: err?.message || err });
       }
-      if (this.state === 'connected' && !this.subscriberFeatureUnavailable) {
+      if (current()) {
         this.scheduleSubscriberPoll(SUBSCRIBER_POLL_INTERVAL);
       }
     }, Math.max(0, delay));
   }
 
   stopSubscriberWatcher() {
+    this.subscriberPollGeneration++;
     if (this.subscriberPollTimer) {
       window.clearTimeout(this.subscriberPollTimer);
       this.subscriberPollTimer = null;
@@ -1927,6 +1941,10 @@ export class YoutubePlugin extends BasePlugin {
     }
 
     const token = this.token;
+    const generation = this.subscriberPollGeneration;
+    const chatGeneration = this.pollGeneration;
+    const current = () => this.isSubscriberPollCurrent(generation, chatGeneration, token);
+    if (!current()) return;
     const params = new URLSearchParams({
       part: 'snippet,subscriberSnippet',
       myRecentSubscribers: 'true',
@@ -1934,9 +1952,11 @@ export class YoutubePlugin extends BasePlugin {
     });
 
     const res = await this.fetchYouTube(`https://www.googleapis.com/youtube/v3/subscriptions?${params.toString()}`, { optional: true });
+    if (!current()) return;
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
+      if (!current()) return;
       const apiErr = this.createApiError(errBody, res.status, 'subscriptions');
       if (apiErr.status === 403 || apiErr.reason === 'subscriptionForbidden' || apiErr.reason === 'insufficientPermissions') {
         if (!this.subscriberErrorNotified) {
@@ -1951,7 +1971,7 @@ export class YoutubePlugin extends BasePlugin {
     }
 
     const data = await res.json();
-    if (token !== this.token) return;
+    if (!current()) return;
     if (!Array.isArray(data.items) || data.items.length === 0) {
       return;
     }
