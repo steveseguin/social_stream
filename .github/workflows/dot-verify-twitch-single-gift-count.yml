@@ -38,7 +38,7 @@ jobs:
           done
           node --input-type=module --check < providers/twitch/chatClient.js
           node --check sources/twitch.js
-          node --input-type=module --check < sources/websocket/twitch.js
+          node --check sources/websocket/twitch.js
           node --test tests/tipjar-twitch-single-gift-count.test.cjs
           git diff --binary 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 -- tipjar.html > /tmp/upgrade.patch
           git apply --check /tmp/upgrade.patch
