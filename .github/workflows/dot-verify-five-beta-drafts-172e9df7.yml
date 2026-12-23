@@ -31,12 +31,48 @@ jobs:
           done < <(git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c c58601ddc30603ca9d77431e8e7fa76ddb4c0a65)
           echo "Apply #1092 c182cb1024f871cd5244442fb254cbeb101ad88f -> 568432c61bda5b21e4c1ebb572e26772168da802"
           git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 | tee -a paths.txt
-          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 > /tmp/composition.patch
+          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 -- tests/chat-history-export-retention.test.cjs > /tmp/composition.patch
           git apply --cached --check --binary /tmp/composition.patch
           git apply --cached --binary /tmp/composition.patch
-          while IFS= read -r file; do
-            test "$(git rev-parse ":$file")" = "$(git rev-parse "568432c61bda5b21e4c1ebb572e26772168da802:$file")"
-          done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802)
+          test "$(git rev-parse ":tests/chat-history-export-retention.test.cjs")" = "$(git rev-parse "568432c61bda5b21e4c1ebb572e26772168da802:tests/chat-history-export-retention.test.cjs")"
+          python3 - <<'PY'
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          path = "chathistory.js"
+          def git(*args, data=None):
+              return subprocess.check_output(['git', *args], input=data)
+          base_source = git('cat-file','blob','c182cb1024f871cd5244442fb254cbeb101ad88f:'+path)
+          owner_source = git('cat-file','blob','172e9df7ed07abebf649e4956337df398059712c:'+path)
+          draft_source = git('cat-file','blob','568432c61bda5b21e4c1ebb572e26772168da802:'+path)
+          anchor = "            const rows = retention ? await retention.filterRows(batch) : batch;".encode()
+          comments = [line.encode() for line in ["            // A viewer can opt out after the history snapshot opens. Filter every format here","            // and discard the whole export if a list change makes earlier batches stale."]]
+          newline = b'\r\n' if b'\r\n' in owner_source else b'\n'
+          comment_bytes = newline.join(comments) + newline
+          assert owner_source.count(comment_bytes) == 1, path
+          assert owner_source.replace(comment_bytes, b'', 1) == base_source, path
+          assert draft_source.count(anchor) == 1, path
+          assert comment_bytes not in draft_source, path
+          composed = draft_source.replace(anchor, comment_bytes + anchor, 1)
+          assert composed.replace(comment_bytes, b'', 1) == draft_source
+          with tempfile.TemporaryDirectory() as temp:
+              inputs = [Path(temp)/name for name in ('owner.js','base.js','draft.js')]
+              for file, data in zip(inputs,(owner_source,base_source,draft_source)):
+                  file.write_bytes(data)
+              merged = subprocess.run(['git','merge-file','-p', *map(str, inputs)],
+                                      capture_output=True, check=False)
+              if merged.returncode == 0:
+                  assert merged.stdout == composed, path
+                  print(f'Automatic three-way merge matches exact comment-preserving composition: {path}')
+              else:
+                  assert merged.returncode > 0 and b'<<<<<<<' in merged.stdout, path
+                  print(f'Context conflict requires exact comment-only reconciliation: {path}')
+          sha = git('hash-object','-w','--stdin',data=composed).decode().strip()
+          mode = git('ls-tree','172e9df7ed07abebf649e4956337df398059712c',path).split()[0].decode()
+          git('update-index','--cacheinfo',f'{mode},{sha},{path}')
+          assert git('cat-file','blob',':'+path) == composed
+          print(f'Preserved owner comments and exact draft bytes after removing only those comments: {path}')
+          PY
           echo "Apply #1093 c182cb1024f871cd5244442fb254cbeb101ad88f -> 5ddbb7c1c93508f6c755f5cf556838a12249e180"
           git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180 | tee -a paths.txt
           git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180 > /tmp/composition.patch
@@ -47,12 +83,48 @@ jobs:
           done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180)
           echo "Apply #1094 c182cb1024f871cd5244442fb254cbeb101ad88f -> d89251331754337424c000603868fce8c3e002fa"
           git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa | tee -a paths.txt
-          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa > /tmp/composition.patch
+          git diff --binary c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa -- tests/message-ai-export-lifecycle.test.cjs > /tmp/composition.patch
           git apply --cached --check --binary /tmp/composition.patch
           git apply --cached --binary /tmp/composition.patch
-          while IFS= read -r file; do
-            test "$(git rev-parse ":$file")" = "$(git rev-parse "d89251331754337424c000603868fce8c3e002fa:$file")"
-          done < <(git diff-tree --no-commit-id --name-only -r c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa)
+          test "$(git rev-parse ":tests/message-ai-export-lifecycle.test.cjs")" = "$(git rev-parse "d89251331754337424c000603868fce8c3e002fa:tests/message-ai-export-lifecycle.test.cjs")"
+          python3 - <<'PY'
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          path = "message-ai-export.js"
+          def git(*args, data=None):
+              return subprocess.check_output(['git', *args], input=data)
+          base_source = git('cat-file','blob','c182cb1024f871cd5244442fb254cbeb101ad88f:'+path)
+          owner_source = git('cat-file','blob','172e9df7ed07abebf649e4956337df398059712c:'+path)
+          draft_source = git('cat-file','blob','d89251331754337424c000603868fce8c3e002fa:'+path)
+          anchor = "                    var check = SSNChatRetention.check(value);".encode()
+          comments = [line.encode() for line in ["                    // Filter before building prompts. A skipped message could otherwise appear in another viewer's context."]]
+          newline = b'\r\n' if b'\r\n' in owner_source else b'\n'
+          comment_bytes = newline.join(comments) + newline
+          assert owner_source.count(comment_bytes) == 1, path
+          assert owner_source.replace(comment_bytes, b'', 1) == base_source, path
+          assert draft_source.count(anchor) == 1, path
+          assert comment_bytes not in draft_source, path
+          composed = draft_source.replace(anchor, comment_bytes + anchor, 1)
+          assert composed.replace(comment_bytes, b'', 1) == draft_source
+          with tempfile.TemporaryDirectory() as temp:
+              inputs = [Path(temp)/name for name in ('owner.js','base.js','draft.js')]
+              for file, data in zip(inputs,(owner_source,base_source,draft_source)):
+                  file.write_bytes(data)
+              merged = subprocess.run(['git','merge-file','-p', *map(str, inputs)],
+                                      capture_output=True, check=False)
+              if merged.returncode == 0:
+                  assert merged.stdout == composed, path
+                  print(f'Automatic three-way merge matches exact comment-preserving composition: {path}')
+              else:
+                  assert merged.returncode > 0 and b'<<<<<<<' in merged.stdout, path
+                  print(f'Context conflict requires exact comment-only reconciliation: {path}')
+          sha = git('hash-object','-w','--stdin',data=composed).decode().strip()
+          mode = git('ls-tree','172e9df7ed07abebf649e4956337df398059712c',path).split()[0].decode()
+          git('update-index','--cacheinfo',f'{mode},{sha},{path}')
+          assert git('cat-file','blob',':'+path) == composed
+          print(f'Preserved owner comments and exact draft bytes after removing only those comments: {path}')
+          PY
           echo "Apply #1095 172e9df7ed07abebf649e4956337df398059712c -> 6eda4a9e66f85122b222b924eba08823d67b5959"
           git diff-tree --no-commit-id --name-only -r 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 | tee -a paths.txt
           git diff --binary 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 > /tmp/composition.patch
