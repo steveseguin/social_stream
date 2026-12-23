@@ -35,8 +35,7 @@
     var statusEl = document.getElementById("status");
     var logEl = document.getElementById("log");
 
-    var abortRequested = false;
-    var activeControllers = [];
+    var activeRun = null;
     var lastDownloadUrl = "";
 
     function log(message) {
@@ -644,10 +643,28 @@
         return parts.join(": ") || "Unexpected error";
     }
 
-    var exportListVersion;
+    function runIsActive(run) {
+        return activeRun === run && !run.aborted && !run.failure && run.listVersion === SSNChatRetention.version;
+    }
 
-    function sendPromptToBackground(prompt) {
-        if (exportListVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
+    function requireActiveRun(run) {
+        if (run.listVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
+        if (!runIsActive(run)) throw new Error("aborted");
+    }
+
+    function abortRunRequests(run) {
+        run.controllers.slice().forEach(function (controller) {
+            controller.abort();
+        });
+    }
+
+    function failRun(run, error) {
+        if (!run.failure) run.failure = error;
+        abortRunRequests(run);
+    }
+
+    function sendPromptToBackground(prompt, run) {
+        requireActiveRun(run);
         if (!window.chrome || !chrome.runtime || typeof chrome.runtime.sendMessage !== "function") {
             return Promise.reject(new Error("Chrome extension runtime is not available."));
         }
@@ -667,13 +684,25 @@
                 if (finished) return;
                 finished = true;
                 clearTimeout(timeoutId);
-                activeControllers = activeControllers.filter(function (controller) {
+                run.controllers = run.controllers.filter(function (controller) {
                     return controller !== activeController;
                 });
                 handler(value);
             }
 
+            function canContinue() {
+                if (finished) return false;
+                try {
+                    requireActiveRun(run);
+                    return true;
+                } catch (error) {
+                    finish(reject, error);
+                    return false;
+                }
+            }
+
             function handleResponse(response) {
+                if (!canContinue()) return;
                 var lastError = chrome.runtime.lastError;
                 if (lastError) {
                     finish(reject, new Error(lastError.message || "Background LLM request failed."));
@@ -696,11 +725,20 @@
                 settingsOverride: buildHostedLLMSettingsOverride()
             };
 
-            activeControllers.push(activeController);
-            chrome.runtime.sendMessage(command, function (response) {
+            function send(request, callback) {
+                try {
+                    chrome.runtime.sendMessage(request, callback);
+                } catch (error) {
+                    finish(reject, error);
+                }
+            }
+
+            run.controllers.push(activeController);
+            send(command, function (response) {
+                if (!canContinue()) return;
                 var lastError = chrome.runtime.lastError;
-                if (!finished && (lastError || !response)) {
-                    chrome.runtime.sendMessage({
+                if (lastError || !response) {
+                    send({
                         type: "toBackground",
                         data: command
                     }, handleResponse);
@@ -711,15 +749,16 @@
         });
     }
 
-    async function callLLM(message, recentMessages, compactCandidates) {
+    async function callLLM(message, recentMessages, compactCandidates, run) {
         var prompt = buildClassificationPrompt(message, recentMessages, compactCandidates);
-        var response = await sendPromptToBackground(prompt);
+        var response = await sendPromptToBackground(prompt, run);
         var content = extractMessageContent(response);
 
         return validateLLMResult(parseLLMJson(content));
     }
 
-    async function classifyMessage(messages, index) {
+    async function classifyMessage(messages, index, run) {
+        requireActiveRun(run);
         var message = messages[index];
         var recentMessages = getRecentContext(messages, index);
         var safePhrase = isSafePhraseMessage(message);
@@ -751,13 +790,15 @@
                 var result = await callLLM(
                     message,
                     attempt === 1 ? recentMessages : [],
-                    attempt === 1 ? compactCandidates : []
+                    attempt === 1 ? compactCandidates : [],
+                    run
                 );
+                requireActiveRun(run);
                 result.censorSource = attempt === 1 ? "llm" : "llm_retry";
                 return result;
             } catch (error) {
                 lastError = error;
-                if (abortRequested || !isSplittableLLMError(error)) {
+                if (!runIsActive(run) || !isSplittableLLMError(error)) {
                     throw error;
                 }
                 if (attempt < LLM_JSON_RETRY_LIMIT) {
@@ -799,14 +840,15 @@
             message.indexOf("timeout") !== -1;
     }
 
-    async function classifyMessageWithFetchRetries(messages, index) {
+    async function classifyMessageWithFetchRetries(messages, index, run) {
         var lastError = null;
         for (var attempt = 1; attempt <= LLM_FETCH_RETRY_LIMIT; attempt++) {
             try {
-                return await classifyMessage(messages, index);
+                requireActiveRun(run);
+                return await classifyMessage(messages, index, run);
             } catch (error) {
                 lastError = error;
-                if (abortRequested || isHttpLLMError(error) || !isRetryableFetchError(error)) {
+                if (!runIsActive(run) || isHttpLLMError(error) || !isRetryableFetchError(error)) {
                     throw error;
                 }
                 if (attempt < LLM_FETCH_RETRY_LIMIT) {
@@ -848,7 +890,7 @@
         return "other";
     }
 
-    async function processConcurrent(messages, concurrentRequests, rows) {
+    async function processConcurrent(messages, concurrentRequests, rows, run) {
         rows = rows || new Array(messages.length);
         rows.length = messages.length;
         var nextIndex = 0;
@@ -856,7 +898,7 @@
         var failed = 0;
 
         async function worker() {
-            while (!abortRequested && exportListVersion === SSNChatRetention.version) {
+            while (runIsActive(run)) {
                 var index = nextIndex++;
                 if (index >= messages.length) {
                     return;
@@ -864,14 +906,16 @@
 
                 var message = messages[index];
                 try {
-                    var result = await classifyMessageWithFetchRetries(messages, index);
+                    var result = await classifyMessageWithFetchRetries(messages, index, run);
+                    if (!runIsActive(run)) return;
                     rows[index] = buildRow(message, result);
                 } catch (error) {
-                    if (abortRequested) {
+                    if (!runIsActive(run)) {
                         return;
                     }
                     if (isHttpLLMError(error)) {
-                        throw error;
+                        failRun(run, error);
+                        return;
                     }
                     failed++;
                     rows[index] = buildRow(message, { sentimentScore: 0.5, censorScore: 0, taxonomy: inferLocalTaxonomy(message), censorSource: "fallback" });
@@ -889,10 +933,14 @@
         var workers = [];
         var workerCount = Math.min(concurrentRequests, messages.length);
         for (var i = 0; i < workerCount; i++) {
-            workers.push(worker());
+            workers.push(worker().catch(function (error) {
+                // First fatal error stops this run and settles outstanding local requests.
+                failRun(run, error);
+            }));
         }
 
         await Promise.all(workers);
+        if (run.failure) throw run.failure;
         return rows.filter(Boolean);
     }
 
@@ -939,8 +987,9 @@
     }
 
     async function runExport() {
-        exportListVersion = SSNChatRetention.version;
-        abortRequested = false;
+        if (activeRun) return;
+        var run = { listVersion: SSNChatRetention.version, aborted: false, failure: null, controllers: [] };
+        activeRun = run;
         logEl.textContent = "";
         setRunning(true);
 
@@ -948,12 +997,15 @@
         var rows = [];
         try {
             await initializeAnalysisLayers();
+            requireActiveRun(run);
 
             setStatus("Opening message database...");
             db = await openMessageDB();
+            requireActiveRun(run);
 
             setStatus("Loading messages...");
             var messages = await loadMessages(db);
+            requireActiveRun(run);
             log("Loaded " + messages.length + " messages.");
 
             if (!messages.length) {
@@ -965,10 +1017,10 @@
             setStatus("Processing with " + concurrentRequests + " concurrent requests...");
             log("Each LLM request contains one target message plus up to " + CONTEXT_MAX_MESSAGES + " context messages from the previous 30 seconds.");
             rows = new Array(messages.length);
-            rows = await processConcurrent(messages, concurrentRequests, rows);
-            if (exportListVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
+            rows = await processConcurrent(messages, concurrentRequests, rows, run);
+            if (run.listVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
 
-            if (abortRequested) {
+            if (run.aborted) {
                 setStatus("Stopped.");
                 if (rows.length) {
                     downloadTSV(rows, "partial");
@@ -981,12 +1033,12 @@
             setStatus("Done. TSV downloaded.");
             log("Export complete: " + rows.length + " rows.");
         } catch (error) {
-            if (exportListVersion !== SSNChatRetention.version) {
+            if (run.listVersion !== SSNChatRetention.version) {
                 setStatus("Chat logging preferences changed. Restart the export.");
                 return;
             }
             var completedRows = rows.filter(Boolean);
-            if (abortRequested) {
+            if (run.aborted) {
                 setStatus("Stopped.");
                 log("Stopped.");
                 if (completedRows.length) {
@@ -1003,8 +1055,11 @@
             }
         } finally {
             if (db) db.close();
-            activeControllers = [];
-            setRunning(false);
+            abortRunRequests(run);
+            if (activeRun === run) {
+                activeRun = null;
+                setRunning(false);
+            }
         }
     }
 
@@ -1016,11 +1071,9 @@
 
     startButton.addEventListener("click", runExport);
     stopButton.addEventListener("click", function () {
-        abortRequested = true;
-        activeControllers.forEach(function (controller) {
-            controller.abort();
-        });
-        activeControllers = [];
+        if (!activeRun) return;
+        activeRun.aborted = true;
+        abortRunRequests(activeRun);
     });
 
     document.getElementById("custom-from").style.display = "none";
