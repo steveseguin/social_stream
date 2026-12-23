@@ -1,0 +1,36 @@
+name: Verify history export preference change
+on:
+  push:
+    branches: [dot/verify-history-export-retention]
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Exact before and after archive export
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -v
+          git init repo
+          cd repo
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802
+          mkdir -p tests shared/utils
+          git cat-file blob "c182cb1024f871cd5244442fb254cbeb101ad88f:shared/utils/chatRetention.js" > shared/utils/chatRetention.js
+          git cat-file blob "568432c61bda5b21e4c1ebb572e26772168da802:tests/chat-history-export-retention.test.cjs" > tests/chat-history-export-retention.test.cjs
+          git cat-file blob "c182cb1024f871cd5244442fb254cbeb101ad88f:chathistory.js" > chathistory.js
+          if node --test tests/chat-history-export-retention.test.cjs > /tmp/before.log 2>&1; then
+            cat /tmp/before.log
+            echo "Stock unexpectedly passed" >&2
+            exit 1
+          fi
+          cat /tmp/before.log
+          grep -F '# fail 8' /tmp/before.log
+          git cat-file blob "568432c61bda5b21e4c1ebb572e26772168da802:chathistory.js" > chathistory.js
+          node --check chathistory.js
+          node --test tests/chat-history-export-retention.test.cjs
