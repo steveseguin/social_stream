@@ -1,0 +1,35 @@
+name: Verify AI export lifecycle
+on:
+  push:
+    branches:
+      - dot/verify-ai-export-lifecycle
+permissions:
+  contents: read
+jobs:
+  exact-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Test exact old and candidate source
+        shell: bash
+        run: |
+          set -eu
+          git init
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa
+          mkdir -p tests
+          git cat-file blob 'd89251331754337424c000603868fce8c3e002fa:tests/message-ai-export-lifecycle.test.cjs' > tests/message-ai-export-lifecycle.test.cjs
+          git cat-file blob 'c182cb1024f871cd5244442fb254cbeb101ad88f:message-ai-export.js' > message-ai-export.js
+          if node --test tests/message-ai-export-lifecycle.test.cjs > stock.log 2>&1; then
+            cat stock.log
+            echo "Expected original regressions to fail"
+            exit 1
+          fi
+          cat stock.log
+          grep -q '# fail 5' stock.log
+          grep -q '# pass 5' stock.log
+          git cat-file blob 'd89251331754337424c000603868fce8c3e002fa:message-ai-export.js' > message-ai-export.js
+          node --check message-ai-export.js
+          node --test tests/message-ai-export-lifecycle.test.cjs
