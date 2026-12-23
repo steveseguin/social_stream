@@ -220,7 +220,7 @@ Support note: WebSocket source pages can have different event coverage and auth 
 | Wix Live | Use Wix pages and embedded Wix video widget URLs. |
 | Trovo | Retired April 2026; capture code and icon moved to `sources/graveyard/`. |
 | Xeenon | Retired; active manifest route removed after Xeenon hibernation. |
-| Retake.tv | Use `https://retake.tv/live/*`. |
+| Cabal.live (Retake) | Open `https://cabal.live/CHANNEL`. Connect Twitch in the chat panel to reply. |
 | Velora.tv | Use `https://velora.tv/*`. |
 | Stream.place | Use `https://stream.place/*`. |
 | TradingView Streams | Use `https://www.tradingview.com/streams/*`. |

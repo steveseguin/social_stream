@@ -36,12 +36,13 @@
 		var stripes = f.stripes ? '<path d="M44 14 l2 7 M50 12 v8 M56 14 l-2 7" stroke="' + f.dark + '" stroke-width="2.4" stroke-linecap="round"/>' : "";
 		var patches = f.patches ? '<g clip-path="url(#' + id + 'h)"><ellipse cx="30" cy="20" rx="17" ry="14" fill="' + f.patches[0] + '"/><ellipse cx="72" cy="22" rx="14" ry="12" fill="' + f.patches[1] + '"/></g>' : "";
 		var eyes;
-		if (sleepy) {
-			eyes = '<path d="M34 37 q5 4 10 0 M56 37 q5 4 10 0" stroke="' + f.eye + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
-		} else if (f.iris) {
+		if (f.iris) {
 			eyes = '<g class="cat-blink"><ellipse cx="39" cy="36" rx="5.2" ry="6" fill="' + f.iris + '"/><ellipse cx="61" cy="36" rx="5.2" ry="6" fill="' + f.iris + '"/><ellipse cx="39" cy="36.5" rx="1.8" ry="4.6" fill="#111"/><ellipse cx="61" cy="36.5" rx="1.8" ry="4.6" fill="#111"/><circle cx="40.6" cy="33.6" r="1.3" fill="#fff"/><circle cx="62.6" cy="33.6" r="1.3" fill="#fff"/></g>';
 		} else {
 			eyes = '<g class="cat-blink"><ellipse cx="39" cy="36" rx="4.4" ry="5.4" fill="' + f.eye + '"/><ellipse cx="61" cy="36" rx="4.4" ry="5.4" fill="' + f.eye + '"/><circle cx="40.6" cy="33.8" r="1.6" fill="#fff"/><circle cx="62.6" cy="33.8" r="1.6" fill="#fff"/></g>';
+		}
+		if (sleepy) {
+			eyes = '<g class="cat-open" opacity="0">' + eyes + '</g><path class="cat-shut" d="M34 37 q5 4 10 0 M56 37 q5 4 10 0" stroke="' + f.eye + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
 		}
 		return '<defs><clipPath id="' + id + 'h"><ellipse cx="50" cy="34" rx="30" ry="23"/></clipPath></defs>' +
 			'<path class="cat-ear-l" d="M22 26 L27 3 L42 15 Z" fill="' + f.fur + '"/><path d="M26 20 L28.5 8 L36 15 Z" fill="' + f.ear + '"/>' +
@@ -73,7 +74,7 @@
 				(f.patches ? '<ellipse cx="96" cy="52" rx="16" ry="10" fill="' + f.patches[0] + '"/>' : "") +
 				(f.stripes ? '<path d="M78 40 q4 8 0 14 M90 41 q4 8 0 14 M102 44 q3 7 0 12" stroke="' + f.dark + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' : "") +
 				'<path d="M120 62 C132 74 104 82 76 78 C70 77 70 72 76 72 C98 74 118 72 116 64 Z" fill="' + f.fur + '"' + outline + "/></g>" +
-				'<g transform="translate(-6 18) scale(.82)">' + head(f, id, true) + "</g>" +
+				'<g transform="translate(-6 18) scale(.82)"><g class="cat-chin">' + head(f, id, true) + "</g></g>" +
 				'<text class="cat-z" x="40" y="14" font-family="sans-serif" font-weight="700" font-size="12" fill="#fff" stroke="#0006" stroke-width=".6">z</text>' +
 				'<text class="cat-z" x="46" y="10" font-family="sans-serif" font-weight="700" font-size="15" fill="#fff" stroke="#0006" stroke-width=".6">z</text>' +
 				'<text class="cat-z" x="52" y="6" font-family="sans-serif" font-weight="700" font-size="18" fill="#fff" stroke="#0006" stroke-width=".6">Z</text></svg>';
@@ -113,6 +114,17 @@
 			{ name: "Peekaboo white", tags: ["cute"], values: { fur: "white", peekaboo: true, every: 20 } }
 		],
 		css: [
+			".cat-box.cat-reactive.hidden [data-pose=peek]{transform:translateY(115%);opacity:0;transition:transform .46s ease-in,opacity .1s .35s;}",
+			".cat-reactive .cat-bubble{line-height:1.18;transition-delay:.12s;}",
+			".cat-reactive .cat-pose svg{transform-origin:50% 100%;}",
+			".cat-pose{position:absolute;bottom:0;width:100%;opacity:0;}",
+			'.cat-reactive[data-current="sleep"] [data-pose="sleep"],.cat-reactive[data-current="peek"] [data-pose="peek"],.cat-reactive[data-current="sit"] [data-pose="sit"]{opacity:1;}',
+			".cat-awake .cat-shut,.cat-awake .cat-z{display:none;}",
+			".cat-open{transition:opacity .18s;}.cat-awake .cat-open{opacity:1;}",
+			".cat-chin{transform-origin:65px 47px;transition:transform .6s ease-in-out;}",
+			".cat-awake .cat-chin{transform:translateY(-11px) rotate(8deg);transition:transform .55s cubic-bezier(.25,1.5,.5,1);}",
+			".cat-awake .cat-chin{animation:cat-listen 2.8s .6s ease-in-out infinite alternate;}",
+			"@keyframes cat-listen{from{transform:translateY(-11px) rotate(8deg)}to{transform:translateY(-9px) rotate(3deg)}}",
 			".cat-wrap{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 16px;}",
 			".cat-box{position:relative;transition:transform 1s cubic-bezier(.3,1.4,.5,1);}",
 			".cat-box.hidden{transform:translateY(110%);transition-timing-function:ease-in;}",
@@ -121,7 +133,7 @@
 			".cat-box.hidden .cat-bubble{opacity:0;}",
 			".cat-bubble:after{content:'';position:absolute;top:100%;left:calc(50% - var(--shift));margin-left:-8px;border:8px solid transparent;border-top-color:inherit;}"
 		].join("\n"),
-		render: function (root, c) {
+		render: function (root, c, ctx) {
 			SSO.loadFont(c.font);
 			var wrap = document.createElement("div");
 			wrap.className = "cat-wrap";
@@ -133,6 +145,74 @@
 			wrap.appendChild(box);
 			root.appendChild(wrap);
 			var msgs = SSO.lines(c.messages);
+			if (c.wake) {
+				var hold, line = 0, rest = c.wake === "donations" ? "sleep" : c.pose;
+				box.classList.add("cat-reactive");
+				box.innerHTML = ["sleep","sit","peek"].map(function (pose) {
+					return '<div class="cat-pose" data-pose="' + pose + '">' + SSO.catSVG(pose, c.fur) + "</div>";
+				}).join("");
+				var label = document.createElement("div");
+				label.className = "cat-bubble";
+				label.style.cssText = "background:" + SSO.color(c.bubblebg) + ";border-color:" + SSO.color(c.bubblebg) + ";color:" + SSO.color(c.bubblefg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+				box.appendChild(label);
+				function fit() {
+					var width = wrap.clientWidth, height = wrap.clientHeight;
+					var talking = label.classList.contains("on");
+					label.style.maxWidth = Math.max(1, width - 32) + "px";
+					label.style.fontSize = Math.min(c.fontsize, Math.max(12, height * 0.11)) + "px";
+					var space = height - (talking ? label.offsetHeight + 27 : 12);
+					var ratio = box.dataset.current === "sit" ? 124 / 110 : 0.6;
+					var size = Math.max(1, Math.min(c.size, width - 32, space / ratio));
+					box.style.width = size + "px";
+					if (!talking) return;
+					var center = c.pos === "flex-start" ? 16 + size / 2 : c.pos === "flex-end" ? width - 16 - size / 2 : width / 2;
+					var edge = label.offsetWidth / 2 + 12;
+					label.style.setProperty("--shift", (SSO.clamp(center, edge, width - edge) - center) + "px");
+					label.style.bottom = size * ratio + "px";
+				}
+				var greeting;
+				function pose(key, awake) {
+					var hidden = box.classList.contains("hidden"), previous = box.dataset.current;
+					var peek = key === "peek" && (previous !== key || hidden);
+					box.dataset.current = key;
+					box.classList.toggle("cat-awake", awake);
+					box.classList.toggle("hidden", !awake && key === "peek" && c.peekaboo);
+					fit();
+					if (greeting) greeting.cancel();
+					var cat = box.querySelector('[data-pose="' + key + '"] svg');
+					if (!cat.animate) return;
+					// Keep one drawing visible. Move it from the paws so switching poses doesn't flash two faces.
+					if (!awake) {
+						if (key === "sleep" && previous && previous !== key) {
+							greeting = cat.animate([{ transform: "scale(.97,1.1)" }, { transform: "none" }], { duration: 310, easing: "ease-out" });
+						}
+						return;
+					}
+					greeting = cat.animate(peek ? [
+						{ transform: hidden ? "translateY(80%)" : "translateY(16%)" }, { transform: "translateY(-4%)", offset: 0.64 }, { transform: "translateY(0)" }
+					] : [
+						{ transform: previous !== key ? "scale(.99,.85)" : "none" }, { transform: "scale(1.02,.93) rotate(-2deg)", offset: 0.22 },
+						{ transform: "scale(.99,1.024) rotate(2deg)", offset: 0.52 }, { transform: "none" }
+					], { duration: peek ? 480 : 610, easing: "ease-in-out" });
+				}
+				function sleep() {
+					label.classList.remove("on");
+					pose(rest, false);
+				}
+				window.addEventListener("resize", fit);
+				sleep();
+				SSO.petEvents.bind(root, c, ctx, function (cue) {
+					clearTimeout(hold);
+					if (window.SSNSound) SSNSound.cue("paw");
+					var text = cue.text || (msgs.length ? msgs[line++ % msgs.length] : "");
+					label.textContent = text;
+					label.classList.toggle("on", !!text);
+					pose(cue.action === "look" ? c.pose : cue.action, true);
+					hold = setTimeout(sleep, cue.seconds * 1000);
+				});
+				SSO.onCleanup(root, function () { clearTimeout(hold); window.removeEventListener("resize", fit); });
+				return;
+			}
 			if (msgs.length) {
 				var bubble = document.createElement("div");
 				bubble.className = "cat-bubble";

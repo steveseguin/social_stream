@@ -1603,14 +1603,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Retake.tv',
+			name: 'Cabal.live (Retake)',
 			icon: 'retake.png',
-			description: 'Web3 live streaming platform.',
+			description: 'Twitch chat on Cabal.live channel pages.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://retake.tv/live/*</li>
-					<li>No pop out needed</li>
+					<li>Open https://cabal.live/CHANNEL. To reply, log in and connect Twitch in the chat panel.</li>
+					<li>Use either Cabal.live or Twitch for the same chat to avoid duplicate messages.</li>
 				</ul>
 			`
 		},

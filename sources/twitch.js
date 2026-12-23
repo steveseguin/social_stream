@@ -2033,7 +2033,7 @@
 			return;
 		}
 
-		// channel-points-reward-line__icon
+		const giftBundle = data.chatmessage.match(/\bgifting\s+(\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i);
 		if (isWatchStreak) {
 			data.event = "watch_streak";
 			data.meta = {
@@ -2042,10 +2042,19 @@
 			};
 		} else if (ele.querySelector("[class*='channel-points-reward']")){
 			data.event = "reward";
-		} else if (data.chatmessage.includes(" gifting ") && data.chatmessage.includes(" Sub")) {
+		} else if (giftBundle || (data.chatmessage.includes(" gifting ") && data.chatmessage.includes(" Sub"))) {
 			data.event = "giftpurchase";
-		} else if (data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) {
+			if (giftBundle) data.giftCount = Number(giftBundle[1]);
+		} else if ((data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) ||
+			/\bgifted\s+(?:a|\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i.test(data.chatmessage)) {
 			data.event = "subscription_gift";
+		} else {
+			// Twitch can announce a renewal as "subscribed" followed by the cumulative duration.
+			const duration = data.chatmessage.match(/\bthey(?:['\u2019]ve|&#0*39;ve|\s+have)\s+subscribed\s+for\s+(\d+)\s+months?\b/i);
+			if (duration && Number(duration[1]) > 1) {
+				data.event = "resub";
+				data.meta = { cumulativeMonths: Number(duration[1]) };
+			}
 		}
 
 		const isMembershipNotice = (data.event === "giftpurchase") || (data.event === "subscription_gift") || isSubscriptionNoticeText(data.chatmessage);

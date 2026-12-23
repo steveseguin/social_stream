@@ -94,7 +94,7 @@
   "quickchannel": {"name": "QuickChannel", "group": "meetings", "kind": "event", "example": "https://play.quickchannel.com/..."},
   "razo": {"name": "Razo.tv", "kind": "stream", "example": "https://razo.tv/watch/USERNAME", "hint": "Copy the stream address or the dashboard chat pop-out."},
   "restream": {"name": "Restream Chat", "aliases": "restream.io", "group": "messages", "kind": "fixed", "hint": "Activate the source and sign in to Restream if prompted.", "url": "https://chat.restream.io/chat"},
-  "retake": {"name": "Retake.tv", "kind": "stream", "example": "https://retake.tv/live/..."},
+  "retake": {"name": "Cabal.live", "aliases": "retake retake.tv", "kind": "stream", "example": "https://cabal.live/CHANNEL"},
   "riverside": {"name": "Riverside.fm", "group": "meetings", "kind": "meeting", "example": "https://riverside.fm/studio/studio-name", "hint": "Open your studio and expand the chat panel."},
   "robotstreamer": {"name": "RobotStreamer", "kind": "popout", "example": "https://robotstreamer.com/chat.html?c=12345", "hint": "Open the channel chat pop-out and copy its address including the number after c=."},
   "rokfin": {"name": "RokFin", "kind": "popout", "example": "https://rokfin.com/popout/chat/..."},

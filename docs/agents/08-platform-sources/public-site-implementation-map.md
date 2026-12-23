@@ -176,7 +176,7 @@ Evidence label: `focused-metadata-validation`; not runtime-tested. This map rema
 | Wix Live | standard | `sources/wix.js` (M88)<br>`sources/wix2.js` (M87) | `community-membership-webapp-sources.md` | manifest route |
 | Trovo | retired | `sources/graveyard/trovo.js` | - | moved to graveyard; service retired April 2026 |
 | Xeenon | retired | `sources/graveyard/xeenon.js` | - | moved to graveyard; site is hibernating |
-| Retake.tv | standard | `sources/retake.js` (M27) | `regional-and-emerging-platform-sources.md` | manifest route |
+| Cabal.live (Retake) | standard | `sources/retake.js` (M27) | `regional-and-emerging-platform-sources.md` | manifest route |
 | BoltPlus.tv | popout | `sources/boltplus.js` (M55) | `popout-chat-only-sources.md` | manifest route |
 | Velora.tv | standard | `sources/velora.js` (M15)<br>`sources/websocket/velora.js` (M103) | `special-case-platform-and-helper-sources.md` | DOM plus source page |
 | RokFin | popout | `sources/rokfin.js` (M83) | `popout-chat-only-sources.md` | manifest route |

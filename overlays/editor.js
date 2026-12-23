@@ -167,6 +167,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	// ---------- form ----------
 	function visible(field) {
+		if (def.petActions) {
+			var available = SSO.petEvents.enabled(def, cfg);
+			if (!available && /^(wake|session|password)/.test(field.key)) return false;
+			if ((field.key === "session" || field.key === "password") && !(def.id === "clover" && !cfg.wake) && !SSO.petEvents.needsSession(cfg)) return false;
+			if (available && cfg.wake) {
+				if (field.group === "Reacts to OBS" || ["sleepy", "every", "peekaboo", "interval", "gap"].indexOf(field.key) >= 0) return false;
+				if (def.id === "clover" && /^(donation|bits|sub|gift|follow|hints)$/.test(field.key)) return false;
+				if ((def.id === "cat" && field.key === "hold") || (def.id === "pets" && field.key === "flies")) return false;
+				if (def.micBurst && field.group === "Microphone") return false;
+			}
+		}
 		if (def.id === "screen" && SSO.christmasRooms && SSO.christmasRooms.indexOf(cfg.backdrop) >= 0) {
 			if (["c1", "c2", "c3"].indexOf(field.key) >= 0 || (field.key === "speed" && !cfg.motion)) return false;
 		}
@@ -484,6 +495,208 @@ document.addEventListener("DOMContentLoaded", function () {
 		return "any";
 	}
 
+	function testPetEvent(number) {
+		$("preview").contentWindow.postMessage({ ssoPetSample: number }, location.protocol === "file:" ? "*" : location.origin);
+	}
+
+	function petRulesEditor(wrap) {
+		var pet = SSO.petEvents, list = pet.rules(cfg);
+		var expanded = new Set();
+		function petName(key) {
+			var field = def.fields.find(function (f) { return f.key === key; });
+			var selected = field && field.options.find(function (option) { return option[0] === cfg[key]; });
+			return selected ? selected[1] : "";
+		}
+		function eventOptions(el) {
+			var groups = {};
+			pet.events.forEach(function (item) {
+				var group = pet.local(item[0]) ? "OBS and time" : pet.money(item[0]) ? "Donations" : "Community";
+				if (!groups[group]) {
+					groups[group] = document.createElement("optgroup");
+					groups[group].label = group;
+				}
+				groups[group].appendChild(new Option(item[1], item[0]));
+			});
+			if (!cfg.session.trim()) el.appendChild(groups["OBS and time"]);
+			el.appendChild(groups.Donations);
+			el.appendChild(groups.Community);
+			if (cfg.session.trim()) el.appendChild(groups["OBS and time"]);
+		}
+		function save() {
+			cfg.wakerules = JSON.stringify(list);
+			update();
+			refreshVisibility();
+		}
+		function draw() {
+			wrap.textContent = "";
+			list.forEach(function (r, index) {
+				var box = document.createElement("div");
+				box.className = "wake-rule";
+				wrap.appendChild(box);
+				function input(parent, key, label, options, initial) {
+					var field = document.createElement("label"), el = document.createElement(options ? "select" : "input");
+					field.textContent = label;
+					if (options) options.forEach(function (item) { el.add(new Option(item[1], item[0])); });
+					else if (typeof initial === "number") {
+						el.type = "number";
+						el.min = key === "interval" || key === "seconds" ? 1 : 0;
+						el.step = "any";
+						if (key === "seconds") el.max = 60;
+					} else el.type = "text";
+					el.value = r[key] == null ? initial : r[key];
+					if (key === "max" && !Number(el.value)) el.value = "";
+					el.addEventListener(options ? "change" : "input", function () {
+						var value = el.type === "number" ? Number(el.value) : el.value;
+						if (el.type === "number" && el.value !== "") {
+							value = Math.max(Number(el.min), value);
+							if (el.max) value = Math.min(Number(el.max), value);
+						}
+						if (value === initial) delete r[key]; else r[key] = value;
+						save();
+					});
+					if (el.type === "number") el.addEventListener("change", function () {
+						el.value = r[key] == null ? (key === "max" ? "" : initial) : r[key];
+					});
+					field.appendChild(el);
+					parent.appendChild(field);
+					return el;
+				}
+				function row(parent) {
+					var line = document.createElement("div");
+					line.className = "row";
+					parent.appendChild(line);
+					return line;
+				}
+				var header = row(box);
+				header.classList.add("wake-head");
+				var event = document.createElement("select");
+				eventOptions(event);
+				event.value = r.event;
+				event.id = "wake-event-" + index;
+				var title = document.createElement("label");
+				title.htmlFor = event.id;
+				title.textContent = "Event " + (index + 1);
+				header.appendChild(title);
+				box.appendChild(event);
+				event.addEventListener("change", function () {
+					r.event = event.value;
+					if (!pet.money(event.value)) { delete r.match; delete r.min; delete r.max; }
+					if (pet.local(event.value)) { delete r.source; if (r.action === "off") delete r.action; }
+					delete r.filter; delete r.interval;
+					save(); draw();
+					wrap.children[index].querySelector("select").focus();
+				});
+				var test = document.createElement("button");
+				test.type = "button"; test.className = "btn small wake-test"; test.textContent = "Test";
+				test.setAttribute("aria-label", "Test event " + (index + 1));
+				test.onclick = function () { testPetEvent(index + 1); };
+				test.disabled = true;
+				header.appendChild(test);
+				var remove = document.createElement("button");
+				remove.type = "button"; remove.className = "btn small";
+				remove.textContent = "\u2715"; remove.title = "Remove event";
+				remove.setAttribute("aria-label", "Remove event " + (index + 1));
+				remove.onclick = function () { list.splice(index, 1); expanded.delete(r); draw(); save(); wrap.lastChild.focus(); };
+				header.appendChild(remove);
+				var kind = r.event;
+				var labels = { command: "Exact command", event: "SSN event name", reward: "Reward name (optional)", obsSceneChanged: "Scene contains (optional)" };
+				if (labels[kind]) input(box, "filter", labels[kind], null, "");
+				if (kind === "timer") input(box, "interval", "Interval (seconds)", null, 60);
+				if (pet.money(kind)) {
+					var amounts = row(box);
+					var match = input(amounts, "match", "Match", [["minimum","At least"],["exact","Exactly"]], "minimum");
+					input(amounts, "min", "USD", null, 0);
+					var limit = input(amounts, "max", "Under (USD)", null, 0);
+					limit.placeholder = "No limit";
+					function refreshLimit() { limit.parentNode.hidden = match.value === "exact"; }
+					match.onchange = refreshLimit; refreshLimit();
+				}
+				var reaction = row(box), action, target;
+				if (def.petActions.length > 1 || !pet.local(kind)) {
+					action = input(reaction, "action", "Reaction", pet.local(kind) ? def.petActions : def.petActions.concat([["off", "Ignore"]]), def.petActions[0][0]);
+				}
+				if ((def.id === "pets" && cfg.animal2) || (def.id === "napcorner" && cfg.pet === "both")) {
+					var first = def.id === "pets" ? petName("animal") : "Dog";
+					var second = def.id === "pets" ? petName("animal2") : "Cat";
+					target = input(reaction, "target", "Pet", [["","Both"],["1","1. " + first],["2","2. " + second]], "");
+				}
+				var more = document.createElement("details");
+				more.innerHTML = "<summary>Options</summary>";
+				box.appendChild(more);
+				more.open = expanded.has(r);
+				more.ontoggle = function () { if (more.open) expanded.add(r); else expanded.delete(r); };
+				var bubble, timing;
+				if (/^(pets|cat|napcorner)$/.test(def.id)) {
+					bubble = input(more, "text", "Bubble (optional)", null, "");
+					bubble.placeholder = "Thanks {name}!";
+					bubble.title = "Use {name} for the viewer and {amount} for the donation.";
+				}
+				timing = row(more);
+				var seconds = bubble && input(timing, "seconds", "Hold (seconds)", null, 4);
+				input(timing, "cooldown", "Cooldown (seconds)", null, 0);
+				if (!pet.local(kind)) input(more, "source", "Source (optional)", null, "").placeholder = "youtube";
+				function refreshAction() {
+					var ignore = action && action.value === "off";
+					test.hidden = !!ignore;
+					if (target) target.parentNode.hidden = !!ignore;
+					if (bubble) bubble.parentNode.hidden = seconds.parentNode.hidden = !!ignore;
+					timing.hidden = !!ignore;
+				}
+				if (action) action.onchange = refreshAction;
+				refreshAction();
+			});
+			var add = document.createElement("button");
+			add.type = "button"; add.className = "btn small"; add.textContent = "+ Add event";
+			add.onclick = function () {
+				list.push({ event: cfg.session.trim() ? "donations" : "obsSceneChanged" }); save(); draw();
+				wrap.lastChild.previousSibling.querySelector("select").focus();
+			};
+			wrap.appendChild(add);
+		}
+		draw();
+	}
+
+	function petPreview() {
+		var active = cfg.wake && SSO.petEvents.enabled(def, cfg);
+		document.querySelector(".obs-test").style.display = active ? "none" : "";
+		var select = $("pet-test");
+		if (!select) {
+			select = document.createElement("select");
+			select.setAttribute("aria-label", "Test event");
+			select.id = "pet-test";
+			select.className = "btn small";
+			window.addEventListener("message", function (e) {
+				if (e.data && e.data.ssoPetReady && SSO.isPreviewMessageFrom(e, $("preview").contentWindow)) {
+					select.disabled = select.options.length < 2;
+					$("form").querySelectorAll(".wake-test").forEach(function (button) { button.disabled = false; });
+				}
+			});
+			$("replay").parentNode.appendChild(select);
+			select.onchange = function () {
+				if (!select.value) return;
+				testPetEvent(select.value);
+				select.value = "";
+			};
+		}
+		select.style.display = active ? "" : "none";
+		select.options.length = 0;
+		select.add(new Option("Test event", ""));
+		if (!active) return;
+		var list = SSO.petEvents.rules(cfg);
+		list.forEach(function (r, i) {
+			if (r.action === "off") return;
+			var label = SSO.petEvents.events.find(function (pair) { return pair[0] === r.event; })[1];
+			select.add(new Option(label + (r.filter ? " / " + r.filter : r.min ? " / $" + r.min : ""), i + 1));
+		});
+		select.disabled = true;
+		$("form").querySelectorAll(".wake-test").forEach(function (button) { button.disabled = true; });
+		if (SSO.petEvents.needsSession(cfg) && !cfg.session.trim()) {
+			$("hint").appendChild(document.createTextNode(" Enter your SSN session ID for live viewer events."));
+		} else if (list.some(function (r) { return SSO.petEvents.money(r.event) && (r.match === "exact" ? !(r.min > 0) : r.max > 0 && r.max <= (r.min || 0)); })) {
+			$("hint").appendChild(document.createTextNode(" Check the donation amount. No donation matches this range."));
+		}
+	}
+
 	function control(field) {
 		var wrap = document.createElement("div");
 		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
@@ -501,7 +714,9 @@ document.addEventListener("DOMContentLoaded", function () {
 			label.htmlFor = id;
 			label.textContent = field.label;
 			wrap.appendChild(label);
-			if (field.type === "socials") {
+			if (field.type === "petRules") {
+				petRulesEditor(wrap);
+			} else if (field.type === "socials") {
 				label.removeAttribute("for");
 				socialsEditor(field, wrap);
 			} else if (field.type === "select") {
@@ -516,7 +731,12 @@ document.addEventListener("DOMContentLoaded", function () {
 				});
 				sel.value = value;
 				sel.addEventListener("change", function () {
+					if (def.petActions && field.key === "wake" && sel.value === "custom" && !cfg.wakerules) {
+						var previous = SSO.petEvents.rules(cfg);
+						cfg.wakerules = JSON.stringify(previous.length ? previous : [{ event: cfg.session.trim() ? "donations" : "obsSceneChanged" }]);
+					}
 					cfg[field.key] = sel.value;
+					if (def.petActions && /^(wake|animal|animal2|pet)$/.test(field.key)) petRulesEditor($("form").querySelector('[data-key="wakerules"]'));
 					update();
 					refreshVisibility();
 					// A choice other fields take their look from (a theme) redraws the form.
@@ -942,6 +1162,16 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
 		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
+		if (def.petActions) {
+			var petLink = new URLSearchParams(query), wake = SSO.petEvents.enabled(def, cfg) && cfg.wake;
+			if (!wake) petLink.delete("wake");
+			if (wake !== "custom") petLink.delete("wakerules");
+			if (wake !== "donations") ["wakematch","wakemin","wakemax"].forEach(function (key) { petLink.delete(key); });
+			if ((!wake || !SSO.petEvents.needsSession(cfg) || !cfg.session.trim()) && !(def.id === "clover" && !wake)) {
+				["session","password","server","server2","server3","localserver","localserverport","lanonly"].forEach(function (key) { petLink.delete(key); });
+			}
+			displayQuery = query.split("&").filter(function (part) { return petLink.has(part.split("=")[0]); }).join("&");
+		}
 		if (typeof def.alertTrigger === "function") {
 			var display = new URLSearchParams(query);
 			if (!trigger || !(cfg.session || "").trim()) {
@@ -981,6 +1211,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
 			((settings.ssnmic && settings.ssninput === "app" || def.id === "listening" && settings.sync === "app") ? " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>." : settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+		if (def.petActions) petPreview();
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
 			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
@@ -1037,6 +1268,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			pageLink = "editor.html?" + head + tail;
 			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
+		if (def.petActions) frameLink = frameLink.replace(/&(?:session|password)=[^&#]*/g, "");
 		var entryState = gallery ? { studioGallery: gallery } : history.state;
 		if (ssnSession) {
 			// The session stays with this history entry, not in its address: a reload or the back button brings it back.

@@ -47,6 +47,89 @@
 		if (event.key === storageKey) refresh();
 	});
 
+	function startSync() {
+		// Pin both values in the app when the publisher is ready. Never read them
+		// from chat, settings or URL parameters. An unconfigured build makes no request.
+		const feedURL = "";
+		const publicKey = ""; // Base64 SPKI, ECDSA P-256
+		if (!feedURL || !publicKey) return;
+
+		const day = 24 * 60 * 60 * 1000;
+		const retry = 15 * 60 * 1000;
+		let lastSuccess = 0;
+		let timer;
+		let pending = false;
+
+		function decode(value) {
+			return Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
+		}
+
+		async function download(signal) {
+			const response = await fetch(feedURL, {
+				credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal
+			});
+			if (response.status !== 200 || !response.body) throw new Error("Download failed");
+
+			// Bound the decoded body even for compressed or chunked responses.
+			const reader = response.body.getReader();
+			const decoder = new TextDecoder("utf-8", { fatal: true });
+			let size = 0, text = "";
+			while (true) {
+				const part = await reader.read();
+				if (part.done) break;
+				size += part.value.byteLength;
+				if (size > 2 * 1024 * 1024) throw new Error("List too large");
+				text += decoder.decode(part.value, { stream: true });
+			}
+			// Sign the exact UTF-8 payload string, including the version and explicit empty flag.
+			const { payload, signature } = JSON.parse(text + decoder.decode());
+			if (typeof payload !== "string" || typeof signature !== "string") throw new Error("Missing signed list");
+			const key = await crypto.subtle.importKey("spki", decode(publicKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+			const verified = await crypto.subtle.verify(
+				{ name: "ECDSA", hash: "SHA-256" }, key, decode(signature), new TextEncoder().encode(payload)
+			);
+			if (!verified) throw new Error("Invalid signature");
+			return JSON.parse(payload);
+		}
+
+		async function sync() {
+			if (pending) return;
+			pending = true;
+			clearTimeout(timer);
+			const controller = new AbortController();
+			const timeout = setTimeout(() => controller.abort(), 15000);
+			let delay = retry;
+			try {
+				const list = await download(controller.signal);
+				// Two background windows may finish out of order. Recheck the saved
+				// version inside the lock before replacing the last good copy.
+				const apply = () => {
+					if (install(list)) return true;
+					// An unchanged download is fine. Different content needs a new version.
+					return current && list?.version === current.version && JSON.stringify(list) === localStorage.getItem(storageKey);
+				};
+				const accepted = navigator.locks ? await navigator.locks.request(storageKey, apply) : apply();
+				if (!accepted) throw new Error("List rejected");
+				lastSuccess = Date.now();
+				delay = day;
+			} catch (_) {
+				console.warn("[Chat retention] Could not update the opt-out list. Will retry.");
+			} finally {
+				clearTimeout(timeout);
+				controller.abort();
+				pending = false;
+				timer = setTimeout(sync, delay);
+			}
+		}
+
+		window.addEventListener("online", () => {
+			if (!lastSuccess || Date.now() - lastSuccess >= day) sync();
+		});
+		sync();
+	}
+	// Only the host polls. History, exports and the Dock follow storage updates.
+	if (globalThis.document?.currentScript?.hasAttribute("data-sync")) startSync();
+
 	function identity(type, id, login) {
 		// Older saved rows may use userid for an @name. Only a platform account ID outranks the login.
 		const raw = typeof id === "string" || Number.isSafeInteger(id) ? String(id).trim() : "";

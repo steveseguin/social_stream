@@ -109,7 +109,7 @@
 		}
 		var routes = ["tips", "Bits", "subs", "gifts", "follows"].filter(function (_, i) { return cfg[triggers[i][0]] === "treat"; });
 		var hint = routes.length ? "Feed Clover with " + routes.slice(0, 2).join(" or ") : "";
-		var player = SSO.cloverMeadow(host, mood, cfg.names, garden, cfg.hints && (key || ctx.preview) ? hint : "");
+		var player = SSO.cloverMeadow(host, mood, cfg.names, garden, !cfg.wake && cfg.hints && (key || ctx.preview) ? hint : "", !!cfg.wake);
 
 		function supporterId(data) {
 			var meta = data.meta || {}, who = data.userid || meta.userId || data.username || data.chatname;
@@ -228,13 +228,13 @@
 			});
 			else run();
 		}
-		function receive(data) {
-			if (Array.isArray(data)) { data.forEach(receive); return; }
+		function receive(data, selected) {
+			if (Array.isArray(data)) { data.forEach(function (item) { receive(item); }); return; }
 			if (!SSNSessionStats.isCountable(data) || data.filtered || data.private || data.delete || data.type === "captions" ||
-				(data.target && data.target !== "dock" && data.target !== "null")) return;
+				(!selected && data.target && data.target !== "dock" && data.target !== "null")) return;
 			var nested = data.overlayNinja || data.messages || data.content;
 			if (nested && typeof nested === "object") { receive(nested); return; }
-			var worth = SSNSessionStats.classify(data), kind = rewardType(data, worth), action = cfg[kind];
+			var worth = SSNSessionStats.classify(data), kind = rewardType(data, worth), action = selected || cfg[kind];
 			if (!action) return;
 			var meta = data.meta || {}, streak = data.type === "tiktok" && meta.tiktokGiftStreakId;
 			var id = streak || meta.webhookId || meta.messageId || meta.eventId || data.mid;
@@ -281,6 +281,13 @@
 		}
 
 		SSO.onCleanup(host, function () { closed = true; });
+		if (cfg.wake) {
+			SSO.petEvents.bind(root, cfg, ctx, function (cue) {
+				if (SSO.petEvents.local(cue.kind)) player.play(cue.action, "");
+				else receive(cue.data, cue.action);
+			});
+			if (ctx.preview) return;
+		}
 		if (!ctx.preview) {
 			function expire() {
 				if (care.toy || care.bed || care.supporters.length) withCare(function () { if (tidy(Date.now())) save(); });
@@ -290,7 +297,7 @@
 			function sync(event) { if (key && event.key === "sso:" + key) load(); }
 			window.addEventListener("storage", sync);
 			SSO.onCleanup(host, function () { clearInterval(expiryTimer); window.removeEventListener("storage", sync); });
-			SSO.arcade.connectFeed(host, cfg, receive, true);
+			if (!cfg.wake) SSO.arcade.connectFeed(host, cfg, receive, true);
 			return;
 		}
 		// The editor and gallery have their own clock and never join or write to the streamer's session.
@@ -348,7 +355,7 @@
 		}), [{ key: "names", label: "Show viewer names", type: "bool", default: true, group: "Viewer rewards" },
 			{ key: "hints", label: "Show feeding hints", type: "bool", default: true, group: "Viewer rewards" }]),
 		presets: [{ name: "Clover's meadow", values: {}, tags: ["cute", "cozy"] }],
-		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=0fba98a03c"],
+		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=870deccd6e"],
 		render: render
 	});
 })();

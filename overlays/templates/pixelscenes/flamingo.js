@@ -764,7 +764,10 @@
 			if (pup.st === 0) {
 				pup.tailT -= dt; if (pup.tailT < 0) { pup.tail = pup.tail ? 0 : 1; pup.tailT = pup.tail ? 0.35 : 2 + r() * 5; }
 				s = S.dogSh[pup.tail]; R.spr(s, DOGX + s.x, DOGY + s.y, oDog);
-				if (R.life > 0 && pupDue(dt)) { pup.st = 1; pup.t = 0; }
+				if (R.puppy ? R.puppy.drink : R.life > 0 && pupDue(dt)) {
+					if (R.puppy) R.puppy.drink = false;
+					pup.st = 1; pup.t = 0;
+				}
 				return;
 			}
 			if (pup.st === 1) { s = S.dogSh[2]; R.spr(s, DOGX + s.x, DOGY + s.y, oDog); if (pup.t > 1.4) { pup.st = 2; pup.t = 0; } return; }

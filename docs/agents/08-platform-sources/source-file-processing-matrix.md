@@ -114,7 +114,7 @@ These are the main `sources/*.js` files. Most are normal extension/app content s
 | `sources/quakenet.js` | IRC Quakenet | standard | 1 | - | quick/heavy | QuakeNet rendered IRC source; see `embedded-chat-widget-sources.md`. |
 | `sources/quickchannel.js` | QuickChannel | standard | 1 | - | quick/heavy | QuickChannel rendered chat capture; see `event-and-community-sources.md`. |
 | `sources/restream.js` | Restream.io Chat | standard | 1 | - | quick/heavy | Restream aggregated chat capture with upstream source icon handling; see `video-broadcast-platform-sources.md`. |
-| `sources/retake.js` | Retake.tv | standard | 1 | - | quick/heavy | Retake comment and tip capture; viewer helper needs validation; see `regional-and-emerging-platform-sources.md`. |
+| `sources/retake.js` | Cabal.live (Retake) | standard | 1 | - | quick/heavy | Cabal channel chat and legacy Retake comments and tips. See `regional-and-emerging-platform-sources.md`. |
 | `sources/riverside.js` | Riverside.fm | standard | 1 | - | quick/heavy | Riverside chat capture with disable/allow settings; see `webinar-and-event-sources.md`. |
 | `sources/rokfin.js` | RokFin | popout | 1 | - | quick/heavy | RokFin popout chat capture with badges/avatar/tip parsing; see `popout-chat-only-sources.md`. |
 | `sources/roll20.js` | Roll20 | standard | 1 | - | quick/heavy | Roll20 game chat capture with avatar data-URL conversion; see `community-membership-webapp-sources.md`. |

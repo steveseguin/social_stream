@@ -796,6 +796,13 @@ All accept `session`, `password`, `source`, `save` and `run`. Use a new run name
 
 ### Pets
 
+Choose **Wake on** in [Stream pets](../../../overlays/editor.html?t=pets&wake=donations), Nap corner, Cartoon cat or Clover. **Donations only** includes tips, Super Chats, Super Stickers, Bits and paid gifts. Enter an SSN session ID for live viewer events. Use **Custom** for separate reactions to subscriptions, follows, commands, other events or a timer. OBS events and timers work without a session. Use **Test** beside a custom event to preview its reaction.
+
+**Play on** uses the same controls for Seasonal corner visitors, Character parade, Santa's sleigh fly-by and the dog in [Lane three](../../../overlays/editor.html?t=pixelscenes&scene=flamingo). Other pixel scenes keep their usual routines.
+
+- Shared controls [pet-events.js](../../../overlays/templates/pet-events.js) uses `wake=donations`, `wakematch` (minimum or exact), `wakemin` and `wakemax` (exclusive, zero for no limit) in USD. For `wake=custom`, the editor builds `wakerules`. Bubble text can include `{name}` and `{amount}`.
+- Use **Copy link** to include the masked `session` and optional `password` in the OBS link. Setting the Stream pets timer to zero only stops scheduled wake-ups.
+
 **Clover the garden bunny** (`clover`) [Editor](../../../overlays/editor.html?t=clover) / [template](../../../overlays/templates/clover.js)
 
 - Preset Clover's meadow, a 384 x 256 transparent pet for OBS. Bits and donations feed Clover, gifts bring a toy, subscriptions give head rubs and follows get a happy hop. Each reward can be reassigned or turned off.

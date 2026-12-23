@@ -1458,7 +1458,9 @@
 				  chatmessage = giftedBy.innerText.trim();
 				  const giver = nameElement && nameElement.innerText.trim();
 				  const notice = giver && chatmessage.startsWith(giver + " ") ? chatmessage.slice(giver.length) : chatmessage;
-				  giftCount = findSingleInteger(notice);
+				  // Prefer a standalone count over digits within a channel name such as Studio54.
+				  const quantities = notice.match(/(?:^|\s)\d+(?=\s|$)/g);
+				  giftCount = quantities && quantities.length === 1 ? parseInt(quantities[0], 10) : findSingleInteger(notice);
 				  var membershipWord = giftCount > 1 ? getTranslation("membership-plural", "memberships") : getTranslation("membership-singular", "membership");
 				  subtitle = (giftCount || 1) + " " + membershipWord;
 				  hasMembership = "gift_giver";
@@ -1549,7 +1551,7 @@
 							hasMembership = getTranslation("member-chat", "MEMBERSHIP");
 							eventType = "sponsorship";
 							// Try to extract channel/tier name - look for text after common prepositions
-							const tierMatch = levelText.match(/(?:to|bei|à|a|para|для|へ|に|에|у|na|في|में)\s+(.+?)(?:\s*[!.。！])?$/i);
+							const tierMatch = levelText.match(/(?:(?:^|\s)(?:to|bei|à|a|para|для|у|na|في|में)|へ|に|에)\s+(.+?)(?:\s*[!.。！])?$/i);
 							if (tierMatch && tierMatch[1]) {
 								subtitle = tierMatch[1].trim();
 							}

@@ -121,6 +121,7 @@
                                     <li><a href="#meetme-dom">MeetMe</a></li>
                                     <li><a href="#velora">Velora</a></li>
                                     <li><a href="#parti">Parti</a></li>
+                                    <li><a href="#retake">Cabal.live (Retake)</a></li>
                                     <li><a href="#tango">Tango Live</a></li>
                                     <li><a href="#zylfr">Zylfr</a></li>
                                     <li><a href="#xive">Xive</a></li>
@@ -834,13 +835,18 @@
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
-                                <td>System lines such as “User gifting X Subs in the channel”.</td>
-                                <td><code>chatmessage</code> is the system line, enabling overlays to highlight gifter campaigns.</td>
+                                <td>A Twitch gift bundle announcement.</td>
+                                <td><code>giftCount</code> gives the bundle size when recognized. Some feeds also report each gift separately.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
-                                <td>Gifted subscription notices (“User gifted a Sub to …”).</td>
-                                <td>Marks the event for highlight filters; <code>membership</code> remains the recipient badge label.</td>
+                                <td>An individual gift notice, including "gifted a Tier 1 sub".</td>
+                                <td><code>chatmessage</code> includes the recipient when shown. <code>membership</code> uses the subscriber label.</td>
+                            </tr>
+                            <tr>
+                                <td class="membership-event"><code>resub</code></td>
+                                <td>Twitch reports that a viewer has subscribed for at least two months.</td>
+                                <td><code>meta.cumulativeMonths</code> gives the total months reported by Twitch.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>viewer_update</code></td>
@@ -2216,6 +2222,15 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="retake">
+                    <h3>Cabal.live (Retake) - Channel Chat</h3>
+                    <p class="source-note">Implementation: <code>sources/retake.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://cabal.live/CHANNEL</code>. Use <code>type: "retake"</code> for filters and automations.</li>
+                        <li>Chat includes the display name, name color and visible badges. Emotes use their text labels.</li>
+                    </ul>
                 </article>
 
                 <article class="platform-card" id="tango">

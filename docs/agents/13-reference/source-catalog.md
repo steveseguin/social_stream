@@ -103,7 +103,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | QuickChannel | standard | [quickchannel.js](../../../sources/quickchannel.js) |  |
 | Razo.tv | standard | [razo.js](../../../sources/razo.js) |  |
 | Restream.io Chat | standard | [restream.js](../../../sources/restream.js) |  |
-| Retake.tv | standard | [retake.js](../../../sources/retake.js) |  |
+| Cabal.live (Retake) | standard | [retake.js](../../../sources/retake.js) |  |
 | Riverside.fm | standard | [riverside.js](../../../sources/riverside.js) |  |
 | RobotStreamer | popout | [robotstreamer.js](../../../sources/robotstreamer.js) |  |
 | RokFin | popout | [rokfin.js](../../../sources/rokfin.js) |  |
@@ -280,7 +280,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/quickchannel.js](../../../sources/quickchannel.js) | `play.quickchannel.com` | `textonlymode` |
 | [sources/razo.js](../../../sources/razo.js) | `razo.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/restream.js](../../../sources/restream.js) | `chat.restream.io` | `ignorealternatives`, `textonlymode` |
-| [sources/retake.js](../../../sources/retake.js) | `retake.tv` | `hypemode`, `showviewercount`, `textonlymode` |
+| [sources/retake.js](../../../sources/retake.js) | `cabal.live`, `retake.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/riverside.js](../../../sources/riverside.js) | `riverside.fm` | `customriversidestate`, `textonlymode` |
 | [sources/robotstreamer.js](../../../sources/robotstreamer.js) | `robotstreamer.com`, `www.robotstreamer.com` | `textonlymode` |
 | [sources/rokfin.js](../../../sources/rokfin.js) | `*.rokfin.com`, `rokfin.com` | `textonlymode` |

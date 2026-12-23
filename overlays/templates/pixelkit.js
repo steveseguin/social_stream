@@ -928,6 +928,7 @@
 		// still drawn, but a loop over every pixel of a band can stop at them. They change when the source changes shape.
 		R.x0 = 0; R.x1 = AW;
 		R.W = AW; R.H = AH; R.top = top; R.bot = top + rows; R.ib = ib; R.base = base; R.zb = zb; R.pal = pal; R.t = 0; R.dt = 0;
+		if (o.puppy) R.puppy = o.puppy;
 		R.life = o.life == null ? 1 : o.life; R.rnd = rng(strHash(B.def.id) + (o.seed || 0) * 977 + 5); R.S = B.S;
 		// the palette number nearest to a colour
 		R.col = function (c) { return pal.near(c); };
