@@ -6154,6 +6154,8 @@ async function processIncomingMessage(message, sender = null, wordDecision) {
 }
 
 async function processCapturedMessage(message, sender, pendingCapture, wordDecision) {
+	// Resolve the source identity before aliases, hidden names or event flows can change it.
+	const retentionCheck = globalThis.SSNChatRetention?.check(message);
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
@@ -6352,7 +6354,9 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 
 		let finishFirstTimer;
 		try {
-			if (message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
+			const retention = retentionCheck ? await retentionCheck : null;
+			if (retention && pendingCapture?.cancelled) return;
+			if (!retention?.skip && message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
 				try {
 					finishFirstTimer = await messageStoreDB.beginFirstTimerCapture(message);
 				} catch (error) {
@@ -6361,7 +6365,7 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 				if (pendingCapture && pendingCapture.cancelled) return;
 			}
 			try {
-				message = await applyBotActions(message, sender?.tab, false, true); // perform any immediate actions
+				message = await applyBotActions(message, sender?.tab, false, true, retention); // perform any immediate actions
 			} catch (e) {
 				console.warn(e);
 			}
@@ -6378,7 +6382,7 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 				return message;
 			}
 
-			await sendToDestinations(message, individualLikeRouting.routed, pendingCapture); // send the data to the dock
+			await sendToDestinations(message, individualLikeRouting.routed, pendingCapture, retention); // send the data to the dock
 		} finally {
 			if (finishFirstTimer) finishFirstTimer();
 		}
@@ -8802,7 +8806,11 @@ function hasTargetedMetaPayload(message) {
 	return true;
 }
 
-async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture) {
+async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture, retention) {
+	if (!retention && globalThis.SSNChatRetention?.version) {
+		const check = globalThis.SSNChatRetention?.check(message);
+		if (check) retention = await check;
+	}
 
 	if (typeof message == "object") {
 		if (message.delete && typeof cancelQueuedBotResponses === "function") {
@@ -9009,7 +9017,7 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 
 	try {
 		if (!excludeFromDockAsAlert) {
-			sendDataP2P(message);
+			sendDataP2P(retention ? SSNChatRetention.liveCopy(message, retention) : message);
 		} else if (settings.server2 && isExtensionOn && !settings.disablehost && socketserverDock && socketserverDock.readyState === 1 &&
 			!message.private && !message.filtered && !message.delete && !message.action) {
 			// Studio still needs public alerts when the host omits them from the Dock feed on channel 4.
@@ -9101,14 +9109,16 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 		console.error(e);
 	}
 
-	sendToDisk(message);
+	const saved = retention ? SSNChatRetention.storedCopy(message, retention) : message;
+	if (saved) sendToDisk(saved);
 	if (getSettingFlag("tvoverlay")) sendToTvOverlay(message);
 	sendToH2R(message);
 	sendToPost(message);
 	sendToDiscord(message); // donos only
 	sendToStreamerBot(message);
-	if (message.chatmessage || message.hasDonation || message.chatname) {
-		message.idx = await addMessageDB(message);
+	if (saved && (message.chatmessage || message.hasDonation || message.chatname)) {
+		// Live points and points commands also run from the database hook.
+		message.idx = await addMessageDB(saved, retention);
 	}
 	if (window.processStickerReward && /^!stickers?(?:\s|$)/i.test(message.chatmessage || '')) {
 		// Opt-in reward failures must never interrupt normal chat delivery.
@@ -17659,7 +17669,19 @@ async function processIncomingRequest(request, UUID = false) {
 				}
 				const room = streamID;
 				const response = await getSelectedUserHistory(request.value);
-				if (isExtensionOn && room === streamID) sendDataP2P({ userHistory: response }, UUID);
+				const reply = { userHistory: response };
+				const dockRequest = typeof request.requestId === "string" && request.requestId.startsWith("dock_history_");
+				const check = dockRequest && globalThis.SSNChatRetention?.check(request.value);
+				if (check) {
+					reply.historyRequestId = request.requestId;
+					// Without a peer address the relay broadcasts this packet. Keep the reason private.
+					if (UUID && (connectedPeers?.[UUID] === "dock" || ninjaBridge?.getPeers?.()?.[UUID] === "dock")) {
+						const result = await check;
+						if (result.matched) reply.historyExcluded = true;
+						else if (result.skip) reply.historyIncomplete = true;
+					}
+				}
+				if (isExtensionOn && room === streamID) sendDataP2P(reply, UUID);
 			}
 		} else if (request.action === "getRecentHistory" && request.value) {
 			if (isExtensionOn) {
@@ -21183,7 +21205,11 @@ function findExistingEvents(eventType, response) {
 }
 
 // expects an object; not False/Null/undefined
-async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
+async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false, retention) {
+	if (!userFiltersOnly && retention === undefined) {
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (check) retention = await check;
+	}
 	if (!userFiltersOnly) {
 		// Both single and batched messages can arrive with their own ID.
 		window.dashboardMessageCount = (window.dashboardMessageCount || 0) + 1;
@@ -21394,7 +21420,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			data.containsBadWords = containsProfanity(data.chatmessage);
 		}
 
-		if (chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
+		if (!retention?.skip && chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
 			try {
 				const checkResult = await messageStoreDB.checkUserTypeExists(data.userid, data.type, data.chatname);
 				const exists = typeof checkResult === "object" ? checkResult.exists : !!checkResult;
@@ -21415,13 +21441,13 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			}
 		}
 
-		prependFirstTimerBadge(data);
+		if (!retention?.skip) prependFirstTimerBadge(data);
 
 		const returningBeepEnabled = !!(settings.beepreturning?.setting ?? settings.beepreturning);
 		const hasChatFields = typeof data.chatname === "string" && data.chatname.trim() !== "" && typeof data.chatmessage === "string" && data.chatmessage.trim() !== "";
 		const skipReturningBeep = data.reflection || data.replay || data.history || data.reload || data.bot || data.host;
 
-		if (returningBeepEnabled && hasChatFields && !skipReturningBeep) {
+		if (!retention?.skip && returningBeepEnabled && hasChatFields && !skipReturningBeep) {
 			const nowSeconds = normalizeTimestampToSeconds(data.timestamp) || Math.round(Date.now() / 1000);
 			const lastActivitySeconds = normalizeTimestampToSeconds(data.lastactivity);
 			const inactiveForEightHours = Number.isFinite(lastActivitySeconds) && nowSeconds && nowSeconds - lastActivitySeconds >= 8 * 60 * 60;

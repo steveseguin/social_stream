@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
             if (response.url().startsWith(origin) && response.status() >= 400) failed.push(response.status() + ' ' + response.url());
         });
         const pages = [
-            ['index.html', 'Un solo chat. Todas las plataformas. Tu directo, a tu manera.'],
+            ['index.html', 'Un solo chat para todos tus directos.'],
             ['docs/download.html', 'Descargar Social Stream Ninja'],
             ['docs/getting-started.html', 'Tu primer chat en SSN']
         ];
@@ -72,6 +72,8 @@ const server = http.createServer((req, res) => {
                 assert.equal(await page.locator('html').getAttribute('class'), selectedTheme);
                 for (const width of [320, 390, 768, 1100, 1440]) {
                     await page.setViewportSize({ width, height: 900 });
+                    // Let the resize handler choose the compact or full navigation first.
+                    await page.evaluate(() => new Promise(requestAnimationFrame));
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, file + ' horizontal overflow at ' + width);
                     if (await page.locator('.site-menu').isVisible()) {
                         await page.locator('.site-menu').click();

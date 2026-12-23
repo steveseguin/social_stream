@@ -2051,7 +2051,16 @@ document.addEventListener('DOMContentLoaded', function() {
         populateSites(filteredSites);
     }
     
-    // Open site modal
+    // Keep links shareable without adding a history entry for every selection.
+    function updateSiteLink(site) {
+        const url = new URL(location.href);
+        // Preserve ordinary anchors like #siteSearch when the dialog closes.
+        const parts = url.hash.slice(1).split('&').filter(part => part && !part.startsWith('site='));
+        if (site) parts.push('site=' + encodeURIComponent(site.name));
+        url.hash = parts.join('&');
+        if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }
+
     function openSiteModal(site) {
         selectedSite = site;
         showDesktopHelp(site);
@@ -2073,11 +2082,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Show modal
-        if (siteModal.showModal) siteModal.showModal();
+        if (siteModal.showModal && !siteModal.open) siteModal.showModal();
         siteModal.classList.add('show');
         siteModal.scrollTop = 0;
         document.body.style.overflow = 'hidden';
         modalClose.focus();
+        updateSiteLink(site);
     }
     
     // Close modal
@@ -2086,8 +2096,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (siteModal.open) siteModal.close();
         siteModal.classList.remove('show');
         document.body.style.overflow = '';
+        updateSiteLink(null);
     }
     modalClose.addEventListener('click', closeSiteModal);
+    siteModal.addEventListener('cancel', closeSiteModal);
     siteModal.addEventListener('click', (e) => {
         if (e.target === siteModal) closeSiteModal();
     });
@@ -2099,8 +2111,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
+    function showLinkedSite() {
+        const name = new URLSearchParams(location.hash.slice(1)).get('site');
+        const match = sitesData.find(site => site.name === name);
+        if (match && match !== selectedSite) openSiteModal(match);
+        else if (!match && selectedSite) closeSiteModal();
+    }
+
     populateSites(sitesData);
-    const requestedSite = new URLSearchParams(location.hash.slice(1)).get("site");
-    const match = sitesData.find(site => site.name === requestedSite);
-    if (match) openSiteModal(match);
+    window.addEventListener('hashchange', showLinkedSite);
+    showLinkedSite();
 });

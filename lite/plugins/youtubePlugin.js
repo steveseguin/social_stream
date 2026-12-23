@@ -70,7 +70,17 @@ async function postHostedYouTubeAuthJson(path, payload) {
     if (path === '/refresh' && error.payload?.error === 'invalid_grant') throw error;
     if (AUTH_BASE_URL !== LEGACY_AUTH_BASE_URL && shouldFallbackToLegacyYouTubeAuth(error)) {
       console.warn('YouTube SSO bridge failed; falling back to legacy ytauth bridge.', error.status);
-      return postToBase(LEGACY_AUTH_BASE_URL);
+      try {
+        return await postToBase(LEGACY_AUTH_BASE_URL);
+      } catch (fallback) {
+        // A missing legacy route during an outage isn't a rejected refresh token.
+        if (path === '/refresh' && (!error.status || error.status >= 500) &&
+            (fallback.status === 404 || fallback.status === 405)) {
+          const authErrors = ['invalid_grant', 'invalid_client', 'invalid_request', 'unauthorized_client', 'unsupported_grant_type', 'invalid_scope'];
+          if (!authErrors.includes(fallback.payload?.error)) throw error;
+        }
+        throw fallback;
+      }
     }
     throw error;
   }
@@ -790,15 +800,23 @@ export class YoutubePlugin extends BasePlugin {
     return youtubeAuthError(message);
   }
 
-  async refreshAccessToken() {
-    if (this.tokenRefresh) return this.tokenRefresh;
+  async refreshAccessToken({ optional = false } = {}) {
     const token = this.token;
+    const generation = this.pollGeneration;
     if (!token?.refreshToken || token.requiresSignIn) throw youtubeAuthError();
 
-    const request = this.renewToken(token);
+    const request = this.tokenRefresh || this.renewToken(token);
     this.tokenRefresh = request;
     try {
       await request;
+    } catch (error) {
+      // Chat and subscriber checks share the request, but only chat can reject
+      // an access token that hasn't expired yet.
+      if (error.renewalRejected && token === this.token && generation === this.pollGeneration &&
+          (!optional || !this.isTokenValid())) {
+        throw this.markSignInExpired(token, error.message);
+      }
+      throw error;
     } finally {
       if (this.tokenRefresh === request) this.tokenRefresh = null;
     }
@@ -832,11 +850,13 @@ export class YoutubePlugin extends BasePlugin {
       });
     } catch (error) {
       if (useSavedToken()) return;
-      if (error.payload?.error === 'invalid_grant') throw this.markSignInExpired(token);
       const status = error.status;
-      if (status && status !== 408 && status !== 429 && status < 500 &&
-          !['temporarily_unavailable', 'server_error'].includes(error.payload?.error)) {
-        throw this.markSignInExpired(token, 'Could not renew the YouTube sign-in. Please reconnect.');
+      const invalidGrant = error.payload?.error === 'invalid_grant';
+      if (invalidGrant || (status && status !== 408 && status !== 429 && status < 500 &&
+          !['temporarily_unavailable', 'server_error'].includes(error.payload?.error))) {
+        const rejection = youtubeAuthError(invalidGrant ? undefined : 'Could not renew the YouTube sign-in. Please reconnect.');
+        rejection.renewalRejected = true;
+        throw rejection;
       }
     }
     if (useSavedToken()) return;
@@ -870,7 +890,7 @@ export class YoutubePlugin extends BasePlugin {
     const sent = token.accessToken;
     let response = await send();
     if (response.status === 401 && current() && !expired && token.refreshToken) {
-      if (sent === token.accessToken) await this.refreshAccessToken();
+      if (sent === token.accessToken) await this.refreshAccessToken({ optional });
       if (!current()) throw youtubeAuthError();
       response = await send();
     }

@@ -26,6 +26,7 @@
 <script src="./shared/config/source-icons.js"></script>
 <script src="./shared/config/name-colors.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
+<script src="./shared/utils/chatRetention.js"></script>
 <link data-dock-style rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
 		<script src="./shared/utils/viewerCountOrder.js"></script>
@@ -7981,6 +7982,7 @@
 				if (selectedQueue.length !== previousQueueLength) updateQueueButton(true);
 			}
 			
+			let selectedHistoryRequest;
 			function getUserHistory(element) {
 				var chatName = element.dataset.chatname;
 				var userId = element.dataset.userid || (element.rawContents?.userid === 0 ? "0" : "");
@@ -7989,7 +7991,8 @@
 
 				if (chatName && type) {
 					const request = { action: "getUserHistory", value: { chatname: chatName, userid: userId, username: username, type: type } };
-					if (window.ninjafy) request.requestId = "dock_history_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+					if (window.ninjafy || type === "twitch" || type === "kick") request.requestId = "dock_history_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+					selectedHistoryRequest = request;
 					send2Extension(request);
 				}
 			}
@@ -8168,7 +8171,7 @@
 				}, 1500);
 			}
 
-			function showUserHistory(rows) {
+			function showUserHistory(rows, excluded, incomplete) {
 				const modal = getById("messageModal");
 				const list = getById("messagesList");
 				const first = rows[0];
@@ -8187,6 +8190,11 @@
 				const label = shared ? viewer(first) : commonName ? first.chatname : commonLogin && handle ? "@" + handle : "";
 				getById("historyViewer").textContent = first ? [label, first.type].filter(Boolean).join(" · ") : "";
 				list.textContent = "";
+				if (excluded || incomplete) {
+					const notice = document.createElement("p");
+					notice.textContent = excluded ? "This viewer has opted out of chat logging. Their message history may be incomplete." : "This viewer's message history may be incomplete.";
+					list.appendChild(notice);
+				}
 
 				const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 				const now = Date.now();
@@ -9333,7 +9341,15 @@
 						historyPageCount = 0;
 					}
 				} else if ("userHistory" in data) {
-					if (!isOBSBrowserSource && Array.isArray(data.userHistory)) showUserHistory(data.userHistory);
+					if (isOBSBrowserSource || !Array.isArray(data.userHistory)) return;
+					const request = selectedHistoryRequest;
+					if (data.historyRequestId && data.historyRequestId !== request?.requestId) return;
+					const local = data.historyRequestId && !data.historyExcluded && !data.historyIncomplete && window.SSNChatRetention?.check(request.value);
+					if (local) {
+						local.then(result => {
+							if (request === selectedHistoryRequest) showUserHistory(data.userHistory, result.matched, result.skip);
+						});
+					} else showUserHistory(data.userHistory, data.historyRequestId && data.historyExcluded === true, data.historyRequestId && data.historyIncomplete === true);
 				} else if ("timeoutUser" in data) {
 					try {
 						const { senderKey, duration } = data.timeoutUser;
@@ -13129,8 +13145,8 @@
 						return;
 					}
 
-					if (!suppressLiveSideEffects && electronSavePath && isStreamSetup) {
-						// Electron: use IPC to append to file
+					const saveRow = suppressLiveSideEffects ? null : dockStorageCopy(data);
+					if (saveRow && isStreamSetup && (electronSavePath || writer)) {
 						try {
 							const date = new Date().toLocaleString("en-US", {
 								hour: "numeric",
@@ -13139,53 +13155,30 @@
 								hour12: true
 							});
 
-							const extra = saveimg ? `\t${data.chatimg || ""}` : "";
+							const extra = saveimg ? `\t${saveRow.chatimg || ""}` : "";
 
 							let text;
-							if ("sentiment" in data) {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${data.sentiment || ""}\n`;
-							} else if ("karma" in data) {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${data.karma || ""}\n`;
+							if ("sentiment" in saveRow) {
+								text = `${saveRow.chatname || ""}\t${saveRow.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${saveRow.sentiment || ""}\n`;
+							} else if ("karma" in saveRow) {
+								text = `${saveRow.chatname || ""}\t${saveRow.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${saveRow.karma || ""}\n`;
 							} else {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\n`;
+								text = `${saveRow.chatname || ""}\t${saveRow.chatmessage || ""}\t${showType || ""}\t${date}${extra}\n`;
 							}
-
-							window.ninjafy.appendToFile(electronSavePath, text);
-						} catch (err) {
-							console.error("Electron write failed:", err);
-						}
-					} else if (!suppressLiveSideEffects && writer && isStreamSetup) {
-						// Browser: use StreamSaver
-						try {
-							const date = new Date().toLocaleString("en-US", {
-								hour: "numeric",
-								minute: "numeric",
-								second: "numeric",
-								hour12: true
-							});
-
-							const extra = saveimg ? `\t${data.chatimg || ""}` : "";
-
-							let text;
-							if ("sentiment" in data) {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${data.sentiment || ""}\n`;
-							} else if ("karma" in data) {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\t${data.karma || ""}\n`;
-							} else {
-								text = `${data.chatname || ""}\t${data.chatmessage || ""}\t${showType || ""}\t${date}${extra}\n`;
-							}
-
-							writer.write(encode(text));
+							if (electronSavePath) window.ninjafy.appendToFile(electronSavePath, text);
+							else writer.write(encode(text));
 						} catch (err) {
 							console.error("Write failed:", err);
-							resetStream();
-							setupSaveToDisk(); // Attempt to reinitialize
+							if (!electronSavePath) {
+								resetStream();
+								setupSaveToDisk();
+							}
 						}
 					}
 
-					if (!suppressLiveSideEffects && singlewriter) {
-						data.timestamp = new Date().getTime();
-						overwriteFile(JSON.stringify(data));
+					if (saveRow && singlewriter) {
+						saveRow.timestamp = new Date().getTime();
+						overwriteFile(JSON.stringify(saveRow));
 					}
 
 					if ("sentiment" in data) {
@@ -14286,6 +14279,30 @@
 				});
 			}
 
+			// The host marks new arrivals. Recheck older rows still waiting in a local Dock
+			// when its list changes, without modifying the message shown live.
+			const delayedStorage = new WeakMap();
+			function recheckDockStorage(row) {
+				const check = window.SSNChatRetention?.check(row);
+				if (!check) return;
+				const pending = { mode: "skip" };
+				delayedStorage.set(row, pending);
+				check.then(result => { pending.mode = result.mode; });
+			}
+			window.addEventListener("storage", event => {
+				if (event.key !== "ssn.chatRetention.v1") return;
+				document.querySelectorAll("[data-mid]").forEach(node => recheckDockStorage(node.rawContents));
+				selectedQueue.concat(autoShowQueue).forEach(node => recheckDockStorage(node.rawContents));
+				queue.concat(messageBuffer).forEach(item => recheckDockStorage(item.contents));
+				historyMissedLiveBuffer.forEach(recheckDockStorage);
+			});
+
+			function dockStorageCopy(row) {
+				const delayed = delayedStorage.get(row);
+				if (!row?.meta?.chatStorage && !delayed) return row;
+				return window.SSNChatRetention ? SSNChatRetention.storedCopy(row, delayed) : null;
+			}
+
 			function sendDataP2P(data, force=false, preservePendingSelection=false) {
 				if (blockMessageSelecting || blockMessageSelecting2 || blockMessageSelecting3) {
 					return;
@@ -14297,10 +14314,11 @@
 				}
 
 				if (singlefeaturedwriter) {
-					data.timestamp = new Date().getTime();
-					if (data) {
-						overwriteFile(JSON.stringify(data));
-					} else {
+					const saved = dockStorageCopy(data);
+					if (saved) {
+						saved.timestamp = new Date().getTime();
+						overwriteFile(JSON.stringify(saved));
+					} else if (!data) {
 						overwriteFile(false);
 					}
 				}
@@ -15285,6 +15303,7 @@
 							reload = JSON.parse(reload);
 							for (var i = 0; i < reload.length; i++) {
 								if (!reload[i].id || !document.querySelector(dataAttributeSelector("data-mid", reload[i].id))){
+									recheckDockStorage(reload[i]);
 									processData({ contents: reload[i] }, true);
 								}
 							}
@@ -15296,11 +15315,15 @@
 					window.addEventListener("beforeunload", event => {
 						reload = [];
 						document.querySelectorAll("[data-mid]").forEach(ele => {
-							reload.push(ele.rawContents);
+							const saved = dockStorageCopy(ele.rawContents);
+							if (saved) reload.push(saved);
 						});
 						reload = reload.slice(-40);
 						queue = queue.slice(-10);
-						reload = reload.concat(queue);
+						for (const item of queue) {
+							const saved = dockStorageCopy(item.contents);
+							if (saved) reload.push({ ...item, contents: saved });
+						}
 						setStorage("savedMessages", JSON.stringify(reload));
 					});
 				} catch (e) {}

@@ -367,7 +367,7 @@ async function main() {
 
   const server = http.createServer((request, response) => {
     const asset = new URL(request.url, "http://127.0.0.1").pathname;
-    if (asset === "/libs/objects.js" || asset === "/shared/utils/chatHtml.js") {
+    if (["/libs/objects.js", "/shared/utils/chatHtml.js", "/shared/utils/chatRetention.js", "/shared/history-actions.js"].includes(asset)) {
       response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
       response.end(fs.readFileSync(path.join(repoRoot, asset.slice(1)), "utf8"));
       return;

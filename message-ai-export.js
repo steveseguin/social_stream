@@ -326,6 +326,18 @@
         return textarea.value;
     }
 
+    function exportMessage(value, text) {
+        var meta = value.meta || {};
+        return {
+            id: value.id,
+            name: value.chatname || "",
+            source: value.type || "",
+            channel: value.channel || value.channelname || value.sourceName || value.sourceId || meta.channelId || meta.channel || value.tid || "",
+            time: value.timestamp || "",
+            message: text
+        };
+    }
+
     function loadMessages(db) {
         return new Promise(function (resolve, reject) {
             var maxMessages = parseInt(maxMessagesInput.value, 10);
@@ -338,30 +350,39 @@
             var cursorRange = createRange(range.start, range.end);
             var request = index.openCursor(cursorRange, "next");
             var results = [];
+            var pending = [];
+
+            function finish() {
+                if (!pending.length) return resolve(results);
+                resolve(Promise.all(pending).then(function () { return results.filter(Boolean); }));
+            }
 
             request.onsuccess = function (event) {
                 var cursor = event.target.result;
                 if (!cursor) {
-                    resolve(results);
+                    finish();
                     return;
                 }
 
                 var value = cursor.value || {};
-                var messageText = htmlToText(value.chatmessage || value.message || "");
-                if (messageText) {
-                    var meta = value.meta && typeof value.meta === "object" ? value.meta : {};
-                    results.push({
-                        id: value.id,
-                        name: value.chatname || "",
-                        source: value.type || "",
-                        channel: value.channel || value.channelname || value.sourceName || value.sourceId || meta.channelId || meta.channel || value.tid || "",
-                        time: value.timestamp || "",
-                        message: messageText
-                    });
+                var text = htmlToText(value.chatmessage || value.message || "");
+                if (text) {
+                    // Keep the IndexedDB cursor moving while checking both targets and context.
+                    var check = SSNChatRetention.check(value);
+                    if (!check) results.push(exportMessage(value, text));
+                    else {
+                        var position = results.push(null) - 1;
+                        pending.push(check.then(function (decision) {
+                            var saved = SSNChatRetention.storedCopy(value, decision);
+                            if (!saved) return;
+                            if (saved !== value) text = htmlToText(saved.chatmessage);
+                            if (text) results[position] = exportMessage(saved, text);
+                        }));
+                    }
                 }
 
                 if (maxMessages && results.length >= maxMessages) {
-                    resolve(results);
+                    finish();
                     return;
                 }
 
@@ -623,7 +644,10 @@
         return parts.join(": ") || "Unexpected error";
     }
 
+    var exportListVersion;
+
     function sendPromptToBackground(prompt) {
+        if (exportListVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
         if (!window.chrome || !chrome.runtime || typeof chrome.runtime.sendMessage !== "function") {
             return Promise.reject(new Error("Chrome extension runtime is not available."));
         }
@@ -832,7 +856,7 @@
         var failed = 0;
 
         async function worker() {
-            while (!abortRequested) {
+            while (!abortRequested && exportListVersion === SSNChatRetention.version) {
                 var index = nextIndex++;
                 if (index >= messages.length) {
                     return;
@@ -915,6 +939,7 @@
     }
 
     async function runExport() {
+        exportListVersion = SSNChatRetention.version;
         abortRequested = false;
         logEl.textContent = "";
         setRunning(true);
@@ -941,6 +966,7 @@
             log("Each LLM request contains one target message plus up to " + CONTEXT_MAX_MESSAGES + " context messages from the previous 30 seconds.");
             rows = new Array(messages.length);
             rows = await processConcurrent(messages, concurrentRequests, rows);
+            if (exportListVersion !== SSNChatRetention.version) throw new Error("Chat logging preferences changed.");
 
             if (abortRequested) {
                 setStatus("Stopped.");
@@ -955,6 +981,10 @@
             setStatus("Done. TSV downloaded.");
             log("Export complete: " + rows.length + " rows.");
         } catch (error) {
+            if (exportListVersion !== SSNChatRetention.version) {
+                setStatus("Chat logging preferences changed. Restart the export.");
+                return;
+            }
             var completedRows = rows.filter(Boolean);
             if (abortRequested) {
                 setStatus("Stopped.");

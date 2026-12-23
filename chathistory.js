@@ -932,11 +932,16 @@ async function exportMessages(format) {
     exportButton.disabled = true;
     exportButton.textContent = 'Exporting...';
     try {
+        const retention = window.SSNChatRetention;
+        if (!retention && localStorage.getItem('ssn.chatRetention.v1')) throw new Error('Chat retention rules are unavailable.');
+        const listVersion = retention?.version;
         const batches = snapshotArchive ? matchingArchivePages(snapshotArchive, exportFilters)
             : historyExportBatches((await loadAllMessagesMatchingFilters(exportFilters)).sort((a, b) => b.timestamp - a.timestamp));
         const parts = [];
         let count = 0;
-        for await (const rows of batches) {
+        for await (const batch of batches) {
+            const rows = retention ? await retention.filterRows(batch) : batch;
+            if (listVersion !== retention?.version) throw new Error('Chat logging preferences changed. Restart the export.');
             if (!rows.length) continue;
             if (count && format === 'json') parts.push(',\n');
             if (count && format === 'tsv') parts.push('\n');

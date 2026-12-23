@@ -597,8 +597,9 @@ async function initializePointsActions() {
         
         // Hook into message processing to handle commands
         const originalAddMessage = messageStoreDB.addMessage;
-        messageStoreDB.addMessage = async function(message) {
-            const result = await originalAddMessage.call(this, message);
+        messageStoreDB.addMessage = async function(message, retention) {
+            const result = await originalAddMessage.call(this, message, retention);
+            if (retention && (result === null || retention.skip)) return result;
             
             // Process any points commands
             if (message && !message.chatbotReflection && message.chatmessage && message.chatmessage.startsWith('!')) {

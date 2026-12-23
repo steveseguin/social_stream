@@ -237,8 +237,8 @@ class MessageStoreDB {
         this.cache.retentionMode = unlimited;
     }
 
-	async addMessage(message) {
-        return this.addMessageRecord(message, false);
+	async addMessage(message, retention) {
+        return this.addMessageRecord(message, false, retention);
     }
 
     async addMigratedMessage(message, migrationSource = null) {
@@ -291,8 +291,13 @@ class MessageStoreDB {
         });
     }
 
-	async addMessageRecord(message, preserveTimestamp) {
+	async addMessageRecord(message, preserveTimestamp, retention) {
         const db = await this.ensureDB();
+        // A list update can arrive while the database is opening. Check again before inserting.
+        if (retention) {
+            message = SSNChatRetention.storedCopy(message, retention);
+            if (!message) return null;
+        }
         this.syncRetentionCacheMode();
         const messageData = this.createMessageRecord(message, preserveTimestamp);
 
@@ -787,9 +792,9 @@ async function getLastMessagesDB(limit = 10) {
 }
 
 // Compatibility function for addMessageDB
-async function addMessageDB(message) {
+async function addMessageDB(message, retention) {
     if (settings?.disableDB) return null;
-    return await messageStoreDB.addMessage(message);
+    return await messageStoreDB.addMessage(message, retention);
 }
 
 // Compatibility function for getMessagesDB

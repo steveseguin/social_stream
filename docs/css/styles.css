@@ -559,6 +559,7 @@ nav a:hover::after, nav a.active::after {
 
 .platforms#supported-platforms {
     padding: 2rem 0 5rem;
+    scroll-margin-top: 76px;
 }
 
 .platform-logos {

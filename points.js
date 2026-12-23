@@ -878,7 +878,8 @@ class PointsSystem {
         
         try {
             // Get all message history - increased limit to ensure we get more historical data
-            const recentMessages = await this.messageStore.getRecentMessages(50000);
+            let recentMessages = await this.messageStore.getRecentMessages(50000);
+            if (globalThis.SSNChatRetention) recentMessages = await SSNChatRetention.filterRows(recentMessages);
             
             // Group messages by username, type and timestamp
             const userEngagements = {};
@@ -1166,8 +1167,9 @@ function ensurePointsSystemInitialized() {
 
             if (!pointsMessageHookInstalled && messageStoreDB && typeof messageStoreDB.addMessage === 'function') {
                 const originalAddMessage = messageStoreDB.addMessage;
-                messageStoreDB.addMessage = async function(message) {
-                    const result = await originalAddMessage.call(this, message);
+                messageStoreDB.addMessage = async function(message, retention) {
+                    const result = await originalAddMessage.call(this, message, retention);
+                    if (retention && (result === null || retention.skip)) return result;
                     if (isPointsSystemEnabled()) {
                         try {
                             syncPointsSystemConfigFromSettings();
@@ -1397,6 +1399,7 @@ async function reprocessUserHistory(username, type = null) {
     try {
         // Get messages for this user
         let messages = await messageStoreDB.getRecentMessages(5000);
+        if (globalThis.SSNChatRetention) messages = await SSNChatRetention.filterRows(messages);
         
         // Filter for the specific user
         messages = messages.filter(msg => {
