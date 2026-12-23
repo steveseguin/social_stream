@@ -600,7 +600,7 @@
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
                                 <td>Gift bundle purchase banner (<code>ytd-sponsorships-live-chat-gift-purchase</code>).</td>
-                                <td><code>membership</code> becomes <code>gift_giver</code>; <code>subtitle</code> carries the gift count when known; no <code>hasDonation</code> or <code>donoValue</code>.</td>
+                                <td>Read the number of memberships from <code>giftCount</code> when available. The <code>subtitle</code> is localized and <code>membership</code> is <code>gift_giver</code>. No payment amount is supplied.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftredemption</code></td>
@@ -693,8 +693,8 @@
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>sponsorship</code></td>
-                                <td>New member joins via <code>newSponsorEvent</code>.</td>
-                                <td><code>membership</code> becomes <code>new_sponsor</code> or <code>new_member</code>; <code>meta</code> includes <code>originalEventType</code>, durations, and level info.</td>
+                                <td>A member joins or upgrades via <code>newSponsorEvent</code>.</td>
+                                <td>For <code>new_sponsor</code>, check <code>meta.isUpgrade</code> for an upgrade and <code>subtitle</code> for the level. For <code>new_member</code>, check <code>meta.level</code> and <code>meta.membershipDetails</code>.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
@@ -704,7 +704,7 @@
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
                                 <td>Gift bundles purchased via the API.</td>
-                                <td>The WebSocket source sets <code>membership</code> to <code>gift_giver</code> and shows the count and level in <code>subtitle</code>. In Lite, read the count from <code>giftCount</code> when YouTube supplies it. Neither includes a payment amount.</td>
+                                <td>When YouTube supplies the number of memberships, read it from <code>giftCount</code> in the WebSocket source and Lite. The WebSocket source also shows the count and level in <code>subtitle</code>. Neither includes a payment amount.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftredemption</code></td>

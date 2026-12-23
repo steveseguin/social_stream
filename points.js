@@ -879,6 +879,7 @@ class PointsSystem {
         try {
             // Get all message history - increased limit to ensure we get more historical data
             let recentMessages = await this.messageStore.getRecentMessages(50000);
+            // Older chat survives an opt-out. Filter before grouping so it cannot earn points during a rebuild.
             if (globalThis.SSNChatRetention) recentMessages = await SSNChatRetention.filterRows(recentMessages);
             
             // Group messages by username, type and timestamp
@@ -1169,6 +1170,7 @@ function ensurePointsSystemInitialized() {
                 const originalAddMessage = messageStoreDB.addMessage;
                 messageStoreDB.addMessage = async function(message, retention) {
                     const result = await originalAddMessage.call(this, message, retention);
+                    // An opt-out can arrive during the write. Skip points, streaks and last activity together.
                     if (retention && (result === null || retention.skip)) return result;
                     if (isPointsSystemEnabled()) {
                         try {

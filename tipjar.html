@@ -4403,7 +4403,7 @@
                 const split = line.lastIndexOf('=');
                 if (split < 1) return;
                 const name = normalizeFilterValue(line.slice(0, split));
-                const price = line.slice(split + 1).trim();
+                const price = line.slice(split + 1).trim().replace(/^\$\s*/, '');
                 if (name && /^\d+(?:\.\d{1,2})?$/.test(price) && Number.isFinite(Number(price))) levels.set(name, Number(price));
             });
             return levels;
@@ -4435,17 +4435,22 @@
             if (data.history || data.replay || data.delete || data.filtered || data.private) return;
             if (sub.kind === 'gift_recipient' || !sub.count) return;
             if (sub.kind === 'gift' && urlParams.has('excludesubgifts')) return;
+            const meta = getMeta(data);
+            // YouTube's API also reports upgrades as sponsorships.
+            if (source === 'youtube' && sub.kind === 'sub' && meta.isUpgrade === true) sub.kind = 'resub';
             if (sub.kind === 'resub' && !urlParams.has('subrenewals')) return;
 
             // A supplied payment covers the whole purchase. Only multiply a per-sub estimate by the gift count.
             const raw = data.donoValue;
             const hasUSD = typeof raw === 'number' ? Number.isFinite(raw) :
                 typeof raw === 'string' && raw.trim() && Number.isFinite(Number(raw.replace(/,/g, '')));
-            const meta = getMeta(data);
             const label = data.hasDonation || data.donation || data.donationAmount || '';
             const units = getDonationUnitInfo(label, source);
             const hasAmount = meta.currency && meta.amount != null && meta.amount !== '' && Number.isFinite(Number(meta.amount));
             sub.estimated = !(hasUSD || hasAmount || (units && units.type === 'usd'));
+            // Standard Twitch capture can show a bundle notice alongside the individual gifts.
+            if (sub.estimated && source === 'twitch' && sub.event === 'giftpurchase' && urlParams.has('skiptwitchgiftbatches') &&
+                /\bgifting\s+\d+\b/i.test(data.chatmessage || '')) return;
             sub.usd = sub.estimated ? subscriptionUnitUSD(data, source, sub.kind === 'gift') * sub.count : getDonationValueUSD(data);
             if (!Number.isFinite(sub.usd) || sub.usd <= 0 || isDuplicateContribution(data, sub, true)) return;
             const amount = !sub.estimated && units && units.type === 'usd' ? label : '$' + sub.usd.toFixed(2);

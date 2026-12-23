@@ -81,11 +81,13 @@ Combine layers existing browser sources. The widget importer handles compatible 
 
 ### Stream Info
 
-Open **Stream Info** in SSApp or under **Global settings and tools** in the extension. Select channels and edit shared fields, or expand a channel to edit it separately. Only changed fields are sent. Use **Refresh** to check changes made on the platform.
+Open **Stream Info** or **Multistream > Edit title & game** in SSApp. In the extension, find **Stream Info** under **Global settings and tools**. Select channels, edit the shared fields and click **Update**. Expand a channel to edit it separately. Only changed fields are sent.
 
-- Twitch and Kick support title, category and available tags. YouTube supports title, description and category. Choose **Connect account > YouTube** to pick a different live or scheduled broadcast without switching chat.
+- In SSApp, use **Reopen editor** for a saved account or **Add account** to choose a platform or session. A chat login may still need permission to edit stream details.
+- Twitch and Kick share title, game or category, and available tags. In a narrow dock, open **More details** for tags and the YouTube description.
+- Expand YouTube to choose a live or scheduled broadcast and its category. If there is no broadcast, create one in OBS or YouTube Studio, then click **Refresh**.
 - Joystick.TV uses the authorized bot for title and tags. VPZone uses the channel owner's title and category.
-- For OBS, copy the private link from **OBS dock** into **Docks > Custom Browser Docks**. Keep Social Stream Ninja and the signed-in editors open. **Reset link** disconnects existing Stream Info docks.
+- For OBS, copy the private link from **OBS dock** into **Docks > Custom Browser Docks**. Keep Social Stream Ninja running. In the extension, keep the signed-in editor tabs open. **Reset link** disconnects existing Stream Info docks.
 - The [editor](../../../stream-info.html) and [shared controls](../../../shared/stream-info/) use the existing [source editors](../../../sources/websocket/). Multistream is optional.
 
 ### OBS, camera and stream video

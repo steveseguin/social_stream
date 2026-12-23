@@ -40,17 +40,21 @@
             <label class="field" id="si-game-field" for="si-game"><span>Game or category <small id="si-games"></small></span>
               <input id="si-game" autocomplete="off">
             </label>
-            <div class="field" id="si-tags-field">
-              <label for="si-tags">Tags <small id="si-tagcount"></small></label>
-              <input id="si-tags" autocomplete="off">
+            <button class="subtle" id="si-more" hidden aria-expanded="false" aria-controls="si-extra"><svg class="arrow" aria-hidden="true"><use href="#si-down"/></svg><span>More details</span></button>
+            <div id="si-extra">
+              <div class="field" id="si-tags-field">
+                <label for="si-tags">Tags <small id="si-tagcount"></small></label>
+                <input id="si-tags" autocomplete="off">
+              </div>
+              <label class="field" id="si-desc-field" for="si-desc"><span>Description <small>YouTube</small></span>
+                <textarea id="si-desc" rows="3" maxlength="5000"></textarea>
+              </label>
             </div>
-            <label class="field" id="si-desc-field" for="si-desc"><span>Description <small>YouTube</small></span>
-              <textarea id="si-desc" rows="3" maxlength="5000"></textarea>
-            </label>
           </div>
           <div class="targets">
-            <div class="channel-head"><h2>Channels</h2><button class="subtle" id="si-add" aria-expanded="false" aria-controls="si-link">+ Connect account</button></div>
+            <div class="channel-head"><h2>Channels</h2><small id="si-count"></small><button class="subtle" id="si-add" aria-expanded="false" aria-controls="si-link">+ Add account</button></div>
             <p id="empty">Looking for channels...</p>
+            <div id="si-known" hidden></div>
             <div id="si-link" hidden></div>
             <div id="si-accounts"></div>
           </div>
@@ -65,7 +69,7 @@
           <div class="account-line">
             <label class="pick"><input type="checkbox" checked><img class="logo" alt=""></label>
             <button class="reveal" aria-expanded="false">
-              <span class="identity"><span class="name"><b></b><small></small></span><span class="current"></span><span class="details-line"></span></span>
+              <span class="identity"><span class="name"><b></b><small></small></span><span class="current"></span><span class="video-state"></span><span class="details-line"></span></span>
               <svg class="arrow" aria-hidden="true"><use href="#si-down"/></svg>
             </button>
           </div>

@@ -6356,6 +6356,7 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 		try {
 			const retention = retentionCheck ? await retentionCheck : null;
 			if (retention && pendingCapture?.cancelled) return;
+			// Skip chatter tracking for excluded messages. Keep processing them for live moderation.
 			if (!retention?.skip && message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
 				try {
 					finishFirstTimer = await messageStoreDB.beginFirstTimerCapture(message);
@@ -9109,6 +9110,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 		console.error(e);
 	}
 
+	// Keep the original for live delivery. Use the filtered copy for every log and history
+	// write because it can omit a quoted parent or be null for a viewer who opted out.
 	const saved = retention ? SSNChatRetention.storedCopy(message, retention) : message;
 	if (saved) sendToDisk(saved);
 	if (getSettingFlag("tvoverlay")) sendToTvOverlay(message);

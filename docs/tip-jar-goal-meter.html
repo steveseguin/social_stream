@@ -221,7 +221,7 @@
                         <li>Set the value of each Twitch tier and the YouTube default. For specific YouTube levels, enter one per line, for example <code>Silver=5</code> and <code>Gold=10</code>. Use 0 to skip a level.</li>
                         <li>Copy the updated link into OBS. This goal saves a separate total. To carry over your progress, enter the old total under <strong>Starting amount</strong> before copying.</li>
                     </ol>
-                    <p>These are estimates. Missing tiers use Twitch Tier 1 or the YouTube default. A gift of three $5 memberships adds $15 once. You can exclude gifts or include resub alerts. Only events that reach the overlay count.</p>
+                    <p>These are estimates. Missing tiers use Twitch Tier 1 or the YouTube default. A gift of three $5 memberships adds $15 once. Turn on <strong>Include resub alerts</strong> to count renewals and YouTube upgrades at the full tier value.</p>
                     <p>For <strong>two team bars</strong>, choose <strong>Fluid Goal Bar</strong>, set <strong>Source filter</strong> to YouTube, pick a title, color and goal, then copy the link. Repeat with Twitch. Add each link as its own OBS Browser Source using the same session.</p>
 
                     <h3>Count Super Chats instead of money</h3>
@@ -323,8 +323,9 @@
                         <tbody>
                             <tr><td data-label="Problem">Nothing updates</td><td data-label="Try this">Check the source is on, the session IDs match, and your filters allow that event.</td></tr>
                             <tr><td data-label="Problem">Memberships or subs don't count</td><td data-label="Try this">For a money goal, enable <a href="#subscription-values">estimated sub values</a>. For points, turn on Hype Cup Scoring. Use All donations and turn off Exclude alert events from dock.</td></tr>
-                            <tr><td data-label="Problem">Gifted memberships add too little</td><td data-label="Try this">They use your gift points setting, not a price. Raise the points.</td></tr>
-                            <tr><td data-label="Problem">Gifted memberships count twice</td><td data-label="Try this">Turn off Count individual gift recipients.</td></tr>
+                            <tr><td data-label="Problem">Gifted memberships add too little</td><td data-label="Try this">Check the YouTube default and level values for money goals, or the gifted sub points for Hype goals.</td></tr>
+                            <tr><td data-label="Problem">Twitch gifts count twice</td><td data-label="Try this">If the Dock shows both a bundle announcement and each gift, turn on <strong>Skip Twitch gift summaries</strong> under Subscription values. Leave it off if you only get the bundle.</td></tr>
+                            <tr><td data-label="Problem">Gifted memberships count twice in Hype</td><td data-label="Try this">Turn off Count individual gift recipients.</td></tr>
                             <tr><td data-label="Problem">Gifted memberships shouldn't count</td><td data-label="Try this">Turn on Exclude YouTube gifted memberships.</td></tr>
                             <tr><td data-label="Problem">Total drops to zero at the goal</td><td data-label="Try this">Hype goals restart by default. Use Keep total and advance target.</td></tr>
                             <tr><td data-label="Problem">An old total comes back</td><td data-label="Try this">Keep amount between sessions is on. Reset the amount.</td></tr>

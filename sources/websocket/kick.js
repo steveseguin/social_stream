@@ -5059,13 +5059,14 @@ function setKickStreamDetailsStatus(message, stateName) {
     }
 }
 
-function describeKickStreamDetailsError(err) {
+function describeKickStreamDetailsError(err, fromDashboard = false) {
     const message = err && err.message ? String(err.message) : 'Unknown error.';
     if (/not authenticated/i.test(message)) {
         return 'Sign in with Kick to edit stream details.';
     }
     const status = /^Kick API (\d{3})/.exec(message);
     if (status && (status[1] === '401' || status[1] === '403')) {
+        if (fromDashboard) return 'In Social Stream Ninja, open Stream Info > Add account > Kick. Sign in as the owner and allow stream edits.';
         return 'Kick refused the request. Sign in as the channel you want to edit and allow the channel:write permission.';
     }
     return message.length > 180 ? message.slice(0, 177) + '...' : message;
@@ -5596,7 +5597,7 @@ async function updateKickStreamInfoFromInputs(fields, fromDashboard = false) {
         }, true, fromDashboard ? token : null);
     } catch (error) {
         if (!fromDashboard) throw error;
-        throw Object.assign(new Error(describeKickStreamDetailsError(error)), { uncertain: error instanceof TypeError });
+        throw Object.assign(new Error(describeKickStreamDetailsError(error, true)), { uncertain: error instanceof TypeError });
     }
     if (token !== state.tokens?.access_token) return false;
     if (row) {

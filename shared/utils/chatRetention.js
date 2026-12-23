@@ -50,6 +50,7 @@
 	function identity(type, id, login) {
 		// Older saved rows may use userid for an @name. Only a platform account ID outranks the login.
 		const raw = typeof id === "string" || Number.isSafeInteger(id) ? String(id).trim() : "";
+		// Never retry a valid ID against the login. A different account may now own that name.
 		if (/^[1-9][0-9]*$/.test(raw)) return type + "|id|" + raw;
 		const handle = String(login || (raw.startsWith("@") ? raw : "")).trim().toLowerCase().replace(/^@+/, "");
 		return handle ? type + "|login|" + handle : "";
@@ -63,6 +64,7 @@
 	function hash(key) {
 		if (!key) return "";
 		// Share an in-flight lookup across a burst from the same viewer.
+		// Cache the hash in memory only. Caching the opt-out decision would miss list updates.
 		if (!hashes.has(key)) hashes.set(key, digest(key).catch(() => {
 			hashes.delete(key);
 			return "";
@@ -80,8 +82,11 @@
 		const quoted = !!(row.initial || row.reply || parent);
 		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
 		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
+			// A queued save needs permission both at receipt and at write time. Keep the getters
+			// below live so a new opt-out takes effect and resuming never backfills skipped chat.
 			const excluded = value => received.has(value) || current[type]?.has(value);
 			return {
+				// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
 				get matched() { return !!key && !!excluded(key); },
 				get skip() { return !key || this.matched; },
 				get mode() {
@@ -100,6 +105,8 @@
 		return { ...row, meta: { ...row.meta, chatStorage: mode } };
 	}
 
+	// Use this for every saved copy. A null result forbids the entire row, including
+	// the sender and timestamp. Falling back to the live row would undo the opt-out.
 	function storedCopy(row, decision) {
 		if (!row || (row.type !== "twitch" && row.type !== "kick")) return row;
 		const mode = decision?.mode;

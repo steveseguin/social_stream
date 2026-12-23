@@ -42,7 +42,8 @@
 				logo.width = logo.height = 24;
 				const title = document.createElement("strong");
 				title.textContent = name + " Stream Info";
-				heading.append(logo, title, "Keep this window open for the dashboard.");
+				heading.append(logo, title);
+				if (!new URLSearchParams(location.search).has("ssapp")) heading.append("Keep this window open for the dashboard.");
 				document.body.prepend(heading);
 				if (platform === "youtube") {
 					const subtitle = document.querySelector(".landing-subtitle");
@@ -235,18 +236,24 @@
 			}
 		}
 
-		async function run(request) {
-			if (request.op === "list") {
-				const row = snapshot();
-				return { row, needsAccess: !row && !!current, waiting: !row && only };
+		function status() {
+			const row = snapshot();
+			if (!row && only && adapter.noBroadcast) {
+				const noBroadcast = adapter.noBroadcast();
+				if (noBroadcast) return { noBroadcast };
 			}
+			return { row, needsAccess: !row && !!current, waiting: !row && only };
+		}
+
+		async function run(request) {
+			if (request.op === "list") return status();
 			if (busy) return { error: "Another change is in progress." };
 			busy = true;
 			try {
 				const row = snapshot();
 				if (request.op === "refresh") {
-					if ((row || only || (current && !current.id)) && !await adapter.refresh(true)) return { error: "Refresh failed." };
-					return { row: snapshot() };
+					if ((row || only || (current && !current.id)) && !await adapter.refresh(true)) throw new Error("Refresh failed.");
+					return status();
 				}
 				if (!row || request.id !== row.id) throw new Error("Channel or sign-in changed. Refresh first.");
 				if (request.op === "sync") {
@@ -281,6 +288,7 @@
 					return { row: current };
 				});
 			} catch (error) {
+				if (request.op === "refresh" && only && !snapshot()) return status();
 				return { error: error.message || "Could not update stream details.", uncertain: !!error.uncertain };
 			} finally { busy = false; }
 		}

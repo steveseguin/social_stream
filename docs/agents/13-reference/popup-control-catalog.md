@@ -1022,6 +1022,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `simpletts2` |  | ai / param10 / chatbot • dock / param1 / dock • overlay / param2 / overlay |
 | `skipdonations` | Skip messages containing donations | dock / param1 / dock |
 | `skipmessages=3` | If using TTS, only announce every 3rd message | dock / param1 / dock |
+| `skiptwitchgiftbatches` | Skip Twitch gift summaries | tipjar / param12 / tipjar |
 | `slack` | Capture Slack chat | global / setting |
 | `smooth` | Messages smoothly scroll in | dock / param1 / dock |
 | `socketserver` | Enable | global / setting |

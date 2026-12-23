@@ -599,6 +599,7 @@ async function initializePointsActions() {
         const originalAddMessage = messageStoreDB.addMessage;
         messageStoreDB.addMessage = async function(message, retention) {
             const result = await originalAddMessage.call(this, message, retention);
+            // Check here too. The points hook can skip an award while this wrapper still runs commands.
             if (retention && (result === null || retention.skip)) return result;
             
             // Process any points commands

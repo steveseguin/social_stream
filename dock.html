@@ -14297,6 +14297,8 @@
 				historyMissedLiveBuffer.forEach(recheckDockStorage);
 			});
 
+			// The Dock can save chat independently of the host database. Route file writes,
+			// featured messages and the reload cache through this check, even on a remote Dock.
 			function dockStorageCopy(row) {
 				const delayed = delayedStorage.get(row);
 				if (!row?.meta?.chatStorage && !delayed) return row;

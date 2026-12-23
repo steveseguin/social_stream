@@ -1213,6 +1213,7 @@
 
 		var hasMembership = "";
 		var subtitle = "";
+		var giftCount = 0;
 
 		var chatmessage = "";
 		var chatname = "";
@@ -1454,10 +1455,12 @@
 			  try {
 				var giftedBy = ele.querySelector("#primary-text");
 				if (giftedBy) {
-				  var giftCount = findSingleInteger(giftedBy.innerText) || 1;
-				  var membershipWord = giftCount === 1 ? getTranslation("membership-singular", "membership") : getTranslation("membership-plural", "memberships");
 				  chatmessage = giftedBy.innerText.trim();
-				  subtitle = giftCount + " " + membershipWord;
+				  const giver = nameElement && nameElement.innerText.trim();
+				  const notice = giver && chatmessage.startsWith(giver + " ") ? chatmessage.slice(giver.length) : chatmessage;
+				  giftCount = findSingleInteger(notice);
+				  var membershipWord = giftCount > 1 ? getTranslation("membership-plural", "memberships") : getTranslation("membership-singular", "membership");
+				  subtitle = (giftCount || 1) + " " + membershipWord;
 				  hasMembership = "gift_giver";
 				  eventType = "giftpurchase";
 				}
@@ -1519,12 +1522,14 @@
 
 					if (headerSubtext) {
 						const subtextContent = getAllContentNodes(headerSubtext);
+						// The chat message can contain markup. The membership level is plain text.
+						const levelText = headerSubtext.textContent.trim() || subtextContent;
 
 						if (subtextContent.toLowerCase().includes("upgraded")) {
 							chatmessage = subtextContent;
 							hasMembership = getTranslation("member-chat", "MEMBERSHIP");
 							eventType = "resub";
-							const tierMatch = subtextContent.match(/to\s+(.+?)(?:\s*!)?$/i);
+							const tierMatch = levelText.match(/to\s+(.+?)(?:\s*!)?$/i);
 							if (tierMatch && tierMatch[1]) {
 								subtitle = tierMatch[1].trim();
 							}
@@ -1533,7 +1538,7 @@
 							hasMembership = getTranslation("member-chat", "MEMBERSHIP");
 							eventType = "sponsorship";
 							// Updated regex to handle both English and German patterns
-							const tierMatch = subtextContent.match(/(?:welcome to|willkommen bei)\s+(.+?)(?:\s*!)?$/i);
+							const tierMatch = levelText.match(/(?:welcome to|willkommen bei)\s+(.+?)(?:\s*!)?$/i);
 							if (tierMatch && tierMatch[1]) {
 								subtitle = tierMatch[1].trim();
 							}
@@ -1544,7 +1549,7 @@
 							hasMembership = getTranslation("member-chat", "MEMBERSHIP");
 							eventType = "sponsorship";
 							// Try to extract channel/tier name - look for text after common prepositions
-							const tierMatch = subtextContent.match(/(?:to|bei|à|a|para|для|へ|に|에|у|na|في|में)\s+(.+?)(?:\s*[!.。！])?$/i);
+							const tierMatch = levelText.match(/(?:to|bei|à|a|para|для|へ|に|에|у|na|في|में)\s+(.+?)(?:\s*[!.。！])?$/i);
 							if (tierMatch && tierMatch[1]) {
 								subtitle = tierMatch[1].trim();
 							}
@@ -1737,6 +1742,7 @@
 			data.member = member;
 		}
 		data.subtitle = subtitle;
+		if (giftCount) data.giftCount = giftCount;
 		if (videoId){
 			data.videoid = videoId;
 		}

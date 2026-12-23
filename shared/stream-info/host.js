@@ -3,7 +3,8 @@
 	let frame, active = false;
 	const saving = new Set();
 	const access = window.SSNBreaksAccess;
-	const sourcePath = /\/sources\/websocket\/(kick|twitch|youtube|joystick|vpzone)\.html$/;
+	const sourcePath = /\/sources\/websocket\/(kick|twitch|youtube|joystick|vpzone)(?:\.html)?$/;
+	const hosted = new Set(["https://socialstream.ninja", "https://beta.socialstream.ninja", "https://cache.socialstream.ninja"]);
 	const unavailable = "Open Social Stream Ninja and refresh Stream Info.";
 
 	// Discover real source tabs only. A destination name or RTMP key never authorizes a write.
@@ -12,6 +13,8 @@
 		return new Promise(resolve => chrome.tabs.query(query, items => resolve((items || []).filter(tab => {
 			try {
 				const url = new URL(tab.url);
+				// Hosted editor URLs can lose the .html suffix after navigation.
+				if (!url.pathname.endsWith(".html") && !hosted.has(url.origin)) return false;
 				return sourcePath.test(url.pathname) && !tab.virtualSourceTarget && tab.accountRole !== "bot";
 			} catch (_) { return false; }
 		}))));
@@ -44,15 +47,28 @@
 		}
 	}
 
-	async function targets(op, notices = new Set()) {
+	async function targets(op, status) {
 		const groups = new Map();
 		const found = await tabs();
 		const answers = await Promise.all(found.map(tab => ask(tab, { op })));
 		answers.forEach((answer, i) => {
-			const platform = new URL(found[i].url).pathname.match(sourcePath)[1];
-			if (answer?.needsAccess || answer?.waiting || answer?.error) notices.add(platform);
-			if (!answer?.row || answer.row.platform !== platform) return;
-			const row = answer.row;
+			const url = new URL(found[i].url);
+			const platform = url.pathname.match(sourcePath)[1];
+			const row = answer?.row?.platform === platform ? answer.row : null;
+			if (status) {
+				const empty = platform === "youtube" && answer?.noBroadcast;
+				if (empty) status.noBroadcast = true;
+				else if (answer?.needsAccess || answer?.waiting || answer?.error) status.check.add(platform);
+				else if (!answer && url.searchParams.get("streaminfo") === "1") status.unavailable = true;
+				if (status.editors && (row || empty || answer?.waiting)) {
+					const editor = { platform, session: found[i].customSession || "AUTO" };
+					if (row) Object.assign(editor, { owner: row.id.split(":")[1], label: row.label });
+					else if (empty) Object.assign(editor, { owner: empty.owner, label: empty.label, noBroadcast: true });
+					else editor.waiting = true;
+					status.editors.push(editor);
+				}
+			}
+			if (!row) return;
 			const prior = groups.get(row.id);
 			if (!prior) {
 				groups.set(row.id, { tab: found[i], row, picker: row.broadcasts ? found[i] : null, editors: [found[i]] });
@@ -80,11 +96,13 @@
 		return groups;
 	}
 
-	async function execute(data) {
+	async function execute(data, desktopList = false) {
 		if (data.op === "list" || data.op === "refresh") {
-			const notices = new Set();
-			const groups = await targets(data.op, notices);
-			return { rows: Array.from(groups.values(), item => item.row), check: Array.from(notices) };
+			// Only the local desktop can offer to reopen a session. Never send these hints to a dock.
+			const status = { check: new Set() };
+			if (desktopList) status.editors = [];
+			const groups = await targets(data.op, status);
+			return { ...status, check: Array.from(status.check), rows: Array.from(groups.values(), item => item.row) };
 		}
 		if (!["save", "select"].includes(data.op) || typeof data.id !== "string") return { error: "Invalid request." };
 		if (saving.has(data.id)) return { error: "Another change is in progress." };
@@ -146,7 +164,7 @@
 				url.hash = "streamKey=" + key;
 				return { link: url.href };
 			}
-			return await execute(data);
+			return await execute(data, parent !== window);
 		} catch (error) { return { error: error.message || unavailable }; }
 	}
 

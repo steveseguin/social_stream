@@ -14242,7 +14242,7 @@ details.wrapper[open] > .collapsible-text {
                                         <textarea id="tipjar-ytlevels" class="textInput" data-textparam12="ytlevels" rows="2" placeholder="Silver=5&#10;Gold=10" title="One level per line. Use the name shown by YouTube followed by = and its USD value."></textarea>
                                         <label for="tipjar-ytlevels">YouTube levels (one per line)</label>
                                     </div>
-                                    <div title="Add the tier value when a resubscription alert arrives.">
+                                    <div title="Add the tier value for resub alerts and YouTube membership upgrades.">
                                         <label class="switch">
                                             <input type="checkbox" data-param12="subrenewals" aria-labelledby="tipjar-subrenewals-label" />
                                             <span class="slider round"></span>
@@ -14255,6 +14255,13 @@ details.wrapper[open] > .collapsible-text {
                                             <span class="slider round"></span>
                                         </label>
                                         <span id="tipjar-excludesubgifts-label"><span class="popup-control-icon" aria-hidden="true">🎁</span>Exclude gifted subs</span>
+                                    </div>
+                                    <div title="Turn on only if Twitch shows a bundle announcement and each gift separately. Counts the individual gifts.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="skiptwitchgiftbatches" aria-labelledby="tipjar-skiptwitchgiftbatches-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-skiptwitchgiftbatches-label"><span class="popup-control-icon" aria-hidden="true">🎁</span>Skip Twitch gift summaries</span>
                                     </div>
                                     <a class="popup-guide-link" href="https://socialstream.ninja/docs/tip-jar-goal-meter.html#subscription-values" target="_blank" rel="noopener" data-translate="commerce-setup-guide">Setup guide</a>
                                 </details>

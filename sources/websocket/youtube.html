@@ -4741,6 +4741,7 @@ function enableBackgroundKeepAlive() {
 								videoId: richChatVideoId,
 								authorName: item.authorDetails.displayName.replace(/^@/, ''),
 								memberLevelName: item.snippet.newSponsorDetails.memberLevelName,
+								isUpgrade: item.snippet.newSponsorDetails.isUpgrade === true,
 								profileImageUrl: item.authorDetails.profileImageUrl,
 								authorChannelId: item.authorDetails.channelId,
 								displayMessage: item.snippet.displayMessage
@@ -4755,7 +4756,7 @@ function enableBackgroundKeepAlive() {
 								messageId: item.id,
 								videoId: richChatVideoId,
 								authorName: item.authorDetails.displayName.replace(/^@/, ''),
-								giftCount: giftingDetails.giftMembershipsCount || 1,
+								giftCount: giftingDetails.giftMembershipsCount,
 								memberLevelName: giftingDetails.giftMembershipsLevelName,
 								profileImageUrl: item.authorDetails.profileImageUrl,
 								authorChannelId: item.authorDetails.channelId,
@@ -6392,9 +6393,12 @@ function enableBackgroundKeepAlive() {
 		});
 	}
 
-	let editorBroadcasts, metadataRead = 0;
+	let editorBroadcasts, emptyBroadcastOwner = "", metadataRead = 0;
 	const youtubeEditor = window.SSNStreamEditor?.('youtube', {
 		withSaveLock: withYouTubeSaveLock,
+		noBroadcast: () => emptyBroadcastOwner && emptyBroadcastOwner === authenticatedChannelId &&
+			authenticatedYouTubeToken && authenticatedYouTubeToken === getStoredToken() && hasYouTubeWriteAccess()
+			? { owner: emptyBroadcastOwner, label: username } : null,
 		valid: row => hasCurrentYouTubeStreamDetails() && !currentVideoMetadataForeign &&
 			row.video === currentVideoMetadataId && row.id === 'youtube:' + authenticatedChannelId + ':' + row.video,
 		refresh: explicit => youtubeEditor.only && explicit ? loadEditorBroadcasts() : refreshCurrentVideoMetadata(),
@@ -6430,6 +6434,7 @@ function enableBackgroundKeepAlive() {
 	}
 	async function loadEditorBroadcasts() {
 		const token = getStoredToken(), owner = authenticatedChannelId;
+		emptyBroadcastOwner = "";
 		if (!hasYouTubeWriteAccess()) throw new Error('Sign in again and allow write access to edit your broadcasts.');
 		ownBroadcastLookupPromise = null;
 		const items = await getOwnYouTubeBroadcastCandidatesOnce(token, owner);
@@ -6443,7 +6448,8 @@ function enableBackgroundKeepAlive() {
 		// original values must survive until it returns or the user discards it.
 		syncYouTubeStreamDetailControls();
 		if (!first) {
-			const message = 'No live or scheduled broadcasts. Schedule one in YouTube Studio and reload.';
+			emptyBroadcastOwner = owner;
+			const message = 'No live or scheduled broadcast. Create one in OBS or YouTube Studio, then reload.';
 			setYouTubeStreamDetailsStatus(message, 'error');
 			throw new Error(message);
 		}
@@ -8019,16 +8025,18 @@ function enableBackgroundKeepAlive() {
 	
 	function processGiftPurchase(giftData) {
 		try {
-			const giftCount = giftData.giftCount || 1;
+			const count = Number(giftData.giftCount);
+			const giftCount = Number.isSafeInteger(count) && count > 0 ? count : undefined;
+			const displayCount = giftCount || 1;
 			const giftVerb = getTranslation("membership-gifted-verb", "gifted");
 			const singularMembership = getTranslation("membership-singular", "membership");
 			const pluralMembership = getTranslation("membership-plural", "memberships");
-			const membershipWord = giftCount === 1 ? singularMembership : pluralMembership;
+			const membershipWord = displayCount === 1 ? singularMembership : pluralMembership;
 			const levelSuffix = giftData.memberLevelName ? ` (${giftData.memberLevelName})` : "";
-			const defaultMessage = `${giftVerb} ${giftCount} ${membershipWord}${levelSuffix}`;
+			const defaultMessage = `${giftVerb} ${displayCount} ${membershipWord}${levelSuffix}`;
 			const displayMessage = chooseTranslatedAlertText(defaultMessage, giftData.displayMessage);
 			const purchaseLabel = getTranslation("membership-gift-purchase-event", "Gift Purchase");
-			const levelDescriptor = giftData.memberLevelName ? `${giftCount} x ${giftData.memberLevelName}` : `${giftCount} ${membershipWord}`;
+			const levelDescriptor = giftData.memberLevelName ? `${displayCount} x ${giftData.memberLevelName}` : `${displayCount} ${membershipWord}`;
 			addEvent(`${purchaseLabel}: ${giftData.authorName} - ${levelDescriptor}`);
 			
 			// Only update DOM if page is visible
@@ -8066,6 +8074,7 @@ function enableBackgroundKeepAlive() {
 				meta: giftData.messageId ? { messageId: String(giftData.messageId) } : undefined,
 				hasDonation: "",
 				membership: "gift_giver",
+				giftCount,
 				subtitle: levelDescriptor,
 				type: youtubeShorts ? "youtubeshorts" : "youtube",
 				event: "giftpurchase",
@@ -8083,6 +8092,9 @@ function enableBackgroundKeepAlive() {
 			const displayMessage = chooseTranslatedAlertText(fallbackMessage, sponsorData.displayMessage);
 			const sponsorLabel = getTranslation("membership-new-sponsor-event", "New Sponsor");
 			const membershipLabel = sponsorData.memberLevelName || getTranslation("membership-generic", "Membership");
+			const meta = {};
+			if (sponsorData.messageId) meta.messageId = String(sponsorData.messageId);
+			if (sponsorData.isUpgrade) meta.isUpgrade = true;
 			addEvent(`${sponsorLabel}: ${sponsorData.authorName} - ${membershipLabel}`);
 			
 			// Only update DOM if page is visible
@@ -8117,7 +8129,7 @@ function enableBackgroundKeepAlive() {
 				chatmessage: settings.textonlymode ? displayMessage : escapeHtml(displayMessage),
 				chatimg: sponsorData.profileImageUrl || "",
 				videoid: sponsorData.videoId || "",
-				meta: sponsorData.messageId ? { messageId: String(sponsorData.messageId) } : undefined,
+				meta: sponsorData.messageId || sponsorData.isUpgrade ? meta : undefined,
 				hasDonation: "",
 				membership: "new_sponsor",
 				subtitle: sponsorData.memberLevelName,

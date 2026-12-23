@@ -940,6 +940,8 @@ async function exportMessages(format) {
         const parts = [];
         let count = 0;
         for await (const batch of batches) {
+            // A viewer can opt out after the history snapshot opens. Filter every format here
+            // and discard the whole export if a list change makes earlier batches stale.
             const rows = retention ? await retention.filterRows(batch) : batch;
             if (listVersion !== retention?.version) throw new Error('Chat logging preferences changed. Restart the export.');
             if (!rows.length) continue;

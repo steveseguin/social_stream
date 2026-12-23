@@ -8,10 +8,14 @@
 	const records = new Map(), params = new URLSearchParams(location.search);
 	const previousSelection = new Map();
 	const excludedYouTubeOwners = new Set();
+	const knownOwners = new Set();
+	const narrow = matchMedia("(max-width:677px)");
 	const extension = /^(chrome|moz)-extension:$/.test(location.protocol);
 	const app = !extension && params.has("app") && parent !== window;
 	const dock = !app && !extension;
 	const status = el("#connectionText"), update = el("#si-update"), connect = el("#si-link");
+	const known = el("#si-known"), more = el("#si-more");
+	let profileKey, accounts = [], adding = false, noBroadcast = false;
 	let send, timer, version = 0, active = !app, working = false, feedback = "";
 
 	const all = () => Array.from(records.values());
@@ -79,8 +83,9 @@
 		const get = s => node.querySelector(s);
 		// A different live or scheduled video can replace the current one on refresh.
 		const owner = row.platform === "youtube" ? row.id.split(":")[1] : null;
-		const include = !excludedYouTubeOwners.has(owner) && previousSelection.get(row.id) !== false && !all().some(dirty);
-		const item = { node, get, owner, selected: include, draft: {}, custom: new Set() };
+		const replacement = knownOwners.has(owner) && !previousSelection.has(row.id);
+		const include = !replacement && !excludedYouTubeOwners.has(owner) && previousSelection.get(row.id) !== false && !all().some(dirty);
+		const item = { node, get, owner, replacement, selected: include, draft: {}, custom: new Set() };
 		const inputs = { title: get(".override"), tags: get(".own-tags input"), description: get(".own-description textarea"),
 			category: get(row.platform === "youtube" ? ".own-category select" : ".own-game input") };
 		item.inputs = inputs;
@@ -90,6 +95,7 @@
 		get(".pick input").onchange = event => {
 			item.selected = event.target.checked;
 			if (owner) {
+				item.replacement = false;
 				if (item.selected) excludedYouTubeOwners.delete(owner);
 				else excludedYouTubeOwners.add(owner);
 			}
@@ -112,7 +118,7 @@
 		});
 		get(".use-shared").onclick = () => {
 			for (const k of item.custom) {
-				const others = recipients(k);
+				const others = supports(item, k) ? recipients(k) : [];
 				const values = new Set(others.map(other => value(other, k)));
 				edit(item, k, values.size === 1 ? value(others[0], k) : item.fields[k]);
 			}
@@ -150,17 +156,23 @@
 		check.disabled = disabled;
 		check.setAttribute("aria-label", "Include " + label);
 		get(".name small").textContent = item.label;
-		get(".current").textContent = (item.draft.title ? "Current: " : "") + (item.fields.title || "(untitled)");
+		get(".current").textContent = (item.draft.title && !narrow.matches ? "Current: " : "") + (item.fields.title || "(untitled)");
 		get(".current").title = get(".current").textContent;
 		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
 		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
 		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : changed ? " pending" : "");
 		const broadcast = item.broadcasts?.find(b => b.id === item.video);
-		if (!problem && !item.result && !changed && broadcast?.live) summary.classList.add("live");
-		const videoLabel = broadcast ? (broadcast.live ? "Live" : broadcast.start ? "Scheduled " + new Date(broadcast.start).toLocaleString() : "Scheduled") : "Video " + item.video;
-		summary.textContent = problem || item.result || (changed ? "Editing " + changed.toLowerCase() :
-			item.video ? videoLabel : item.fields.category || "Connected");
+		const state = get(".video-state");
+		if (item.video) {
+			const start = broadcast?.start && new Date(broadcast.start);
+			const when = start ? start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+			const videoLabel = !broadcast ? "Video " + item.video : broadcast.live ? "Live" : "Scheduled " + when;
+			state.textContent = (item.replacement ? "New broadcast · " : "") + videoLabel;
+			state.classList.toggle("live", !!broadcast?.live);
+		}
+		const pending = !item.selected ? "Not included. Draft kept." : narrow.matches && !item.custom.size ? "" : "Editing " + changed.toLowerCase();
+		summary.textContent = problem || item.result || (changed ? pending : item.video || narrow.matches ? "" : item.fields.category || "Connected");
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
 			input.closest(".field").hidden = !(k in item.fields);
@@ -206,15 +218,18 @@
 		shared.title.setAttribute("aria-invalid", String(invalidTitle));
 		el("#si-games").textContent = Array.from(new Set(recipients("category").map(i => names[i.platform]))).join(", ");
 		el("#si-tagcount").textContent = recipients("tags").some(i => i.platform !== "joystick") ? "Up to 10, comma separated" : "Comma separated";
+		more.hidden = !narrow.matches || (el("#si-tags-field").hidden && el("#si-desc-field").hidden);
+		more.querySelector("span").textContent = targets.some(i => i.draft.tags || i.draft.description) ? "More details · edited" : "More details";
+		el("#si-extra").hidden = narrow.matches && more.getAttribute("aria-expanded") !== "true";
 		all().forEach(renderRow);
-		el("#empty").hidden = !!records.size;
-		const choosing = !dock && !records.size && !connect.hidden;
+		el("#empty").hidden = !!records.size || !known.hidden;
+		const choosing = !dock && !records.size && known.hidden && !noBroadcast && !connect.hidden;
 		el(".si").classList.toggle("starting", !records.size);
-		el(".channel-head h2").textContent = choosing ? "Connect a channel" : "Channels";
+		el(".channel-head h2").textContent = choosing ? "Add an account" : "Channels";
+		el("#si-count").textContent = narrow.matches && records.size ? targets.length + " selected" : "";
 		el("#si-add").hidden = dock || choosing;
 		el("#si-add").setAttribute("aria-expanded", String(!connect.hidden));
 		update.hidden = !records.size;
-		if (records.size && feedback.startsWith("Finish signing")) feedback = "";
 		el(".common").hidden = !records.size;
 		el(".workspace").classList.toggle("empty", !records.size);
 		el(".footer").hidden = !records.size && !feedback;
@@ -222,13 +237,15 @@
 		const blocked = batch.filter(warning).length;
 		const disconnected = all().some(item => dirty(item) && !item.online);
 		result.classList.toggle("warn", disconnected || !!blocked || !!(feedback && all().some(item => item.error || item.uncertain)));
-		result.textContent = feedback || (blocked ? blocked + " to review" : batch.length ? batch.length + " to update" :
+		result.textContent = feedback || (blocked ? blocked + " to review" : batch.length ? "" :
 			disconnected ? "Reconnect to finish editing" :
-			hasEdits ? "Edits on unselected channels" : records.size ? targets.length + " of " + records.size + " selected" : "");
+			hasEdits ? "Edits on unselected channels" : records.size && !narrow.matches ? targets.length + " of " + records.size + " selected" : "");
 		el("#si-undo").hidden = !hasEdits;
 		el("#si-undo").disabled = el("#refresh").disabled = working;
 		update.disabled = working || !batch.length || blocked > 0;
-		update.textContent = batch.length && batch.every(item => item.error) ? "Retry failed" : "Update selected";
+		const count = batch.length || targets.length;
+		update.textContent = batch.length && batch.every(item => item.error) ? "Retry failed" :
+			"Update " + count + (count === 1 ? " channel" : " channels");
 	}
 	async function save(items) {
 		const batch = items.filter(dirty);
@@ -268,6 +285,7 @@
 			if (reply.error) throw new Error(reply.error);
 			if (!reply.row) throw new Error("Refresh to check the selected broadcast.");
 			merge(reply.row, true);
+			records.get(reply.row.id).replacement = false;
 			excludedYouTubeOwners.delete(item.owner);
 			for (const other of all()) {
 				if (other.video && other.owner === item.owner) {
@@ -303,44 +321,81 @@
 					records.delete(item.id);
 				}
 			}
-			status.textContent = reply.check?.length ? "Check the " + reply.check.map(platform => names[platform]).join(", ") + " editor for access." : "";
-			el("#empty").textContent = dock ? "Connect an account in Social Stream Ninja." : "Choose a platform to edit your stream details. You can keep using Standard chat.";
-			if (!records.size && !dock && !connect.childElementCount) showConnections();
+			// Learn owners after the first batch, including simultaneous broadcasts.
+			for (const item of all()) if (item.owner) knownOwners.add(item.owner);
+			const notes = [];
+			noBroadcast = !!reply.noBroadcast;
+			if (noBroadcast) {
+				const channels = (reply.editors || []).filter(e => e.noBroadcast).map(e => e.label).filter(Boolean);
+				const owner = channels.length ? " (" + Array.from(new Set(channels)).join(", ") + ")" : "";
+				notes.push("YouTube" + owner + " has no live or scheduled broadcast. Create one in OBS or YouTube Studio, then refresh.");
+			}
+			if (reply.check?.length) notes.push("Check sign-in and editing permissions for " + reply.check.map(platform => names[platform]).join(", ") + " in Social Stream Ninja.");
+			if (reply.unavailable) notes.push("An editor did not respond. Refresh to try again.");
+			if (app) {
+				const key = JSON.stringify(reply.editors || reply.rows.map(row => row.id));
+				if (force || profileKey !== key) {
+					const profiles = await send({ op: "profiles", editors: reply.editors });
+					if (version !== current) return;
+					if (!profiles.error) {
+						profileKey = key;
+						accounts = profiles.accounts || (profiles.profiles || []).map(p => ({ platform: "youtube", label: p.label, owner: p.id }));
+						buildConnections();
+					}
+				}
+			}
+			if (!dock) {
+				if (!connect.childElementCount) buildConnections();
+				connect.hidden = !adding && (!!records.size || !known.hidden || noBroadcast);
+			}
+			const empty = !records.size && known.hidden;
+			status.textContent = empty ? "" : notes.join(" ");
+			el("#empty").textContent = empty && notes.length ? notes.join(" ") :
+				dock ? "Connect an account in Social Stream Ninja." : "Choose a platform to edit your stream details.";
 			render();
 		} catch (error) { if (current === version) status.textContent = error.message; }
 		finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
 	}
 
-	async function showConnections() {
-		connect.hidden = false;
+	function buildConnections() {
 		connect.textContent = "";
-		function add(platform, label, owner) {
+		known.textContent = "";
+		function add(container, platform, label, account = {}) {
 			const button = document.createElement("button");
 			const logo = document.createElement("img");
 			logo.className = "logo";
 			logo.alt = "";
 			logo.src = "sources/images/" + platform + ".png";
 			button.append(logo, label);
+			if (container === known) {
+				const action = document.createElement("span");
+				action.textContent = account.owner ? "Open" : account.reconnect ? "Reconnect" : "Reopen editor";
+				button.appendChild(action);
+			}
 			button.onclick = async () => {
 				button.disabled = true;
+				feedback = "";
 				try {
-					const reply = await send({ op: "connect", platform, owner, beta: params.has("beta") });
+					const reply = await send({ op: "connect", platform, owner: account.owner, sourceId: account.sourceId,
+						reopen: container === known && !account.owner,
+						session: account.session, beta: params.has("beta") });
 					if (reply.error) throw new Error(reply.error);
-					feedback = "Finish signing in and keep the editor window open.";
-					connect.hidden = true;
+					adding = false;
+					connect.hidden = !!records.size || !known.hidden || noBroadcast;
+					refresh();
 				} catch (error) { feedback = error.message; }
 				button.disabled = false;
 				render();
 			};
-			connect.appendChild(button);
+			container.appendChild(button);
 		}
-		for (const [platform, name] of Object.entries(names)) add(platform, name);
-		if (app) {
-			try {
-				const reply = await send({ op: "profiles" });
-				for (const owner of reply.profiles || []) add("youtube", "YouTube / " + owner.label, owner.id);
-			} catch (_) {}
+		for (const [platform, name] of Object.entries(names)) add(connect, platform, name);
+		for (const account of accounts) {
+			if (!names[account.platform]) continue;
+			const text = names[account.platform] + " / " + account.label;
+			add(account.inPicker ? connect : known, account.platform, text, account);
 		}
+		known.hidden = !known.childElementCount;
 	}
 	for (const [k, input] of Object.entries(shared)) input.oninput = () => {
 		for (const item of recipients(k)) edit(item, k, k === "category" && !input.value ? item.fields[k] : input.value);
@@ -354,7 +409,18 @@
 	update.onclick = () => save(selected());
 	el("#refresh").onclick = () => refresh(true);
 	el("#si-add").hidden = dock;
-	el("#si-add").onclick = () => { if (connect.hidden) showConnections(); else connect.hidden = true; render(); };
+	el("#si-add").onclick = () => { adding = connect.hidden; connect.hidden = !adding; render(); };
+	more.onclick = () => {
+		more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true"));
+		render();
+	};
+	function layout() {
+		const workspace = el(".workspace");
+		if (narrow.matches) workspace.prepend(el(".targets"));
+		else workspace.prepend(el(".common"));
+		render();
+	}
+	narrow.addListener(layout);
 	el("#si-obs").hidden = dock;
 	el("#si-obs").onclick = () => {
 		const panel = el("#si-dock-setup");
@@ -381,7 +447,7 @@
 	window.addEventListener("beforeunload", event => {
 		if (all().some(dirty)) { event.preventDefault(); event.returnValue = ""; }
 	});
-	render();
+	layout();
 	if (app) {
 		window.addEventListener("message", event => {
 			if (event.source !== parent || !event.data) return;
@@ -398,8 +464,10 @@
 					port.postMessage({ request, id });
 				});
 				active = event.data.active;
-			} else if (typeof event.data.streamInfoActive === "boolean") active = event.data.streamInfoActive;
-			else return;
+			} else if (typeof event.data.streamInfoActive === "boolean") {
+				if (!active && event.data.streamInfoActive) profileKey = undefined;
+				active = event.data.streamInfoActive;
+			} else return;
 			refresh();
 		});
 	} else if (extension) {

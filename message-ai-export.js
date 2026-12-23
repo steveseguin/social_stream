@@ -368,6 +368,7 @@
                 var text = htmlToText(value.chatmessage || value.message || "");
                 if (text) {
                     // Keep the IndexedDB cursor moving while checking both targets and context.
+                    // Filter before building prompts. A skipped message could otherwise appear in another viewer's context.
                     var check = SSNChatRetention.check(value);
                     if (!check) results.push(exportMessage(value, text));
                     else {
