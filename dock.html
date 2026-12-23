@@ -5206,6 +5206,7 @@
 			let hideBlockedUsers = true;
 			let dockBlockEpoch = "";
 			let dockBlockRevision = 0;
+			const dockBlockSnapshots = new Map();
 			const blockedAccountIds = new Map();
 			const blockedNames = new Map();
 
@@ -9752,7 +9753,12 @@
 						return true;
 					} else if (data.action === "syncDockBlocks" && typeof data.epoch === "string" &&
 						typeof data.enabled === "boolean" && Number.isSafeInteger(data.through) && Array.isArray(data.active)) {
+						const prior = dockBlockSnapshots.get(data.epoch);
+						if (prior && prior.through > data.through) return true;
 						const active = new Set(data.active);
+						// A Dock can listen to several rooms. Keep their block IDs independent.
+						dockBlockSnapshots.set(data.epoch, { through: data.through, active });
+						if (dockBlockSnapshots.size > 32) dockBlockSnapshots.delete(dockBlockSnapshots.keys().next().value);
 						if (data.epoch === dockBlockEpoch && data.through >= dockBlockRevision) {
 							hideBlockedUsers = data.enabled;
 							dockBlockRevision = data.through;
@@ -10930,6 +10936,9 @@
 			function applyDockBlock(user, localOnly = false) {
 				if (!user || (user.type && typeof user.type !== "string")) return;
 				const type = normalizeSourceControlType(user.type || "*");
+				// Reject stale copies before they can delete chat posted after an unblock.
+				const snapshot = !localOnly && user.epoch && dockBlockSnapshots.get(user.epoch);
+				if (snapshot && user.blockId <= snapshot.through && !snapshot.active.has(user.blockId)) return;
 				const userid = user.userid && type !== "*" ? String(user.userid) : "";
 				const name = (user.type && user.chatname) || user.username;
 				if (!userid && !name) return;
@@ -10977,6 +10986,7 @@
 				const type = normalizeSourceControlType(user.type);
 				const keep = Array.isArray(user.keep) ? user.keep.map(source => normalizeSourceControlType(String(source))) : [];
 				filterDockBlocks(entry => entry.username !== user.username ||
+					(user.epoch && user.epoch === entry.epoch && entry.blockId > user.through) ||
 					(type === "*" ? keep.includes(entry.type) : entry.type !== type));
 			}
 

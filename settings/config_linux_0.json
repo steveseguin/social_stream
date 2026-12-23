@@ -141,6 +141,9 @@
       }
     }
   },
+  "pogden": {
+    "websocketMonitoring": "pogden.com/ws/chat/"
+  },
   "ebay": {
     "websocketMonitoring": "fanout.ebay.com"
   },

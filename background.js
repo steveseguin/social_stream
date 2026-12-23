@@ -18405,19 +18405,27 @@ function reconcileDockBlockIds() {
 		const types = remaining.get(name);
 		if (!types || (!types.has(source) && !types.has("*"))) dockBlockIds.delete(key);
 	}
-	if (dockBlockIds.size !== before) saveDockBlockState();
+	if (dockBlockIds.size !== before) {
+		dockBlockSequence++;
+		saveDockBlockState();
+	}
 	return remaining;
 }
 
 function notifyRemovedBlocks(previous) {
 	// Compare with the current list in case the user was blocked again while saving.
+	const revision = dockBlockSequence;
 	const remaining = reconcileDockBlockIds();
 	if (!isExtensionOn) return;
+	// Both transports may still have a copy of a removed block in flight.
+	if (revision !== dockBlockSequence) broadcastDockControl(dockBlockSnapshot());
 	for (const user of parseBlockedUsers(previous)) {
 		const types = remaining.get(user.username);
 		if (types?.has(user.type)) continue;
 		// An all-sources block can also cover a later block from a single Dock row.
 		if (user.type === "*" && types) user.keep = Array.from(types);
+		user.epoch = dockBlockEpoch;
+		user.through = dockBlockSequence;
 		broadcastDockControl({ unblockUser: user });
 	}
 }

@@ -12,8 +12,64 @@
 	const observer = new MutationObserver(onMutations);
 	const done = new WeakSet();
 	const seen = new Map();
-	let channel = "";
-	let welcomeAt = 0;
+	const frameHistory = new Map();
+	let openingRows = null;
+	let channel = location.pathname;
+
+	function remember(map, id, value){
+		map.set(id, value);
+		if (map.size > 5000){ map.delete(map.keys().next().value); }
+	}
+
+	// Pogden can render history and live messages in the same DOM update.
+	// Reserve live IDs until their rows are ready. Keep the DOM as the source
+	// of message content, moderation state and emotes.
+	function noteMessages(path, ids, history){
+		if (!path){ return; }
+		const room = location.pathname.match(/\/(?:popout\/chat|c)\/([^/]+)/i);
+		if (room && path.toLowerCase() !== "/ws/chat/" + room[1].toLowerCase()){ return; }
+		if (channel !== location.pathname){ attachObserver(); }
+		// The desktop monitor can deliver the history frame after the page renders.
+		if (ids === null){ openingRows = new Map(); return; }
+		if (!Array.isArray(ids)){ return; }
+		ids.forEach(function(id){
+			if (!Number.isSafeInteger(id) || id <= 0){ return; }
+			const key = String(id);
+			if (!seen.has(key) && !frameHistory.has(key)){
+				remember(frameHistory, key, history || !isExtensionOn);
+			}
+		});
+		if (openingRows){
+			const rows = openingRows;
+			if (history){ openingRows = null; }
+			rows.forEach(function(initial, row){
+				if (!history && !frameHistory.has(row.dataset.msgId)){ return; }
+				rows.delete(row);
+				processRow(row, initial);
+			});
+		}
+	}
+
+	if (window.ninjafy && window.ninjafy.onWebSocketMessage){
+		window.ninjafy.onWebSocketMessage(function(event){
+			try {
+				const url = new URL(event.url);
+				if (!/^wss:\/\/(?:www\.)?pogden\.com\/ws\/chat\//i.test(url.href)){ return; }
+				if (event.type === "open"){ noteMessages(url.pathname, null); return; }
+				if (event.type !== "message" || typeof event.data !== "string"){ return; }
+				const frame = JSON.parse(event.data);
+				if (frame.type === "history"){ noteMessages(url.pathname, frame.messages.map(m => m.id), true); }
+				if (frame.type === "msg"){ noteMessages(url.pathname, [frame.id], false); }
+			} catch(e){}
+		});
+	} else {
+		document.addEventListener("ssn-pogden-chat", function(event){
+			const data = event.detail;
+			if (data && typeof data.path === "string" && Array.isArray(data.ids)){
+				noteMessages(data.path, data.ids, data.history === true);
+			}
+		});
+	}
 
 	function escapeHtml(unsafe){
 		try {
@@ -193,6 +249,12 @@
 			}
 		}
 		if (done.has(row) || (id && seen.has(id))){ return; }
+		if (id && frameHistory.has(id)){
+			history = frameHistory.get(id);
+		} else if (openingRows && id && !deleted && isExtensionOn){
+			openingRows.set(row, history);
+			return;
+		}
 		if (deleted || row.matches(".c2-hl")){ history = true; }
 		const send = isExtensionOn && !history;
 		const parsed = send && parseRow(row);
@@ -200,9 +262,9 @@
 		if (send && !parsed){ return; }
 		done.add(row);
 		if (id){
-			seen.set(id, send);
+			frameHistory.delete(id);
+			remember(seen, id, send);
 			if (send){ parsed.data.meta = { messageId: channel + ":" + id }; }
-			if (seen.size > 5000){ seen.delete(seen.keys().next().value); }
 		}
 		if (send){ pushMessage(parsed.data); }
 	}
@@ -256,15 +318,10 @@
 	function onMutations(records){
 		if (!chatObserverTarget.isConnected || location.pathname !== channel){ attachObserver(); return; }
 		const changed = new Set();
-		// Pogden adds the welcome notice on connection, then renders the backlog
-		// in one batch. Only that first batch can be history, never extend this
-		// interval when a new message arrives.
-		let history = false;
 		records.forEach(function(record){
 			if (record.target === chatObserverTarget){
 				record.addedNodes.forEach(function(node){
 					if (node.nodeType !== 1){ return; }
-					if (node.matches(".c2-welcome")){ welcomeAt = Date.now(); }
 					if (node.matches("li")){ changed.add(node); }
 				});
 			} else {
@@ -272,11 +329,7 @@
 				if (el){ changed.add(el.closest("li")); }
 			}
 		});
-		if (welcomeAt && Array.from(changed).some(function(row){ return row && row.dataset.msgId; })){
-			history = Date.now() - welcomeAt < 250;
-			welcomeAt = 0;
-		}
-		changed.forEach(function(row){ processRow(row, history); });
+		changed.forEach(function(row){ processRow(row, false); });
 	}
 
 	function attachObserver(){
@@ -284,12 +337,13 @@
 		if (channel !== location.pathname){
 			channel = location.pathname;
 			seen.clear();
+			frameHistory.clear();
+			openingRows = null;
 		} else if (target === chatObserverTarget){ return; }
 		observer.disconnect();
 		chatObserverTarget = target;
 		if (!target){ return; }
 		keepChatActive();
-		welcomeAt = target.querySelector(".c2-welcome") && !target.querySelector("[data-msg-id]") ? Date.now() : 0;
 		target.querySelectorAll(":scope > li").forEach(function(row){ processRow(row, true); });
 		observer.observe(target, { childList: true, subtree: true, characterData: true,
 			attributes: true, attributeFilter: ["class", "src", "alt", "data-msg-id"] });

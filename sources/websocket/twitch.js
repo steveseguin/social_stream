@@ -4196,6 +4196,11 @@ async function ensureChatClientInstance() {
 				}
 		}
 		
+		// Translated IRC notices can omit the tier. Keep the same plan code as EventSub and Lite.
+		if (eventData.membership) {
+			const plan = parsedMessage.tags['msg-param-sub-plan'] || normalizedPayload?.methods?.plan;
+			if (/^[123]000$/.test(plan)) eventData.tier = String(plan);
+		}
 		eventData.chatname = displayName;
 		
 		// Add to UI

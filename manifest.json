@@ -329,7 +329,14 @@
 		},
 		{
 			"js": ["./sources/pogden.js"],
-			"matches": ["https://pogden.com/*", "https://www.pogden.com/*"]
+			"matches": ["https://pogden.com/*", "https://www.pogden.com/*"],
+			"run_at": "document_start"
+		},
+		{
+			"js": ["./sources/inject/pogden-ws.js"],
+			"matches": ["https://pogden.com/*", "https://www.pogden.com/*"],
+			"world": "MAIN",
+			"run_at": "document_start"
 		},
 		{
 			"js": ["./sources/retake.js"],
