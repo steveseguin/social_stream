@@ -502,6 +502,11 @@ export class TwitchPlugin extends BasePlugin {
     }
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
     const userstate = payload.raw?.userstate || {};
+    const plan = userstate['msg-param-sub-plan'] || payload.methods?.plan;
+    if (!payload.tier && !payload.meta?.tier && /^[123]000$/.test(plan) &&
+        ['new_subscriber', 'resub', 'subscription_gift'].includes(payload.event)) {
+      payload.tier = String(plan);
+    }
     const baseOptions = {
       channel,
       overrides: { userId: userstate?.['room-id'] || userstate?.roomId },

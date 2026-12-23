@@ -1923,7 +1923,10 @@
 				if (state.active && attempt === state.socketAttempt) openSocket(isReconnect, true);
 			}, function (error) {
 				if (!state.active || attempt !== state.socketAttempt) return;
-				if (state.tokens === tokens && state.cfg.token === tokens.access_token &&
+				// Another window's renewal can replace both expired tokens for this login.
+				var current = state.tokens;
+				if (current && (current === tokens || (tokens.loginId && current.loginId === tokens.loginId)) &&
+					state.cfg.token === current.access_token &&
 					!error.signInChanged && !isInvalidGrant(error) &&
 					(!error.status || error.status === 408 || error.status === 429 || error.status >= 500)) {
 					scheduleReconnect("VPZone sign-in unavailable. Retrying.");

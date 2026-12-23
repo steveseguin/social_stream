@@ -321,9 +321,9 @@ async function testWebsocketPage(browser) {
 	await send({ type: "clear_chat" });
 	await waitForRelayed(page, "p && p.delete", 3);
 	const deletes = await relayedDeletes(page);
-	assert.deepStrictEqual(deletes[0], { type: "vpzone", id: "w-1" });
-	assert.deepStrictEqual(deletes[1], { type: "vpzone", id: "w-2" });
-	assert.deepStrictEqual(deletes[2], { type: "vpzone" });
+	assert.deepStrictEqual(deletes[0], { type: "vpzone", meta: { streamUsername: "testchan", messageId: "w-1" } });
+	assert.deepStrictEqual(deletes[1], { type: "vpzone", meta: { streamUsername: "testchan", messageId: "w-2" } });
+	assert.deepStrictEqual(deletes[2], { type: "vpzone", meta: { streamUsername: "testchan" } });
 
 	// The channel editor stays hidden without a signed-in owner token.
 	const editorHidden = await page.$eval("#channel-editor", (el) => el.classList.contains("hidden"));

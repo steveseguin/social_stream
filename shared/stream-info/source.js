@@ -19,6 +19,7 @@
 	window.SSNStreamEditor = function (platform, adapter) {
 		const limits = { twitch: 140, kick: 140, youtube: 100, vpzone: 140, joystick: 255 };
 		let current = null, busy = false, submitted = null;
+		let displayed = {};
 		const only = detailsOnly;
 		if (only) {
 			const setup = function () {
@@ -128,21 +129,27 @@
 		}
 
 		function loaded(owner, label, fields, video, broadcasts) {
-			if (!owner) {
+			// Joystick can read and edit /me/stream even when its separate owner
+			// lookup fails. Keep that baseline local until the lookup succeeds.
+			if (!owner && !(platform === "joystick" && fields)) {
 				current = null;
-				// A successful local read can lack the owner ID needed by the dashboard.
 				setLoading(!fields);
 				return;
 			}
 			if (!current) setLoading(false);
-			const id = [platform, owner, video || ""].join(":");
-			const previous = current && id === current.id ? current.fields : {};
-			Object.keys(fields).forEach(function (name) { display(name, fields[name], previous[name]); });
+			const id = owner ? [platform, owner, video || ""].join(":") : null;
+			if (!current || (current.id && current.id !== id)) displayed = {};
+			// A missing optional field is unavailable for saving, but its last
+			// displayed value still tells us whether the user has a draft.
+			for (const name of Object.keys(fields)) {
+				display(name, fields[name], displayed[name]);
+				displayed[name] = fields[name];
+			}
 			const preview = document.getElementById("stream-details-preview");
 			if (preview) preview.textContent = fields.title;
 			const broadcast = broadcasts?.find(item => item.id === video);
 			if (broadcast) broadcast.title = fields.title;
-			const savedAt = current && id === current.id && JSON.stringify(fields) === JSON.stringify(previous) ? current.savedAt : Date.now();
+			const savedAt = current && id === current.id && JSON.stringify(fields) === JSON.stringify(current.fields) ? current.savedAt : Date.now();
 			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, limit: limits[platform], only };
 			return current;
 		}
@@ -171,7 +178,8 @@
 			}
 		}
 
-		function snapshot() { return current && adapter.valid(current) ? current : null; }
+		function localDetails() { return current && adapter.valid(current) ? current : null; }
+		function snapshot() { return current?.id ? localDetails() : null; }
 
 		function withSaveLock(row, save) {
 			if (!adapter.withSaveLock) return save();
@@ -182,7 +190,7 @@
 		}
 
 		function confirmSave(row, changes) {
-			if (snapshot()?.id !== row.id) return false;
+			if (localDetails()?.id !== row.id) return false;
 			for (const [name, text] of Object.entries(changes)) {
 				if (name === "category") continue; // Each adapter checks its resolved category ID or label.
 				if (current.fields[name] !== savedValue(name, text)) return false;
@@ -193,7 +201,7 @@
 
 		async function saveLocal(submit) {
 			if (busy) throw new Error("Another change is in progress.");
-			const row = snapshot();
+			const row = localDetails();
 			if (!row) {
 				const result = await submit(null);
 				if (result) adapter.onSaved?.();
@@ -205,7 +213,7 @@
 			try {
 				// YouTube checks the snippet it already needs for its update.
 				if (platform !== "youtube" && Object.keys(changes).length) {
-					if (!await adapter.refresh() || snapshot()?.id !== row.id)
+					if (!await adapter.refresh() || localDetails()?.id !== row.id)
 						throw new Error("Could not verify this channel. Refresh first.");
 					for (const name of Object.keys(changes)) {
 						if (current.fields[name] !== row.fields[name] && current.fields[name] !== savedValue(name, changes[name]))
@@ -237,7 +245,7 @@
 			try {
 				const row = snapshot();
 				if (request.op === "refresh") {
-					if ((row || only) && !await adapter.refresh(true)) return { error: "Refresh failed." };
+					if ((row || only || (current && !current.id)) && !await adapter.refresh(true)) return { error: "Refresh failed." };
 					return { row: snapshot() };
 				}
 				if (!row || request.id !== row.id) throw new Error("Channel or sign-in changed. Refresh first.");

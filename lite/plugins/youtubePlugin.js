@@ -1334,6 +1334,10 @@ export class YoutubePlugin extends BasePlugin {
       if (membershipInfo.event) {
         message.event = membershipInfo.event;
       }
+      // Only publish an explicit count. The display label defaults to one when YouTube omits it.
+      if (membershipInfo.membershipGiftCount && Number(snippet.membershipGiftingDetails?.giftMembershipsCount) > 0) {
+        message.giftCount = membershipInfo.membershipGiftCount;
+      }
       if (membershipInfo.previewText) {
         message.previewText = membershipInfo.previewText;
       }

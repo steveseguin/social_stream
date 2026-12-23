@@ -969,6 +969,7 @@ if (typeof chrome.runtime == "undefined") {
 				}
 			} else {
 				// Handle single message (backward compatibility)
+				if (args[0].message && args[0].message.type === "shareplay") applySharePlayEmotes(args[0].message);
 				onMessageCallback(args[0], sender, function (response) {
 					if (event.returnValue) {
 						event.returnValue = response;
@@ -4640,6 +4641,88 @@ function loadGlobalEmotes(provider, load) {
 		});
 	}
 	return pendingGlobalEmotes[provider];
+}
+
+// TODO Remove this temporary workaround and its fromMain call once live SharePlay
+// chat.message events reliably include working image URLs for built-in emotes.
+// SharePlay's web picker includes global emotes that aren't in the public list.
+// Keep the actual image filenames, including kewk.gif and squritle.webp.
+const sharePlayBuiltins = new Map([
+	[":2024:", "2024.png"], [":beatdrop:", "beatdrop.gif"],
+	[":bigl:", "bigl.png"], [":bigw:", "bigw.png"],
+	[":blitz:", "blitz.png"], [":blobdance:", "blobdance.gif"],
+	[":blueberries:", "blueberries.png"], [":catjam:", "catjam.gif"],
+	[":charchar:", "charchar.gif"], [":clap:", "clap.gif"],
+	[":concerned:", "concerned.png"], [":couldyounot:", "couldyounot.gif"],
+	[":dogedoge:", "dogedoge.gif"], [":explodinghead:", "exploding-head.gif"],
+	[":eyes:", "eyes.gif"], [":feelsbad:", "feelsbad.png"],
+	[":feelsgood:", "feelsgood.png"], [":gg:", "gg.png"],
+	[":ghost:", "ghost.gif"], [":hype:", "shareplayhype.png"],
+	[":hypehype:", "hypehype.gif"], [":joy:", "face-with-tears-of-joy.gif"],
+	[":kekleo:", "kekleo.png"], [":kekw:", "kewk.gif"],
+	[":letsgo:", "lets_go.webp"], [":lfg:", "lfg.png"],
+	[":oops:", "oops.png"], [":partyparrot:", "partyparrot.gif"],
+	[":peeposhy:", "peeposhy.gif"], [":pikahi:", "pikahi.gif"],
+	[":pikapika:", "pikapika.gif"], [":rage:", "rage.png"],
+	[":raisedeyebrow:", "face-with-raised-eyebrow.gif"], [":rollingeyes:", "face-with-rolling-eyes.gif"],
+	[":saltyshower:", "saltyshower.gif"], [":shock:", "shock.png"],
+	[":squirtle:", "squritle.webp"], [":sus:", "sus.png"],
+	[":sway:", "sway.gif"], [":w:", "win.webp"],
+	[":wesmart:", "wesmart.gif"], [":what:", "what.gif"],
+	[":wiggle:", "wiggle.gif"], [":wowee:", "wowee.png"],
+].map(([code, file]) => [code, "https://shareplay-tv.us-east-1.linodeobjects.com/emotes/global/" + file]));
+let sharePlayEmotes = sharePlayBuiltins;
+let sharePlayRefreshAt = 0;
+
+async function refreshSharePlayEmotes() {
+	// Reserve the five-minute window before fetching, even for an empty list or a failed request.
+	sharePlayRefreshAt = Date.now() + 5 * 60 * 1000;
+	try {
+		const response = await fetchNodeAsync("https://api.shareplay.tv/api/v1/emotes/global", {}, "GET", null, null, 5000);
+		if (response.status !== 200) return;
+		const list = JSON.parse(response.data).data;
+		if (!Array.isArray(list)) return;
+		const emotes = new Map(sharePlayBuiltins);
+		for (const item of list) {
+			if (!item || typeof item.name !== "string" || typeof item.url !== "string") continue;
+			const name = item.name.replace(/^:|:$/g, "");
+			if (!/^[\w-]+$/.test(name)) continue;
+			try {
+				const url = new URL(item.url);
+				if (url.protocol === "https:" && !url.username && !url.password) emotes.set(":" + name + ":", url.href);
+			} catch (e) { /* Ignore a malformed image URL. */ }
+		}
+		sharePlayEmotes = emotes;
+	} catch (e) {
+		// Keep the last usable list while SharePlay is unavailable.
+	}
+}
+
+function applySharePlayEmotes(message) {
+	if (message.textonly || typeof message.chatmessage !== "string" || !/:[\w-]+:/.test(message.chatmessage)) return;
+	// The native client has already rendered supplied emotes and the reply prefix.
+	// Only the remaining top-level text can contain unresolved codes.
+	const template = document.createElement("template");
+	template.innerHTML = message.chatmessage;
+	let changed = false;
+	for (const node of Array.from(template.content.childNodes)) {
+		if (node.nodeType !== Node.TEXT_NODE) continue;
+		const parts = node.data.split(/(:[\w-]+:)/g);
+		if (parts.length === 1) continue;
+		if (Date.now() >= sharePlayRefreshAt) refreshSharePlayEmotes();
+		for (let i = 1; i < parts.length; i += 2) {
+			const url = sharePlayEmotes.get(parts[i]);
+			if (!url) continue;
+			const img = node.ownerDocument.createElement("img");
+			img.className = "emote";
+			img.src = url;
+			img.alt = img.title = parts[i];
+			parts[i] = img;
+			changed = true;
+		}
+		node.replaceWith(...parts);
+	}
+	if (changed) message.chatmessage = template.innerHTML;
 }
 
 async function loadGlobalBTTV() {

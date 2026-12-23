@@ -6336,6 +6336,7 @@ function enableBackgroundKeepAlive() {
 
 	let currentVideoMetadataGeneration = null;
 	let currentVideoMetadataId = '';
+	let currentVideoMetadataOwner = '';
 	let currentVideoMetadataToken = null;
 	// True when the loaded video belongs to a channel other than the signed-in one.
 	let currentVideoMetadataForeign = false;
@@ -6410,13 +6411,15 @@ function enableBackgroundKeepAlive() {
 
 	// Only the separate Stream Info window can change targets. It never claims a chat lease.
 	function checkEditorBroadcastSwitch(id) {
-		if (!currentVideoMetadataId || currentVideoMetadataId === id || currentVideoMetadataToken !== getStoredToken()) return;
+		// A renewed token can still belong to the channel whose draft is on screen.
+		if (!currentVideoMetadataId || currentVideoMetadataId === id || currentVideoMetadataOwner !== authenticatedChannelId) return;
 		if (!Object.keys(youtubeEditor.edits() || {}).length) return;
 		document.getElementById('discard-stream-edits').classList.remove('hidden');
-		setYouTubeStreamDetailsStatus(hasCurrentYouTubeStreamDetails()
-			? 'Save or discard your edits before switching broadcasts.'
-			: 'This broadcast is unavailable. Copy your edits before discarding them.', 'error');
-		throw new Error('Review your edits in the YouTube window before switching broadcasts.');
+		const message = hasCurrentYouTubeStreamDetails()
+			? 'Save or discard your edits in the YouTube window before switching broadcasts.'
+			: 'This broadcast is unavailable. Copy your edits before discarding them.';
+		setYouTubeStreamDetailsStatus(message, 'error');
+		throw new Error(message);
 	}
 
 	async function selectEditorBroadcast(id) {
@@ -6496,6 +6499,7 @@ function enableBackgroundKeepAlive() {
 		currentVideoMetadataForeign = !!(ownerChannelId && signedInChannelId && ownerChannelId !== signedInChannelId);
 		currentVideoMetadataGeneration = connectionGeneration;
 		currentVideoMetadataId = targetVideoId;
+		currentVideoMetadataOwner = videoDetails.snippet.channelId;
 		currentVideoMetadataToken = token;
 		const visibility = document.getElementById('stream-visibility');
 		if (visibility) visibility.value = videoDetails.status?.privacyStatus || '';
@@ -7065,6 +7069,7 @@ function enableBackgroundKeepAlive() {
 
 	function clearPolling(options) {
 		currentVideoMetadataId = '';
+		currentVideoMetadataOwner = '';
 		currentVideoMetadataToken = null;
 		const thumbnailInput = document.getElementById('stream-thumbnail');
 		if (thumbnailInput) { thumbnailInput.value = ''; thumbnailInput.dispatchEvent(new Event('change')); }

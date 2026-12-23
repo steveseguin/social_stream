@@ -1139,6 +1139,7 @@ try{
 			return tokenRefreshPromise;
 		}
 		const refreshToken = getStoredRefreshToken();
+		const previousToken = getStoredToken();
 		const generation = signOutGeneration;
 		if (!refreshToken) {
 			lastTokenRefreshFailure = {
@@ -1178,6 +1179,10 @@ try{
 				if (getStoredRefreshToken() !== refreshToken) return getStoredToken();
 				tokenRefreshRetryCount = 0;
 				lastTokenRefreshFailure = null;
+				// Keep the editor's saved fields bound to this sign-in across renewal.
+				if (previousToken && streamToken === previousToken && getStoredToken() === previousToken) {
+					streamToken = data.access_token;
+				}
 				setStoredToken(data.access_token, data.expires_in, data.refresh_token || refreshToken, data.scope, data.client_id || hostedClientId);
 				console.log('Twitch access token refreshed' + (options.reason ? ` (${options.reason})` : ''));
 				return data.access_token;
@@ -2637,6 +2642,7 @@ async function ensureChatClientInstance() {
 			} else if (action === 'update_channel_info') {
 				const submit = edits => updateChannelInformation(edits ? { ...edits, channelId: payload.channelId } : payload || {});
 				try {
+					if (streamToken && streamToken !== getStoredToken()) throw new Error('Sign-in changed. Reload the stream details first.');
 					const ok = streamEditor ? await streamEditor.saveLocal(submit) : await submit();
 					if (!ok) console.warn('Channel update failed');
 				} catch (error) { reportStreamDetails(error.message); }

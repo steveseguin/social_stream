@@ -88,15 +88,38 @@
 		if (!flex){ return null; }
 		// Read the message after the author, skipping the reply quote, badges
 		// and separator. Nested spans must only contribute their text once.
+		// Match the source codes even when the rendered message uses glyphs or
+		// images. Keep the match independent of the user's text-only setting.
+		let text = "";
 		let message = "";
 		let contentimg = "";
+		function append(node){
+			if (node.nodeType === 3){
+				text += node.nodeValue;
+				message += escapeHtml(node.nodeValue);
+				return;
+			}
+			if (node.nodeType !== 1){ return; }
+			if (node.classList.contains("xive-chat-emote")){
+				const label = node.alt || node.textContent || node.dataset.emote || "";
+				const code = (node.title || "").match(/:[\w+-]{1,24}:$/);
+				text += code ? code[0] : "\u0000" + (node.dataset.emote || label) + "\u0000";
+				if (!settings.textonlymode && node.tagName === "IMG" && /^https:\/\/media\.xivecdn\.com\//i.test(node.src)){
+					message += '<img class="regular-emote" src="' + escapeHtml(node.src) + '" alt="' + escapeHtml(label) + '">';
+				} else {
+					message += escapeHtml(label);
+				}
+				return;
+			}
+			node.childNodes.forEach(append);
+		}
 		let part = nameEl.nextElementSibling;
 		if (part && part.textContent.trim() === ":"){ part = part.nextElementSibling; }
 		for (; part; part = part.nextElementSibling){
-			if (part.tagName === "IMG"){
+			if (part.tagName === "IMG" && !part.classList.contains("xive-chat-emote")){
 				if (!part.matches(CONFIG.BADGE_IMG_SELECTOR)){ contentimg = part.src; }
 			} else {
-				message += part.textContent;
+				append(part);
 			}
 		}
 		message = message.trim();
@@ -111,7 +134,7 @@
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
 		data.contentimg = contentimg || "";
 
-		return data;
+		return { data: data, text: text.trim() };
 	}
 
 	// Xive announces the rows it is about to paint, including IDs that
@@ -127,7 +150,12 @@
 			if (!m || !m.id || m.is_system || m.stream_id !== detail.streamId){ return; }
 			ids.add(m.id);
 			if (!m.user_id || typeof m.content !== "string"){ return; }
-			const key = JSON.stringify([m.user_id, m.content.trim()]);
+			// Linked emotes include an asset ID in the feed, but only the name
+			// in the row. Leave malformed codes literal, just as the renderer does.
+			const text = m.content.trim()
+				.replace(/\[7tv:[0-9A-Z]{26}:([^\]\s<>"'`]{1,100})\]/g, "\u0000$1\u0000")
+				.replace(/\[xe:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/\d{6,20}_[a-f0-9]{2,32}\.(?:png|webp|gif|jpe?g):([a-z0-9_+-]{2,24})\]/g, ":$1:");
+			const key = JSON.stringify([m.user_id, text]);
 			if (!byText.has(key)){ byText.set(key, []); }
 			byText.get(key).push(m.id);
 		});
@@ -156,17 +184,18 @@
 			if (row.matches(CONFIG.EVENT_SELECTOR)){ return; }
 			const menu = row.querySelector("[data-watch-chat-menu]");
 			let id = menu && menu.getAttribute("data-watch-chat-menu");
-			const data = parseRow(row);
+			const parsed = parseRow(row);
+			const data = parsed && parsed.data;
 			const author = row.querySelector(CONFIG.NAME_SELECTOR);
 			const uid = author && author.getAttribute("data-chat-user");
 			if (snapshot && data && uid){
-				const text = JSON.stringify([uid, data.chatmessage]);
+				const text = JSON.stringify([uid, parsed.text]);
 				const matches = snapshot.byText.get(text);
 				const index = offsets.get(text) || 0;
 				if (matches && !id){ id = matches[index]; }
 				offsets.set(text, index + 1);
 			}
-			const key = data && JSON.stringify([uid, data.chatname, data.chatmessage, data.contentimg]);
+			const key = data && JSON.stringify([uid, data.chatname, parsed.text, data.contentimg]);
 			let known = history || !isExtensionOn || (id && seen.has(id));
 			if (id || key){
 				for (let i = next; i < previous.length; i++){
@@ -186,8 +215,6 @@
 				if (snapshot && id && snapshot.ids.has(id)){
 					data.meta = { messageId: snapshot.stream + ":" + id };
 				}
-				// Compare the original text before applying the current output format.
-				data.chatmessage = escapeHtml(data.chatmessage);
 				pushMessage(data);
 			}
 			if (id && (data || known) && !seen.has(id)){
