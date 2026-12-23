@@ -2048,6 +2048,10 @@
 		} else if ((data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) ||
 			/\bgifted\s+(?:a|\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i.test(data.chatmessage)) {
 			data.event = "subscription_gift";
+			// The individual notice contains one gift; never count digits in the recipient name.
+			if (/\bgifted\s+(?:a|an|1)\s+(?:tier\s*[123]\s+)?sub(?:scription)?\b/i.test(data.chatmessage)) {
+				data.giftCount = 1;
+			}
 		} else {
 			// Twitch can announce a renewal as "subscribed" followed by the cumulative duration.
 			const duration = data.chatmessage.match(/\bthey(?:['\u2019]ve|&#0*39;ve|\s+have)\s+subscribed\s+for\s+(\d+)\s+months?\b/i);
