@@ -1,0 +1,35 @@
+name: Verify YouTube Lite subscriber lifecycle
+on:
+  push:
+    branches: [dot/verify-lite-youtube-subscriber-lifecycle]
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Exact before and after with delayed synthetic responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -v
+          git init repo
+          cd repo
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180
+          mkdir -p tests lite/plugins
+          git cat-file blob "5ddbb7c1c93508f6c755f5cf556838a12249e180:tests/lite-youtube-subscriber-lifecycle.test.cjs" > tests/lite-youtube-subscriber-lifecycle.test.cjs
+          git cat-file blob "c182cb1024f871cd5244442fb254cbeb101ad88f:lite/plugins/youtubePlugin.js" > lite/plugins/youtubePlugin.js
+          if node --test tests/lite-youtube-subscriber-lifecycle.test.cjs > /tmp/before.log 2>&1; then
+            cat /tmp/before.log
+            echo "Stock unexpectedly passed" >&2
+            exit 1
+          fi
+          cat /tmp/before.log
+          grep -F '# fail 6' /tmp/before.log
+          git cat-file blob "5ddbb7c1c93508f6c755f5cf556838a12249e180:lite/plugins/youtubePlugin.js" > lite/plugins/youtubePlugin.js
+          node --input-type=module --check < lite/plugins/youtubePlugin.js
+          node --test tests/lite-youtube-subscriber-lifecycle.test.cjs
