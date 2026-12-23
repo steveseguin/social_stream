@@ -1,0 +1,26 @@
+name: Verify refreshed deferred retention
+on:
+  push:
+    branches: [dot/verify-chat-retention-refresh]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            background.js
+            db.js
+            shared/utils/chatRetention.js
+            tests/chat-retention-deferred.test.cjs
+          sparse-checkout-cone-mode: false
+      - name: Exact deferred retention and syntax
+        run: |
+          node --check background.js
+          node --check db.js
+          node --check shared/utils/chatRetention.js
+          node tests/chat-retention-deferred.test.cjs
