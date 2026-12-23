@@ -1,0 +1,47 @@
+name: Verify individual Twitch gifts count once
+on:
+  push:
+    branches: [dot/verify-twitch-single-gift-count]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Run exact old and candidate source fixtures, then compose existing membership draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin 172e9df7ed07abebf649e4956337df398059712c b6d9198b795c0008590666415f0332d6e85c3466 6eda4a9e66f85122b222b924eba08823d67b5959
+          for path in providers/twitch/chatClient.js sources/twitch.js sources/websocket/twitch.js tipjar.html docs/event-reference.html lite/plugins/twitchPlugin.js lite/plugins/basePlugin.js background.js; do
+            mkdir -p "$(dirname "$path")"
+            git cat-file blob "172e9df7ed07abebf649e4956337df398059712c:$path" > "$path"
+          done
+          mkdir -p tests
+          git cat-file blob "b6d9198b795c0008590666415f0332d6e85c3466:tests/tipjar-twitch-single-gift-count.test.cjs" > tests/tipjar-twitch-single-gift-count.test.cjs
+          node --version
+          if node --test tests/tipjar-twitch-single-gift-count.test.cjs > /tmp/gift-before.log 2>&1; then
+            cat /tmp/gift-before.log
+            echo "Stock unexpectedly passed" >&2
+            exit 1
+          fi
+          cat /tmp/gift-before.log
+          grep -F 'not ok' /tmp/gift-before.log
+          grep -F 'Legacy individual payloads cannot read recipient digits or lifetime totals as gifts' /tmp/gift-before.log
+          for path in providers/twitch/chatClient.js sources/twitch.js sources/websocket/twitch.js tipjar.html docs/event-reference.html; do
+            git cat-file blob "b6d9198b795c0008590666415f0332d6e85c3466:$path" > "$path"
+          done
+          node --input-type=module --check < providers/twitch/chatClient.js
+          node --check sources/twitch.js
+          node --input-type=module --check < sources/websocket/twitch.js
+          node --test tests/tipjar-twitch-single-gift-count.test.cjs
+          git diff --binary 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 -- tipjar.html > /tmp/upgrade.patch
+          git apply --check /tmp/upgrade.patch
+          git apply /tmp/upgrade.patch
+          git cat-file blob "6eda4a9e66f85122b222b924eba08823d67b5959:tests/tipjar-membership-upgrades.test.cjs" > tests/tipjar-membership-upgrades.test.cjs
+          node --test tests/tipjar-twitch-single-gift-count.test.cjs tests/tipjar-membership-upgrades.test.cjs
