@@ -34,3 +34,10 @@ jobs:
           git cat-file blob "568432c61bda5b21e4c1ebb572e26772168da802:chathistory.js" > chathistory.js
           node --check chathistory.js
           node --test tests/chat-history-export-retention.test.cjs
+          # Combined candidate: preserve #1091's exact helper/DB and #1092's export code.
+          git -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin c2939199d075203e89bbfcc89a398a4c1445f98c
+          git cat-file blob "c2939199d075203e89bbfcc89a398a4c1445f98c:shared/utils/chatRetention.js" > shared/utils/chatRetention.js
+          git cat-file blob "c2939199d075203e89bbfcc89a398a4c1445f98c:db.js" > db.js
+          git cat-file blob "c2939199d075203e89bbfcc89a398a4c1445f98c:tests/chat-retention-deferred.test.cjs" > tests/chat-retention-deferred.test.cjs
+          node --test tests/chat-history-export-retention.test.cjs
+          node tests/chat-retention-deferred.test.cjs
