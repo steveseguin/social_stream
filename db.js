@@ -295,6 +295,8 @@ class MessageStoreDB {
         const db = await this.ensureDB();
         // A list update can arrive while the database is opening. Check again before inserting.
         if (retention) {
+            const check = retention.recheck?.();
+            if (check) await check;
             message = SSNChatRetention.storedCopy(message, retention);
             if (!message) return null;
         }
