@@ -6124,15 +6124,15 @@
 				promptMentionsSpotify(prompt) {
 					return /\b(spotify|music|song|track|playlist|artist|album|play|pause|stop|resume|next|skip|previous|back|volume|queue|shuffle|repeat|now playing)\b/i.test(prompt || "");
 				}
-				async buildToolAwarePromptText(systemPrompt, prompt, allowTools) {
+				async buildToolAwarePromptText(systemPrompt, prompt, allowTools, signal) {
 					const basePrompt = this.buildPromptText(systemPrompt, prompt);
 					if (!allowTools || !this.promptMentionsSpotify(prompt)) {
 						return basePrompt;
 					}
 					try {
 						const status = await requestCohostToolStatus({
-							signal: this.requestController.signal,
-							onProbe: attempt => setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
+							signal,
+							onProbe: attempt => !signal.aborted && setConfiguredLLMInfo("Checking co-host tool permissions (attempt " + attempt + ")...", false)
 						});
 						if (!isCohostToolAvailable(status, "spotify")) {
 							return basePrompt;
@@ -6145,7 +6145,7 @@
 							"Spotify commands: skip, previous, pause, resume, toggle, nowPlaying, volume with args {\"volume\":0-100}, queue with args {\"query\":\"song or artist\"}, shuffle with args {\"state\":true|false|null}, repeat with args {\"mode\":\"off\"|\"track\"|\"context\"}."
 						);
 					} catch (error) {
-						console.warn("Unable to load co-host tool status:", error);
+						if (!signal.aborted) console.warn("Unable to load co-host tool status:", error);
 						return basePrompt;
 					}
 				}
@@ -6180,20 +6180,20 @@
 					}
 					return message || (result && result.success ? "Tool command completed." : "Tool command failed.");
 				}
-				async runCohostToolCommands(commands, generation = this.stopGeneration) {
+				async runCohostToolCommands(commands, signal, active) {
 					const summaries = [];
 					for (let i = 0; i < Math.min(commands.length, 1); i++) {
-						if (generation !== this.stopGeneration) return summaries;
+						if (!active()) return summaries;
 						const command = commands[i];
 						try {
-							const status = await requestCohostToolStatus({ signal: this.requestController.signal });
-							if (generation !== this.stopGeneration) return summaries;
+							const status = await requestCohostToolStatus({ signal });
+							if (!active()) return summaries;
 							if (!isCohostToolAvailable(status, command.tool)) {
 								throw new Error("This tool is not enabled in both SSN settings and the co-host controller.");
 							}
 							const result = await requestCohostTool(command.tool, command.command, command.args || {}, {
-								signal: this.requestController.signal,
-								onProbe: attempt => setConfiguredLLMInfo("Checking co-host tool bridge (attempt " + attempt + ")...", false)
+								signal,
+								onProbe: attempt => active() && setConfiguredLLMInfo("Checking co-host tool bridge (attempt " + attempt + ")...", false)
 							});
 							summaries.push(this.formatCohostToolResult(result));
 						} catch (error) {
@@ -6270,35 +6270,44 @@
 					const allowTools = source === "streamer_voice" || source === "streamer_text";
 					const controller = new AbortController();
 					this.requestController = controller;
-					const promptText = await this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools);
-					if (generation !== this.stopGeneration) return;
-					updateDiagnostics({
-						state: "responding",
-						connected: "yes",
-						lastEvent: imageDataUrl ? "configuredllm.generate.start.image" : "configuredllm.generate.start",
-						lastError: "-"
+					const signal = controller.signal;
+					const active = () => !signal.aborted && generation === this.stopGeneration;
+					let onStop;
+					const stopped = new Promise(resolve => {
+						onStop = () => resolve(null);
+						signal.addEventListener("abort", onStop, { once: true });
 					});
 					try {
-						const result = await requestConfiguredLLM(promptText, {
-							signal: controller.signal,
+						const promptText = await Promise.race([
+							stopped, this.buildToolAwarePromptText(systemPromptValue, prompt, allowTools, signal)
+						]);
+						if (!active()) return;
+						updateDiagnostics({
+							state: "responding",
+							connected: "yes",
+							lastEvent: imageDataUrl ? "configuredllm.generate.start.image" : "configuredllm.generate.start",
+							lastError: "-"
+						});
+						const result = await Promise.race([stopped, requestConfiguredLLM(promptText, {
+							signal,
 							model: this.model || "",
 							images: imageDataUrl ? [imageDataUrl] : [],
 							timeoutMs: 180000,
-							onProbe: attempt => generation === this.stopGeneration && setConfiguredLLMInfo("Checking SSN background bridge (attempt " + attempt + ")...", false),
-							onSend: () => generation === this.stopGeneration && setConfiguredLLMInfo("Background bridge is ready; waiting for the configured LLM...", false),
+							onProbe: attempt => active() && setConfiguredLLMInfo("Checking SSN background bridge (attempt " + attempt + ")...", false),
+							onSend: () => active() && setConfiguredLLMInfo("Background bridge is ready; waiting for the configured LLM...", false),
 							onChunk: chunk => {
-								if (generation !== this.stopGeneration) return;
+								if (!active()) return;
 								setConfiguredLLMInfo("Receiving configured LLM response...", false);
 							}
-						});
-						if (generation !== this.stopGeneration) return;
+						})]);
+						if (!active()) return;
 						const parsedResponse = this.extractCohostToolCommands(result.text || "");
 						const responseText = parsedResponse.text;
 						if (responseText) {
 							this.appendModelText(responseText);
 						}
-						const toolSummaries = allowTools && parsedResponse.commands.length ? await this.runCohostToolCommands(parsedResponse.commands, generation) : [];
-						if (generation !== this.stopGeneration) return;
+						const toolSummaries = allowTools && parsedResponse.commands.length ? await Promise.race([stopped, this.runCohostToolCommands(parsedResponse.commands, signal, active)]) : [];
+						if (!active()) return;
 						if (toolSummaries.length) {
 							const toolText = toolSummaries.join("\n");
 							this.appendModelText((responseText ? "\n" : "") + toolText);
@@ -6317,7 +6326,7 @@
 								outputPreview: error?.message || String(error || "Unknown TTS error")
 							});
 						});
-						if (generation !== this.stopGeneration) return;
+						if (!active()) return;
 						this.finalizeResponse();
 						updateDiagnostics({
 							state: "connected",
@@ -6327,7 +6336,7 @@
 						});
 						setConfiguredLLMInfo("Configured LLM response received.", false);
 					} catch (error) {
-						if (generation !== this.stopGeneration) return;
+						if (!active()) return;
 						this.finalizeResponse();
 						updateDiagnostics({
 							state: "error",
@@ -6338,9 +6347,17 @@
 						setConfiguredLLMInfo(error.message || "Configured LLM generation failed", true);
 						throw error;
 					} finally {
+						signal.removeEventListener("abort", onStop);
 						controller.abort();
 						if (this.requestController === controller) this.requestController = null;
 					}
+				}
+				stopSpeaking() {
+					if (!this.responseActive || !this.requestController) return;
+					this.requestController.abort();
+					this.finalizeResponse({ overlayTts: false });
+					updateDiagnostics({ state: "connected", connected: "yes", lastEvent: "configuredllm.generate.stopped", lastError: "-" });
+					setConfiguredLLMInfo("Response stopped.", false);
 				}
 				async reconnect() {
 					this.stop();
