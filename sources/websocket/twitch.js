@@ -4196,6 +4196,12 @@ async function ensureChatClientInstance() {
 				}
 		}
 		
+		// Native individual gift notices identify one recipient, independent of translated text.
+		// Do not infer a count for the legacy bundle notice (submysterygift).
+		if (eventData.event === 'subscription_gift' && (msgId === 'subgift' || msgId === 'anonsubgift' || normalizedPayload?.giftCount === 1)) {
+			eventData.giftCount = 1;
+		}
+
 		// Translated IRC notices can omit the tier. Keep the same plan code as EventSub and Lite.
 		if (eventData.membership) {
 			const plan = parsedMessage.tags['msg-param-sub-plan'] || normalizedPayload?.methods?.plan;

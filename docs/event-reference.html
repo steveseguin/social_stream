@@ -840,7 +840,7 @@
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
                                 <td>Gifted subscription notices (“User gifted a Sub to …”).</td>
-                                <td>Marks the event for highlight filters; <code>membership</code> remains the recipient badge label.</td>
+                                <td>Marks the event for highlight filters; <code>membership</code> remains the recipient badge label. Recognized individual gift notices carry <code>giftCount: 1</code>.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>viewer_update</code></td>
@@ -920,7 +920,7 @@
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
                                 <td><code>channel.subscription.gift</code> or USERNOTICE <code>msg-id=subgift</code>.</td>
-                                <td><code>meta</code> exposes gifted total and tier; <code>chatmessage</code> summarizes the action.</td>
+                                <td>EventSub exposes gifted total and tier; individual IRC <code>subgift</code>/<code>anonsubgift</code> notices carry <code>giftCount: 1</code> in WebSocket capture and Lite. <code>chatmessage</code> summarizes the action.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>

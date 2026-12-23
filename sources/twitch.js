@@ -2046,6 +2046,10 @@
 			data.event = "giftpurchase";
 		} else if (data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) {
 			data.event = "subscription_gift";
+			// The individual notice contains one gift; never count digits in the recipient name.
+			if (/\bgifted\s+(?:a|an|1)\s+(?:tier\s*[123]\s+)?sub(?:scription)?\b/i.test(data.chatmessage)) {
+				data.giftCount = 1;
+			}
 		}
 
 		const isMembershipNotice = (data.event === "giftpurchase") || (data.event === "subscription_gift") || isSubscriptionNoticeText(data.chatmessage);

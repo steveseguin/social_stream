@@ -4309,6 +4309,10 @@
             // Legacy Twitch IRC sends a batch announcement followed by each gifted sub.
             // Structured purchase totals above still count; only the redundant text summary is skipped.
             if (data.type === 'twitch' && data.event === 'subscription_gift' && /\bis gifting\s+\d+/i.test(String(data.chatmessage || ''))) return 0;
+            // Legacy individual notices may lack a structured count. The recipient's
+            // username (e.g. 10subs) is not a gift bundle size.
+            if (data.type === 'twitch' && data.event === 'subscription_gift' &&
+                /\bgifted\s+(?:a|an|1)\s+(?:tier\s*[123]\s+)?sub(?:scription)?\b/i.test(String(data.chatmessage || ''))) return 1;
             // Names, subscription tiers and lifetime totals are not the size of this gift.
             const name = String(data.chatname || '');
             if (name) text = text.split(name).join(' ');
