@@ -1,0 +1,42 @@
+name: Isolated chat retention regression
+on:
+  push:
+    branches: ["dot/verify-chat-retention-deferred"]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Execute pinned source before and after with synthetic fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          git init -q
+          git remote add origin https://github.com/steveseguin/social_stream.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin c2939199d075203e89bbfcc89a398a4c1445f98c c182cb1024f871cd5244442fb254cbeb101ad88f
+          mkdir -p shared/utils tests
+          for path in background.js db.js shared/utils/chatRetention.js tests/chat-retention-deferred.test.cjs; do
+            git cat-file blob "c2939199d075203e89bbfcc89a398a4c1445f98c:$path" > "$path"
+          done
+          node --check background.js
+          node --check db.js
+          node --check shared/utils/chatRetention.js
+          node tests/chat-retention-deferred.test.cjs
+          for path in db.js shared/utils/chatRetention.js; do
+            git cat-file blob "c182cb1024f871cd5244442fb254cbeb101ad88f:$path" > "$path"
+          done
+          if node tests/chat-retention-deferred.test.cjs > before.txt 2>&1; then
+            echo "Baseline unexpectedly passed"; exit 1
+          fi
+          cat before.txt
+          grep -q 'first matching list' before.txt
+          grep -q 'explicit empty to matching' before.txt
+          grep -q 'other-platform to matching' before.txt
+          grep -q 'original login before display alias' before.txt
+          grep -q 'AssertionError' before.txt
+          echo "Candidate passes; baseline reproduces deferred storage regression."
