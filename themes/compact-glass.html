@@ -308,6 +308,7 @@ body.ultra .content-img {
     </div>
 </div>
 <script src="../shared/config/chat-overlay-style.js?v=6"></script>
+<script src="../shared/tts/chat-overlay.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -995,6 +996,7 @@ body.ultra .content-img {
                 { duration: chatMotion === "fast" ? 160 : chatMotion === "slow" ? 620 : kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
         }
         adjustMessageWrapperScroll();
+        if (typeof window.readChatMessage === "function") readChatMessage(data);
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
     var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");

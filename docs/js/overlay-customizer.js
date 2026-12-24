@@ -13,7 +13,7 @@ window.createOverlayCustomizer = function (gallery) {
     var path = item.dataset.path;
     if (item.dataset.kind === 'chat' && ChatOverlayEditor.supported(path)) {
       item.dataset.customize = 'chat';
-      item.dataset.search += ' editable chat';
+      item.dataset.search += ' editable chat text to speech tts read aloud';
     }
     else if (path.indexOf('multi-alerts.html?stack&') === 0) item.dataset.customize = 'stack';
     else if (path.indexOf('events.html?') === 0) item.dataset.customize = 'feed';
@@ -373,6 +373,113 @@ window.createOverlayCustomizer = function (gallery) {
     number('chatborder', 'Border (px)', 'Auto', 0, 6);
     themeColor('chatedge', 'Border', '#ffffff');
   }
+  // Speech belongs to the live link, never the sample frame or appearance draft.
+  function speechSettings() {
+    section('Text-to-speech');
+    group.dataset.live = 'speech';
+    var live = card.liveSettings || new URLSearchParams();
+    var spotlight = card.dataset.path.split('?')[0] === 'stream-chat.html';
+    var mode = choose(spotlight ? 'spotlightspeech' : 'chatspeech', 'Read aloud',
+      {off: 'Off', chat: 'Chat and tips', tips: 'Tips only'});
+    var current = live.get(mode.name);
+    if (spotlight && !current) {
+      if (live.has('ttsdonos')) current = 'tips';
+      else if (live.has('speech') || live.has('speak') || live.has('tts')) current = 'chat';
+    }
+    mode.value = !live.has('notts') && (current === 'chat' || current === 'tips') ? current : 'off';
+    var provider = choose('ttsprovider', 'Provider', {piper: 'Piper', espeak: 'eSpeak', system: 'System default'});
+    var piper = choose('pipervoice', 'Voice', {
+      'en_US-hfc_female-medium': 'English US (HFC)', 'es_ES-davefx-medium': 'Spanish Spain (DaveFX)',
+      'es_MX-ald-medium': 'Spanish Mexico (Ald)', 'pt_BR-faber-medium': 'Portuguese Brazil (Faber)',
+      'pt_BR-edresson-low': 'Portuguese Brazil (Edresson)', 'pt_PT-tugão-medium': 'Portuguese Portugal (Tugao)',
+      'ar_JO-clartts-medium': 'Arabic', 'da_DK-talesyntese-medium': 'Danish', 'fi_FI-harri-medium': 'Finnish',
+      'is_IS-bui-medium': 'Icelandic', 'no_NO-talesyntese-medium': 'Norwegian', 'sv_SE-nst-medium': 'Swedish'
+    });
+    Object.keys(window.SSNPiperVoices || {}).forEach(function (key) {
+      piper.add(new Option(window.SSNPiperVoices[key][0], key));
+    });
+    var espeak = choose('espeakvoice', 'Voice', {
+      en: 'English', es: 'Spanish', et: 'Estonian', ca: 'Catalan', cs: 'Czech', da: 'Danish', nl: 'Dutch',
+      fi: 'Finnish', 'fr-fr': 'French', de: 'German', el: 'Greek', hu: 'Hungarian', id: 'Indonesian',
+      it: 'Italian', no: 'Norwegian', pl: 'Polish', ro: 'Romanian', ru: 'Russian', sv: 'Swedish',
+      tr: 'Turkish', 'pt-br': 'Portuguese Brazil', 'pt-pt': 'Portuguese Portugal'
+    });
+    var system = choose('voice', 'System voice', {'': 'System default'});
+    function systemVoices() {
+      var selected = live.get('voice') || '';
+      system.length = 1;
+      if (window.speechSynthesis) speechSynthesis.getVoices().forEach(function (voice) {
+        var option = new Option(voice.name, voice.name);
+        option.lang = voice.lang;
+        system.add(option);
+      });
+      selectSaved(system, selected);
+    }
+    function selectSaved(input, value) {
+      input.value = value;
+      if (input.selectedIndex < 0) input.add(new Option(value, value, true, true));
+    }
+    selectSaved(provider, live.get('ttsprovider') || (mode.value === 'off' ? 'piper' : 'system'));
+    selectSaved(piper, live.get('pipervoice') || piper.options[0].value);
+    selectSaved(espeak, live.get('espeakvoice') || 'en');
+    var pace = number('piperspeed', 'Pace', '1', 0.1, 4);
+    pace.title = 'Lower values speak faster.';
+    var speed = number('espeakspeed', 'Speech rate', '140', 80, 450);
+    var rate = number('rate', 'Speech rate', '1', 0.1, 10);
+    var volume = number('volume', 'Volume (0 to 1)', '1', 0, 1);
+    var limit = number('ttsquick', 'Character limit', 'Unlimited', 1);
+    [pace, speed, rate, volume, limit].forEach(function (input) {
+      if (input !== limit && input !== speed) input.step = 'any';
+      input.value = live.get(input.name) || '';
+      // Keep older URL values outside the editor's range until this field is edited.
+      if (!input.validity.valid) input.value = '';
+    });
+    var loadedVoices = false;
+    function showFields() {
+      var enabled = mode.value !== 'off';
+      function show(input, engine) {
+        input.parentNode.hidden = input.disabled = !enabled || !!engine && provider.value !== engine;
+      }
+      if (enabled && provider.value === 'system' && !loadedVoices) {
+        loadedVoices = true;
+        systemVoices();
+        if (window.speechSynthesis && !speechSynthesis.getVoices().length) {
+          speechSynthesis.addEventListener('voiceschanged', systemVoices, {once: true});
+        }
+      }
+      show(provider);
+      show(piper, 'piper');
+      show(pace, 'piper');
+      show(espeak, 'espeak');
+      show(speed, 'espeak');
+      show(system, 'system');
+      show(rate, 'system');
+      show(volume);
+      show(limit);
+    }
+    showFields();
+    group.oninput = function (event) {
+      event.stopPropagation();
+      var input = event.target;
+      if (!input.validity.valid) return;
+      if (input === mode) {
+        if (mode.value !== 'off') live.delete('notts');
+        if (spotlight) live.delete('ttsdonos');
+      }
+      if (input === system) {
+        var lang = system.options[system.selectedIndex].lang;
+        if (lang) live.set('lang', lang);
+        else live.delete('lang');
+      }
+      if (input.value) live.set(input.name, input.value);
+      else live.delete(input.name);
+      if (mode.value !== 'off') live.set('ttsprovider', provider.value);
+      card.liveSettings = live;
+      showFields();
+      gallery.updateLinks(card);
+      link();
+    };
+  }
   function boardSettings() {
     var spotlight = !stack && params.get('style') === 'spotlight';
     var audience = !stack && (spotlight || params.has('audience'));
@@ -664,7 +771,7 @@ window.createOverlayCustomizer = function (gallery) {
     if (chat) {
       applyButton.dataset.preset = card.dataset.path;
       var values = ChatOverlayEditor.settings(card.customSettings || params, false);
-      var fields = Array.prototype.map.call(form.elements, function (el) { return el.disabled ? '' : el.name; });
+      var fields = Array.prototype.map.call(form.elements, function (el) { return el.disabled || el.closest('[data-live]') ? '' : el.name; });
       var override = spotlightNameOverride();
       if (override) values.set('namecolor', override);
       if (vertical && form.elements.safe.checked) values.set('safe', '0');
@@ -713,6 +820,7 @@ window.createOverlayCustomizer = function (gallery) {
     if (homepage) homepageSettings();
     else if (chat) chatSettings();
     else boardSettings();
+    if (chat) speechSettings();
     // Keep normal spinner increments, but accept existing fractional values
     // where the chat page reads decimals.
     if (chat) {

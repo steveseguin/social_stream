@@ -331,6 +331,7 @@ body.ultra .content-img {
     </div>
 </div>
 <script src="../shared/config/chat-overlay-style.js?v=6"></script>
+<script src="../shared/tts/chat-overlay.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
@@ -838,6 +839,7 @@ body.ultra .content-img {
             }
         }
         adjustMessageWrapperScroll();
+        if (typeof window.readChatMessage === "function") readChatMessage(data);
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---

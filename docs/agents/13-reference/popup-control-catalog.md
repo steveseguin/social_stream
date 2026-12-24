@@ -205,6 +205,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatonly` | Make chat input the full menu bar | dock / param1 / dock |
 | `chatPageBackgrounds` | Overlay background (Default, Transparent, Custom color and opacity) per preset | chatoverlaytemplate / textsetting / `chatpagebg` |
 | `chatpoints` | Count chat messages as temporary points | scoreboard / param21 / scoreboard |
+| `chatspeech` | Read aloud (Compact and Vertical chat) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chattersonly` | Show only active chatters | hypemeter / param4 / hypemeter |
 | `chatwebhookpost` | Use POST instead of GET for webhook calls | global / setting |
 | `chatwebhookstrict` | Trigger only if full message matches exactly | global / setting |

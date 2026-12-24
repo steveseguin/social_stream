@@ -351,6 +351,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
     </div>
 </div>
 <script src="../shared/config/chat-overlay-style.js?v=5"></script>
+<script src="../shared/tts/chat-overlay.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
@@ -879,6 +880,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
             retireOldestMessage(messages[0]);
         }
         adjustMessageWrapperScroll();
+        if (typeof window.readChatMessage === "function") readChatMessage(data);
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---

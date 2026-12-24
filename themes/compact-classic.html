@@ -324,6 +324,7 @@ body.ultra .content-img {
     if (nameMode === "all" || nameMode === "missing") document.body.classList.add("classic-name-colors");
 </script>
 <script src="../shared/config/chat-overlay-style.js?v=8"></script>
+<script src="../shared/tts/chat-overlay.js"></script>
 <script>
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
     // Transport migration guard: only pages with full server parity may skip the legacy bridge.
@@ -807,6 +808,7 @@ body.ultra .content-img {
             }
         }
         adjustMessageWrapperScroll();
+        if (typeof window.readChatMessage === "function") readChatMessage(data);
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
