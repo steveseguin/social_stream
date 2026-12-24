@@ -1,4 +1,4 @@
-name: Verify refreshed retention with history and AI export drafts
+name: Verify seven SSN drafts against current owner beta
 on:
   push:
     branches: [dot/verify-six-beta-drafts-201402f]
@@ -9,19 +9,43 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Exact current helper and previously reconciled export patches
+      - name: Compose exact seven drafts and exercise current owner paths
         shell: bash
         run: |
           set -euo pipefail
+          BASE=1e9d37899439b4436b52be0c1243f5c51228c204
           git init
           git remote add origin https://github.com/steveseguin/social_stream.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 020d874adbb2bedeb4aaf08d4fe29cb297224e59 568432c61bda5b21e4c1ebb572e26772168da802 d89251331754337424c000603868fce8c3e002fa c182cb1024f871cd5244442fb254cbeb101ad88f
-          mkdir -p shared/utils tests
-          git cat-file blob 020d874adbb2bedeb4aaf08d4fe29cb297224e59:shared/utils/chatRetention.js > shared/utils/chatRetention.js
-          git cat-file blob 568432c61bda5b21e4c1ebb572e26772168da802:tests/chat-history-export-retention.test.cjs > tests/chat-history-export-retention.test.cjs
-          git cat-file blob d89251331754337424c000603868fce8c3e002fa:tests/message-ai-export-lifecycle.test.cjs > tests/message-ai-export-lifecycle.test.cjs
+          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 020d874adbb2bedeb4aaf08d4fe29cb297224e59 c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 5ddbb7c1c93508f6c755f5cf556838a12249e180 d89251331754337424c000603868fce8c3e002fa 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959 9c552e419e7d1e4fb6241181cb39f3197d1e829c 201402f977ac1914b43cefbd2fdc733e3f82e2b1 9aa347e27d33a5bff33bdf95b86788a53d8f57c9
+          git read-tree "$BASE"
+          : > paths.txt
+          apply_draft() {
+            local base="$1" head="$2"; shift 2
+            git diff --binary "$base" "$head" -- "$@" > /tmp/composition.patch
+            git apply --cached --check --binary /tmp/composition.patch
+            git apply --cached --binary /tmp/composition.patch
+            git diff-tree --no-commit-id --name-only -r "$base" "$head" -- "$@" | tee -a paths.txt
+            while IFS= read -r file; do
+              [[ "$file" == tipjar.html ]] || test "$(git rev-parse ":$file")" = "$(git rev-parse "$head:$file")"
+            done < <(git diff-tree --no-commit-id --name-only -r "$base" "$head" -- "$@")
+          }
+          # #1091
+          apply_draft 1e9d37899439b4436b52be0c1243f5c51228c204 020d874adbb2bedeb4aaf08d4fe29cb297224e59
+          # #1092
+          apply_draft c182cb1024f871cd5244442fb254cbeb101ad88f 568432c61bda5b21e4c1ebb572e26772168da802 tests/chat-history-export-retention.test.cjs
+          # #1093
+          apply_draft c182cb1024f871cd5244442fb254cbeb101ad88f 5ddbb7c1c93508f6c755f5cf556838a12249e180
+          # #1094
+          apply_draft c182cb1024f871cd5244442fb254cbeb101ad88f d89251331754337424c000603868fce8c3e002fa tests/message-ai-export-lifecycle.test.cjs
+          # #1095
+          apply_draft 172e9df7ed07abebf649e4956337df398059712c 6eda4a9e66f85122b222b924eba08823d67b5959
+          # #1096
+          apply_draft 1e9d37899439b4436b52be0c1243f5c51228c204 9c552e419e7d1e4fb6241181cb39f3197d1e829c
+          # #1097
+          apply_draft 201402f977ac1914b43cefbd2fdc733e3f82e2b1 9aa347e27d33a5bff33bdf95b86788a53d8f57c9
+          test "$(sort paths.txt | uniq -d)" = "tipjar.html"
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
@@ -45,10 +69,38 @@ jobs:
               Path(name).write_bytes(combined)
               print('Owner comments + exact draft source preserved:',name)
           PY
-          node --check shared/utils/chatRetention.js
-          node --check chathistory.js
-          node --check message-ai-export.js
-          node --test tests/chat-history-export-retention.test.cjs tests/message-ai-export-lifecycle.test.cjs
+          for file in chathistory.js message-ai-export.js; do
+            sha=$(git hash-object -w "$file")
+            mode=$(git ls-tree "$BASE" "$file" | cut -d' ' -f1)
+            git update-index --cacheinfo "$mode,$sha,$file"
+            echo "$file" >> paths.txt
+          done
+          test "$(sort -u paths.txt | wc -l)" -eq 19
+          test "$(git diff --cached --name-only "$BASE" | wc -l)" -eq 19
+          git cat-file blob :tipjar.html > /tmp/combined-tipjar
+          git cat-file blob 6eda4a9e66f85122b222b924eba08823d67b5959:tipjar.html > /tmp/upgrades-tipjar
+          git cat-file blob "$BASE:tipjar.html" > /tmp/base-tipjar
+          git cat-file blob 9c552e419e7d1e4fb6241181cb39f3197d1e829c:tipjar.html > /tmp/gifts-tipjar
+          git merge-file -p /tmp/upgrades-tipjar /tmp/base-tipjar /tmp/gifts-tipjar > /tmp/independent-tipjar
+          cmp /tmp/combined-tipjar /tmp/independent-tipjar
+          echo "Composed tree: $(git write-tree)"
+          while IFS= read -r file; do
+            mkdir -p "$(dirname "$file")"
+            git cat-file blob ":$file" > "$file"
+          done < <(sort -u paths.txt)
+          for path in lite/plugins/twitchPlugin.js lite/plugins/basePlugin.js sources/twitch.js shared/session-stats.js dock.html leaderboard.html; do
+            mkdir -p "$(dirname "$path")"
+            git cat-file blob "$BASE:$path" > "$path"
+          done
+          grep -F 'const feedURL = "";' shared/utils/chatRetention.js
+          grep -F 'const publicKey = "";' shared/utils/chatRetention.js
+          for f in background.js db.js shared/utils/chatRetention.js chathistory.js message-ai-export.js sources/websocket/twitch.js sources/retake.js shared/session-stats.js; do node --check "$f"; done
+          node --input-type=module --check < lite/plugins/youtubePlugin.js
+          node --input-type=module --check < providers/twitch/chatClient.js
+          node tests/chat-retention-deferred.test.cjs
+          node --test tests/chat-retention-owner-reconciliation.test.cjs tests/chat-history-export-retention.test.cjs tests/lite-youtube-subscriber-lifecycle.test.cjs tests/message-ai-export-lifecycle.test.cjs tests/tipjar-membership-upgrades.test.cjs tests/tipjar-twitch-single-gift-count.test.cjs tests/retake-textonly.test.cjs
+          echo "Owner existing test paths:"
+          git ls-tree -r --name-only "$BASE" tests | grep -Ei '(retention|session.stats)' || true
       - name: Exercise AI export using composed real retention helper
         shell: bash
         run: |
