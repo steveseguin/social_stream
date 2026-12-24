@@ -6354,7 +6354,9 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 
 		let finishFirstTimer;
 		try {
-			const retention = retentionCheck ? await retentionCheck : null;
+			const retention = retentionCheck?.then ? await retentionCheck : retentionCheck;
+			const refreshRetention = retention?.recheck?.();
+			if (refreshRetention) await refreshRetention;
 			if (retention && pendingCapture?.cancelled) return;
 			// Skip chatter tracking for excluded messages. Keep processing them for live moderation.
 			if (!retention?.skip && message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
@@ -8810,7 +8812,7 @@ function hasTargetedMetaPayload(message) {
 async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture, retention) {
 	if (!retention && (message?.type === "twitch" || message?.type === "kick")) {
 		const check = globalThis.SSNChatRetention?.check(message, true);
-		if (check) retention = await check;
+		if (check) retention = check.then ? await check : check;
 	}
 
 	if (typeof message == "object") {
@@ -8988,6 +8990,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 
 	// Emote/pronoun/translation lookups can also yield before the first relay.
+	const refreshBeforeRelay = retention?.recheck?.();
+	if (refreshBeforeRelay) await refreshBeforeRelay;
 	if (pendingCapture && pendingCapture.cancelled) return false;
     // A local moderation decision may arrive while those lookups are pending.
     if (typeof isLocalCensorBlocked === 'function' && isLocalCensorBlocked(message)) return false;
@@ -9110,6 +9114,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 		console.error(e);
 	}
 
+	const refreshBeforeStorage = retention?.recheck?.();
+	if (refreshBeforeStorage) await refreshBeforeStorage;
 	// Keep the original for live delivery. Use the filtered copy for every log and history
 	// write because it can omit a quoted parent or be null for a viewer who opted out.
 	const saved = retention ? SSNChatRetention.storedCopy(message, retention) : message;
@@ -21210,8 +21216,8 @@ function findExistingEvents(eventType, response) {
 // expects an object; not False/Null/undefined
 async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false, retention) {
 	if (!userFiltersOnly && retention === undefined) {
-		const check = globalThis.SSNChatRetention?.check(data);
-		if (check) retention = await check;
+		const check = globalThis.SSNChatRetention?.check(data, true);
+		if (check) retention = check.then ? await check : check;
 	}
 	if (!userFiltersOnly) {
 		// Both single and batched messages can arrive with their own ID.
@@ -21423,6 +21429,8 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			data.containsBadWords = containsProfanity(data.chatmessage);
 		}
 
+		const refreshBeforeHistory = retention?.recheck?.();
+		if (refreshBeforeHistory) await refreshBeforeHistory;
 		if (!retention?.skip && chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
 			try {
 				const checkResult = await messageStoreDB.checkUserTypeExists(data.userid, data.type, data.chatname);

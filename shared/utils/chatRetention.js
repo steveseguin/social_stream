@@ -5,7 +5,6 @@
 	const storageKey = "ssn.chatRetention.v1";
 	const hashes = new Map();
 	let current;
-	let syncEnabled = false;
 
 	function parseList(value) {
 		if (!value || !Number.isSafeInteger(value.version) || value.version < 1) return;
@@ -54,7 +53,6 @@
 		const feedURL = "";
 		const publicKey = ""; // Base64 SPKI, ECDSA P-256
 		if (!feedURL || !publicKey) return;
-		syncEnabled = true;
 
 		const day = 24 * 60 * 60 * 1000;
 		const retry = 15 * 60 * 1000;
@@ -157,34 +155,42 @@
 		return hashes.get(key);
 	}
 
-	function check(row, capture = false) {
+	function check(row, watchChanges = false) {
 		const type = row && row.type;
-		if (type !== "twitch" && type !== "kick") return null;
-		const received = current?.[type];
-		// A platform's first exclusion can arrive while its message is queued. Capture
-		// the original account key before aliases, even when that platform's set is empty.
-		if (!received && !(capture && (current || syncEnabled))) return null;
+		if ((type !== "twitch" && type !== "kick") || (!current?.[type] && !watchChanges)) return null;
 		if (!(row.userid || row.username || row.chatname || row.chatmessage || row.message)) return null;
+		let received = current?.[type];
 		const author = identity(type, row.userid, row.username || row.chatname);
 		const parent = row.meta?.reply;
 		const quoted = !!(row.initial || row.reply || parent);
 		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
-		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
-			// A queued save needs permission both at receipt and at write time. Keep the getters
-			// below live so a new opt-out takes effect and resuming never backfills skipped chat.
-			const excluded = value => received?.has(value) || current?.[type]?.has(value);
-			return {
-				// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
-				get matched() { return !!key && !!excluded(key); },
-				get skip() { return !!(received || current?.[type]) && (!key || this.matched); },
-				get mode() {
-					if (!received && !current?.[type]) return "";
-					if (this.skip) return "skip";
-					// Old replies may contain a quoted message without its author's identity.
-					return quoted && (!parentHash || excluded(parentHash)) ? "reply-only" : "";
-				}
-			};
-		});
+		let key = "", parentHash = "", pending, ready = false;
+		// A queued save needs permission both at receipt and at write time. Keep the getters
+		// below live so a new opt-out takes effect and resuming never backfills skipped chat.
+		const excluded = value => received?.has(value) || current?.[type]?.has(value);
+		const decision = {
+			recheck() {
+				// A first list can arrive after capture but before a delayed write. Keep
+				// the original identity, and don't hash anything until a list applies.
+				if (!received) received = current?.[type];
+				if (!received || ready) return null;
+				if (!pending) pending = Promise.all([hash(author), hash(parentKey)]).then(values => {
+					[key, parentHash] = values;
+					ready = true;
+				});
+				return pending;
+			},
+			// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
+			get matched() { return !!key && !!excluded(key); },
+			get skip() { return !!(received || current?.[type]) && (!key || this.matched); },
+			get mode() {
+				if (this.skip) return "skip";
+				// Old replies may contain a quoted message without its author's identity.
+				return (received || current?.[type]) && quoted && (!parentHash || excluded(parentHash)) ? "reply-only" : "";
+			}
+		};
+		const hashing = decision.recheck();
+		return hashing ? hashing.then(() => decision) : decision;
 	}
 
 	// Only transmit a storage instruction, never the list, account hashes or the reason.
