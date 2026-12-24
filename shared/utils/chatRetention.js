@@ -155,30 +155,42 @@
 		return hashes.get(key);
 	}
 
-	function check(row) {
+	function check(row, watchChanges = false) {
 		const type = row && row.type;
-		if ((type !== "twitch" && type !== "kick") || !current?.[type]) return null;
+		if ((type !== "twitch" && type !== "kick") || (!current?.[type] && !watchChanges)) return null;
 		if (!(row.userid || row.username || row.chatname || row.chatmessage || row.message)) return null;
-		const received = current[type];
+		let received = current?.[type];
 		const author = identity(type, row.userid, row.username || row.chatname);
 		const parent = row.meta?.reply;
 		const quoted = !!(row.initial || row.reply || parent);
 		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
-		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
-			// A queued save needs permission both at receipt and at write time. Keep the getters
-			// below live so a new opt-out takes effect and resuming never backfills skipped chat.
-			const excluded = value => received.has(value) || current[type]?.has(value);
-			return {
-				// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
-				get matched() { return !!key && !!excluded(key); },
-				get skip() { return !key || this.matched; },
-				get mode() {
-					if (this.skip) return "skip";
-					// Old replies may contain a quoted message without its author's identity.
-					return quoted && (!parentHash || excluded(parentHash)) ? "reply-only" : "";
-				}
-			};
-		});
+		let key = "", parentHash = "", pending, ready = false;
+		// A queued save needs permission both at receipt and at write time. Keep the getters
+		// below live so a new opt-out takes effect and resuming never backfills skipped chat.
+		const excluded = value => received?.has(value) || current?.[type]?.has(value);
+		const decision = {
+			recheck() {
+				// A first list can arrive after capture but before a delayed write. Keep
+				// the original identity, and don't hash anything until a list applies.
+				if (!received) received = current?.[type];
+				if (!received || ready) return null;
+				if (!pending) pending = Promise.all([hash(author), hash(parentKey)]).then(values => {
+					[key, parentHash] = values;
+					ready = true;
+				});
+				return pending;
+			},
+			// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
+			get matched() { return !!key && !!excluded(key); },
+			get skip() { return !!(received || current?.[type]) && (!key || this.matched); },
+			get mode() {
+				if (this.skip) return "skip";
+				// Old replies may contain a quoted message without its author's identity.
+				return (received || current?.[type]) && quoted && (!parentHash || excluded(parentHash)) ? "reply-only" : "";
+			}
+		};
+		const hashing = decision.recheck();
+		return hashing ? hashing.then(() => decision) : decision;
 	}
 
 	// Only transmit a storage instruction, never the list, account hashes or the reason.
@@ -186,6 +198,25 @@
 		const mode = decision?.mode;
 		if (!mode) return row;
 		return { ...row, meta: { ...row.meta, chatStorage: mode } };
+	}
+
+	// A quote may itself contain ": ". Only strip the known prefix, allowing
+	// the same character-for-character masking and accent removal as live chat.
+	function textReplyStart(body, initial) {
+		if (!initial || typeof initial !== "string") return -1;
+		function matches(prefix) {
+			if (!prefix || !body.startsWith(": ", prefix.length)) return false;
+			for (let i = 0; i < prefix.length; i++) {
+				if (body[i] !== prefix[i] && body[i] !== "*") return false;
+			}
+			return true;
+		}
+		if (matches(initial)) return initial.length + 2;
+		if (typeof normalizeText === "function") {
+			const normalized = normalizeText(initial, false);
+			if (normalized !== initial && matches(normalized)) return normalized.length + 2;
+		}
+		return -1;
 	}
 
 	// Use this for every saved copy. A null result forbids the entire row, including
@@ -202,7 +233,11 @@
 		const body = String(row.chatmessage || row.message || "");
 		const end = row.textonly ? -1 : body.indexOf("</small></i>");
 		if (end >= 0) copy.chatmessage = body.slice(end + "</small></i>".length).trimStart();
-		else copy.chatmessage = row.reply && body.endsWith(row.reply) ? row.reply : "";
+		else if (row.reply && body.endsWith(row.reply)) copy.chatmessage = row.reply;
+		else {
+			const start = row.textonly ? textReplyStart(body, row.initial) : -1;
+			copy.chatmessage = start >= 0 ? body.slice(start) : "";
+		}
 		delete copy.message;
 		delete copy.initial;
 		delete copy.reply;
@@ -215,11 +250,12 @@
 	}
 
 	async function filterRows(rows) {
-		if (!current?.twitch && !current?.kick) return rows;
+		// A remote Dock can receive storage instructions without a local list.
+		if (!current?.twitch && !current?.kick && !rows.some(row => row?.meta?.chatStorage)) return rows;
 		const kept = [];
 		for (const row of rows) {
 			const pending = check(row);
-			const copy = pending ? storedCopy(row, await pending) : row;
+			const copy = storedCopy(row, pending ? await pending : null);
 			if (copy) kept.push(copy);
 		}
 		return kept;

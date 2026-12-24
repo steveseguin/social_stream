@@ -1,4 +1,4 @@
-name: Verify Twitch count compatibility after owner stats changes
+name: Verify retention residual after owner partial adoption
 on:
   push:
     branches: [dot/verify-six-beta-drafts-201402f]
@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Exact owner, old composition and narrowed candidate
+      - name: Exact owner and candidate with synthetic data only
         shell: bash
         run: |
           set -euo pipefail
@@ -17,25 +17,26 @@ jobs:
           git remote add origin https://github.com/steveseguin/social_stream.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 c27e9cfb91655696e792275152bab55ff8b6e476 "$GITHUB_SHA"
-          for dir in /tmp/stock /tmp/old /tmp/candidate; do
-            for file in tipjar.html providers/twitch/chatClient.js sources/twitch.js sources/websocket/twitch.js background.js lite/plugins/twitchPlugin.js lite/plugins/basePlugin.js shared/session-stats.js; do
-              ref=1e9d37899439b4436b52be0c1243f5c51228c204
-              if [[ "$dir" != /tmp/stock && "$file" =~ ^(tipjar.html|providers/twitch/chatClient.js|sources/websocket/twitch.js)$ ]]; then ref=c27e9cfb91655696e792275152bab55ff8b6e476; fi
-              if [[ "$dir" == /tmp/old && "$file" == sources/twitch.js ]]; then ref=c27e9cfb91655696e792275152bab55ff8b6e476; fi
+          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 "$GITHUB_SHA"
+          for dir in /tmp/stock /tmp/candidate; do
+            ref=1e9d37899439b4436b52be0c1243f5c51228c204
+            [[ "$dir" == /tmp/stock ]] || ref="$GITHUB_SHA"
+            for file in shared/utils/chatRetention.js background.js db.js; do
               mkdir -p "$dir/$(dirname "$file")"
               git cat-file blob "$ref:$file" > "$dir/$file"
             done
             mkdir -p "$dir/tests"
-            git cat-file blob "$GITHUB_SHA:tests/tipjar-twitch-single-gift-count.test.cjs" > "$dir/tests/tipjar-twitch-single-gift-count.test.cjs"
+            git cat-file blob "c58601ddc30603ca9d77431e8e7fa76ddb4c0a65:tests/chat-retention-deferred.test.cjs" > "$dir/tests/chat-retention-deferred.test.cjs"
+            git cat-file blob "$GITHUB_SHA:tests/chat-retention-owner-reconciliation.test.cjs" > "$dir/tests/chat-retention-owner-reconciliation.test.cjs"
           done
-          for dir in /tmp/stock /tmp/old; do
-            if node --test "$dir/tests/tipjar-twitch-single-gift-count.test.cjs" > "$dir/log" 2>&1; then
-              cat "$dir/log"; exit 1
-            fi
-            cat "$dir/log"
-          done
-          grep -F 'not ok 8 - Owner stats credits a Standard bundle once' /tmp/old/log
-          node --test /tmp/candidate/tests/tipjar-twitch-single-gift-count.test.cjs
-          node --check /tmp/candidate/sources/twitch.js
-          node --check /tmp/candidate/sources/websocket/twitch.js
+          if node /tmp/stock/tests/chat-retention-deferred.test.cjs >/tmp/stock-old.log 2>&1; then cat /tmp/stock-old.log; exit 1; fi
+          cat /tmp/stock-old.log
+          if node --test /tmp/stock/tests/chat-retention-owner-reconciliation.test.cjs >/tmp/stock-new.log 2>&1; then cat /tmp/stock-new.log; exit 1; fi
+          cat /tmp/stock-new.log
+          grep -F 'not ok 1 - first exclusion during direct DB wrapper' /tmp/stock-new.log
+          grep -F 'ok 2 - owner remote storage instructions' /tmp/stock-new.log
+          node /tmp/candidate/tests/chat-retention-deferred.test.cjs
+          node --test /tmp/candidate/tests/chat-retention-owner-reconciliation.test.cjs
+          for f in background.js db.js shared/utils/chatRetention.js; do node --check "/tmp/candidate/$f"; done
+          grep -F 'const feedURL = "";' /tmp/candidate/shared/utils/chatRetention.js
+          grep -F 'const publicKey = "";' /tmp/candidate/shared/utils/chatRetention.js

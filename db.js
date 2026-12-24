@@ -295,6 +295,8 @@ class MessageStoreDB {
         const db = await this.ensureDB();
         // A list update can arrive while the database is opening. Check again before inserting.
         if (retention) {
+            const check = retention.recheck?.();
+            if (check) await check;
             message = SSNChatRetention.storedCopy(message, retention);
             if (!message) return null;
         }
@@ -794,6 +796,12 @@ async function getLastMessagesDB(limit = 10) {
 // Compatibility function for addMessageDB
 async function addMessageDB(message, retention) {
     if (settings?.disableDB) return null;
+    // Direct writes can bypass the capture path. Pass the same live decision
+    // through the database and the points hooks before waiting for IndexedDB.
+    if (!retention && (message?.type === "twitch" || message?.type === "kick")) {
+        const check = globalThis.SSNChatRetention?.check(message, true);
+        if (check) retention = await check;
+    }
     return await messageStoreDB.addMessage(message, retention);
 }
 
