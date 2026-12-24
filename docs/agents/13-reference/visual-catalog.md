@@ -796,7 +796,7 @@ All accept `session`, `password`, `source`, `save` and `run`. Use a new run name
 
 ### Pets
 
-Choose **Wake on** in [Stream pets](../../../overlays/editor.html?t=pets&wake=donations), Nap corner, Cartoon cat or Clover. **Donations only** includes tips, Super Chats, Super Stickers, Bits and paid gifts. Enter an SSN session ID for live viewer events. Use **Custom** for separate reactions to subscriptions, follows, commands, other events or a timer. OBS events and timers work without a session. Use **Test** beside a custom event to preview its reaction.
+Choose **Wake on** in [Stream pets](../../../overlays/editor.html?t=pets&wake=donations), Nap corner, Cartoon cat, Pip the little owl or Clover. **Donations only** includes tips, Super Chats, Super Stickers, Bits and paid gifts. Enter an SSN session ID for live viewer events. Use **Custom** for separate reactions to subscriptions, follows, commands, other events or a timer. OBS events and timers work without a session. Use **Test** beside a custom event to preview its reaction.
 
 **Play on** uses the same controls for Seasonal corner visitors, Character parade, Santa's sleigh fly-by and the dog in [Lane three](../../../overlays/editor.html?t=pixelscenes&scene=flamingo). Other pixel scenes keep their usual routines.
 
@@ -811,6 +811,12 @@ Choose **Wake on** in [Stream pets](../../../overlays/editor.html?t=pets&wake=do
 - A willow ball stays for six hours. A gift worth US$5, one gifted sub, or three paid interactions from the same viewer in seven days earns a plush radish. US$15, three gifted subs, or five paid interactions earn a patchwork quilt. The radish and quilt last seven days. US$50 or ten gifted subs earn a wicker bed for fourteen days.
 - Clover plays with her toys, sleeps in her bed and occasionally thinks of a giver by name. The plush and bedding look worn in their final third. A smaller gift leaves the better item in place. Turn off **Show viewer names** to hide dedications and name bubbles.
 - Controls `session`, `password`, `donation`, `bits`, `sub`, `gift`, `follow`, `names`, `hints`
+
+**Pip the little owl** (`owl`) [Editor](../../../overlays/editor.html?t=owl) / [overlays/templates/owl.js](../../../overlays/templates/owl.js)
+
+- Pip tilts his head on scene changes and flutters his wings when you go live. Use **Custom** to add a wink or follow a firefly. Turn off **Branch** to perch Pip on a frame.
+- Controls `light`, `size`, `corner`, `branch`, `sleepy`
+- Presets Pip at dusk, Moonlit perch
 
 **Nap corner** (`napcorner`) [Editor](../../../overlays/editor.html?t=napcorner) / [overlays/templates/party.js](../../../overlays/templates/party.js)
 

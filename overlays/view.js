@@ -153,7 +153,7 @@
 		sceneVisible(d.name);
 		if (cfg.replay && !ctx.hosted) {
 			// A redraw removes the original scene listener before it sees this change.
-			if (def.petActions && cfg.wake) ctx.replayScene = d;
+			if (def.petActions && (cfg.wake || def.cornerPet)) ctx.replayScene = d;
 			draw();
 			delete ctx.replayScene;
 		}

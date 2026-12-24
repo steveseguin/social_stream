@@ -236,6 +236,8 @@ jobs:
             --exclude='/.github/' \
             --exclude='/.githooks/' \
             --exclude='/node_modules/' \
+            --exclude='viewer-privacy/' \
+            --exclude='ssn-viewer-privacy/' \
             --exclude='/scripts/' \
             --exclude='/tests/' \
             --exclude='/tmp/' \
@@ -261,6 +263,8 @@ jobs:
             --exclude='/.github/' \
             --exclude='/.githooks/' \
             --exclude='/node_modules/' \
+            --exclude='viewer-privacy/' \
+            --exclude='ssn-viewer-privacy/' \
             --exclude='/scripts/' \
             --exclude='/tests/' \
             --exclude='/tmp/' \

@@ -42,7 +42,7 @@
 		var group = id === "pets" ? "Behaviour" : "Triggers";
 		var fields = [
 			{ key: "wake", label: normal ? "Play on" : "Wake on", type: "select", group: group, default: "",
-				options: [["", normal || (id === "pets" ? "OBS and timer" : id === "clover" ? "Viewer rewards" : "Original animation")],
+				options: [["", normal || (id === "pets" ? "OBS and timer" : id === "clover" ? "Viewer rewards" : d.cornerPet ? "Scene changes and going live" : "Original animation")],
 					["donations", "Donations only"], ["custom", "Custom"]] }
 		];
 		if (id !== "clover") fields.push(
@@ -61,6 +61,8 @@
 		d.fields.splice.apply(d.fields, [Math.max(0, at), 0].concat(fields));
 	}
 	setup("pets", [["party","Celebrate"],["play","Play"],["zoomies","Zoomies"],["wave","Wave"],["watch","Watch"],["nap","Nap"],["hide","Hide"]]);
+	setup("owl", [["flutter","Flutter wings"],["listen","Tilt head"],["wink","Wink"],["firefly","Follow a firefly"]]);
+	setup("fox", [["nuzzle","Tail hug"],["listen","Perk ears"],["paw","Wave a paw"],["leaf","Catch a leaf"]]);
 	setup("napcorner", [["lift","Look up"],["perk","Perk up"]]);
 	setup("cat", [["look","Look up"],["sit","Sit up"],["peek","Peek"]]);
 	setup("clover", [["treat","Feed Clover"],["toy","Play with a toy"],["pet","Head rub"],["hop","Happy hop"]]);

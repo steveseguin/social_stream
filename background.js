@@ -6155,7 +6155,7 @@ async function processIncomingMessage(message, sender = null, wordDecision) {
 
 async function processCapturedMessage(message, sender, pendingCapture, wordDecision) {
 	// Resolve the source identity before aliases, hidden names or event flows can change it.
-	const retentionCheck = globalThis.SSNChatRetention?.check(message);
+	const retentionCheck = globalThis.SSNChatRetention?.check(message, true);
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
@@ -8808,8 +8808,8 @@ function hasTargetedMetaPayload(message) {
 }
 
 async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture, retention) {
-	if (!retention && globalThis.SSNChatRetention?.version) {
-		const check = globalThis.SSNChatRetention?.check(message);
+	if (!retention && (message?.type === "twitch" || message?.type === "kick")) {
+		const check = globalThis.SSNChatRetention?.check(message, true);
 		if (check) retention = await check;
 	}
 

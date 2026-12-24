@@ -626,7 +626,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				more.open = expanded.has(r);
 				more.ontoggle = function () { if (more.open) expanded.add(r); else expanded.delete(r); };
 				var bubble, timing;
-				if (/^(pets|cat|napcorner)$/.test(def.id)) {
+				if (def.cornerPet || /^(pets|cat|napcorner)$/.test(def.id)) {
 					bubble = input(more, "text", "Bubble (optional)", null, "");
 					bubble.placeholder = "Thanks {name}!";
 					bubble.title = "Use {name} for the viewer and {amount} for the donation.";

@@ -794,6 +794,12 @@ async function getLastMessagesDB(limit = 10) {
 // Compatibility function for addMessageDB
 async function addMessageDB(message, retention) {
     if (settings?.disableDB) return null;
+    // Direct writes can bypass the capture path. Pass the same live decision
+    // through the database and the points hooks before waiting for IndexedDB.
+    if (!retention && (message?.type === "twitch" || message?.type === "kick")) {
+        const check = globalThis.SSNChatRetention?.check(message, true);
+        if (check) retention = await check;
+    }
     return await messageStoreDB.addMessage(message, retention);
 }
 
