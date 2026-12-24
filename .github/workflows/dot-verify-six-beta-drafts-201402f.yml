@@ -1,15 +1,15 @@
-name: Verify Retake literal text capture (scratch only)
+name: Verify Twitch count compatibility after owner stats changes
 on:
   push:
     branches: [dot/verify-six-beta-drafts-201402f]
 permissions:
   contents: read
 jobs:
-  exact-source:
+  exact:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Exact before and after, actual IIFE and dock encoding
+      - name: Exact owner, old composition and narrowed candidate
         shell: bash
         run: |
           set -euo pipefail
@@ -17,21 +17,25 @@ jobs:
           git remote add origin https://github.com/steveseguin/social_stream.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin 201402f977ac1914b43cefbd2fdc733e3f82e2b1 "$GITHUB_SHA"
-          for dir in /tmp/stock /tmp/candidate; do
-            ref=201402f977ac1914b43cefbd2fdc733e3f82e2b1
-            [[ "$dir" == "/tmp/stock" ]] || ref="$GITHUB_SHA"
-            mkdir -p "$dir/sources" "$dir/tests"
-            git cat-file blob "$ref:sources/retake.js" > "$dir/sources/retake.js"
-            git cat-file blob "201402f977ac1914b43cefbd2fdc733e3f82e2b1:dock.html" > "$dir/dock.html"
-            git cat-file blob "$GITHUB_SHA:tests/retake-textonly.test.cjs" > "$dir/tests/retake-textonly.test.cjs"
+          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 c27e9cfb91655696e792275152bab55ff8b6e476 "$GITHUB_SHA"
+          for dir in /tmp/stock /tmp/old /tmp/candidate; do
+            for file in tipjar.html providers/twitch/chatClient.js sources/twitch.js sources/websocket/twitch.js background.js lite/plugins/twitchPlugin.js lite/plugins/basePlugin.js shared/session-stats.js; do
+              ref=1e9d37899439b4436b52be0c1243f5c51228c204
+              if [[ "$dir" != /tmp/stock && "$file" =~ ^(tipjar.html|providers/twitch/chatClient.js|sources/websocket/twitch.js)$ ]]; then ref=c27e9cfb91655696e792275152bab55ff8b6e476; fi
+              if [[ "$dir" == /tmp/old && "$file" == sources/twitch.js ]]; then ref=c27e9cfb91655696e792275152bab55ff8b6e476; fi
+              mkdir -p "$dir/$(dirname "$file")"
+              git cat-file blob "$ref:$file" > "$dir/$file"
+            done
+            mkdir -p "$dir/tests"
+            git cat-file blob "$GITHUB_SHA:tests/tipjar-twitch-single-gift-count.test.cjs" > "$dir/tests/tipjar-twitch-single-gift-count.test.cjs"
           done
-          if node --test /tmp/stock/tests/retake-textonly.test.cjs > /tmp/stock.log 2>&1; then
-            cat /tmp/stock.log
-            exit 1
-          fi
-          cat /tmp/stock.log
-          grep -Fx '# fail 3' /tmp/stock.log
-          grep -Fx '# pass 2' /tmp/stock.log
-          node --check /tmp/candidate/sources/retake.js
-          node --test /tmp/candidate/tests/retake-textonly.test.cjs
+          for dir in /tmp/stock /tmp/old; do
+            if node --test "$dir/tests/tipjar-twitch-single-gift-count.test.cjs" > "$dir/log" 2>&1; then
+              cat "$dir/log"; exit 1
+            fi
+            cat "$dir/log"
+          done
+          grep -F 'not ok 8 - Owner stats credits a Standard bundle once' /tmp/old/log
+          node --test /tmp/candidate/tests/tipjar-twitch-single-gift-count.test.cjs
+          node --check /tmp/candidate/sources/twitch.js
+          node --check /tmp/candidate/sources/websocket/twitch.js

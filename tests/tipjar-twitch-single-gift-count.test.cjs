@@ -176,10 +176,10 @@ test("WebSocket native single-recipient notice counts one even with translated w
 
 test("Standard single gift is one through capture and the display alias relay path", () => {
     const row = relayDisplay(standardGift("Viewer gifted a Tier 2 Sub to 10subs!"));
-    assert.equal(row.giftCount, 1);
+    assert.equal(row.giftCount, undefined);
     assertOne(row, 10);
     const ordinary = standardGift("Viewer gifted a Sub to NormalUser!");
-    assert.equal(ordinary.giftCount, 1);
+    assert.equal(ordinary.giftCount, undefined);
     assertOne(ordinary);
 });
 
@@ -232,10 +232,10 @@ test("Owner lower-case gift classification, explicit bundle count and renewal re
     const single = standardGift("Viewer gifted a tier 2 sub to 20subs!", "Viewer", "ABONNIERT");
     assert.equal(single.event, "subscription_gift");
     assert.equal(single.membership, "ABONNIERT");
-    assert.equal(single.giftCount, 1);
+    assert.equal(single.giftCount, undefined);
     assertOne(single, 10);
     const numeric = standardGift("Viewer gifted 1 Tier 3 subscription to 7subs!");
-    assert.equal(numeric.giftCount, 1);
+    assert.equal(numeric.giftCount, undefined);
     assertOne(numeric, 25);
     const multi = standardGift("Viewer gifted 5 tier 2 subs to this channel!");
     assert.equal(multi.event, "subscription_gift");
@@ -248,4 +248,32 @@ test("Owner lower-case gift classification, explicit bundle count and renewal re
     assert.equal(renewal.event, "resub");
     assert.equal(renewal.meta.cumulativeMonths, 12);
     assert.equal(renewal.giftCount, undefined);
+});
+
+// Owner's new counters must distinguish unstructured Standard recipient notices
+// from independent explicit purchases: adding giftCount here bypasses suppression.
+test("Owner stats credits a Standard bundle once, not each following recipient", () => {
+    const stats = require("../shared/session-stats.js");
+    const counter = stats.create({getUSD: () => 0, now: () => 10000});
+    const bundle = standardGift("Viewer is gifting 2 Tier 2 Subs");
+    const first = standardGift("Viewer gifted a Tier 2 Sub to 10subs!");
+    const second = standardGift("Viewer gifted a Tier 2 Sub to 20subs!");
+    assert.equal(counter.record(bundle).gifted, 2);
+    assert.equal(counter.record(first), null);
+    assert.equal(counter.record(second), null);
+    assert.equal(counter.read().subs, 2);
+    assert.equal(counter.record(standardGift("Viewer gifted a Tier 2 Sub to 30subs!")).gifted, 1);
+    assert.equal(counter.read().subs, 3);
+    const tip = overlay(["skiptwitchgiftbatches"]);
+    tip.sendMoney(bundle); tip.sendMoney(first); tip.sendMoney(second);
+    assert.deepEqual(tip.money, [{count: 1, amount: 10, estimated: true}, {count: 1, amount: 10, estimated: true}]);
+});
+test("Owner stats keeps independent structured native gift counts", async () => {
+    const stats = require("../shared/session-stats.js");
+    const counter = stats.create({getUSD: () => 0, now: () => 10000});
+    counter.record(standardGift("Viewer is gifting 2 Tier 2 Subs"));
+    const native = await liteGift({...nativeGift("10subs"), chatmessage: "Viewer gifted a Tier 2 Sub to 10subs!"});
+    assert.equal(native.giftCount, 1);
+    assert.equal(counter.record(native).gifted, 1);
+    assert.equal(counter.read().subs, 3);
 });
