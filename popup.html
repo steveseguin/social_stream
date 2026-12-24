@@ -17223,6 +17223,9 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="spotlight-cardseconds" data-translate="spotlight-seconds">Card duration (seconds)</label>
                                     </div>
                                 </details>
+                                <a class="popup-guide-link" href="https://socialstream.ninja/docs/overlay-template-quick-start.html#spotlight-chat" target="_blank" rel="noopener" data-translate="ninja-setup-guide">Setup guide</a>
+                            </div>
+                            <div class="overlay-config-section popup-settings-panel" id="chat-speech-config" style="display: none;">
                                 <details class="popup-subsection"><summary data-translate="text-to-speech">Text-to-speech</summary>
                                     <div class="textInputContainer">
                                         <select class="textInput" id="spotlight-spotlightspeech" data-optionparam30="spotlightspeech">
@@ -17231,6 +17234,14 @@ details.wrapper[open] > .collapsible-text {
                                             <option value="chat" data-translate="spotlight-chat-tips">Chat and tips</option>
                                         </select>
                                         <label for="spotlight-spotlightspeech" data-translate="spotlight-speech">Read aloud</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="chat-read-aloud" data-optionparam30="chatspeech">
+                                            <option value="off" data-translate="popup-stream-off">Off</option>
+                                            <option value="tips" data-translate="spotlight-tips">Tips only</option>
+                                            <option value="chat" data-translate="spotlight-chat-tips">Chat and tips</option>
+                                        </select>
+                                        <label for="chat-read-aloud" data-translate="spotlight-speech">Read aloud</label>
                                     </div>
                                     <div class="textInputContainer">
                                         <select class="textInput" id="spotlight-ttsprovider" data-optionparam30="ttsprovider">
@@ -17298,7 +17309,6 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="allowVoiceCommands30" data-translate="allowvoicecommands">Allow risky voice commands</label>
                                     </div>
                                 </details>
-                                <a class="popup-guide-link" href="https://socialstream.ninja/docs/overlay-template-quick-start.html#spotlight-chat" target="_blank" rel="noopener" data-translate="ninja-setup-guide">Setup guide</a>
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
@@ -19696,7 +19706,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=8"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=13"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>

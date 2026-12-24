@@ -13,7 +13,7 @@ var ChatOverlayEditor = (function () {
         "cardbg namecolor textcolor noborder bold shadow").split(" ");
     var live = ("server server2 server3 localserver localserverport v label transparent css cssb64 b64css base64css cssbase64 onlytype hidetype " +
         "filterevents hideallevents hideevents hideeventsfrom showonlyevents onlyfrom hidefrom " +
-        "spotlightspeech ttsprovider voice lang rate pitch espeakvoice espeakspeed espeakpitch pipervoice piperspeed volume ttsquick").split(" ");
+        "chatspeech spotlightspeech ttsprovider voice lang rate pitch espeakvoice espeakspeed espeakpitch pipervoice piperspeed volume ttsquick").split(" ");
 
     function supported(path) {
         return /^(themes\/(compact-(classic|clean|glass)|vertical-chat)|stream-chat)\.html(\?|$)/.test(path);

@@ -5144,6 +5144,14 @@ function syncChatOverlayTemplateConfig(templatePath) {
     section.style.display = "none";
   });
 
+  const speech = document.getElementById("chat-speech-config");
+  if (speech && ChatOverlayEditor.supported(templatePath)) {
+    speech.style.display = "block";
+    const spotlight = normalizedPath === "stream-chat.html";
+    document.getElementById("spotlight-spotlightspeech").parentNode.hidden = !spotlight;
+    document.getElementById("chat-read-aloud").parentNode.hidden = spotlight;
+  }
+
   // Show common controls only for themes that support them.
   const commonSection = document.getElementById("common-overlay-config");
   if (commonSection && CHAT_OVERLAY_COMMON_SUPPORT.has(normalizedPath)) {
@@ -5234,12 +5242,17 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   } else {
     templateParams.delete("spotlightmotion");
   }
+  // Old Compact and Vertical links can contain Spotlight options. Keep the
+  // two Read aloud switches independent, even when switching presets.
+  const readAloud = document.getElementById("chat-read-aloud");
+  const chatSpeech = readAloud && !spotlight && ChatOverlayEditor.supported(templatePath);
+  if (spotlight) useField("spotlightspeech", "spotlight-spotlightspeech");
+  else templateParams.delete("spotlightspeech");
+  if (chatSpeech && readAloud.value !== "off") templateParams.set("chatspeech", readAloud.value);
+  else templateParams.delete("chatspeech");
   const allowVoiceCommands = document.getElementById("allowVoiceCommands30");
-  if (spotlight && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
+  if ((spotlight || chatSpeech) && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
   else templateParams.delete("allowvoicecommands");
-  if (spotlight && !templateParams.has("spotlightspeech")) {
-    templateParams.set("spotlightspeech", "off");
-  }
   // Keep Homepage Chat's saved layout out of the other compact styles.
   const homeOptions = document.getElementById("homepage-chat-options");
   if (homeOptions) {
