@@ -1,4 +1,4 @@
-name: Verify retention residual after owner partial adoption
+name: Verify refreshed retention with history and AI export drafts
 on:
   push:
     branches: [dot/verify-six-beta-drafts-201402f]
@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Exact owner and candidate with synthetic data only
+      - name: Exact current helper and previously reconciled export patches
         shell: bash
         run: |
           set -euo pipefail
@@ -17,26 +17,64 @@ jobs:
           git remote add origin https://github.com/steveseguin/social_stream.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 c58601ddc30603ca9d77431e8e7fa76ddb4c0a65 "$GITHUB_SHA"
-          for dir in /tmp/stock /tmp/candidate; do
-            ref=1e9d37899439b4436b52be0c1243f5c51228c204
-            [[ "$dir" == /tmp/stock ]] || ref="$GITHUB_SHA"
-            for file in shared/utils/chatRetention.js background.js db.js; do
-              mkdir -p "$dir/$(dirname "$file")"
-              git cat-file blob "$ref:$file" > "$dir/$file"
-            done
-            mkdir -p "$dir/tests"
-            git cat-file blob "c58601ddc30603ca9d77431e8e7fa76ddb4c0a65:tests/chat-retention-deferred.test.cjs" > "$dir/tests/chat-retention-deferred.test.cjs"
-            git cat-file blob "$GITHUB_SHA:tests/chat-retention-owner-reconciliation.test.cjs" > "$dir/tests/chat-retention-owner-reconciliation.test.cjs"
-          done
-          if node /tmp/stock/tests/chat-retention-deferred.test.cjs >/tmp/stock-old.log 2>&1; then cat /tmp/stock-old.log; exit 1; fi
-          cat /tmp/stock-old.log
-          if node --test /tmp/stock/tests/chat-retention-owner-reconciliation.test.cjs >/tmp/stock-new.log 2>&1; then cat /tmp/stock-new.log; exit 1; fi
-          cat /tmp/stock-new.log
-          grep -F 'not ok 1 - first exclusion during direct DB wrapper' /tmp/stock-new.log
-          grep -F 'ok 2 - owner remote storage instructions' /tmp/stock-new.log
-          node /tmp/candidate/tests/chat-retention-deferred.test.cjs
-          node --test /tmp/candidate/tests/chat-retention-owner-reconciliation.test.cjs
-          for f in background.js db.js shared/utils/chatRetention.js; do node --check "/tmp/candidate/$f"; done
-          grep -F 'const feedURL = "";' /tmp/candidate/shared/utils/chatRetention.js
-          grep -F 'const publicKey = "";' /tmp/candidate/shared/utils/chatRetention.js
+          git fetch --no-tags --depth=1 --filter=blob:none origin 1e9d37899439b4436b52be0c1243f5c51228c204 020d874adbb2bedeb4aaf08d4fe29cb297224e59 568432c61bda5b21e4c1ebb572e26772168da802 d89251331754337424c000603868fce8c3e002fa c182cb1024f871cd5244442fb254cbeb101ad88f
+          mkdir -p shared/utils tests
+          git cat-file blob 020d874adbb2bedeb4aaf08d4fe29cb297224e59:shared/utils/chatRetention.js > shared/utils/chatRetention.js
+          git cat-file blob 568432c61bda5b21e4c1ebb572e26772168da802:tests/chat-history-export-retention.test.cjs > tests/chat-history-export-retention.test.cjs
+          git cat-file blob d89251331754337424c000603868fce8c3e002fa:tests/message-ai-export-lifecycle.test.cjs > tests/message-ai-export-lifecycle.test.cjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def git(ref, path):
+              return subprocess.check_output(['git','cat-file','blob',ref+':'+path])
+          for name, draft, anchor, comments in [
+            ('chathistory.js', '568432c61bda5b21e4c1ebb572e26772168da802', '            const rows = retention ? await retention.filterRows(batch) : batch;', [
+              '            // A viewer can opt out after the history snapshot opens. Filter every format here',
+              '            // and discard the whole export if a list change makes earlier batches stale.']),
+            ('message-ai-export.js','d89251331754337424c000603868fce8c3e002fa', '                    var check = SSNChatRetention.check(value);', [
+              '                    // Filter before building prompts. A skipped message could otherwise appear in another viewer\'s context.'])
+          ]:
+              owner, baseline, candidate = git('1e9d37899439b4436b52be0c1243f5c51228c204',name), git('c182cb1024f871cd5244442fb254cbeb101ad88f',name), git(draft,name)
+              nl = b'\r\n' if b'\r\n' in owner else b'\n'
+              comment = nl.join(x.encode() for x in comments)+nl
+              anchor = anchor.encode()
+              assert owner.count(comment)==1 and owner.replace(comment,b'',1)==baseline
+              assert candidate.count(anchor)==1 and comment not in candidate
+              combined=candidate.replace(anchor,comment+anchor,1)
+              assert combined.replace(comment,b'',1)==candidate
+              Path(name).write_bytes(combined)
+              print('Owner comments + exact draft source preserved:',name)
+          PY
+          node --check shared/utils/chatRetention.js
+          node --check chathistory.js
+          node --check message-ai-export.js
+          node --test tests/chat-history-export-retention.test.cjs tests/message-ai-export-lifecycle.test.cjs
+      - name: Exercise AI export using composed real retention helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('tests/message-ai-export-lifecycle.test.cjs')
+          t = p.read_text()
+          old = '    const retention = { version: 1 };'
+          new = """    const storage = new Map();
+              const retentionWindow = { addEventListener() {} };
+              vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../shared/utils/chatRetention.js"), "utf8"), {
+                  window: retentionWindow,
+                  localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
+                  crypto: require("node:crypto").webcrypto, TextEncoder
+              });
+              const retention = retentionWindow.SSNChatRetention;
+              assert.equal(retention.install({version: 1, twitch: [], kick: [], empty: true}), true);"""
+          assert t.count(old) == 1
+          t = t.replace(old, new)
+          old = '        sends, downloads, delays, retention, node, timers,'
+          assert t.count(old) == 1
+          t = t.replace(old, old + '\n        installList(version) { assert.equal(retention.install({version, twitch: ["ab".repeat(32)], kick: []}), true); },')
+          old = 'page.retention.version = 2;'
+          assert t.count(old) == 4
+          t = t.replace(old, 'page.installList(2);')
+          p.with_name('message-ai-export-lifecycle-real-list.test.cjs').write_text(t)
+          PY
+          node --test tests/message-ai-export-lifecycle-real-list.test.cjs
