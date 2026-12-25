@@ -842,7 +842,7 @@
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
                                 <td>An individual gift notice, including "gifted a Tier 1 sub".</td>
-                                <td><code>chatmessage</code> includes the recipient when shown. <code>membership</code> uses the subscriber label.</td>
+                                <td><code>chatmessage</code> includes the recipient when shown. <code>membership</code> uses the subscriber label. Standard individual recipient notices rely on their text so counters can match them against a previously credited bundle.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
@@ -932,7 +932,7 @@
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
                                 <td><code>channel.subscription.gift</code> or USERNOTICE <code>msg-id=subgift</code>.</td>
-                                <td><code>meta</code> exposes gifted total and tier; <code>chatmessage</code> summarizes the action.</td>
+                                <td>EventSub exposes gifted total and tier; individual IRC <code>subgift</code>/<code>anonsubgift</code> notices carry <code>giftCount: 1</code> in WebSocket capture and Lite. <code>chatmessage</code> summarizes the action.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>
