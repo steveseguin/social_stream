@@ -242,9 +242,7 @@ class MessageStoreDB {
         if (retention === undefined && (message?.type === "twitch" || message?.type === "kick")) {
             retention = await globalThis.SSNChatRetention?.check(message, true);
         }
-        // An exclusion can arrive before the transaction commits.
-        const id = await this.addMessageRecord(message, false, retention);
-        return retention?.matched ? null : id;
+        return await this.addMessageRecord(message, false, retention);
     }
 
     async addMigratedMessage(message, migrationSource = null) {
@@ -300,29 +298,93 @@ class MessageStoreDB {
 	async addMessageRecord(message, preserveTimestamp, retention) {
         const db = await this.ensureDB();
         // A list update can arrive while the database is opening. Check again before inserting.
+        let storedMessage = message;
+        let initialDecision = null;
         if (retention) {
-            message = SSNChatRetention.storedCopy(message, retention);
-            if (!message) return null;
+            storedMessage = SSNChatRetention.storedCopy(message, retention);
+            if (!storedMessage) return null;
+            initialDecision = {
+                matched: !!retention.matched,
+                parentMatched: !!retention.parentMatched,
+                unverified: retention.unverified || ""
+            };
         }
         this.syncRetentionCacheMode();
-        const messageData = this.createMessageRecord(message, preserveTimestamp);
+        const messageData = this.createMessageRecord(storedMessage, preserveTimestamp);
 
         return new Promise((resolve, reject) => {
             // Lookups in one batch finish together. Group their inserts within this
             // microtask, while resolving each caller only after its record commits.
             const tracking = usesChatterHistory();
-            const groupWrites = tracking && message.chatname && message.chatmessage;
+            const groupWrites = tracking && storedMessage.chatname && storedMessage.chatmessage;
             const tx = this.historyTransaction(db, 'readwrite', groupWrites);
             const store = tx.objectStore(this.storeName);
             const request = store.add(messageData);
+            let rejected = false;
+            let removedInTransaction = false;
+            let abortedForRejection = false;
+
+            const decisionChanged = () => {
+                if (!retention) return false;
+                if (!SSNChatRetention.storedCopy(message, retention)) return true;
+                return !!retention.matched !== initialDecision.matched ||
+                    !!retention.parentMatched !== initialDecision.parentMatched ||
+                    (retention.unverified || "") !== initialDecision.unverified;
+            };
+
+            const removeRejectedRecord = () => {
+                if (removedInTransaction) {
+                    resolve(null);
+                    return;
+                }
+                this.deleteMessageRecord(db, request.result).then(
+                    () => resolve(null),
+                    error => reject(error)
+                );
+            };
+
+            request.onsuccess = () => {
+                if (!decisionChanged()) return;
+                rejected = true;
+                if (typeof store.delete !== 'function') {
+                    // Aborting is safe only when this write owns the transaction.
+                    if (!groupWrites && typeof tx.abort === 'function') {
+                        abortedForRejection = true;
+                        try {
+                            tx.abort();
+                            return;
+                        } catch (_) {
+                            abortedForRejection = false;
+                        }
+                    }
+                    return;
+                }
+                try {
+                    const deleteRequest = store.delete(request.result);
+                    removedInTransaction = true;
+                    if (deleteRequest) {
+                        deleteRequest.onerror = event => {
+                            if (event && typeof event.preventDefault === 'function') event.preventDefault();
+                            removedInTransaction = false;
+                        };
+                    }
+                } catch (_) {
+                    removedInTransaction = false;
+                }
+            };
 
             tx.addEventListener('complete', () => {
                 if (request.error) return;
+                if (rejected || decisionChanged()) {
+                    rejected = true;
+                    removeRejectedRecord();
+                    return;
+                }
                 // Get the auto-generated ID from the request
                 messageData.id = request.result;
-                message.idx = request.result;
+                storedMessage.idx = request.result;
                 this.updateCache(messageData);
-                
+
                 // No chatter bookkeeping while detection is off. Discard stale
                 // entries once if tracking was switched off between messages.
                 if (!tracking) {
@@ -351,9 +413,33 @@ class MessageStoreDB {
                 if (groupWrites) event.preventDefault();
                 reject(request.error);
             };
-            tx.addEventListener('abort', () => reject(tx.error || new Error('Chat message save was aborted')));
+            tx.addEventListener('abort', () => {
+                if (abortedForRejection) {
+                    resolve(null);
+                    return;
+                }
+                reject(tx.error || new Error('Chat message save was aborted'));
+            });
         });
     }
+
+    // Remove only this rejected record; first-timer batches share one transaction.
+    deleteMessageRecord(db, id) {
+        return new Promise((resolve, reject) => {
+            let tx;
+            try {
+                tx = this.historyTransaction(db, 'readwrite');
+                tx.objectStore(this.storeName).delete(id);
+            } catch (error) {
+                reject(error);
+                return;
+            }
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('Failed to remove rejected chat message'));
+            tx.onabort = () => reject(tx.error || new Error('Rejected chat message removal was aborted'));
+        });
+    }
+
 
 	async updateMessage(idx, updatedResponse) {
 		if (!idx || !updatedResponse) return null;
