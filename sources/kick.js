@@ -1,5 +1,17 @@
 (async function () {
 	
+	// Kick's message list is visible in the page world. The extension only
+	// requests the reference for a visible reply. SSApp reads the list directly.
+	if (typeof chrome === "undefined" || !chrome.runtime?.id) {
+		document.addEventListener("ssn-kick-read-reply", function (event) {
+			var row = event.target;
+			if (!row.matches?.("#chatroom-messages [data-index]")) return;
+			var parent = getKickRowReply(row);
+			if (parent) row.setAttribute("data-ssn-kick-reply", JSON.stringify(parent));
+		});
+		return;
+	}
+
 	// Function to rewrite old Kick URLs to new format
 	function rewriteKickUrl(url) {
 		const parsed = parseKickUrl(url);
@@ -202,7 +214,9 @@
 		});
 	}
 	
-	// Implement LRU cache for user profiles to prevent memory leaks
+	// Avatar lookups run before viewer opt-outs. Keep profiles in memory only.
+	try { localStorage.removeItem("kick_user_profiles_cache"); } catch (e) {} // Older versions saved this cache.
+	const CACHE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 	var cachedUserProfiles = new Map();
 	var maxCachedProfiles = 10000; // Limit to 10,000 profiles
 	var kickAvatarWaits = new Map();
@@ -302,45 +316,6 @@
 		url: window.location.href,
 		isPopoutChat: window.location.href.indexOf("/popout/") !== -1
 	});
-
-	// Persistent cache configuration
-	const CACHE_KEY = 'kick_user_profiles_cache';
-	const CACHE_EXPIRY_DAYS = 7;
-	const CACHE_EXPIRY_MS = CACHE_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
-
-	function normalizeCacheEntry(entry) {
-		if (!entry) {
-			return null;
-		}
-		if (typeof entry === 'string') {
-			return {
-				profilePic: entry,
-				timestamp: 0,
-				pending: false
-			};
-		}
-		if (typeof entry === 'object') {
-			return {
-				profilePic: typeof entry.profilePic === 'string' ? entry.profilePic : '',
-				timestamp: typeof entry.timestamp === 'number' ? entry.timestamp : 0,
-				pending: Boolean(entry.pending)
-			};
-		}
-		return null;
-	}
-
-	function isCacheEntryFresh(entry) {
-		if (!entry) {
-			return false;
-		}
-		if (!entry.profilePic) {
-			return false;
-		}
-		if (!entry.timestamp) {
-			return false;
-		}
-		return (Date.now() - entry.timestamp) < CACHE_EXPIRY_MS;
-	}
 
 	function isKickChatTransportUrl(url) {
 		var value = String(url || "").toLowerCase();
@@ -505,152 +480,14 @@
 		} catch (e) {}
 	}
 	
-	// Load cached profiles from localStorage on startup
-	function loadCachedProfiles() {
-		try {
-			const stored = localStorage.getItem(CACHE_KEY);
-			if (stored) {
-				const data = JSON.parse(stored);
-				const now = Date.now();
-				
-				// Filter out expired entries and convert back to Map
-				Object.entries(data).forEach(([username, entry]) => {
-					const cachedEntry = normalizeCacheEntry(entry);
-					if (!cachedEntry || !cachedEntry.profilePic) {
-						return;
-					}
-					if (cachedEntry.timestamp && (now - cachedEntry.timestamp) < CACHE_EXPIRY_MS) {
-						cachedUserProfiles.set(username, {
-							profilePic: cachedEntry.profilePic,
-							timestamp: cachedEntry.timestamp,
-							pending: false
-						});
-					}
-				});
-				
-				console.log(`[Social Stream Ninja] Loaded ${cachedUserProfiles.size} cached user profiles from localStorage`);
-			}
-		} catch (e) {
-			console.error('[Social Stream Ninja] Error loading cached profiles:', e);
-		}
-	}
-	
-	// Save cached profiles to localStorage
-	function saveCachedProfiles() {
-		try {
-			const data = {};
-			const now = Date.now();
-			
-			// Convert Map to object with timestamps
-			cachedUserProfiles.forEach((value, username) => {
-				const cachedEntry = normalizeCacheEntry(value);
-				if (!cachedEntry || !cachedEntry.profilePic || cachedEntry.pending) {
-					return;
-				}
-				const entryTimestamp = cachedEntry.timestamp && cachedEntry.timestamp > 0 ? cachedEntry.timestamp : now;
-				data[username] = {
-					profilePic: cachedEntry.profilePic,
-					timestamp: entryTimestamp
-				};
-			});
-			
-			localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-		} catch (e) {
-			console.error('[Social Stream Ninja] Error saving cached profiles:', e);
-			// If storage is full, clear old cache and try again
-			if (e.name === 'QuotaExceededError') {
-				localStorage.removeItem(CACHE_KEY);
-				try {
-					localStorage.setItem(CACHE_KEY, JSON.stringify({}));
-				} catch (e2) {
-					console.error('[Social Stream Ninja] Failed to clear cache:', e2);
-				}
-			}
-		}
-	}
-	
-	// Debounce saving to localStorage to avoid excessive writes
-	let saveTimeout = null;
-	let lastSaveTime = Date.now();
-	const DEBOUNCE_DELAY = 5000; // 5 seconds of inactivity
-	const MAX_SAVE_INTERVAL = 5 * 60 * 1000; // 5 minutes max between saves
-	
-	function debouncedSaveCachedProfiles() {
-		const now = Date.now();
-		const timeSinceLastSave = now - lastSaveTime;
-		
-		// Clear existing timeout
-		if (saveTimeout) {
-			clearTimeout(saveTimeout);
-		}
-		
-		// If it's been more than 5 minutes, save immediately
-		if (timeSinceLastSave >= MAX_SAVE_INTERVAL) {
-			saveCachedProfiles();
-			lastSaveTime = now;
-		} else {
-			// Otherwise, save after 5 seconds of inactivity
-			saveTimeout = setTimeout(() => {
-				saveCachedProfiles();
-				lastSaveTime = Date.now();
-			}, DEBOUNCE_DELAY);
-		}
-	}
-	
-	// Load cached profiles on startup
-	loadCachedProfiles();
-	
-	// Periodic cleanup of expired cache entries
-	function cleanupExpiredCache() {
-		try {
-			const stored = localStorage.getItem(CACHE_KEY);
-			if (stored) {
-				const data = JSON.parse(stored);
-				const now = Date.now();
-				let hasExpired = false;
-				
-				// Remove expired entries
-				Object.entries(data).forEach(([username, entry]) => {
-					const cachedEntry = normalizeCacheEntry(entry);
-					const isExpired = !cachedEntry || !cachedEntry.timestamp || (now - cachedEntry.timestamp) >= CACHE_EXPIRY_MS;
-					const isEmpty = !cachedEntry || !cachedEntry.profilePic;
-					if (isExpired || isEmpty) {
-						delete data[username];
-						hasExpired = true;
-						// Also remove from memory cache if present
-						cachedUserProfiles.delete(username);
-					} else {
-						data[username] = {
-							profilePic: cachedEntry.profilePic,
-							timestamp: cachedEntry.timestamp
-						};
-					}
-				});
-				
-				// Save cleaned data if any entries were removed
-				if (hasExpired) {
-					localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-					console.log('[Social Stream Ninja] Cleaned up expired cache entries');
-				}
-			}
-		} catch (e) {
-			console.error('[Social Stream Ninja] Error cleaning up cache:', e);
-		}
-	}
-	
-	// Run cleanup on startup and periodically (every hour)
-	cleanupExpiredCache();
-	setInterval(cleanupExpiredCache, 60 * 60 * 1000);
-	
-	// Also ensure periodic saves every 5 minutes in case of continuous activity
+	// Drop stale avatars even if a long-running source never sees that viewer again.
 	setInterval(() => {
 		const now = Date.now();
-		if (now - lastSaveTime >= MAX_SAVE_INTERVAL) {
-			saveCachedProfiles();
-			lastSaveTime = now;
+		for (const [name, entry] of cachedUserProfiles) {
+			if (!entry.pending && now - entry.timestamp >= CACHE_EXPIRY_MS) cachedUserProfiles.delete(name);
 		}
-	}, 60 * 1000); // Check every minute
-	
+	}, 60 * 60 * 1000);
+
 	function escapeHtml(unsafe){
 		try {
 			// Capture contract: textonly=true means a literal chatmessage string, not HTML.
@@ -876,34 +713,21 @@
 	}
 	
 	async function getKickAvatarImage(username, channelname){
-		// Check if username exists in cache
-		if (cachedUserProfiles.has(username)){
-			const cachedEntry = normalizeCacheEntry(cachedUserProfiles.get(username));
-			if (cachedEntry){
-				if (cachedEntry.pending){
-					return cachedEntry.profilePic || "";
-				}
-				if (isCacheEntryFresh(cachedEntry)){
-					// Move to end (most recently used) without mutating timestamp
-					cachedUserProfiles.delete(username);
-					cachedUserProfiles.set(username, {
-						profilePic: cachedEntry.profilePic,
-						timestamp: cachedEntry.timestamp,
-						pending: false
-					});
-					return cachedEntry.profilePic;
-				}
-				// Entry is stale; remove before refetching
-				cachedUserProfiles.delete(username);
-				debouncedSaveCachedProfiles();
+		const cachedEntry = cachedUserProfiles.get(username);
+		if (cachedEntry) {
+			if (cachedEntry.pending) return "";
+			cachedUserProfiles.delete(username);
+			if (Date.now() - cachedEntry.timestamp < CACHE_EXPIRY_MS) {
+				// Move to the end without extending the avatar's lifetime.
+				cachedUserProfiles.set(username, cachedEntry);
+				return cachedEntry.profilePic;
 			}
 		}
-		
+
 		// Evict oldest entry if cache is full
 		if (cachedUserProfiles.size >= maxCachedProfiles) {
 			const firstKey = cachedUserProfiles.keys().next().value;
 			cachedUserProfiles.delete(firstKey);
-			debouncedSaveCachedProfiles(); // Save after eviction
 		}
 		
 		// Add placeholder immediately to prevent duplicate requests
@@ -916,27 +740,23 @@
 		var lookup = fetchWithTimeout("https://kick.com/channels/"+encodeURIComponent(channelname)+"/"+encodeURIComponent(username)).then(async response => {
 			if (!response || !response.ok) {
 				cachedUserProfiles.delete(username);
-				debouncedSaveCachedProfiles();
 				return "";
 			}
 			return await response.json().then(function (data) {
-				if (data && data.profilepic){
+				if (data && typeof data.profilepic === 'string' && data.profilepic) {
 					// Update cache with actual profile pic
 					cachedUserProfiles.set(username, {
 						profilePic: data.profilepic,
 						timestamp: Date.now(),
 						pending: false
 					});
-					debouncedSaveCachedProfiles(); // Save after adding new profile
 					return data.profilepic;
 				}
 				// No profile pic returned; clear placeholder to allow future retries
 				cachedUserProfiles.delete(username);
-				debouncedSaveCachedProfiles();
 			});
 		}).catch(error => {
 			cachedUserProfiles.delete(username);
-			debouncedSaveCachedProfiles();
 			//console.log("Couldn't get avatar image URL. API service down?");
 		});
 		if (!isPopoutChat) return lookup;
@@ -1119,6 +939,22 @@
 			}
 		}
 		return null;
+	}
+
+	function getKickReplyMeta(id, userId, username) {
+		var reply = {};
+		if (typeof id === "string" && id) reply.messageId = id;
+		if (/^[1-9][0-9]*$/.test(userId)) reply.userId = String(userId);
+		if (typeof username === "string" && username) reply.username = username;
+		if (reply.messageId || reply.userId || reply.username) return reply;
+	}
+
+	function getKickRowReply(row, messageId) {
+		var message = getKickPopoutList(row)?.messages[row.dataset.index]?.data;
+		// Virtualized rows can be reused while earlier messages are pending.
+		if (message?.type !== "reply" || (messageId && messageId !== "message:" + message.id)) return;
+		var sender = message.metadata?.original_sender;
+		return getKickReplyMeta(message.metadata?.original_message?.id, sender?.id, sender?.username);
 	}
 
 	function getKickReplyLabel(ele) {
@@ -1344,6 +1180,8 @@
 		delete ele.dataset.ssEmptyRetryPending;
 		delete ele.dataset.mid;
 		delete ele.deleted;
+		delete ele.ssnMidPending;
+		delete ele.ssnDeletePending;
 	}
 
 	function scheduleKickEmptyMessageRetry(ele, messageId, chatname) {
@@ -1588,6 +1426,7 @@
 	  } catch(e){
 		  return;
 	  }
+	  chatname = normalizeKickChatname(chatname);
 	  try {
 		nameColor = ele.querySelector(".chat-entry-username").style.color;
 	  } catch(e){}
@@ -1652,14 +1491,15 @@
 	  var hasDonation = '';
 	
 	  
-	  chatname = normalizeKickChatname(chatname);
-	  
+	  const check = globalThis.SSNChatRetention?.check({ type: "kick", chatname }, true);
+	  const privacy = check && await check;
+	  if (privacy?.matched) return;
 	  var chatimg = "";
 	  
 	  if (kickUsername && chatname){
 		  chatimg = await getKickAvatarImage(chatname, kickUsername) || "";
 	  }
-	  if (deleteThis(ele)) return;
+	  if (privacy?.matched || deleteThis(ele)) return;
 	  
 	  var data = {};
 	  
@@ -1831,8 +1671,10 @@
 		return;
 	  }
 		
+	  chatname = normalizeKickChatname(chatname);
 	  if (settings.delaykick){
 		  await sleep(3000);
+		if (ele.dataset.ssProcessingKey !== messageId) return;
 	  }
 	  if (!ele || !ele.isConnected) {
 		kickDebugLog("process:new skipped after delay; row disconnected", getKickDebugRowInfo(ele));
@@ -1916,29 +1758,6 @@
 		return;
 	  }
 
-	  try {
-		messageId = getKickMessageKey(ele) || messageId;
-		if (processedMessages.has(messageId)) {
-			clearKickProcessingState(ele);
-			return;
-		}
-		ele.dataset.matched = true;
-		ele.dataset.ssMessageKey = messageId;
-		delete ele.dataset.ssProcessingKey;
-		delete ele.dataset.ssEmptyRetryPending;
-		delete ele.dataset.ssEmptyRetryCount;
-		kickDebugLog("process:new row marked", {
-			messageId: messageId,
-			row: getKickDebugRowInfo(ele)
-		});
-
-		rememberKickProcessedMessage(messageId);
-		kickDebugLog("process:new accepted key", {
-			messageId: messageId,
-			size: processedMessages.size,
-			row: getKickDebugRowInfo(ele)
-		});
-	  } catch(e) {}
 	  
 	  var originalMessage = "";
 	  var replyMessage = "";
@@ -1947,6 +1766,20 @@
 	  if (!settings.excludeReplyingTo){
 		  let reply = getKickReplyLabel(ele);
 		  if (reply){
+				var replyMeta;
+				try {
+					if (window.ninjafy) {
+						replyMeta = getKickRowReply(ele, messageId);
+					} else {
+						ele.dispatchEvent(new CustomEvent("ssn-kick-read-reply", { bubbles: true }));
+						var raw = ele.getAttribute("data-ssn-kick-reply");
+						ele.removeAttribute("data-ssn-kick-reply");
+						if (raw) {
+							var parent = JSON.parse(raw);
+							replyMeta = getKickReplyMeta(parent.messageId, parent.userId, parent.username);
+						}
+					}
+				} catch (e) {}
 				replyMessage = reply;
 				originalMessage = chatmessage;
 				// textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
@@ -1963,17 +1796,25 @@
 	  var mod = badgeDetails.mod;
 	  chatbadges = badgeDetails.chatbadges;
 
-
-	 
-	  
-	  chatname = normalizeKickChatname(chatname);
+	  // Kick reuses the same row for different viewers. Read the author, body and quote
+	  // together before waiting for the list. A later row owns its own tracking state.
+	  const check = globalThis.SSNChatRetention?.check({ type: "kick", chatname, meta: { reply: replyMeta } }, true);
+	  const privacy = check && await check;
+	  const sameRow = ele.dataset.ssProcessingKey === messageId;
+	  if (sameRow) clearKickProcessingState(ele);
+	  if (privacy?.matched || (sameRow && deleteThis(ele)) || !rememberKickProcessedMessage(messageId)) return;
+	  if (sameRow) {
+		ele.dataset.matched = true;
+		ele.dataset.ssMessageKey = messageId;
+		delete ele.dataset.ssEmptyRetryCount;
+	  }
 	  
 	  var chatimg = "";
 	  
 	  if (kickUsername && chatname){
 		  chatimg = await getKickAvatarImage(chatname, kickUsername) || "";
 	  }
-	  if (deleteThis(ele)) return;
+	  if (privacy?.matched || (ele.dataset.ssMessageKey === messageId && deleteThis(ele))) return;
 	  
 	  var data = {};
 	  
@@ -2020,6 +1861,11 @@
 	  if (messageId.indexOf("message:") === 0) {
 		data.meta = { messageId: messageId.slice(8) };
 	  }
+	  if (replyMeta) {
+		data.meta = data.meta || {};
+		data.meta.reply = replyMeta;
+		if (privacy?.parentMatched) data = SSNChatRetention.captureCopy(data, privacy);
+	  }
 	  if (kickUsername){
 		  data.sourceName = kickUsername;
 	  }
@@ -2043,9 +1889,9 @@
 			badgeCount: data.chatbadges ? data.chatbadges.length : 0,
 			row: getKickDebugRowInfo(ele)
 		});
-		ele.ssnMidPending = true;
+		if (ele.dataset.ssMessageKey === messageId) ele.ssnMidPending = true;
 		chrome.runtime.sendMessage(chrome.runtime.id, { "message": data }, (e)=>{
-			ele.ssnMidPending = false;
+			if (ele.dataset.ssMessageKey === messageId) ele.ssnMidPending = false;
 			if (chrome.runtime && chrome.runtime.lastError) {
 				kickDebugLog("process:new send failed", {
 					messageId: messageId,
@@ -2057,8 +1903,9 @@
 				messageId: messageId,
 				response: e
 			});
-			if (e && ele){
-				rememberKickTrackedMessageId(ele, e?.id);
+			if (e?.id) {
+				if (ele.dataset.ssMessageKey === messageId) rememberKickTrackedMessageId(ele, e.id);
+				else trackKickMessageId(messageId, e.id);
 			}
 		});
 	  } catch(e){
@@ -2288,7 +2135,7 @@
 		return current;
 	}
 
-	function sendSkippedKickMessage(entry, target, delayed) {
+	async function sendSkippedKickMessage(entry, target, delayed) {
 		var message = entry?.data;
 		if (entry?.type !== "message" || !message || !["message", "reply"].includes(message.type)) return;
 		if (entry.deleted || message.deleted || message.deleted_at || message.is_deleted || !message.sender?.username) return;
@@ -2321,7 +2168,7 @@
 			chatmessage: text,
 			textonly: !!settings.textonlymode,
 			nameColor: identity.color || "",
-			chatimg: normalizeCacheEntry(cachedUserProfiles.get(name))?.profilePic || "",
+			chatimg: cachedUserProfiles.get(name)?.profilePic || "",
 			meta: { messageId: message.id }
 		};
 		if (kickUsername) data.sourceName = kickUsername;
@@ -2331,9 +2178,17 @@
 			if (identity.badges.some(b => b?.type === "moderator")) data.mod = true;
 		}
 		if (!settings.excludeReplyingTo && message.type === "reply" && message.metadata?.original_sender?.username) {
-			data.initial = "Replying to " + escapeHtml(message.metadata.original_sender.username);
+			var sender = message.metadata.original_sender;
+			data.meta.reply = getKickReplyMeta(message.metadata.original_message?.id, sender.id, sender.username);
+			data.initial = "Replying to " + escapeHtml(sender.username);
 			data.reply = text;
 			data.chatmessage = (data.textonly ? data.initial + ": " : "<i><small>" + data.initial + ":&nbsp;</small></i> ") + text;
+		}
+		// Recovered messages bypass both visible-row handlers.
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (check) {
+			data = SSNChatRetention.captureCopy(data, await check);
+			if (!data || entry.deleted || message.deleted || message.deleted_at || message.is_deleted) return;
 		}
 		if (looksLikeKickRewardMessage(data.chatmessage)) data.event = "reward";
 		chrome.runtime.sendMessage(chrome.runtime.id, { message: data }, function (response) {

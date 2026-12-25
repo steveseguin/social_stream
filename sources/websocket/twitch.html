@@ -729,7 +729,7 @@
             <div id="moderation-requirements" class="moderation-requirements"></div>
             <div class="moderation-input-grid">
                 <input type="text" id="mod-username" class="channel-input" placeholder="Username">
-                <input type="number" id="mod-seconds" class="channel-input" placeholder="Timeout (s)">
+                <input type="number" id="mod-seconds" class="channel-input" placeholder="Timeout (s)" title="Timeout in seconds" aria-label="Timeout in seconds" min="1" max="1209600" value="600" required>
                 <input type="text" id="mod-reason" class="channel-input" placeholder="Reason (optional)">
                 <div class="moderation-button-group">
                     <button id="btn-ban" class="connect-button" style="background:#b23;">Ban</button>
@@ -933,7 +933,12 @@
             }
             const g = id => document.getElementById(id);
             g('btn-ban')?.addEventListener('click', () => post('ban', { login: g('mod-username')?.value, seconds: 0, reason: g('mod-reason')?.value }));
-            g('btn-timeout')?.addEventListener('click', () => post('ban', { login: g('mod-username')?.value, seconds: parseInt(g('mod-seconds')?.value||'600'), reason: g('mod-reason')?.value }));
+            g('btn-timeout')?.addEventListener('click', () => {
+                // Twitch treats an omitted duration as a permanent ban.
+                const seconds = g('mod-seconds');
+                if (!seconds?.reportValidity()) return;
+                post('ban', { login: g('mod-username')?.value, seconds: seconds.valueAsNumber, reason: g('mod-reason')?.value });
+            });
             g('btn-unban')?.addEventListener('click', () => post('unban', { login: g('mod-username')?.value }));
             g('btn-ad-60')?.addEventListener('click', () => post('ad', { length: 60 }));
             g('btn-ad-90')?.addEventListener('click', () => post('ad', { length: 90 }));

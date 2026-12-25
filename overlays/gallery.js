@@ -5,7 +5,7 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "owl", "fox", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
+	var OBS_TEMPLATES = ["pets", "owl", "fox", "ember", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
 	var catalog = window.StudioCollections;
 	// One look carried across several templates; looks.js lists them.
 	var kits = SSO.kits || [];
@@ -93,7 +93,7 @@
 			var alertMedia = hosted || !!trigger || (def.photoURL && preset.values && preset.values.scene === "fireside-holiday");
 			var input = def.galleryInput || (SSO.isDonationTrigger(trigger) ? "donations" : trigger ? "events" : liveChat ? "chat" : alertMedia ? "hosted" : "none");
 			cards.push({
-				def: def, input: input, hosted: alertMedia,
+				def: def, input: input, trigger: trigger, hosted: alertMedia,
 				petEvents: def.petActions && SSO.petEvents.enabled(def, preset.values || {}),
 				preset: preset,
 				info: catalog.metadata(def, preset, defaults, liveChat),
@@ -176,8 +176,14 @@
 	}
 	rankFeatured();
 
+	function twitchPinata(card) {
+		return card.def.id === "pinataparty" && (state.input === "events" || (!state.input && /\btwitch\b/i.test(state.q)));
+	}
 	function query(card) {
-		return card.query || (card.query = SSO.presetQuery(card.def, card.preset));
+		var preset = card.query || (card.query = SSO.presetQuery(card.def, card.preset));
+		if (twitchPinata(card)) return preset + "&playon=pinata";
+		if (card.def.id === "pinataparty" && state.input === "hosted") return preset + "&playon=manual";
+		return preset;
 	}
 	// A background and its break-screen treatment share a design. Keep alternate
 	// compositions with the same engine separate unless their preset names match.
@@ -400,6 +406,7 @@
 		var list = cards.filter(function (c) {
 			return (!c.def.directOnly || c.preset.gallery || state.type === c.def.id) &&
 				(!state.input || c.input === state.input || (state.input === "hosted" && c.hosted) ||
+					(c.def.id === "pinataparty" && state.input === "events") ||
 					(c.petEvents && /^(donations|events|chat)$/.test(state.input))) &&
 				(state.cat === "all" || c.def.category === state.cat) &&
 				(!state.type || c.def.id === state.type) &&
@@ -415,7 +422,9 @@
 		if (q) {
 			var matches = list.filter(function (c) {
 				var name = catalog.words(c.preset.name);
-				c.score = name === q ? 4 : name.indexOf(q) >= 0 ? 3 : contains(c.info.describe().specific) ? 2 : contains(c.info.describe().text + (c.petEvents ? " donation donations wake events chat" : "")) ? 1 : 0;
+				var terms = c.petEvents ? " donation donations wake events chat" : "";
+				if (c.def.id === "pinataparty") terms += " twitch pinata piñata donation donations";
+				c.score = name === q ? 4 : name.indexOf(q) >= 0 ? 3 : contains(c.info.describe().specific) ? 2 : contains(c.info.describe().text + terms) ? 1 : 0;
 				return c.score > 0;
 			});
 			// A shared template description can mention an option present in only one preset.
@@ -822,15 +831,27 @@
 				sub.appendChild(document.createTextNode(" ")); sub.appendChild(b);
 			}
 			var labels = { donations: "Donation alerts", events: "Event alerts", chat: "Live chat", hosted: "Via Multi-Alerts" };
+			var alerts = {
+				donation: "Donation alerts", bits: "Bits", follow: "Follows", subscription: "Subscriptions",
+				giftsub: "Gift subs", raid: "Raids", hype: "Hype Train", like: "Likes", share: "Shares", firstchat: "First chat"
+			};
 			if (card.def.heartGame) {
 				var input = card.preset.values.count || card.def.defaultCount;
 				var activityLabels = { follows: "Follows", subs: "Subscriptions", reactions: "Reactions" };
 				badge(card.def.namedLikes ? "Named likes" : activityLabels[input] || "Likes & hearts");
+			} else if (twitchPinata(card)) {
+				badge("Twitch Piñata", "Keep popout chat open in Twitch Standard mode");
+			} else if (card.def.id === "pinataparty") {
+				badge(labels[state.input] || "Donations or Twitch Piñata");
 			} else if (card.petEvents && labels[state.input]) badge(labels[state.input]);
+			else if (alerts[card.trigger]) badge(alerts[card.trigger], "Enter your SSN session ID in the editor for live alerts");
 			else if (labels[card.input]) badge(labels[card.input]);
-			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0) badge("OBS", "Reacts to OBS scene changes or going live");
+			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0 && !twitchPinata(card)) {
+				var onShow = card.def.fields.some(function (f) { return f.key === "onshow"; });
+				badge("OBS", onShow ? "Can play when OBS shows the source" : "Uses OBS browser source events");
+			}
 			if (card.def.still) badge("PNG", "Downloadable channel artwork");
-			var poster = card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);
+			var poster = twitchPinata(card) ? "scenery/previews/pinataparty-twitch.webp" : card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);
 			if (poster) {
 				var img = document.createElement("img");
 				img.loading = "lazy"; img.decoding = "async"; img.alt = "";

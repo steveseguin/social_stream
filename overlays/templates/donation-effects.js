@@ -583,7 +583,7 @@
 			if (!effect.partsOnly) { sheetFor(id); }
 			sheetFor(id + "-parts");
 		}
-		SSO.register({
+		var template = {
 			id: id, name: name, description: effect.description, category: "rewards", donations: "all",
 			size: [1920, 1080], sizeFor: K.stageSize,
 			fields: [
@@ -598,6 +598,11 @@
 			].concat(K.whenFields({ length: 12, min: 4 }), K.soundFields("sound", "Effect sound", effect.sound), [K.VOLUME_FIELD]),
 			presets: [{ name: name, tags: effect.tags || ["gaming", "celebrate"], thumbnail: "scenery/previews/" + id + "-1.webp", values: {} }],
 			render: function (root, c, ctx) {
+				if (id === "pinataparty" && c.playon === "pinata") {
+					// A link without a session must never announce a live Piñata on load.
+					if (!ctx.preview && !ctx.studioAlert) return;
+					c = Object.assign({}, c, { name: "Twitch Piñata is live!", amount: "", caption: true });
+				}
 				var art = effect.partsOnly ? null : sheetFor(id), parts = sheetFor(id + "-parts");
 				var st = K.stage(root), elapsed = 0, active = false, sounded = false, scale = 1;
 				// One pose for a visitor who asked for less motion. On stream the donor's animation always plays.
@@ -639,7 +644,26 @@
 				};
 				K.bindTriggers(root, c, ctx, function () { elapsed = 0; sounded = false; active = true; }, c.length);
 			}
-		});
+		};
+		if (id === "pinataparty") {
+			template.donations = false;
+			template.donationThreshold = true;
+			template.alertTrigger = function (c) {
+				if (c.playon === "manual") return "";
+				return c.playon === "pinata" ? "pinata" : "donation";
+			};
+			template.fields.forEach(function (field) {
+				if (field.group === "Moment" || /usd$/.test(field.key)) {
+					field.show = { playon: "!pinata" };
+				}
+			});
+		}
+		SSO.register(template);
+		if (id === "pinataparty") {
+			// Put the trigger above the session and donation filters added by register().
+			template.fields.unshift({ key: "playon", label: "Play on", type: "select", group: "Event alerts", keep: true,
+				default: "donation", options: [["donation", "Donations"], ["pinata", "Twitch Piñata"], ["manual", "Manual / OBS"]] });
+		}
 	}
 	effects.forEach(register);
 	K.donationEffects = { register: register, part: part, ease: ease, progress: progress, noise: noise,

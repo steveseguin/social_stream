@@ -626,8 +626,14 @@
 			"matches": ["https://www.nimo.tv/popout/chat/*", "https://dashboard.nimo.tv/popout/chat/*"]
 		},
 		{
-			"js": ["./sources/kick.js"],
+			"js": ["./shared/utils/chatRetention.js", "./sources/kick.js"],
 			"matches": ["https://kick.com/*/chatroom", "https://kick.com/*/*/chatroom", "https://kick.com/popout/*/chat", "https://kick.com/*/popout/*/chat"]
+		},
+		{
+			"js": ["./sources/kick.js"],
+			"matches": ["https://kick.com/popout/*/chat", "https://kick.com/*/popout/*/chat"],
+			"run_at": "document_end",
+			"world": "MAIN"
 		},
 		{
 			"js": ["./sources/inject/goodgame.js"],
@@ -672,11 +678,11 @@
 			"matches": ["https://*.roll20.net/*", "https://roll20.net/*"]
 		},
 		{
-			"js": ["./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./shared/stream-info/source.js", "./shared/utils/oauthSignOut.js", "./sources/websocket/twitch.js"],
+			"js": ["./shared/utils/chatRetention.js", "./shared/stream-info/source.js", "./shared/utils/oauthSignOut.js", "./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./sources/websocket/twitch.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/twitch*", "https://beta.socialstream.ninja/sources/websocket/twitch*", "https://socialstream.ninja/beta/sources/websocket/twitch*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/twitch.html*", "http://localhost:8080/*/twitch.html*", "http://localhost:8181/*/twitch.html*"]
 		},
 		{
-			"js": ["./shared/stream-info/source.js", "./shared/utils/oauthSignOut.js", "./sources/websocket/kick.js"],
+			"js": ["./shared/stream-info/source.js", "./shared/utils/oauthSignOut.js", "./shared/utils/chatRetention.js", "./sources/websocket/kick.js"],
 			"matches": ["https://socialstream.ninja/sources/websocket/kick*", "https://beta.socialstream.ninja/sources/websocket/kick*", "https://socialstream.ninja/beta/sources/websocket/kick*", "file:///C:/Users/steve/Code/social_stream/sources/websocket/kick.html*", "http://localhost:8080/*/kick.html*", "http://localhost:8181/*/kick.html*"]
 		},
 		{
@@ -775,7 +781,7 @@
 			"matches": ["https://web.whatsapp.com/"]
 		},
 		{
-			"js": ["./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./sources/twitch.js"],
+			"js": ["./shared/utils/chatRetention.js", "./shared/vendor/pluralmind.iife.js", "./shared/integrations/pluralmind.js", "./sources/twitch.js"],
 			"matches": ["https://*.twitch.tv/popout/*"],
 			"run_at": "document_start"
 		},

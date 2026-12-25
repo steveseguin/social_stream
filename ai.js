@@ -3557,12 +3557,18 @@ function stripAITranslateHtmlToText(value, textonly) {
     return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// Saved messages can predate an opt-out. Check the current list before reusing them in a prompt.
+async function filterAIChatHistory(history) {
+    const rows = await history;
+    return rows?.length && globalThis.SSNChatRetention ? SSNChatRetention.filterRows(rows) : rows;
+}
+
 async function getAITranslateContextLines(limit = 10) {
     if (!getAiSettingFlag("aiAutoTranslateContext") || typeof messageStoreDB === "undefined" || !messageStoreDB?.getRecentMessages) {
         return [];
     }
     try {
-        const messages = await messageStoreDB.getRecentMessages(limit);
+        const messages = await filterAIChatHistory(messageStoreDB.getRecentMessages(limit));
         return (messages || [])
             .filter(function (message) {
                 return message && message.chatmessage && !message.bot;
@@ -4566,18 +4572,13 @@ async function processMessageWithOllama(data, idx=null, queuedEntry=null) {
       }
 	  data.botResponse = response;
 	  
-	  // Store the bot response in the database
-      if (data.idx && response) {
-		if (typeof data.idx == "function"){
-			let idx = await Promise.resolve(data.idx);
-			delete data.idx;
-			await messageStoreDB.updateMessage(idx, data);
-		} else {
-			let idx = data.idx;
-			delete data.idx;
-			await messageStoreDB.updateMessage(idx, data);
-		}
-	  } 
+	  // A live Twitch/Kick reply can contain a quote omitted from the saved copy.
+	  if (data.idx && response) {
+		const idx = data.idx;
+		delete data.idx;
+		const quoted = (data.type === 'twitch' || data.type === 'kick') && (data.initial || data.reply || data.meta?.reply);
+		await messageStoreDB.updateMessage(idx, quoted ? { botResponse: response } : data);
+	  }
     } else {
 	  if (response) {
 		const preview = typeof response === 'string' ? response.slice(0, 80) : '';
@@ -6358,8 +6359,8 @@ const ChatContextManager = { // summary and chat context
 		const maxMessages = settings.chatbotHistoryTotal?.numbersetting || 10;
 		
         const [recentMessages, userHistory] = await Promise.all([
-            messageStoreDB.getRecentMessages(10), // recentMessages
-            data.chatname && data.type ? messageStoreDB.getUserMessages(data.userid || data.chatname, data.type, 0, maxMessages) : [] // userHistory
+            filterAIChatHistory(messageStoreDB.getRecentMessages(10)),
+            data.chatname && data.type ? filterAIChatHistory(messageStoreDB.getUserMessages(data.userid || data.chatname, data.type, 0, maxMessages)) : [] // userHistory
         ]);
 
 		// messageToLLMString
@@ -6518,7 +6519,7 @@ const ChatContextManager = { // summary and chat context
     },
 	
 	async getSummary() {
-		const recentMessages = await messageStoreDB.getRecentMessages(MAX_SUMMARY_MESSAGES); 
+		const recentMessages = await filterAIChatHistory(messageStoreDB.getRecentMessages(MAX_SUMMARY_MESSAGES));
 		if (!recentMessages?.length) return null;
 		
 		let chatSummary = await this.generateSummary(recentMessages);

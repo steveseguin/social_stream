@@ -597,11 +597,9 @@ async function initializePointsActions() {
         
         // Hook into message processing to handle commands
         const originalAddMessage = messageStoreDB.addMessage;
-        messageStoreDB.addMessage = async function(message, retention) {
-            const result = await originalAddMessage.call(this, message, retention);
-            // Check here too. The points hook can skip an award while this wrapper still runs commands.
-            if (retention && (result === null || retention.skip)) return result;
-            
+        messageStoreDB.addMessage = async function(message) {
+            const result = await originalAddMessage.apply(this, arguments);
+            if (result === null) return null;
             // Process any points commands
             if (message && !message.chatbotReflection && message.chatmessage && message.chatmessage.startsWith('!')) {
                 const commandResult = await pointsActions.processCommand(message);

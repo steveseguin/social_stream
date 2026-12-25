@@ -288,6 +288,17 @@
                 <h4>Recent Events</h4>
                 <div id="events-list"></div>
             </div>
+            <div id="manual-moderation" class="recent-events" hidden>
+                <h4>Moderation</h4>
+                <div class="mod-fields">
+                    <input id="mod-username" type="text" class="channel-input" aria-label="YouTube handle or channel ID" placeholder="@handle or channel ID" autocomplete="off" spellcheck="false" required>
+                    <label>Seconds <input id="mod-seconds" class="channel-input" type="number" min="1" max="86400" value="300" required></label>
+                    <button type="button" class="connect-button" id="btn-timeout">Timeout</button>
+                    <button type="button" class="connect-button" id="btn-ban" title="Permanently ban this user from live chat">Ban</button>
+                    <button type="button" class="connect-button" id="btn-unban" title="Undo a permanent ban issued in this chat by this window">Unban</button>
+                </div>
+                <output id="mod-status" role="status"></output>
+            </div>
             <div class="recent-events" id="advanced-controls-panel" style="margin-top:15px;">
                 <h4>Advanced Controls</h4>
                 <div style="display:grid; gap:8px;">
@@ -3483,6 +3494,7 @@ function enableBackgroundKeepAlive() {
 		authenticatedChannelId = "";
 		authenticatedYouTubeToken = "";
 		if (youtubeAutoBan) youtubeAutoBan.refresh();
+		refreshYouTubeModeration?.();
 		releaseYouTubeBroadcastMonitorLease();
 		resetYouTubeSignInTargetResolution();
 	}
@@ -3548,6 +3560,7 @@ function enableBackgroundKeepAlive() {
     }
     function syncWriteAccessControls() {
         if (youtubeAutoBan) youtubeAutoBan.refresh();
+        refreshYouTubeModeration?.();
         try {
             const canWrite = hasYouTubeWriteAccess();
             const message = getWriteAccessRequiredMessage();
@@ -3784,6 +3797,7 @@ function enableBackgroundKeepAlive() {
 			if (!isCurrentLiveChatConnection(connection)) return;
 			if (newId && newId !== connection.chatId) {
 				liveChatId = newId;
+				refreshYouTubeModeration?.();
 				nextPageToken = null;
 				initialBacklogProcessing = true;
 				initialBacklogTimestamp = null;
@@ -5504,6 +5518,7 @@ function enableBackgroundKeepAlive() {
 					authenticatedChannelId = userItem.id || "";
 					authenticatedYouTubeToken = token;
 					if (youtubeAutoBan) youtubeAutoBan.refresh();
+					refreshYouTubeModeration?.();
 					username = userItem.snippet.title;
 					// An established chat may have stopped reading while its access token was being renewed.
 					if (justRenewed && liveChatId && !fetchTimeout && !liveChatStreamActive &&
@@ -6766,6 +6781,81 @@ function enableBackgroundKeepAlive() {
 	var youtubeAutoBan = window.createSourceAutoBan && window.createSourceAutoBan('youtube',
 		() => authenticatedChannelId && liveChatId && currentStream && hasYouTubeWriteAccess() && currentStream.channelId, addEvent);
 
+	// YouTube requires the insert response's ban ID to undo a permanent ban.
+	// Keep only IDs for this signed-in account and live chat, never a stored viewer list.
+	const youtubePermanentBans = new Map();
+	let youtubeBanContext = '';
+	function youtubeModerationContext() {
+		const context = authenticatedChannelId && authenticatedYouTubeToken && liveChatId && currentStream?.channelId && hasYouTubeWriteAccess()
+			? [authenticatedChannelId, currentStream.channelId, liveChatId].join(':') : '';
+		if (context !== youtubeBanContext) {
+			youtubePermanentBans.clear();
+			youtubeBanContext = context;
+		}
+		return context;
+	}
+	var refreshYouTubeModeration = window.bindSourceModeration?.(youtubeModerationContext, moderateYouTubeUser);
+
+	async function resolveYouTubeModerationTarget(username, token) {
+		// Resolve a unique handle or channel ID, never a non-unique display name.
+		const isChannelId = /^UC[a-zA-Z0-9_-]{22}$/.test(username);
+		const lookup = await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&' + (isChannelId ? 'id=' : 'forHandle=') + encodeURIComponent(username), {
+			headers: { Authorization: 'Bearer ' + token }
+		});
+		if (!lookup.ok) return null;
+		const data = await lookup.json();
+		return data.items && data.items.length === 1 && data.items[0].id;
+	}
+
+	// Another source window can renew the shared token. Verify the same channel
+	// without reconnecting this chat or switching the account shown in the window.
+	async function verifyYouTubeModerationAccount(token, context) {
+		const user = await getUserInfo(token).catch(() => null);
+		if (!user || user.items?.length !== 1 || user.items[0].id !== authenticatedChannelId ||
+			context !== youtubeModerationContext() || token !== getStoredToken()) return false;
+		return true;
+	}
+
+	async function moderateYouTubeUser(action, username, seconds) {
+		if (!/^@?[^@\s]+$/.test(username)) return 'Enter a YouTube @handle or channel ID.';
+		if (action === 'timeout' && (!Number.isInteger(seconds) || seconds < 1 || seconds > 86400)) {
+			return 'Enter a timeout of 1 to 86400 seconds.';
+		}
+		const token = getStoredToken();
+		const connection = getLiveChatConnection();
+		const context = youtubeModerationContext();
+		if (!context || !token || (token !== authenticatedYouTubeToken && !(await verifyYouTubeModerationAccount(token, context)))) {
+			return 'Reconnect to verify your YouTube account.';
+		}
+		const target = await resolveYouTubeModerationTarget(username, token).catch(() => null);
+		if (target === null) return 'YouTube could not verify the account. Check your sign-in.';
+		if (!target) return 'No match. Check the YouTube @handle or channel ID.';
+		if (!isCurrentLiveChatConnection(connection) || context !== youtubeModerationContext() ||
+			token !== getStoredToken()) return 'YouTube connection changed. Check the channel.';
+		if (target === authenticatedChannelId || target === currentStream.channelId) {
+			return 'Cannot moderate the broadcaster or the signed-in account.';
+		}
+		if (action === 'unban') {
+			const banId = youtubePermanentBans.get(target);
+			if (!banId) return 'No permanent ban on file for this chat. Use YouTube Studio for older bans. Timeouts expire automatically.';
+			const response = await fetch('https://www.googleapis.com/youtube/v3/liveChat/bans?id=' + encodeURIComponent(banId), {
+				method: 'DELETE', headers: { Authorization: 'Bearer ' + token }
+			});
+			if (!response.ok) return 'YouTube did not confirm the unban. Check YouTube Studio.';
+			if (context !== youtubeModerationContext()) return;
+			if (youtubePermanentBans.get(target) === banId) youtubePermanentBans.delete(target);
+			addEvent('Unbanned ' + username + '.');
+			return 'Unbanned ' + username + '.';
+		}
+		const duration = action === 'timeout' ? seconds : 0;
+		const ok = await banLiveChatAuthor({ userid: target }, duration, token);
+		if (!ok) return 'YouTube did not confirm the ' + action + '. Check moderation permissions and the chat before retrying.';
+		if (context !== youtubeModerationContext()) return;
+		youtubeAutoBan?.report?.(action, target, username, duration);
+		if (duration) return 'Timed out ' + username + ' for ' + duration + ' s.';
+		return 'Banned ' + username + '.' + (youtubePermanentBans.has(target) ? '' : ' To undo, use YouTube Studio.');
+	}
+
 	function checkYouTubeAutoBan(item, connection, messageTime, polled) {
 		const author = item.authorDetails, account = authenticatedChannelId;
 		if (!currentStream || !author || !author.channelId || (item.snippet.liveChatId && item.snippet.liveChatId !== connection.chatId)) return;
@@ -6795,14 +6885,8 @@ function enableBackgroundKeepAlive() {
 		if (!token || !hasYouTubeWriteAccess()) return { ok: false, message: getWriteAccessRequiredMessage() };
 		entry.used = true;
 		try {
-			// Resolve the unique handle or channel ID, never a non-unique display name.
-			const isChannelId = /^UC[a-zA-Z0-9_-]{22}$/.test(username);
-			const lookup = await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&' + (isChannelId ? 'id=' : 'forHandle=') + encodeURIComponent(username), {
-				headers: { Authorization: 'Bearer ' + token }
-			});
-			if (!lookup.ok) return { ok: false, message: 'YouTube could not look up that handle. Check the connection and try again.' };
-			const data = await lookup.json();
-			const target = data.items && data.items.length === 1 && data.items[0].id;
+			const target = await resolveYouTubeModerationTarget(username, token);
+			if (target === null) return { ok: false, message: 'YouTube could not look up that handle. Check the connection and try again.' };
 			if (!target) return { ok: false, message: 'YouTube user not found. Use their @handle or channel ID.' };
 			if (target === authenticatedChannelId || (currentStream && target === currentStream.channelId)) {
 				return { ok: false, message: 'Cannot ban the broadcaster or the signed-in account.' };
@@ -6816,8 +6900,9 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 
-	async function banLiveChatAuthor(payload = {}, duration = 0) {
+	async function banLiveChatAuthor(payload = {}, duration = 0, verifiedToken = null) {
 		const token = getStoredToken();
+		if (verifiedToken && verifiedToken !== token) return false;
 		const messageId = resolveYouTubeDeleteMessageId(payload);
 		const messageContext = lookupChatMessage(messageId);
 		const channelId = payload.userid || payload.userId || messageContext?.authorChannelId || '';
@@ -6825,6 +6910,7 @@ function enableBackgroundKeepAlive() {
 			return false;
 		}
 		try {
+			const context = !duration && youtubeModerationContext();
 			const response = await fetch('https://www.googleapis.com/youtube/v3/liveChat/bans?part=snippet', {
 				method: 'POST',
 				headers: {
@@ -6847,6 +6933,19 @@ function enableBackgroundKeepAlive() {
 				console.error('Error banning live chat user:', errorData);
 				return false;
 			}
+			if (context) {
+				// A successful ban is still successful if YouTube omits the undo ID.
+				const ban = await response.json().catch(() => null);
+				if (context === youtubeModerationContext() && (token === verifiedToken || token === authenticatedYouTubeToken ||
+					await verifyYouTubeModerationAccount(token, context).catch(() => false))) {
+					const target = String(channelId);
+					youtubePermanentBans.delete(target);
+					if (ban?.id) {
+						youtubePermanentBans.set(target, ban.id);
+						if (youtubePermanentBans.size > 200) youtubePermanentBans.delete(youtubePermanentBans.keys().next().value);
+					}
+				}
+			}
 			return true;
 		} catch (error) {
 			console.error('Error banning live chat user:', error);
@@ -6856,6 +6955,7 @@ function enableBackgroundKeepAlive() {
 
 	function notifyVideoChange(videoId, channelId) {
 		if (youtubeAutoBan) youtubeAutoBan.refresh();
+		refreshYouTubeModeration?.();
 		document.documentElement.dataset.youtubeVideoId = liveChatId ? (videoId || '') : '';
 		window.dispatchEvent(new CustomEvent('youtubeVideoChanged', {
 			detail: {
@@ -7141,6 +7241,7 @@ function enableBackgroundKeepAlive() {
 		lastMessageTimeIds.clear();
 		currentStream = null;
 		if (youtubeAutoBan) youtubeAutoBan.refresh();
+		refreshYouTubeModeration?.();
 		delete document.documentElement.dataset.youtubeVideoId;
 		channelEmojiFetchToken++;
 		channelEmojiAssetsReady = true;

@@ -106,9 +106,10 @@
 		});
 		var current = null, waiting = [], since = 0, raf = 0, timer = 0, demo;
 		var rest = c.wake || c.sleepy ? 0 : 1;
-		var up = rest, open = rest, fromUp = rest, fromOpen = rest;
+		var up = rest, open = rest, fromUp = rest, fromOpen = rest, settling = false;
 		function start(cue) {
 			current = cue;
+			settling = false;
 			fromUp = up;
 			fromOpen = open;
 			since = performance.now();
@@ -142,12 +143,14 @@
 			var action = current ? current.action : "", hold = current ? current.seconds : 4;
 			var u = age * 4 / Math.min(4,hold);
 			var end = current ? (hold-age)*4/Math.min(4,hold) : 0;
-			// A second cue gets a fresh gesture without a detour through the sleeping pose.
+			// Stay up for queued cues. If the pet has already started settling,
+			// let that motion finish instead of snapping upright on the next frame.
+			if (!waiting.length && end < .72) settling = true;
 			up = open = rest;
 			if (current && !rest) {
 				up = fromUp + (1 - fromUp) * smooth(u / .42);
 				open = fromOpen + (1 - fromOpen) * smooth((u - .04) / .2);
-				if (!waiting.length) {
+				if (settling) {
 					up *= smooth(end / .72);
 					open *= smooth((end - .1) / .4);
 				}
@@ -181,4 +184,3 @@
 		});
 	}
 })();
-

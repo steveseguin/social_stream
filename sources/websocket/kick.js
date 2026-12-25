@@ -210,11 +210,6 @@ const EVENT_LOG_LIMIT = 100;
 const CHAT_SCROLL_THRESHOLD_PX = 48;
 const AVATAR_LOOKUP_TIMEOUT_MS = 650;
 const SOCKET_CHAT_ACTIVITY_WINDOW_MS = 45000;
-const PROFILE_CACHE_STORAGE_KEY = 'kickProfileCache';
-const PROFILE_CACHE_STORAGE_VERSION = 2;
-const PROFILE_CACHE_SAVE_DEBOUNCE_MS = 1500;
-const PROFILE_CACHE_MAX_ENTRIES = 1200;
-const PROFILE_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const KICK_WINDOW_BOUNDS_STORAGE_KEY = 'kickWindowBounds';
 const KICK_WINDOW_BOUNDS_SAVE_DEBOUNCE_MS = 250;
 const KICK_SOCKET_HEALTH_CHECK_MS = 60000;
@@ -309,10 +304,11 @@ const state = {
 };
 
 const els = {};
-let kickAutoBan;
+let kickAutoBan, refreshKickModeration;
 function setupKickAutoBan() {
     kickAutoBan = window.createSourceAutoBan('kick',
         () => state.tokens?.access_token && state.channelId, log);
+    if (els.authState) bindKickModeration();
 }
 if (window.createSourceAutoBan) {
     setupKickAutoBan();
@@ -329,7 +325,6 @@ let cachedEventTypes = null;
 let cachedEventTypesFetchedAt = 0;
 let eventTypesUnavailableUntil = 0;
 let preferredKickChannelLookupPath = '';
-let profileCachePersistTimer = null;
 let kickWindowBoundsSaveTimer = null;
 
 // Queue for events that arrive before channelId is resolved
@@ -1003,126 +998,6 @@ function getCachedProfile(ids, options = {}) {
     return getProfileCacheEntry(state.profileCache, ids, options);
 }
 
-function serializeKickProfileCacheEntries() {
-    const now = Date.now();
-    const entries = [];
-    state.profileCache.forEach((entry, key) => {
-        if (!key || typeof key !== 'string') {
-            return;
-        }
-        if (!entry || typeof entry !== 'object') {
-            return;
-        }
-        const timestamp = Number(entry.timestamp);
-        if (!Number.isFinite(timestamp)) {
-            return;
-        }
-        if (now - timestamp > PROFILE_CACHE_MAX_AGE_MS) {
-            return;
-        }
-        const hasProfile = entry.hasProfile === true && entry.profile && typeof entry.profile === 'object';
-        entries.push([
-            key,
-            {
-                timestamp,
-                hasProfile,
-                profile: hasProfile ? entry.profile : null
-            }
-        ]);
-    });
-    entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
-    if (entries.length > PROFILE_CACHE_MAX_ENTRIES) {
-        return entries.slice(entries.length - PROFILE_CACHE_MAX_ENTRIES);
-    }
-    return entries;
-}
-
-function persistKickProfileCache() {
-    try {
-        const payload = {
-            version: PROFILE_CACHE_STORAGE_VERSION,
-            savedAt: Date.now(),
-            entries: serializeKickProfileCacheEntries()
-        };
-        localStorage.setItem(PROFILE_CACHE_STORAGE_KEY, JSON.stringify(payload));
-    } catch (error) {
-        console.warn('[KickWs] Failed to persist profile cache.', error);
-    }
-}
-
-function scheduleKickProfileCachePersist() {
-    if (profileCachePersistTimer) {
-        clearTimeout(profileCachePersistTimer);
-    }
-    profileCachePersistTimer = setTimeout(() => {
-        profileCachePersistTimer = null;
-        persistKickProfileCache();
-    }, PROFILE_CACHE_SAVE_DEBOUNCE_MS);
-}
-
-function loadKickProfileCache() {
-    try {
-        const raw = localStorage.getItem(PROFILE_CACHE_STORAGE_KEY);
-        if (!raw) {
-            return;
-        }
-        const parsed = JSON.parse(raw);
-        if (
-            parsed &&
-            typeof parsed === 'object' &&
-            Object.prototype.hasOwnProperty.call(parsed, 'version') &&
-            parsed.version !== PROFILE_CACHE_STORAGE_VERSION
-        ) {
-            localStorage.removeItem(PROFILE_CACHE_STORAGE_KEY);
-            return;
-        }
-        const entries = Array.isArray(parsed?.entries)
-            ? parsed.entries
-            : (Array.isArray(parsed) ? parsed : []);
-        if (!entries.length) {
-            return;
-        }
-        const now = Date.now();
-        let loaded = 0;
-        entries.forEach((entry) => {
-            if (!Array.isArray(entry) || entry.length < 2) {
-                return;
-            }
-            const key = entry[0];
-            const value = entry[1];
-            if (typeof key !== 'string' || !value || typeof value !== 'object') {
-                return;
-            }
-            const timestamp = Number(value.timestamp);
-            if (!Number.isFinite(timestamp)) {
-                return;
-            }
-            if (now - timestamp > PROFILE_CACHE_MAX_AGE_MS) {
-                return;
-            }
-            const hasProfile = value.hasProfile === true && value.profile && typeof value.profile === 'object';
-            state.profileCache.set(key, {
-                profile: hasProfile ? value.profile : null,
-                hasProfile,
-                timestamp
-            });
-            loaded += 1;
-        });
-        while (state.profileCache.size > PROFILE_CACHE_MAX_ENTRIES) {
-            const oldestKey = state.profileCache.keys().next().value;
-            if (oldestKey === undefined) {
-                break;
-            }
-            state.profileCache.delete(oldestKey);
-        }
-        if (loaded > 0) {
-            logKickWs(`Loaded ${loaded} cached Kick profiles from storage.`);
-        }
-    } catch (error) {
-        console.warn('[KickWs] Failed to load profile cache.', error);
-    }
-}
-
 function rememberProfile(profile, ...sources) {
     if (!profile || typeof profile !== 'object') {
         return;
@@ -1132,7 +1007,6 @@ function rememberProfile(profile, ...sources) {
         return;
     }
     storeProfileCacheEntry(state.profileCache, ids, profile);
-    scheduleKickProfileCachePersist();
 }
 
 function rememberProfileMiss(...sources) {
@@ -1141,7 +1015,6 @@ function rememberProfileMiss(...sources) {
         return;
     }
     storeProfileCacheEntry(state.profileCache, ids, null);
-    scheduleKickProfileCachePersist();
 }
 
 function normalizeKickSiteBase(value) {
@@ -3006,6 +2879,7 @@ function loadEventTypesCache() {
 
 function updateInputsFromState() {
     if (kickAutoBan) kickAutoBan.refresh();
+    refreshKickModeration?.();
     if (els.channelInput) {
         const nextValue = state.channelSlug || '';
         const currentValue = els.channelInput.value || '';
@@ -3133,6 +3007,7 @@ function notifyKickCaptureStatus(payload = {}) {
 
 function updateAuthStatus() {
     if (kickAutoBan) kickAutoBan.refresh();
+    refreshKickModeration?.();
     if (!els.authState) return;
     const authed = state.tokens?.access_token && !isTokenExpired();
     const waitingForRefresh = !authed
@@ -3184,6 +3059,7 @@ function updateAuthStatus() {
 }
 
 function bindEvents() {
+    bindKickModeration();
     // Auth method selector setup
     const authMethodSelector = document.getElementById('auth-method-selector');
     const isElectron = isElectronEnvironment();
@@ -3758,6 +3634,7 @@ function resetKickViewerHeartbeatState() {
 
 function updateCompactChatState() {
     if (kickAutoBan) kickAutoBan.refresh();
+    refreshKickModeration?.();
     if (!els.socketState) return;
     const connected = state.socket.pusherStatus === 'connected'
         || (supportsLocalSocket() && state.socket.status === 'connected')
@@ -5692,8 +5569,7 @@ async function banKickUser(payload = {}) {
 const kickBanCommands = new Map();
 let verifiedKickRoom = null;
 
-function kickModerationError(target, duration, status) {
-    const action = duration ? 'timeout' : 'ban';
+function kickModerationError(target, duration, status, action = duration ? 'timeout' : 'ban') {
     if (!status) return `Kick did not confirm the ${action} for ${target}. Check Kick before retrying.`;
     const hint = status === 401 ? ' Sign in to Kick again.' :
         status === 403 ? ' Check moderation permissions.' : status === 429 ? ' Try again later.' : '';
@@ -5771,6 +5647,88 @@ function postKickBan(token, channelId, userId, reason, duration) {
         method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ broadcaster_user_id: Number(channelId), user_id: Number(userId), reason, duration: duration ? duration / 60 : undefined })
     });
+}
+
+function kickModerationContext() {
+    if (!state.tokens?.access_token || !state.channelId || !state.channelSlug) return '';
+    const account = getAuthenticatedKickChannelIdentity().userId;
+    return account ? [account, state.channelId, state.channelSlug].join(':') : '';
+}
+
+function bindKickModeration() {
+    if (refreshKickModeration) return;
+    refreshKickModeration = window.bindSourceModeration?.(() => {
+        const context = kickModerationContext();
+        if (context) q('mod-channel').textContent = formatKickChannelHandle(state.channelSlug);
+        return context;
+    }, moderateKickUser);
+}
+
+async function resolveKickModerationTarget(username, token, owner, ownerSlug) {
+    // The normal channel lookup can change the connected channel. Verify the displayed
+    // slug and owner ID in the same read as the target, even after a late channel lookup.
+    const slugs = getKickSlugLookupCandidates(username);
+    const query = new URLSearchParams();
+    for (const slug of new Set([...slugs, ownerSlug])) query.append('slug', slug);
+    const channels = await apiFetch('/public/v1/channels?' + query, {}, false, token);
+    if (!channels.data.some(row => normalizeChannel(row.slug) === ownerSlug && Number(row.broadcaster_user_id) === owner)) {
+        return { error: 'Kick could not confirm the connected channel. Reconnect before moderating.' };
+    }
+    const ids = new Set();
+    for (const channel of channels.data) {
+        if (slugs.includes(normalizeChannel(channel.slug))) ids.add(Number(channel.broadcaster_user_id));
+    }
+    // Some chatters have no matching channel slug. Never act on a cached name alone.
+    state.chatMessageCache.forEach(message => {
+        if (normalizeChannel(message.username) === username) ids.add(Number(message.userId));
+    });
+    const candidates = [...ids].filter(id => Number.isSafeInteger(id) && id > 0);
+    if (!candidates.length) return {};
+    const users = await apiFetch('/public/v1/users?' + candidates.map(id => 'id=' + id).join('&'), {}, false, token);
+    const matches = users.data.filter(user => candidates.includes(Number(user.user_id)) && normalizeChannel(user.name) === username);
+    return { userId: matches.length === 1 ? Number(matches[0].user_id) : null };
+}
+
+async function moderateKickUser(action, input, minutes, reason) {
+    if (!/^@?[a-z0-9_-]{1,25}$/i.test(input)) return 'Enter a Kick username.';
+    if (action === 'timeout' && (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080)) {
+        return 'Enter a timeout of 1 to 10080 minutes.';
+    }
+    const context = kickModerationContext();
+    const owner = Number(state.channelId);
+    if (!context || !Number.isSafeInteger(owner) || owner <= 0) return 'Connect to a Kick channel first.';
+    const username = normalizeChannel(input);
+    const slug = normalizeChannel(state.channelSlug);
+    let token, target;
+    try {
+        token = await ensureToken();
+        target = await resolveKickModerationTarget(username, token, owner, slug);
+    } catch (_) {
+        return 'Kick could not verify the username. Check your sign-in and try again.';
+    }
+    const { userId, error } = target;
+    if (!userId) return error || 'No exact match. Check the Kick username.';
+    if (context !== kickModerationContext() || token !== state.tokens?.access_token) return 'Kick connection changed. Check the channel.';
+    if (userId === owner || userId === getAuthenticatedKickChannelIdentity().userId) {
+        return 'Cannot moderate the broadcaster or the signed-in account.';
+    }
+    // postKickBan and the event feed take seconds. Kick accepts only whole minutes.
+    const duration = action === 'timeout' ? minutes * 60 : 0;
+    const response = action === 'unban'
+        ? await fetch('https://api.kick.com/public/v1/moderation/bans', {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ broadcaster_user_id: owner, user_id: userId })
+        })
+        : await postKickBan(token, owner, userId, reason || undefined, duration);
+    if (!response.ok) return kickModerationError(username, duration, response.status, action);
+    if (context !== kickModerationContext()) return;
+    if (action === 'unban') {
+        log('Removed ban or timeout for @' + username + '.', 'success');
+        return 'Removed ban or timeout for @' + username + '.';
+    }
+    kickAutoBan?.report?.(action, userId, username, duration);
+    return duration ? 'Timed out @' + username + ' for ' + minutes + ' min.' : 'Banned @' + username + '.';
 }
 
 async function runKickBanCommand(payload) {
@@ -7485,7 +7443,37 @@ async function forwardChatMessage(evt, bridgeMeta) {
             payload.user,
             evt?.sender
         ];
-        const { profile: actorProfile, ids } = gatherProfileState(...profileSources);
+        // Both chat transports have already run native auto-moderation. Register
+        // pending deletes before yielding, but keep excluded viewers out of the profile cache.
+        const ids = resolveProfileIdentifiers(...profileSources);
+        const content = extractMessageContent(message) || extractMessageContent(payload) || '';
+        const rawEventType =
+            message?.type ||
+            payload.event ||
+            payload.type ||
+            message?.event ||
+            message?.message_type ||
+            payload.message_type ||
+            payload.event_type ||
+            'chat';
+        resolvePendingKickChatEcho(resolvedId, content, rawEventType, ids);
+        pendingMessage.id = resolvedId == null ? '' : String(resolvedId);
+        pendingMessage.chatname = sender.display_name || sender.username || ids?.username || '';
+        pendingKickMessages.add(pendingMessage);
+        const check = globalThis.SSNChatRetention?.check({
+            type: 'kick', userid: ids?.userId, username: ids?.username || payload.username
+        }, true);
+        const privacy = check && await check;
+        if (privacy?.matched) {
+            // The bounded reply cache also resolves manual moderation targets. Keep only
+            // the account keys and the flag that prevents a later reply restoring the quote.
+            const marker = { excluded: true, userId: ids?.userId, username: sender.username || ids?.username || payload.username };
+            rememberKickChatMessage(resolvedId, marker);
+            if (bridgeMessageId && bridgeMessageId !== resolvedId) rememberKickChatMessage(bridgeMessageId, marker);
+            return;
+        }
+        if (pendingMessage.deleted) return;
+        const { profile: actorProfile } = gatherProfileState(...profileSources);
         const chatname =
             actorProfile.displayName ||
             pickDisplayName([
@@ -7496,10 +7484,7 @@ async function forwardChatMessage(evt, bridgeMeta) {
                 message?.sender?.username,
                 payload.username
             ]);
-        const content = extractMessageContent(message) || extractMessageContent(payload) || '';
-        pendingMessage.id = resolvedId == null ? '' : String(resolvedId);
         pendingMessage.chatname = chatname;
-        pendingKickMessages.add(pendingMessage);
         const badgeCandidates = collectBadgesFromSources(...profileSources);
         // Fresh identity selection/order takes precedence over cached profile badges.
         const hasFreshBadges = profileSources.some(source => source && [source.identity, source, source.profile, source.membership, source.subscription]
@@ -7548,17 +7533,7 @@ async function forwardChatMessage(evt, bridgeMeta) {
         }
         const fallbackColor = collectNameColorFromSources(...profileSources);
         const nameColor = actorProfile.nameColor || fallbackColor || '';
-        const rawEventType =
-            message?.type ||
-            payload.event ||
-            payload.type ||
-            message?.event ||
-            message?.message_type ||
-            payload.message_type ||
-            payload.event_type ||
-            'chat';
-        resolvePendingKickChatEcho(resolvedId, content, rawEventType, ids);
-        if (pendingMessage.deleted) return;
+        if (pendingMessage.deleted || privacy?.matched) return;
         const chatmessageHtml = renderKickMessageHtml(message, content, payload);
         const membership = actorProfile.membership || pickFirstString(
             [
@@ -7584,10 +7559,14 @@ async function forwardChatMessage(evt, bridgeMeta) {
         const channelBranding = resolveChannelBranding();
         const donationLabel = extractChatDonationLabel(message, payload);
         const normalizedEvent = mapKickChatEventToSocialStream(rawEventType, content, donationLabel);
-        const replyDetails = extractReplyDetails(message, payload);
         // textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
         const textOnlyMode = Boolean(isTextOnlyMode());
-        const allowReplies = !settings.excludeReplyingTo && (chatmessageHtml || content);
+        const replyDetails = !settings.excludeReplyingTo && (chatmessageHtml || content) && extractReplyDetails(message, payload);
+        const parent = replyDetails && globalThis.SSNChatRetention?.check({
+            type: 'kick', userid: replyDetails.userId, username: replyDetails.username || replyDetails.author
+        });
+        const quote = parent && await parent;
+        if (pendingMessage.deleted || privacy?.matched) return;
         const messagePayload = {
             type: 'kick',
             chatname,
@@ -7630,7 +7609,7 @@ async function forwardChatMessage(evt, bridgeMeta) {
         if (channelBranding.sourceImg) {
             messagePayload.sourceImg = channelBranding.sourceImg;
         }
-        if (allowReplies && replyDetails) {
+        if (replyDetails && !quote?.matched) {
             if (replyDetails.label) {
                 messagePayload.initial = replyDetails.label;
             }
@@ -7974,9 +7953,9 @@ function rememberKickChatMessage(messageId, context = {}) {
     if (state.chatMessageCache.has(normalizedId)) {
         state.chatMessageCache.delete(normalizedId);
     }
-    const html = typeof context.html === 'string' ? context.html : '';
-    const plainText = normalizeKickReplyText(context.plainText || stripKickMessageHtml(html));
-    state.chatMessageCache.set(normalizedId, {
+    const html = typeof context?.html === 'string' ? context.html : '';
+    const plainText = normalizeKickReplyText(context?.plainText || stripKickMessageHtml(html));
+    state.chatMessageCache.set(normalizedId, context.excluded ? context : {
         messageId: normalizedId,
         authorName: normalizeKickReplyText(context.authorName || ''),
         userId: normalizeKickMessageId(context.userId),
@@ -8043,6 +8022,8 @@ function buildKickReplyMeta(replyDetails) {
     if (replyDetails.messageId) {
         meta.messageId = String(replyDetails.messageId);
     }
+    if (replyDetails.userId) meta.userId = replyDetails.userId;
+    if (replyDetails.username) meta.username = replyDetails.username;
     if (replyDetails.author) {
         meta.author = replyDetails.author;
     }
@@ -8053,6 +8034,13 @@ function buildKickReplyMeta(replyDetails) {
 }
 
 function extractReplyDetails(message, payload) {
+    // The chat socket splits the parent across two fields. The webhook uses replies_to.
+    const metadata = message?.metadata || payload?.metadata;
+    const original = metadata?.original_sender && {
+        id: metadata.original_message?.id,
+        content: metadata.original_message?.content,
+        sender: metadata.original_sender
+    };
     const candidates = [
         { value: message?.reply_to_message_id, explicitId: true },
         { value: message?.replyToMessageId, explicitId: true },
@@ -8062,7 +8050,9 @@ function extractReplyDetails(message, payload) {
         { value: message?.parentMessageId, explicitId: true },
         { value: message?.referenced_message_id, explicitId: true },
         { value: message?.referencedMessageId, explicitId: true },
+        { value: message?.replies_to },
         { value: message?.reply_to },
+        { value: original },
         { value: message?.replyTo },
         { value: message?.replied_to },
         { value: message?.parent },
@@ -8081,6 +8071,7 @@ function extractReplyDetails(message, payload) {
         { value: payload?.parentMessageId, explicitId: true },
         { value: payload?.referenced_message_id, explicitId: true },
         { value: payload?.referencedMessageId, explicitId: true },
+        { value: payload?.replies_to },
         { value: payload?.reply_to },
         { value: payload?.reply },
         { value: payload?.parent },
@@ -8122,6 +8113,8 @@ function extractReplyDetails(message, payload) {
                 return {
                     text: cachedText || '',
                     author: cachedAuthor || '',
+                    userId: cached?.userId,
+                    username: cached?.username,
                     label: buildKickReplyLabel(cachedAuthor, cachedText),
                     messageId
                 };
@@ -8151,6 +8144,11 @@ function extractReplyDetails(message, payload) {
         const messageId = extractReplyMessageId(value);
         const cached = messageId ? lookupKickChatMessage(messageId) : null;
         const text = normalizeKickReplyText(extractMessageContent(value) || (cached ? cached.plainText : ''));
+        // The author's display name may differ from the account used for opt-outs.
+        const sender = value.sender || value.user || value.author;
+        const id = sender?.user_id || sender?.id || value.user_id || cached?.userId;
+        const userId = /^[1-9][0-9]*$/.test(id) ? String(id) : '';
+        const username = pickFirstString([sender?.username, value.username, cached?.username]);
         const author = pickFirstString(
             [
                 value?.sender?.display_name,
@@ -8181,6 +8179,8 @@ function extractReplyDetails(message, payload) {
                 return {
                     text: nestedText,
                     author: nestedAuthor,
+                    userId: userId || nested.userId,
+                    username: username || nested.username,
                     label: buildKickReplyLabel(nestedAuthor, nestedText) || nested.label || '',
                     messageId: messageId || nested.messageId || ''
                 };
@@ -8191,6 +8191,8 @@ function extractReplyDetails(message, payload) {
             return {
                 text,
                 author,
+                userId,
+                username,
                 label,
                 messageId
             };
@@ -8210,9 +8212,12 @@ function extractReplyDetails(message, payload) {
             // An ID-only cache miss must not hide quote text supplied elsewhere in the event.
             replyDetails.messageId = replyDetails.messageId || result.messageId;
             replyDetails.author = replyDetails.author || result.author || '';
+            replyDetails.userId = replyDetails.userId || result.userId;
+            replyDetails.username = replyDetails.username || result.username;
             replyDetails.text = replyDetails.text || result.text || '';
             replyDetails.label = buildKickReplyLabel(replyDetails.author, replyDetails.text);
         }
+        if (lookupKickChatMessage(replyDetails.messageId)?.excluded) return null;
         if (replyDetails.author && replyDetails.text) {
             return replyDetails;
         }
@@ -8322,11 +8327,16 @@ async function forwardBannedUser(evt, bridgeMeta) {
         bannedUserSources.push(source);
         targetIds = resolveProfileIdentifiers(...bannedUserSources);
     }
-    const { profile: bannedProfile, ids } = gatherProfileState(...bannedUserSources);
+    // Keep the live delete and moderation report even when the announcement is excluded.
+    const ids = targetIds;
+    const check = globalThis.SSNChatRetention?.check({ type: 'kick', userid: ids?.userId, username: ids?.username });
+    const privacy = check && await check;
+    const bannedProfile = privacy?.matched ? buildProfileSnapshot(...bannedUserSources) || {} :
+        gatherProfileState(...bannedUserSources).profile;
     const displayName = bannedProfile.displayName || ids?.username || '';
     const username = ids?.username || normalizeChannel(displayName);
     let avatarUrl = bannedProfile.avatar || '';
-    if (!avatarUrl && username) {
+    if (!privacy?.matched && !avatarUrl && username) {
         const avatarPromise = queueAvatarLookup(ids, username, null);
         if (avatarPromise) {
             try {
@@ -8342,7 +8352,7 @@ async function forwardBannedUser(evt, bridgeMeta) {
     }
 
     if (displayName || username) {
-        pushDeleteMessage({ type: 'kick', chatname: displayName || username });
+        pushDeleteMessage({ type: 'kick', chatname: displayName || username }, { userId: ids?.userId, username });
     }
 
     let durationSeconds = normalizeKickBanDurationSeconds(
@@ -8385,7 +8395,7 @@ async function forwardBannedUser(evt, bridgeMeta) {
         verified: bridgeMeta?.verified !== false
     };
 
-    pushMessage({
+    if (!privacy?.matched) pushMessage({
         type: 'kick',
         event: 'user_banned',
         meta
@@ -8397,56 +8407,18 @@ async function forwardBannedUser(evt, bridgeMeta) {
     else log(`Kick ${meta.action} for ${target}.`);
 }
 
-function forwardFollower(evt, bridgeMeta) {
-    const followerSources = [
-        evt?.follower,
-        evt?.user,
-        evt?.profile,
-        evt?.account,
-        evt
-    ];
-    const { profile: followerProfile } = gatherProfileState(...followerSources);
-    const follower =
-        followerProfile.displayName ||
-        pickDisplayName([
-            evt?.follower?.display_name,
-            evt?.follower?.username,
-            evt?.user?.display_name,
-            evt?.user?.username,
-            evt?.username
-        ]) ||
-        '';
-    const chatimg =
-        followerProfile.avatar ||
-        pickImage(
-            evt?.follower?.profile_picture,
-            evt?.follower?.profilePicture,
-            evt?.follower?.avatar,
-            evt?.user?.profile_picture,
-            evt?.user?.profilePicture,
-            evt?.user?.avatar
-        ) ||
-        null;
-    const newFollowerLabel = getTranslation('kick-new-follower-message', 'New follower');
-    const startedFollowingLabel = getTranslation('kick-started-following-message', 'started following');
-    const chatmessage = follower
-        ? formatTranslation('kick-follower-alert-message', '{name} started following', { name: follower })
-        : newFollowerLabel;
+function kickEventAccount(evt, account) {
+    // The outer id belongs to the event. Only an account ID outranks a login.
+    const userId = account?.user_id ?? account?.userId ?? account?.id ?? evt?.user_id ?? evt?.userId;
+    const username = pickFirstString([account?.username, account?.user_login, account?.slug, evt?.username]);
+    const actor = { type: 'kick' };
+    if (userId) actor.userid = String(userId);
+    if (username) actor.username = username;
+    else actor.chatname = account?.display_name || account?.displayName || account?.name || evt?.display_name;
+    return actor;
+}
 
-    pushMessage({
-        type: 'kick',
-        event: 'new_follower',
-        chatname: follower || '',
-        chatmessage: escapeHtml(chatmessage),
-        chatimg: chatimg || ''
-    });
-    appendAlertsFeedEntry({
-        kind: 'follower',
-        actor: follower || newFollowerLabel,
-        message: startedFollowingLabel,
-        avatar: chatimg || ''
-    });
-
+async function forwardFollower(evt, bridgeMeta) {
     const followerCountCandidates = [
         evt?.total_followers,
         evt?.follower_count,
@@ -8488,6 +8460,57 @@ function forwardFollower(evt, bridgeMeta) {
         });
     }
 
+    const actor = kickEventAccount(evt, evt?.follower || evt?.user || evt?.profile || evt?.account);
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
+    const followerSources = [
+        evt?.follower,
+        evt?.user,
+        evt?.profile,
+        evt?.account,
+        evt
+    ];
+    const { profile: followerProfile } = gatherProfileState(...followerSources);
+    const follower =
+        followerProfile.displayName ||
+        pickDisplayName([
+            evt?.follower?.display_name,
+            evt?.follower?.username,
+            evt?.user?.display_name,
+            evt?.user?.username,
+            evt?.username
+        ]) ||
+        '';
+    const chatimg =
+        followerProfile.avatar ||
+        pickImage(
+            evt?.follower?.profile_picture,
+            evt?.follower?.profilePicture,
+            evt?.follower?.avatar,
+            evt?.user?.profile_picture,
+            evt?.user?.profilePicture,
+            evt?.user?.avatar
+        ) ||
+        null;
+    const newFollowerLabel = getTranslation('kick-new-follower-message', 'New follower');
+    const startedFollowingLabel = getTranslation('kick-started-following-message', 'started following');
+    const chatmessage = follower
+        ? formatTranslation('kick-follower-alert-message', '{name} started following', { name: follower })
+        : newFollowerLabel;
+
+    pushMessage({
+        ...actor,
+        event: 'new_follower',
+        chatname: follower || '',
+        chatmessage: escapeHtml(chatmessage),
+        chatimg: chatimg || ''
+    });
+    appendAlertsFeedEntry({
+        kind: 'follower',
+        actor: follower || newFollowerLabel,
+        message: startedFollowingLabel,
+        avatar: chatimg || ''
+    });
     const prefix = bridgeMeta?.verified === false ? '[FOLLOW ⚠]' : '[FOLLOW]';
     log(`${prefix} ${follower || newFollowerLabel}`);
 }
@@ -8558,7 +8581,7 @@ function extractKickRaidViewerCount(evt) {
     return null;
 }
 
-function forwardKickRaid(eventType, evt, bridgeMeta) {
+async function forwardKickRaid(eventType, evt, bridgeMeta) {
     const data = evt?.data || {};
     const hostSources = [
         evt?.host,
@@ -8703,8 +8726,11 @@ function forwardKickRaid(eventType, evt, bridgeMeta) {
         meta.viewers = viewers;
     }
 
+    const actor = kickEventAccount(null, { user_id: fromId, username: fromLogin, display_name: chatname });
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
     pushMessage({
-        type: 'kick',
+        ...actor,
         event: 'raid',
         chatname,
         chatmessage: escapeHtml(chatmessage),
@@ -8774,7 +8800,10 @@ function shouldSkipKickRewardRedemption(redemptionId, status, redeemedAt, bridge
     return false;
 }
 
-function forwardRewardRedemption(eventType, evt, bridgeMeta) {
+async function forwardRewardRedemption(eventType, evt, bridgeMeta) {
+    const actor = kickEventAccount(evt, evt?.redeemer || evt?.user || evt?.sender || evt?.profile);
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
     const reward = evt?.reward || evt?.channel_reward || evt?.reward_detail || {};
     const redeemerSources = [
         evt?.redeemer,
@@ -8850,21 +8879,22 @@ function forwardRewardRedemption(eventType, evt, bridgeMeta) {
         description,
         redeemer
     };
-    pushMessage({
-        type: 'kick',
+    const messagePayload = {
+        ...actor,
         event: 'reward',
         timestamp: redeemedAt,
         chatname: redeemer || getTranslation('kick-viewer-label', 'Kick viewer'),
         chatmessage: escapeHtml(chatmessage),
         chatimg: chatimg || '',
         meta
-    });
+    };
+    pushMessage(messagePayload);
     const prefix = bridgeMeta?.verified === false ? '[REWARD !]' : '[REWARD]';
     log(`${prefix} ${redeemer || 'Kick viewer'} - ${chatmessage}${status ? ` (${status})` : ''}`);
 }
 
 
-function forwardSubscription(eventType, evt, bridgeMeta) {
+async function forwardSubscription(eventType, evt, bridgeMeta) {
     const subscriberSources = [
         evt?.subscriber,
         evt?.user,
@@ -8878,6 +8908,12 @@ function forwardSubscription(eventType, evt, bridgeMeta) {
         evt?.sender,
         evt
     ];
+    const isGift = /gift/i.test(eventType || '');
+    const subscriberAccount = evt?.subscriber || evt?.user || evt?.recipient || evt?.target;
+    const gifterAccount = evt?.gifter || evt?.gifted_by || evt?.sender;
+    const actor = kickEventAccount(evt, isGift ? gifterAccount || subscriberAccount : subscriberAccount || gifterAccount);
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
     const { profile: subscriberProfile } = gatherProfileState(...subscriberSources);
     const { profile: gifterProfile } = gatherProfileState(...gifterSources);
     const subscriber = subscriberProfile.displayName || pickDisplayName([
@@ -8926,7 +8962,6 @@ function forwardSubscription(eventType, evt, bridgeMeta) {
         duration: duration ?? null,
         plan
     };
-    const isGift = /gift/i.test(eventType || '');
     const isRenewal = /renew/i.test(eventType || '');
     let eventName;
     let chatname;
@@ -8974,7 +9009,7 @@ function forwardSubscription(eventType, evt, bridgeMeta) {
         ? (gifterImage || subscriberImage)
         : (subscriberImage || gifterImage);
     pushMessage({
-        type: 'kick',
+        ...actor,
         event: eventName,
         chatname,
         chatmessage: escapeHtml(chatmessage),
@@ -9088,7 +9123,10 @@ function getKickGiftImage(gift) {
     return `https://files.kick.com/kicks/gifts/${encodeURIComponent(giftId)}.webp`;
 }
 
-function forwardKicksGifted(eventType, evt, bridgeMeta) {
+async function forwardKicksGifted(eventType, evt, bridgeMeta) {
+    const actor = kickEventAccount(evt, evt?.sender || evt?.supporter || evt?.gifter || evt?.user);
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
     if (shouldSkipDuplicateKickGift(evt, bridgeMeta)) {
         log('[KICKS] Ignoring duplicate Gift received from both Kick transports.');
         return;
@@ -9171,7 +9209,7 @@ function forwardKicksGifted(eventType, evt, bridgeMeta) {
         createdAt: toTimestampMs(evt?.created_at || evt?.createdAt)
     };
     const messagePayload = {
-        type: 'kick',
+        ...actor,
         event: 'gift',
         chatname,
         chatmessage: escapeHtml(chatmessage),
@@ -9195,7 +9233,10 @@ function forwardKicksGifted(eventType, evt, bridgeMeta) {
     log(`${prefix} ${supporter || 'Kick supporter'}${amountLabel ? ` - ${amountLabel}` : ''}${noteLabel}`);
 }
 
-function forwardSupportEvent(eventType, evt, bridgeMeta) {
+async function forwardSupportEvent(eventType, evt, bridgeMeta) {
+    const actor = kickEventAccount(evt, evt?.supporter || evt?.sender || evt?.user || evt?.gifter || evt?.account);
+    const check = globalThis.SSNChatRetention?.check(actor);
+    if (check && (await check)?.matched) return;
     const gift = evt?.gift || evt?.kicks || evt?.kicks_gift || null;
     const supporterSources = [
         evt?.supporter,
@@ -9274,7 +9315,7 @@ function forwardSupportEvent(eventType, evt, bridgeMeta) {
         tier
     };
     pushMessage({
-        type: 'kick',
+        ...actor,
         event: 'donation',
         chatname,
         chatmessage: escapeHtml(chatmessage),
@@ -9615,6 +9656,8 @@ async function sendChatPayload(content, messageType, isRetry) {
     }
 }
 
+// Non-chat alerts can arrive without a chat message.
+// Check the sender before profile caching, local alerts and relay delivery.
 function pushMessage(data) {
     // Prefer direct Electron bridge when available.
     if (isElectronEnvironment() && window.ninjafy && window.ninjafy.sendMessage) {
@@ -9643,26 +9686,29 @@ function pushMessage(data) {
     }
 }
 
-function pushDeleteMessage(data) {
+function pushDeleteMessage(data, banTarget) {
     kickAutoBan?.forgetSplit?.(data.id);
     pendingKickMessages.forEach(function(message) {
         if (data.id ? message.id === String(data.id) : !data.chatname || message.chatname === data.chatname) {
             message.deleted = true;
         }
     });
+    // Keep the host's file opt-out check separate from the overlay's delete selector.
+    const request = { delete: data };
+    if (banTarget) request.banTarget = banTarget;
     // Prefer direct Electron bridge when available.
     if (isElectronEnvironment() && window.ninjafy && window.ninjafy.sendMessage) {
         try {
-            window.ninjafy.sendMessage(null, { delete: data }, null, window.__SSAPP_TAB_ID__);
+            window.ninjafy.sendMessage(null, request, null, window.__SSAPP_TAB_ID__);
             return;
         } catch (_) {}
     }
-    if (sendRuntimeMessageFireAndForget({ delete: data })) {
+    if (sendRuntimeMessageFireAndForget(request)) {
         return;
     }
     if (window.ninjafy && window.ninjafy.sendMessage) {
         try {
-            window.ninjafy.sendMessage(null, { delete: data }, null, window.__SSAPP_TAB_ID__);
+            window.ninjafy.sendMessage(null, request, null, window.__SSAPP_TAB_ID__);
             return;
         } catch (e) {
             console.error('Error sending delete message:', e);
@@ -10181,7 +10227,8 @@ async function bootstrap() {
         initElements();
         initWebhookAlerts();
         loadAdvancedControls();
-        loadKickProfileCache();
+        // Profiles are gathered before viewer opt-outs. Discard the old disk cache and use only the in-memory map.
+        try { localStorage.removeItem('kickProfileCache'); } catch (_) {}
         initExtensionBridge();
         updateBridgeState();
         loadConfig();
@@ -10230,11 +10277,6 @@ async function bootstrap() {
                 kickWindowBoundsSaveTimer = null;
             }
             persistKickWindowBounds();
-            if (profileCachePersistTimer) {
-                clearTimeout(profileCachePersistTimer);
-                profileCachePersistTimer = null;
-                persistKickProfileCache();
-            }
             disconnectPusherSocket();
             disconnectLocalSocket();
         });

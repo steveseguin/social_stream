@@ -6,6 +6,8 @@
 	const hashes = new Map();
 	let current;
 	let syncEnabled = false;
+	let onChange;
+	let ready;
 
 	function parseList(value) {
 		if (!value || !Number.isSafeInteger(value.version) || value.version < 1) return;
@@ -29,30 +31,76 @@
 		const list = parseList(value);
 		if (!list || (current && list.version <= current.version)) return false;
 		try {
-			localStorage.setItem(storageKey, JSON.stringify(value));
+			const json = JSON.stringify(value);
+			localStorage.setItem(storageKey, json);
+			if (host) list.json = json;
 		} catch (_) {
 			return false;
 		}
 		current = list;
+		onChange?.();
 		return true;
 	}
 
 	function refresh() {
 		try {
-			const list = parseList(JSON.parse(localStorage.getItem(storageKey)));
-			if (list && (!current || list.version > current.version)) current = list;
+			const json = localStorage.getItem(storageKey);
+			const list = parseList(JSON.parse(json));
+			if (list && (!current || list.version > current.version)) {
+				if (host) list.json = json;
+				current = list;
+				onChange?.();
+			}
 		} catch (_) {} // Keep the last valid snapshot.
 	}
+
+	// Injected capture scripts must never read or write the platform's localStorage.
+	// Request one snapshot from the host, then receive replacements on the tab channel.
+	if (!globalThis.document?.currentScript?.src && globalThis.chrome?.runtime?.id) {
+		// The first host list can arrive during a moderation delay, even after a null snapshot.
+		syncEnabled = true;
+		window.SSNChatRetention = { check, captureCopy };
+		let resolveReady;
+		ready = new Promise(resolve => { resolveReady = resolve; });
+		function requestList() {
+			const request = { cmd: "getChatOptOuts" };
+			// Like getSettings, this is a read-only request even in SSApp reply-only windows.
+			if (window.ninjafy?.sendMessage) {
+				window.ninjafy.sendMessage(null, request, null, window.__SSAPP_TAB_ID__);
+			} else {
+				chrome.runtime.sendMessage(chrome.runtime.id, request, () => { chrome.runtime.lastError; });
+			}
+		}
+		// The background may still be starting when a saved source opens.
+		const retry = setInterval(() => {
+			if (chrome.runtime?.id || window.ninjafy?.sendMessage) requestList();
+			else clearInterval(retry);
+		}, 2000);
+		chrome.runtime.onMessage.addListener(message => {
+			if (!message || message._isResponse || message.chatOptOuts === undefined) return;
+			if (message.chatOptOuts !== null) {
+				const list = parseList(message.chatOptOuts);
+				if (!list || (current && list.version <= current.version)) return;
+				current = list;
+			}
+			clearInterval(retry);
+			ready = null;
+			resolveReady();
+		});
+		requestList();
+		return;
+	}
+
+	const host = globalThis.document?.currentScript?.hasAttribute("data-sync");
 	refresh();
 	window.addEventListener("storage", event => {
 		if (event.key === storageKey) refresh();
 	});
 
 	function startSync() {
-		// Pin both values in the app when the publisher is ready. Never read them
-		// from chat, settings or URL parameters. An unconfigured build makes no request.
-		const feedURL = "";
-		const publicKey = ""; // Base64 SPKI, ECDSA P-256
+		// Pin the publisher and its verification key here. Never take either from chat, settings or a URL parameter.
+		const feedURL = "https://privacy.socialstream.ninja/exclusions.json";
+		const publicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVj08FTpQs2W01WiW3UFz01kyALzSpEoK07alILHzZlarCiYnP4uUdJikhp/PBXPRL+7fWofpIpsboOQrAN8ShA=="; // Base64 SPKI, ECDSA P-256
 		if (!feedURL || !publicKey) return;
 		syncEnabled = true;
 
@@ -61,6 +109,28 @@
 		let lastSuccess = 0;
 		let timer;
 		let pending = false;
+
+		// Keep the accepted JSON on the host only. A cleared cache must not
+		// leave newly opened history or export pages without the active rules.
+		function restoreIfMissing() {
+			const saved = localStorage.getItem(storageKey);
+			if (saved !== null) return saved === current.json;
+			localStorage.setItem(storageKey, current.json);
+			return true;
+		}
+
+		function withLock(apply) {
+			return navigator.locks ? navigator.locks.request(storageKey, apply) : apply();
+		}
+
+		async function repairCache() {
+			if (!current) return;
+			try { await withLock(restoreIfMissing); } catch (_) {} // Retry on the next sync.
+		}
+
+		window.addEventListener("storage", event => {
+			if (event.newValue === null && (event.key === null || event.key === storageKey)) repairCache();
+		});
 
 		function decode(value) {
 			return Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
@@ -102,15 +172,17 @@
 			const timeout = setTimeout(() => controller.abort(), 15000);
 			let delay = retry;
 			try {
+				// Same-window clears fire no storage event. Repair even when offline.
+				await repairCache();
 				const list = await download(controller.signal);
 				// Two background windows may finish out of order. Recheck the saved
 				// version inside the lock before replacing the last good copy.
 				const apply = () => {
 					if (install(list)) return true;
 					// An unchanged download is fine. Different content needs a new version.
-					return current && list?.version === current.version && JSON.stringify(list) === localStorage.getItem(storageKey);
+					return current && list?.version === current.version && JSON.stringify(list) === current.json && restoreIfMissing();
 				};
-				const accepted = navigator.locks ? await navigator.locks.request(storageKey, apply) : apply();
+				const accepted = await withLock(apply);
 				if (!accepted) throw new Error("List rejected");
 				lastSuccess = Date.now();
 				delay = day;
@@ -130,7 +202,7 @@
 		sync();
 	}
 	// Only the host polls. History, exports and the Dock follow storage updates.
-	if (globalThis.document?.currentScript?.hasAttribute("data-sync")) startSync();
+	if (host) startSync();
 
 	function identity(type, id, login) {
 		// Older saved rows may use userid for an @name. Only a platform account ID outranks the login.
@@ -160,38 +232,42 @@
 	function check(row, capture = false) {
 		const type = row && row.type;
 		if (type !== "twitch" && type !== "kick") return null;
+		if (ready) return ready.then(() => check(row, capture));
 		const received = current?.[type];
 		// A platform's first exclusion can arrive while its message is queued. Capture
 		// the original account key before aliases, even when that platform's set is empty.
 		if (!received && !(capture && (current || syncEnabled))) return null;
+		// Ban and timeout announcements identify the affected viewer in meta.
+		// Check that account without changing the alert or the separate live delete command.
+		if (row.event === "user_banned" && (row.meta?.userId || row.meta?.username)) {
+			row = { userid: row.meta.userId, username: row.meta.username };
+		}
 		if (!(row.userid || row.username || row.chatname || row.chatmessage || row.message)) return null;
 		const author = identity(type, row.userid, row.username || row.chatname);
 		const parent = row.meta?.reply;
 		const quoted = !!(row.initial || row.reply || parent);
 		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
 		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
-			// A queued save needs permission both at receipt and at write time. Keep the getters
-			// below live so a new opt-out takes effect and resuming never backfills skipped chat.
-			const excluded = value => received?.has(value) || current?.[type]?.has(value);
+			// Check the original identity against both lists while a message is in flight.
+			const excluded = id => !!id && !!(received?.has(id) || current?.[type]?.has(id));
 			return {
-				// A missing identity or failed hash prevents saving, but only a match justifies an opt-out notice.
-				get matched() { return !!key && !!excluded(key); },
-				get skip() { return !!(received || current?.[type]) && (!key || this.matched); },
-				get mode() {
+				get matched() { return excluded(key); },
+				get parentMatched() { return excluded(parentHash); },
+				// Some live rows lack an author, especially the quoted part of a reply.
+				// Only those unresolved rows need a storage hint for a remote Dock.
+				get unverified() {
 					if (!received && !current?.[type]) return "";
-					if (this.skip) return "skip";
-					// Old replies may contain a quoted message without its author's identity.
-					return quoted && (!parentHash || excluded(parentHash)) ? "reply-only" : "";
+					if (!key) return "skip";
+					return quoted && !parentHash ? "reply-only" : "";
 				}
 			};
 		});
 	}
 
-	// Only transmit a storage instruction, never the list, account hashes or the reason.
-	function liveCopy(row, decision) {
-		const mode = decision?.mode;
-		if (!mode) return row;
-		return { ...row, meta: { ...row.meta, chatStorage: mode } };
+	function captureCopy(row, decision) {
+		if (!decision) return row;
+		if (decision.matched) return null;
+		return decision.parentMatched ? withoutQuote(row) : row;
 	}
 
 	// A quote may itself contain ": ". Only strip the known prefix, allowing
@@ -213,13 +289,15 @@
 		return -1;
 	}
 
-	// Use this for every saved copy. A null result forbids the entire row, including
-	// the sender and timestamp. Falling back to the live row would undo the opt-out.
 	function storedCopy(row, decision) {
 		if (!row || (row.type !== "twitch" && row.type !== "kick")) return row;
-		const mode = decision?.mode;
-		if (mode === "skip" || row.meta?.chatStorage === "skip") return null;
-		if (mode !== "reply-only" && row.meta?.chatStorage !== "reply-only") return row;
+		const hint = row.meta?.chatStorage;
+		const unverified = decision?.unverified;
+		if (decision?.matched || unverified === "skip" || hint === "skip") return null;
+		return decision?.parentMatched || unverified === "reply-only" || hint === "reply-only" ? withoutQuote(row) : row;
+	}
+
+	function withoutQuote(row) {
 		if (!(row.initial || row.reply || row.meta?.reply || row.meta?.chatStorage)) return row;
 		const copy = { ...row };
 		// Keep only the response as it appears in the processed body. Never promote an
@@ -232,6 +310,8 @@
 			const start = row.textonly ? textReplyStart(body, row.initial) : -1;
 			copy.chatmessage = start >= 0 ? body.slice(start) : "";
 		}
+		// Relays can cache the original text, including the quoted message, in textContent.
+		delete copy.textContent;
 		delete copy.message;
 		delete copy.initial;
 		delete copy.reply;
@@ -256,7 +336,16 @@
 	}
 
 	window.SSNChatRetention = {
-		install, check, liveCopy, storedCopy, filterRows,
+		install, check, captureCopy, storedCopy, filterRows,
+		onListChange(callback) {
+			onChange = callback;
+			if (current) onChange(); // Sources can stay open across a host reload.
+		},
+		snapshot(type) {
+			if (!current) return null;
+			const entries = Array.from(current[type] || []);
+			return { version: current.version, twitch: [], kick: [], [type]: entries, empty: !entries.length };
+		},
 		get version() { return current?.version || 0; }
 	};
 })();

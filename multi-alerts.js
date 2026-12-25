@@ -2503,6 +2503,8 @@ function handleIncomingPayload(payload) {
           if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
           if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
         }
+        if (studioTrigger === 'pinata' && entry.type === 'twitch' && eventKey === 'pinata' &&
+            entry.meta?.eventId && entry.meta.expiresAt > Date.now()) trigger = 'pinata';
         if (studioTrigger === 'share' && (eventKey === 'shared' || eventKey === 'share') && normalizeText(entry.chatname)) trigger = 'share';
         if (studioTrigger !== trigger) return;
       }

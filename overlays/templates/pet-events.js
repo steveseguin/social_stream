@@ -63,6 +63,7 @@
 	setup("pets", [["party","Celebrate"],["play","Play"],["zoomies","Zoomies"],["wave","Wave"],["watch","Watch"],["nap","Nap"],["hide","Hide"]]);
 	setup("owl", [["flutter","Flutter wings"],["listen","Tilt head"],["wink","Wink"],["firefly","Follow a firefly"]]);
 	setup("fox", [["nuzzle","Tail hug"],["listen","Perk ears"],["paw","Wave a paw"],["leaf","Catch a leaf"]]);
+	setup("ember", [["sneeze","Fire sneeze"],["stretch","Stretch wings"],["glow","Light the crystal"],["peek","Peek around"]]);
 	setup("napcorner", [["lift","Look up"],["perk","Perk up"]]);
 	setup("cat", [["look","Look up"],["sit","Sit up"],["peek","Peek"]]);
 	setup("clover", [["treat","Feed Clover"],["toy","Play with a toy"],["pet","Head rub"],["hop","Happy hop"]]);

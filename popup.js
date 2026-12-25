@@ -9482,6 +9482,9 @@ function handleTextParam(ele, targetId, paramType, sync) {
             if (paramValue === 'cssb64') {
                 const encodedCss = encodeURIComponent(btoa(encodeURIComponent(ele.value)));
                 targetElement.raw = updateURL(`${paramValue}=${encodedCss}`, targetElement.raw);
+            } else if (paramType === 'textparam30' && ['ttsquick', 'espeakspeed', 'espeakpitch'].includes(paramValue) && ele.validity.valid) {
+                // tts.js reads these as integer digits. A valid input like 1e2 means 100.
+                targetElement.raw = updateURL(`${paramValue}=${ele.valueAsNumber}`, targetElement.raw);
             } else {
                 const isAlertSound = paramType === 'textparam25' && (paramValue === 'custombeep' || paramValue.endsWith('sound'));
                 const linkValue = isAlertSound ? window.SSNHostedSoundPackURL(ele.value) : ele.value;

@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Twitch and Kick capture privacy
+
+SSApp 0.4.74 with updated Twitch and Kick sources excludes opted-out messages from both [source events](control-api.md#capture-testing-and-page-inspection) and capture counts.
+
 ## Product name
 
 The descriptions for `ssapp_get_live_controls` and `ssapp_get_workflow_triggers` use the full name Social Stream Ninja. This wording change requires no new app version.

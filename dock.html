@@ -7982,7 +7982,7 @@
 				if (selectedQueue.length !== previousQueueLength) updateQueueButton(true);
 			}
 			
-			let selectedHistoryRequest;
+			let selectedHistoryRequestId;
 			function getUserHistory(element) {
 				var chatName = element.dataset.chatname;
 				var userId = element.dataset.userid || (element.rawContents?.userid === 0 ? "0" : "");
@@ -7992,7 +7992,7 @@
 				if (chatName && type) {
 					const request = { action: "getUserHistory", value: { chatname: chatName, userid: userId, username: username, type: type } };
 					if (window.ninjafy || type === "twitch" || type === "kick") request.requestId = "dock_history_" + Date.now() + "_" + Math.random().toString(36).slice(2);
-					selectedHistoryRequest = request;
+					selectedHistoryRequestId = request.requestId;
 					send2Extension(request);
 				}
 			}
@@ -8171,7 +8171,7 @@
 				}, 1500);
 			}
 
-			function showUserHistory(rows, excluded, incomplete) {
+			function showUserHistory(rows) {
 				const modal = getById("messageModal");
 				const list = getById("messagesList");
 				const first = rows[0];
@@ -8190,12 +8190,6 @@
 				const label = shared ? viewer(first) : commonName ? first.chatname : commonLogin && handle ? "@" + handle : "";
 				getById("historyViewer").textContent = first ? [label, first.type].filter(Boolean).join(" · ") : "";
 				list.textContent = "";
-				if (excluded || incomplete) {
-					const notice = document.createElement("p");
-					notice.textContent = excluded ? "This viewer has opted out of chat logging. Their message history may be incomplete." : "This viewer's message history may be incomplete.";
-					list.appendChild(notice);
-				}
-
 				const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 				const now = Date.now();
 				rows.forEach(msg => {
@@ -9342,14 +9336,7 @@
 					}
 				} else if ("userHistory" in data) {
 					if (isOBSBrowserSource || !Array.isArray(data.userHistory)) return;
-					const request = selectedHistoryRequest;
-					if (data.historyRequestId && data.historyRequestId !== request?.requestId) return;
-					const local = data.historyRequestId && !data.historyExcluded && !data.historyIncomplete && window.SSNChatRetention?.check(request.value);
-					if (local) {
-						local.then(result => {
-							if (request === selectedHistoryRequest) showUserHistory(data.userHistory, result.matched, result.skip);
-						});
-					} else showUserHistory(data.userHistory, data.historyRequestId && data.historyExcluded === true, data.historyRequestId && data.historyIncomplete === true);
+					if (!data.historyRequestId || data.historyRequestId === selectedHistoryRequestId) showUserHistory(data.userHistory);
 				} else if ("timeoutUser" in data) {
 					try {
 						const { senderKey, duration } = data.timeoutUser;
@@ -14279,15 +14266,13 @@
 				});
 			}
 
-			// The host marks new arrivals. Recheck older rows still waiting in a local Dock
-			// when its list changes, without modifying the message shown live.
+			// A list update can affect older messages still queued for a file or reload.
 			const delayedStorage = new WeakMap();
 			function recheckDockStorage(row) {
 				const check = window.SSNChatRetention?.check(row);
 				if (!check) return;
-				const pending = { mode: "skip" };
-				delayedStorage.set(row, pending);
-				check.then(result => { pending.mode = result.mode; });
+				delayedStorage.set(row, null);
+				check.then(result => delayedStorage.set(row, result));
 			}
 			window.addEventListener("storage", event => {
 				if (event.key !== "ssn.chatRetention.v1") return;
@@ -14297,11 +14282,10 @@
 				historyMissedLiveBuffer.forEach(recheckDockStorage);
 			});
 
-			// The Dock can save chat independently of the host database. Route file writes,
-			// featured messages and the reload cache through this check, even on a remote Dock.
 			function dockStorageCopy(row) {
 				const delayed = delayedStorage.get(row);
-				if (!row?.meta?.chatStorage && !delayed) return row;
+				if (delayed === null) return null;
+				if (!delayed && !row?.meta?.chatStorage) return row;
 				return window.SSNChatRetention ? SSNChatRetention.storedCopy(row, delayed) : null;
 			}
 

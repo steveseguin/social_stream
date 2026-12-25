@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	var params = new URLSearchParams(location.search);
 	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
+	var pinataParty = def.id === "pinataparty";
 	// The viewer also accepts hand-written scales outside the slider's usual range.
 	var scaleField = def.fields.find(function (field) { return field.key === "scale"; });
 	var savedScale = parseFloat(params.get("scale"));
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
 				if (!stable || !local || !local.content || stable.content !== local.content) return;
 				viewerBase = stableStudio + "view.html";
+				if (!liveLink) return;
 				liveLink = viewerBase + new URL(liveLink).search;
 				$("open").href = liveLink;
 				$("url").value = shownLink = hideSession(liveLink);
@@ -184,8 +186,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
-		if (field.group === "Microphone" && ((def.id === "moment" && cfg.kind !== "hype") || (trigger && (cfg.session || "").trim()))) return false;
-		if (def.micBurst && cfg.ssnmic && !(trigger && (cfg.session || "").trim()) && (def.id !== "moment" || cfg.kind === "hype")) {
+		var alertMode = trigger && (pinataParty || (cfg.session || "").trim());
+		if (field.group === "Microphone" && ((def.id === "moment" && cfg.kind !== "hype") || alertMode)) return false;
+		if (def.micBurst && cfg.ssnmic && !alertMode && (def.id !== "moment" || cfg.kind === "hype")) {
 			if (["onload","onshow","every","replay","when","interval","gap"].indexOf(field.key) >= 0) return false;
 			if (def.id !== "moment" && (field.live || field.key === "caption" || field.key === "label")) return false;
 			if ((def.id === "skyfall" || def.id === "fireworks") && field.key === "mode") return false;
@@ -194,7 +197,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
 		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
-		if (trigger && (cfg.session || "").trim()) {
+		if (alertMode) {
 			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
 			if (def.id === "coins3d" && field.key === "length") { return true; }
 		}
@@ -418,6 +421,10 @@ document.addEventListener("DOMContentLoaded", function () {
 			cfg.session = sessionFilled = entry.get("session");
 			cfg.password = entry.get("password") || "";
 		}
+	}
+	// Older standalone bookmarks have custom settings but no explicit trigger.
+	if (pinataParty && !params.has("playon") && !cfg.session && def.fields.some(function (f) { return params.has(f.key); })) {
+		cfg.playon = "manual";
 	}
 	document.addEventListener("ssn-session-offer", function () { if (sessionNews) { sessionNews(); } });
 	function knownSession() {
@@ -836,7 +843,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				if (ssnSession && field.key === "password") { inp.addEventListener("change", rememberSession); }
 			}
 		}
-		if (field.help) {
+		if (field.help && !(pinataParty && field.key === "session")) {
 			var help = document.createElement("div");
 			help.className = "help";
 			help.textContent = field.help;
@@ -1022,6 +1029,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (visible({group:"Microphone"})) setupMic(cfg);
 	}
 	function refreshVisibility() {
+		if (pinataParty) {
+			var preview = cfg.playon === "donation";
+			$("form").querySelector('label[for="f-name"]').textContent = preview ? "Preview donor" : "Donor";
+			$("form").querySelector('label[for="f-amount"]').textContent = preview ? "Preview amount" : "Amount";
+		}
 		def.fields.forEach(function (f) {
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
@@ -1142,6 +1154,42 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 	});
 
+	var alertEvents = {
+		donation: "donations, paid gifts and Bits",
+		bits: "Cheers with Bits",
+		follow: "new followers",
+		subscription: "new subscriptions and renewals",
+		giftsub: "gifted subscriptions",
+		raid: "incoming raids, hosts and redirects",
+		hype: "each new Hype Train level",
+		like: "likes that include a viewer name",
+		share: "shares that include a viewer name",
+		firstchat: "first-time chatters"
+	};
+	function alertAmount() {
+		if (cfg.donationmatch === "exact") return " worth exactly US$" + cfg.mindonation;
+		var amount = cfg.mindonation > 0 ? " worth at least US$" + cfg.mindonation : "";
+		if (cfg.maxdonation > 0) amount += (amount ? " but" : " worth") + " less than US$" + cfg.maxdonation;
+		return amount;
+	}
+
+	// The preview loops even when the standalone OBS link has no trigger.
+	function standalonePlayback(settings) {
+		if (def.micBurst && settings.ssnmic) return "Plays when the audio input peaks.";
+		if ((def.id === "coins3d" && settings.when === "always") || (def.id === "fireworks" && settings.mode === "always")) {
+			return "Plays continuously.";
+		}
+		var when = [];
+		// Shout-out cards and timed coin showers always start on load.
+		if (settings.onload !== false) when.push("on load");
+		if (settings.onshow) when.push("when shown in OBS");
+		if (settings.onscene || (settings.replay && settings.onload !== false)) when.push("on OBS scene changes");
+		if (settings.every > 0) when.push("on a timer");
+		if (!when.length) return "";
+		var last = when.pop();
+		return "Plays " + (when.length ? when.join(", ") + " or " : "") + last + ".";
+	}
+
 	var timer;
 	function update(now) {
 		if (window.SSNSound) SSNSound.stopListen();
@@ -1172,8 +1220,12 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 			displayQuery = query.split("&").filter(function (part) { return petLink.has(part.split("=")[0]); }).join("&");
 		}
-		if (typeof def.alertTrigger === "function") {
+		if (typeof def.alertTrigger === "function" && !(pinataParty && trigger === "donation")) {
 			var display = new URLSearchParams(query);
+			if (pinataParty && !trigger) display.delete("playon");
+			if (trigger === "pinata") {
+				def.fields.forEach(function (field) { if (!visible(field)) display.delete(field.key); });
+			}
 			if (!trigger || !(cfg.session || "").trim()) {
 				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "maxdonation", "donationmatch"].forEach(function (key) { display.delete(key); });
 			} else if (!SSO.isDonationTrigger(trigger)) {
@@ -1184,33 +1236,70 @@ document.addEventListener("DOMContentLoaded", function () {
 			displayQuery = display.toString();
 		}
 		if ($("copyAudio")) $("copyAudio").style.display = cfg.ssnmusic || cfg.ssnambience ? "" : "none";
-		var link = viewerBase + "?" + displayQuery;
+		var liveAlert = trigger && (cfg.session || "").trim();
+		var needsSession = pinataParty && trigger && !liveAlert;
+		var link = needsSession ? "" : viewerBase + "?" + displayQuery;
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
-		$("open").href = link;
+		if (link) $("open").href = link;
+		else $("open").removeAttribute("href");
+		if (pinataParty) {
+			$("desc").textContent = def.description + (trigger === "pinata" ? " Keep popout chat open in Twitch Standard mode." : "");
+			$("url").style.display = $("open").style.display = needsSession ? "none" : "";
+			$("copy").textContent = needsSession ? "Enter session ID" : "Copy link";
+		}
 		if (downloadButton) {
 			downloadButton.hidden = !canDownload(settings);
 			// Older Studio styles give every .btn a display value, even when hidden.
 			downloadButton.classList.toggle("btn", !downloadButton.hidden);
 			downloadButton.parentNode.classList.toggle("downloadable", !downloadButton.hidden);
 		}
-		var liveAlert = trigger && (cfg.session || "").trim();
 		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
-		var alertHint = "";
+		var alertHint = "", summary = "";
+		var eventName = alertEvents[trigger] || "live events";
 		if (liveAlert) {
-			alertHint = " The live alert stays clear until a matching event arrives. Use Replay to see a sample.";
+			var donation = SSO.isDonationTrigger(trigger);
 			// Amount settings that no donation can meet would leave the alert silent with nothing to show why.
-			if (SSO.isDonationTrigger(trigger) && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
-				alertHint += " <b>Enter an amount:</b> \"Exactly\" 0 matches no donation.";
-			} else if (SSO.isDonationTrigger(trigger) && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
-				alertHint += " <b>Raise the limit:</b> \"less than\" must be above the amount, or no donation matches.";
+			if (donation && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+				summary = "No donations match an exact amount of $0.";
+				alertHint = " <b>Enter an amount above $0</b> for an exact match.";
+			} else if (donation && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+				summary = "No donations match this range.";
+				alertHint = " <b>Raise the limit</b> above the minimum or set it to 0 for no limit.";
+			} else {
+				summary = trigger === "pinata" ? "Plays once when SSN detects an active Twitch Piñata." : "Plays for " + eventName + (donation ? alertAmount() : "") + ".";
+				alertHint = " OBS stays clear until a matching event arrives. Use Replay to see a sample.";
 			}
-		} else if (trigger) {
-			alertHint = " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.");
+		} else if (needsSession) {
+			summary = "Enter your SSN session ID for " + (trigger === "pinata" ? "Twitch Piñata alerts" : eventName) + ".";
+		} else if (def.alertTrigger || ("onload" in cfg && "onshow" in cfg)) {
+			summary = standalonePlayback(settings);
+			if (!summary) {
+				summary = "No trigger selected. Choose one under " + (def.id === "fireworks" ? "Show" : "When") + ".";
+				alertHint = " <b>This link won't play on its own.</b>";
+			} else if (cfg.caption !== false && def.fields.some(function (f) {
+				return f.live && cfg[f.key] && !(f.key === "amount" && cfg.hideamount) && isSample(f, cfg[f.key]);
+			})) {
+				alertHint = " <b>Sample values can appear on stream.</b>";
+			}
+			if (trigger) alertHint += " Enter your SSN session ID to play this for " + eventName + ".";
+			else if (!pinataParty && def.alertTrigger && "playon" in cfg) alertHint += " For live alerts, choose an event under <b>Play on</b> and enter your SSN session ID.";
 		}
-		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
-			// A moment with a name or amount in it can be played by the alert box for real events.
-			((settings.ssnmic && settings.ssninput === "app" || def.id === "listening" && settings.sync === "app") ? " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>." : settings.ssnmic ? " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio." : trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+		if (summary) {
+			var playback = $("playback");
+			if (playback.textContent !== summary) playback.textContent = summary;
+			playback.hidden = false;
+		}
+		if ((settings.ssnmic && settings.ssninput === "app") || (def.id === "listening" && settings.sync === "app")) {
+			alertHint = " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>.";
+		} else if (settings.ssnmic) {
+			alertHint = " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio.";
+		} else if (!trigger && def.fields.some(function (f) { return f.live; })) {
+			// The alert box can fill in viewer details for a hosted animation.
+			alertHint += " In <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b>, paste this link into the alert's <b>Media</b> box.";
+		}
+		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." + alertHint;
+		if (needsSession) $("hint").innerHTML = "For playback without a session, choose <b>Manual / OBS</b> under <b>Play on</b>.";
 		if (def.petActions) petPreview();
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
@@ -1268,7 +1357,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			pageLink = "editor.html?" + head + tail;
 			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
-		if (def.petActions) frameLink = frameLink.replace(/&(?:session|password)=[^&#]*/g, "");
+		if (pinataParty && trigger === "donation") pageLink += "&playon=donation";
+		if (def.petActions || pinataParty) frameLink = frameLink.replace(/&(?:session|password)=[^&#]*/g, "");
 		var entryState = gallery ? { studioGallery: gallery } : history.state;
 		if (ssnSession) {
 			// The session stays with this history entry, not in its address: a reload or the back button brings it back.
@@ -1379,7 +1469,10 @@ document.addEventListener("DOMContentLoaded", function () {
 			fallback();
 		}
 	}
-	$("copy").addEventListener("click", function () { copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source."); });
+	$("copy").addEventListener("click", function () {
+		if (!liveLink && pinataParty) { $("f-session").focus(); return; }
+		copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source.");
+	});
 	// Selecting the link by hand and copying it gives the working link too, not the one with the session hidden.
 	$("url").addEventListener("copy", function (event) {
 		if (!event.clipboardData || shownLink === liveLink || $("url").value !== shownLink) { return; }

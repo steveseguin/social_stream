@@ -377,7 +377,7 @@ window.createOverlayCustomizer = function (gallery) {
   function speechSettings() {
     section('Text-to-speech');
     group.dataset.live = 'speech';
-    var live = card.liveSettings || new URLSearchParams();
+    var live = new URLSearchParams(card.liveSettings || '');
     var spotlight = card.dataset.path.split('?')[0] === 'stream-chat.html';
     var mode = choose(spotlight ? 'spotlightspeech' : 'chatspeech', 'Read aloud',
       {off: 'Off', chat: 'Chat and tips', tips: 'Tips only'});
@@ -386,8 +386,10 @@ window.createOverlayCustomizer = function (gallery) {
       if (live.has('ttsdonos')) current = 'tips';
       else if (live.has('speech') || live.has('speak') || live.has('tts')) current = 'chat';
     }
+    if (current === 'chat' && live.has('ttsdonos')) current = 'tips';
     mode.value = !live.has('notts') && (current === 'chat' || current === 'tips') ? current : 'off';
-    var provider = choose('ttsprovider', 'Provider', {piper: 'Piper', espeak: 'eSpeak', system: 'System default'});
+    var providers = {piper: 'Piper', espeak: 'eSpeak', system: 'System default'};
+    var provider = choose('ttsprovider', 'Provider', providers);
     var piper = choose('pipervoice', 'Voice', {
       'en_US-hfc_female-medium': 'English US (HFC)', 'es_ES-davefx-medium': 'Spanish Spain (DaveFX)',
       'es_MX-ald-medium': 'Spanish Mexico (Ald)', 'pt_BR-faber-medium': 'Portuguese Brazil (Faber)',
@@ -419,7 +421,39 @@ window.createOverlayCustomizer = function (gallery) {
       input.value = value;
       if (input.selectedIndex < 0) input.add(new Option(value, value, true, true));
     }
-    selectSaved(provider, live.get('ttsprovider') || (mode.value === 'off' ? 'piper' : 'system'));
+    // Older links can select a provider even with ttsprovider=system. Match tts.js priority.
+    var flags = ['espeak', 'kitten', 'piper', 'kokoro'];
+    var keys = {
+      gemini: ['geminikey', 'geminiapikey', 'geminiApiKey'], google: ['ttskey', 'googlettskey'],
+      elevenlabs: ['elevenlabskey'], speechify: ['speechifykey'], openai: ['openaikey', 'customttskey', 'localttskey']
+    };
+    var selected = (live.get('ttsprovider') || '').trim().toLowerCase();
+    if ((!selected && mode.value !== 'off') || selected === 'system') {
+      selected = flags.find(function (name) { return live.has(name) || live.has(name + 'tts'); }) ||
+        Object.keys(keys).find(function (name) { return keys[name].some(function (key) { return live.get(key); }); }) || selected;
+    }
+    selectSaved(provider, selected || (mode.value === 'off' ? 'piper' : 'system'));
+    var providerChanged = false;
+    function liveLinkSettings() {
+      if (!providerChanged) return live;
+      // Remember choices in the editor, but send only the active voice settings.
+      var result = new URLSearchParams(live);
+      flags.forEach(function (name) {
+        result.delete(name);
+        result.delete(name + 'tts');
+      });
+      function omitInactive(name, options) {
+        if (provider.value !== name) options.forEach(function (key) { result.delete(key); });
+      }
+      // An imported custom provider may use another provider's key.
+      if (Object.keys(providers).indexOf(provider.value) !== -1) {
+        Object.keys(keys).forEach(function (name) { omitInactive(name, keys[name]); });
+      }
+      omitInactive('system', ['voice', 'lang', 'rate', 'pitch']);
+      omitInactive('espeak', ['espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant']);
+      omitInactive('piper', ['pipervoice', 'piperspeed']);
+      return result;
+    }
     selectSaved(piper, live.get('pipervoice') || piper.options[0].value);
     selectSaved(espeak, live.get('espeakvoice') || 'en');
     var pace = number('piperspeed', 'Pace', '1', 0.1, 4);
@@ -464,17 +498,18 @@ window.createOverlayCustomizer = function (gallery) {
       if (!input.validity.valid) return;
       if (input === mode) {
         if (mode.value !== 'off') live.delete('notts');
-        if (spotlight) live.delete('ttsdonos');
+        if (spotlight || mode.value === 'chat') live.delete('ttsdonos');
       }
+      if (input === provider) providerChanged = true;
       if (input === system) {
         var lang = system.options[system.selectedIndex].lang;
         if (lang) live.set('lang', lang);
         else live.delete('lang');
       }
-      if (input.value) live.set(input.name, input.value);
+      if (input.value) live.set(input.name, input.type === 'number' ? String(input.valueAsNumber) : input.value);
       else live.delete(input.name);
       if (mode.value !== 'off') live.set('ttsprovider', provider.value);
-      card.liveSettings = live;
+      card.liveSettings = liveLinkSettings();
       showFields();
       gallery.updateLinks(card);
       link();

@@ -141,9 +141,21 @@
                         <div id="alerts-feed-empty" class="alerts-feed-empty">No follower or donation alerts yet.</div>
                     </div>
                 </section>
+                <section id="manual-moderation" class="panel" hidden>
+                    <h2>Moderation <span id="mod-channel"></span></h2>
+                    <div class="mod-fields">
+                        <input id="mod-username" type="text" aria-label="Kick username" placeholder="Username" autocomplete="off" spellcheck="false" maxlength="26" required>
+                        <input id="mod-reason" type="text" aria-label="Reason (optional)" placeholder="Reason (optional)" maxlength="100" autocomplete="off">
+                        <label>Minutes <input id="mod-minutes" type="number" min="1" max="10080" value="10" required></label>
+                        <button type="button" id="btn-timeout" class="button-secondary">Timeout</button>
+                        <button type="button" id="btn-ban" title="Permanently ban this user from the channel">Ban</button>
+                        <button type="button" id="btn-unban" class="button-secondary" title="Remove a ban or end a timeout">Unban</button>
+                    </div>
+                    <output id="mod-status" role="status"></output>
+                </section>
                 <section class="panel">
                     <h2>Advanced Controls</h2>
-                    <p class="hint">Optional moderation sync for the Kick channel you sign in with.</p>
+                    <p class="hint">Optional moderation sync for the connected Kick channel.</p>
                     <div class="admin-toggle-list">
                         <label class="admin-toggle">
                             <input type="checkbox" id="sync-delete-messages">

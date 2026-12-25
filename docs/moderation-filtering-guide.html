@@ -168,7 +168,12 @@
 </div>
 <details class="guide-extra"><summary>Block by username or undo a block</summary>
 <p>Open <strong>Settings &gt; Blocked and approved users</strong> and turn on <strong>Hide blocked users</strong>. Enter a username or user ID, choose a source or <strong>All sources</strong>, then click <strong>Add</strong>. This hides their messages in SSN only.</p>
-<p>To remove a block in SSN, click <strong>Unblock</strong> beside the matching name and source. If they were also banned from the channel, use the platform's unban tool. On the Twitch connection, enter their username under <strong>Moderation &amp; Ads</strong> and click <strong>Unban</strong>. You can also ban or time someone out there by name.</p>
+<p>To remove a block in SSN, click <strong>Unblock</strong> beside the matching name and source. A channel ban stays in effect until you lift it separately.</p>
+<p>To moderate someone without a Dock message, open the signed-in WebSocket connection for that channel. In <strong>Moderation</strong> (<strong>Moderation &amp; Ads</strong> on Twitch), enter their username and choose <strong>Ban</strong>, <strong>Timeout</strong> or <strong>Unban</strong>. These buttons act directly on the channel even with Dock sync off.</p>
+<ul>
+<li><strong>Twitch and Kick</strong> accept an optional reason. Set timeouts in seconds on Twitch or whole minutes on Kick. <strong>Unban</strong> also ends a timeout.</li>
+<li><strong>YouTube</strong> requires write access and an active live chat. Enter an @handle or channel ID and set timeouts in seconds. <strong>Unban</strong> can undo a permanent ban while that chat stays open in the same window. Use YouTube Studio for older bans. Timeouts expire on their own.</li>
+</ul>
 <p>For a bot or Stream Deck integration, the <a href="commands.html">SSN command API</a> also accepts <code>blockUser</code> with a <code>chatname</code> and platform <code>type</code>.</p>
 </details>
 </section>

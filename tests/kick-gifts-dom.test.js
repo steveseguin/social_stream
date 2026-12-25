@@ -10,14 +10,14 @@ const source = fs.readFileSync(path.join(__dirname, '../sources/kick.js'), 'utf8
 const declarations = acorn.parse(source, { ecmaVersion: 'latest' }).body[0].expression.callee.body.body;
 const names = ['processMessageNew', 'getKickUsernameButton', 'getKickInlineMessageNode',
     'isKickMessageTextNode', 'isKickIgnoredContentNode', 'getAllContentNodes', 'escapeHtml',
-    'getKickRenderedContentNode', 'getKickMessageText'];
+    'getKickRenderedContentNode', 'getKickMessageText', 'clearKickProcessingState', 'rememberKickProcessedMessage'];
 const functions = names.map(name => {
     const node = declarations.find(item => item.type === 'FunctionDeclaration' && item.id.name === name);
     assert.ok(node, name);
     return source.slice(node.start, node.end);
 }).join('\n');
 const constants = declarations.filter(node => node.type === 'VariableDeclaration' &&
-    node.declarations.some(item => /^KICK_MOD_ACTIONS|^KICK_MESSAGE_CONTENT_SELECTOR$/.test(item.id.name))).map(node => source.slice(node.start, node.end)).join('\n');
+    node.declarations.some(item => /^KICK_MOD_ACTIONS|^KICK_MESSAGE_CONTENT_SELECTOR$|^maxTrackedMessages$/.test(item.id.name))).map(node => source.slice(node.start, node.end)).join('\n');
 
 (async () => {
     const browser = await chromium.launch({ headless: true, args: ['--renderer-process-limit=1', '--js-flags=--single-threaded'] });
@@ -34,7 +34,6 @@ const constants = declarations.filter(node => node.type === 'VariableDeclaration
             function deleteThis() { return false; }
             function kickDebugLog() {}
             function getKickDebugRowInfo() { return {}; }
-            function rememberKickProcessedMessage(id) { processedMessages.add(id); }
             function collectKickBadges() { return { chatbadges: [], member: false, mod: false }; }
             function normalizeKickChatname(name) { return name; }
             function looksLikeKickRewardMessage() { return false; }

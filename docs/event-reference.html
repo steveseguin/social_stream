@@ -539,6 +539,7 @@
 
             <section class="meta-guidance" id="meta-conventions">
                 <h2>Meta Conventions</h2>
+                <p>On Twitch and Kick, <code>username</code> and <code>userid</code> identify the person replying. When the source includes a quote, <code>meta.reply</code> can contain the original message's <code>messageId</code>, the original sender's <code>userId</code> and their <code>username</code>. These fields are optional strings. Use <code>userId</code> first, then <code>username</code>. The optional <code>author</code> is a display label. <code>initial</code> holds the preview and <code>reply</code> holds the response.</p>
                 <p>Overlay control transport is separate from captured chat/events. Updated receivers use an <code>ssnControl</code> envelope containing a delivery <code>id</code>, feature <code>target</code>, optional reply channel and snapshot client ID. Existing feature bodies remain intact. Public feature controls use channel 7; Actions retains channel 6. Poll and Map state includes a host <code>epoch</code>, <code>revision</code> and <code>reset</code> marker; Timer, Ticker and Spotify use <code>ssnState</code> with an epoch and revision. These markers describe host state, not restored vote/chat history. Sources must not add control-envelope fields to captured messages. A receipt acknowledgement does not establish action completion or OBS visibility. See the <a href="transport-migration-status.md">migration status</a> for supported features, reply negotiation and reconnect limits.</p>
                 <p>Phrase Guess uses the native <code>{response: text}</code> request for server2 chat replies and <code>{action: "phraseGuessResponse", value: {type: "bot", chatname: name, chatmessage: text}}</code> for dock-only announcements. The host must enable incoming server3 messages; disabling host control still blocks these requests. Dock announcements are forwarded as ordinary bot chat rows with <code>textonly: true</code>, without sending them to capture-source chat inputs. Legacy API mode retains its existing command format.</p>
                 <p>To keep dashboards and automations aligned, follow these conventions when extending <code>data.meta</code>:</p>
@@ -864,6 +865,11 @@
                                 <td><code>meta</code> is the extracted highlight text for automation hooks.</td>
                             </tr>
                             <tr>
+                                <td class="status-event"><code>pinata</code></td>
+                                <td>Standard mode detects an active Twitch Piñata in the popout chat banner.</td>
+                                <td>The Dock shows one alert per Piñata. <code>meta.eventId</code> identifies it and <code>meta.expiresAt</code> is the end time in Unix milliseconds.</td>
+                            </tr>
+                            <tr>
                                 <td class="status-event"><code>knock</code></td>
                                 <td>Stream Together collaboration invites displayed above chat.</td>
                                 <td><code>chatmessage</code> contains the invite text; <code>chatname</code> is derived from the alert user when available.</td>
@@ -921,7 +927,7 @@
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
                                 <td><code>channel.subscription.message</code> or USERNOTICE <code>msg-id=resub</code>.</td>
-                                <td><code>meta</code> carries streak and cumulative months; <code>chatmessage</code> includes the resub text.</td>
+                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub includes streak and cumulative months in <code>meta</code>.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
@@ -1486,7 +1492,7 @@
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>
                                 <td><code>channel.reward.redemption.updated</code>, plus bridge chat/system payloads that look like redemptions.</td>
-                                <td><code>meta</code> includes reward/redemption id, title, cost, status, user input, and redeemer. Structured redemptions are shown once per redemption id during capture; rejected updates and redemptions from before capture started are ignored. New redemptions that arrive already accepted are supported when their original redemption time is supplied.</td>
+                                <td><code>userid</code> and <code>username</code> identify the viewer when available. <code>meta</code> includes reward and redemption IDs, title, cost, status, user input, and redeemer. Structured redemptions are shown once per redemption ID during capture. Rejected updates and redemptions from before capture started are ignored. New redemptions that arrive already accepted are supported when their original redemption time is supplied.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>new_subscriber</code></td>
@@ -2831,7 +2837,7 @@
                     <tbody>
                         <tr>
                             <td>Twitch: Standard vs Websocket</td>
-                            <td>Shared: <code>reward</code>, <code>subscription_gift</code>, <code>viewer_update</code>, <code>hype_train</code>, and opt-in <code>watch_streak</code>. Standard-only: <code>giftpurchase</code>, <code>knock</code>, <code>community_highlight</code>. Websocket-only: <code>new_subscriber</code>, <code>resub</code>, <code>cheer</code>, <code>powerup</code>, <code>raid</code>, <code>new_follower</code>, <code>follower_update</code>, <code>subscriber_update</code>.</td>
+                            <td>Shared: <code>reward</code>, <code>subscription_gift</code>, <code>viewer_update</code>, <code>hype_train</code>, and opt-in <code>watch_streak</code>. Standard-only: <code>giftpurchase</code>, <code>knock</code>, <code>community_highlight</code>, <code>pinata</code>. Websocket-only: <code>new_subscriber</code>, <code>resub</code>, <code>cheer</code>, <code>powerup</code>, <code>raid</code>, <code>new_follower</code>, <code>follower_update</code>, <code>subscriber_update</code>.</td>
                             <td><code>channel_points</code> is now a deprecated legacy alias for Twitch reward redemptions; new integrations should key off <code>reward</code>.</td>
                         </tr>
                         <tr>

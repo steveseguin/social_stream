@@ -1168,10 +1168,9 @@ function ensurePointsSystemInitialized() {
 
             if (!pointsMessageHookInstalled && messageStoreDB && typeof messageStoreDB.addMessage === 'function') {
                 const originalAddMessage = messageStoreDB.addMessage;
-                messageStoreDB.addMessage = async function(message, retention) {
-                    const result = await originalAddMessage.call(this, message, retention);
-                    // An opt-out can arrive during the write. Skip points, streaks and last activity together.
-                    if (retention && (result === null || retention.skip)) return result;
+                messageStoreDB.addMessage = async function(message) {
+                    const result = await originalAddMessage.apply(this, arguments);
+                    if (result === null) return null;
                     if (isPointsSystemEnabled()) {
                         try {
                             syncPointsSystemConfigFromSettings();

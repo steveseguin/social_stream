@@ -1915,6 +1915,8 @@ function ensureClientFactory() {
 			endsAt: toTimestampMs(details.endsAt)
 		};
 
+		const check = globalThis.SSNChatRetention?.check({ type: 'twitch', userid: meta.userId, username: login });
+		if (check && (await check)?.matched) return;
 		if (login && !meta.avatarUrl) {
 			try {
 				const userInfo = await getUserInfo(login);
@@ -1945,23 +1947,20 @@ function ensureClientFactory() {
 	- { delete: { type:"twitch" } } removes all Twitch messages.
 	Custom overlays should handle delete payloads before their normal add-message path.
 	*/
-	function sendDeleteMessage(data) {
+	function sendDeleteMessage(data, banTarget) {
 		if (!data || typeof data !== 'object') {
 			return;
 		}
 		try {
+			// Keep the host's file opt-out check separate from the overlay's delete selector.
+			const request = { delete: data };
+			if (banTarget) request.banTarget = banTarget;
 			if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
-				chrome.runtime.sendMessage(chrome.runtime.id, {
-					"delete": data
-				}, function(response) {
-					// Handle response if needed
-				});
+				chrome.runtime.sendMessage(chrome.runtime.id, request, function() {});
 				return;
 			}
 			if (window.ninjafy && window.ninjafy.sendMessage) {
-				window.ninjafy.sendMessage(null, {
-					"delete": data
-				}, null, window.__SSAPP_TAB_ID__);
+				window.ninjafy.sendMessage(null, request, null, window.__SSAPP_TAB_ID__);
 				return;
 			}
 			if (window.parent && window.parent !== window) {
@@ -1978,7 +1977,7 @@ function ensureClientFactory() {
 		}
 	}
 
-	function pushDeleteMessage(data, username) {
+	function pushDeleteMessage(data, username, banTarget) {
 		twitchAutoBan?.forgetSplit?.(data.id);
 		// Deletes can arrive while profile lookups, moderation delay, or PluralMind are pending.
 		pendingTwitchMessages.forEach(function(message) {
@@ -1986,10 +1985,10 @@ function ensureClientFactory() {
 				message.deleted = true;
 			}
 		});
-		sendDeleteMessage(data);
+		sendDeleteMessage(data, banTarget);
 		if (settings && settings.delaytwitch) {
 			setTimeout(function() {
-				sendDeleteMessage(data);
+				sendDeleteMessage(data, banTarget);
 			}, TWITCH_DELAYTWITCH_MS + TWITCH_DELETE_DELAY_BUFFER_MS);
 		}
 	}
@@ -2028,7 +2027,7 @@ function ensureClientFactory() {
 					deletePayload.username = username;
 					deletePayload.meta = { pluralmind: true };
 				}
-				pushDeleteMessage(deletePayload, username);
+				pushDeleteMessage(deletePayload, username, { userId: tags?.['target-user-id'], username });
 			}
 		});
 
@@ -2041,7 +2040,7 @@ function ensureClientFactory() {
 					deletePayload.username = username;
 					deletePayload.meta = { pluralmind: true };
 				}
-				pushDeleteMessage(deletePayload, username);
+				pushDeleteMessage(deletePayload, username, { userId: tags?.['target-user-id'], username });
 			}
 		});
 	}
@@ -2592,7 +2591,7 @@ async function ensureChatClientInstance() {
 					deletePayload.username = payload.user;
 					deletePayload.meta = { pluralmind: true };
 				}
-				pushDeleteMessage(deletePayload, payload.user);
+				pushDeleteMessage(deletePayload, payload.user, { username: payload.user });
 			}
 			if (!activeSubscriptions.has('channel.ban')) {
 				pushTwitchBanMetaEvent({
@@ -2623,17 +2622,41 @@ async function ensureChatClientInstance() {
 		updateChatConnectionStatus('error');
 	}
 
+	let manualModerationPending = false;
 	// Listen for UI moderation/ad requests from twitch.html
 	window.addEventListener('message', async (ev) => {
 		if (!ev?.data || ev.data.source !== 'twitch-ws-ui') return;
 		const { action, payload } = ev.data;
 		try {
-			if (action === 'ban') {
-				const ok = await banUser(payload?.login, payload?.seconds || 0, payload?.reason || '');
-				if (!ok) addEvent('Twitch did not confirm the ' + (payload?.seconds ? 'timeout' : 'ban') + '. Check the username and moderation permissions.');
-			} else if (action === 'unban') {
-				const ok = await unbanUser(payload?.login);
-				if (!ok) console.warn('Unban failed');
+			if (action === 'ban' || action === 'unban') {
+				if (ev.source !== window || manualModerationPending) return;
+				const login = normalizeTwitchLogin(String(payload?.login || '').trim());
+				if (!/^[a-z0-9_]{1,25}$/.test(login)) return addEvent('Enter a Twitch username.');
+				const seconds = payload?.seconds;
+				if (action === 'ban' && (!Number.isInteger(seconds) || seconds < 0 || seconds > 1209600)) {
+					return addEvent('Enter a timeout of 1 to 1209600 seconds.');
+				}
+				const owner = currentChannelId, token = getStoredToken();
+				if (!owner || !token) return addEvent('Sign in and connect to a Twitch channel first.');
+				manualModerationPending = true;
+				try {
+					// Resolve typed logins again instead of trusting the chat profile cache after a rename.
+					const profiles = await fetchTwitchUserProfile('https://api.twitch.tv/helix/users?login=' + login, token);
+					const user = profiles.data?.length === 1 && profiles.data[0];
+					if (!user?.id || normalizeTwitchLogin(user.login) !== login) return addEvent('Twitch username not found.');
+					const stillAllowed = moderator => owner === currentChannelId && token === getStoredToken() &&
+						String(user.id) !== String(owner) && String(user.id) !== String(moderator.user_id) &&
+						(!currentAuthUser?.user_id || String(currentAuthUser.user_id) === String(moderator.user_id));
+					const ok = action === 'unban' ? await unbanUserById(user.id, stillAllowed)
+						: await banUserById(user.id, seconds, payload?.reason || '', stillAllowed);
+					if (!ok) addEvent('Twitch did not confirm the ' + (seconds ? 'timeout' : action) + '. Check the username and moderation permissions.');
+					else if (action === 'unban') addEvent('Removed ban or timeout for @' + login + '.');
+					else twitchAutoBan?.report?.(seconds ? 'timeout' : 'ban', user.id, login, seconds);
+				} catch (_) {
+					addEvent('Twitch could not confirm the action. Check the channel before retrying.');
+				} finally {
+					manualModerationPending = false;
+				}
 			} else if (action === 'ad') {
 				const ok = await startAdBreak(payload?.length || 60);
 				if (!ok) console.warn('Ad request failed');
@@ -3796,6 +3819,21 @@ async function ensureChatClientInstance() {
 		pendingMessage.id = parsedMessage.tags && parsedMessage.tags.id;
 		pendingMessage.username = normalizeTwitchLogin(user);
 		pendingTwitchMessages.add(pendingMessage);
+		// Native automatic moderation has already run. Check the real account before
+		// profile lookups, PluralMind, the local preview or command history.
+		const tags = parsedMessage.tags || {};
+		let parent;
+		if (tags['reply-parent-msg-body']) {
+			parent = {};
+			if (tags['reply-parent-msg-id']) parent.messageId = String(tags['reply-parent-msg-id']);
+			if (tags['reply-parent-user-id']) parent.userId = String(tags['reply-parent-user-id']);
+			if (tags['reply-parent-user-login']) parent.username = tags['reply-parent-user-login'];
+		}
+		const check = globalThis.SSNChatRetention?.check({
+			type: 'twitch', userid: normalizedPayload?.userId || tags['user-id'], username: user, meta: { reply: parent }
+		}, true);
+		const privacy = check && await check;
+		if (privacy?.matched || pendingMessage.deleted) return;
 		let message = getTwitchMessageText(normalizedPayload, parsedMessage.trailing);
 		// Clean channel name from params (remove # prefix)
 		if (parsedMessage.params[0]) {
@@ -3908,14 +3946,12 @@ async function ensureChatClientInstance() {
 			}
 		}
 
-		if (pendingMessage.deleted) {
-			return;
-		}
+		if (pendingMessage.deleted || privacy?.matched) return;
 
 		// Parse reply if enabled
 		let replyMessage = "";
 		let originalMessage = "";
-		if (!settings.excludeReplyingTo && parsedMessage.tags && parsedMessage.tags['reply-parent-msg-body']) {
+		if (parent && !privacy?.parentMatched && !settings.excludeReplyingTo) {
 			replyMessage = parsedMessage.tags['reply-parent-msg-body'];
 			originalMessage = message;
 		}
@@ -3990,6 +4026,10 @@ async function ensureChatClientInstance() {
 		if (replyMessage) {
 			data.initial = replyMessage;
 			data.reply = originalMessage;
+			if (parent.messageId || parent.userId || parent.username) {
+				data.meta = data.meta || {};
+				data.meta.reply = parent;
+			}
 			// textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
 			if (settings.textonlymode) {
 				data.chatmessage = replyMessage + ": " + renderedMessage;
@@ -4073,6 +4113,10 @@ async function ensureChatClientInstance() {
 		if (parsedMessage.tags && parsedMessage.tags.id) {
 			data.id = parsedMessage.tags.id;
 		}
+		// A new list may have arrived while the follower lookup was pending.
+		if (privacy?.matched) return;
+		if (privacy?.parentMatched && data.initial) data = SSNChatRetention.captureCopy(data, privacy);
+
 		// Keep the native command and role here, before SSN role overrides or flow edits.
 		// A ban request must refer back to this channel's recent, unconsumed chat message.
 		const commandText = String(getTwitchMessageText(normalizedPayload, parsedMessage.trailing) || '').trim();
@@ -4099,7 +4143,7 @@ async function ensureChatClientInstance() {
 		}
 		//console.log(data);
 		if (!pendingMessage.deleted) {
-			pushMessage(data);
+			sendCapture(data);
 		}
 	}
 
@@ -4120,13 +4164,18 @@ async function ensureChatClientInstance() {
 		}
 	}
 	
-	function processUserNotice(parsedMessage) {
+	async function processUserNotice(parsedMessage) {
 		// Handle various USERNOTICE types (raids, subs, etc)
 		const msgId = parsedMessage.tags['msg-id'];
 		const displayName = parsedMessage.tags['display-name'] || '';
 		const systemMsg = parsedMessage.tags['system-msg'] || '';
 		const normalizedPayload = parsedMessage.__normalizedPayload || null;
 		const useTranslatedNoticeText = !!(normalizedPayload && settings.translation);
+		// Resub notices can carry the viewer's own text in the source preview.
+		const userId = msgId === 'resub' && (parsedMessage.tags['user-id'] || normalizedPayload?.userId);
+		const login = msgId === 'resub' && (parsedMessage.tags.login || parsedMessage.tags.username || normalizedPayload?.username);
+		const check = globalThis.SSNChatRetention?.check({ type: 'twitch', userid: userId, username: login || displayName });
+		if (check && (await check)?.matched) return;
 		
 		let eventData = {
 			type: "twitch",
@@ -4160,6 +4209,10 @@ async function ensureChatClientInstance() {
 				eventData.chatmessage = useTranslatedNoticeText ? subscriptionMessage : (systemMsg || subscriptionMessage);
 				eventData.event = msgId === 'sub' ? 'new_subscriber' : 'resub';
 				eventData.membership = getSubscriberLabel();
+				if (msgId === 'resub') {
+					if (userId) eventData.userid = userId;
+					if (login) eventData.username = normalizeTwitchLogin(login);
+				}
 				if (parsedMessage.trailing) {
 					eventData.chatmessage += " - " + parsedMessage.trailing;
 				}
@@ -4213,7 +4266,7 @@ async function ensureChatClientInstance() {
 				document.querySelector("#textarea").childNodes[0].remove();
 			}
 			
-			pushMessage(eventData);
+			sendCapture(eventData);
 		}
 	}
 	
@@ -4372,11 +4425,21 @@ async function ensureChatClientInstance() {
 	}
 	setInterval(reportPostingAccount, 60000);
 
-	function pushMessage(data) {
+	// Alerts can arrive independently of chat, including EventSub rewards and resubs.
+	function pushMessage(data, recentEvent) {
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (!check) return sendCapture(data, recentEvent);
+		return check.then(privacy => {
+			if (!privacy?.matched) sendCapture(data, recentEvent);
+		});
+	}
+
+	function sendCapture(data, recentEvent) {
 		try {
 			if (data.type && data.event) {
 				updateStats(data.event, data);
 			}
+			if (recentEvent) addEvent(recentEvent);
 
 			// Keep local UI stats updated, but only relay viewer updates when enabled.
 			const viewerGateOpen = Boolean(
@@ -5199,8 +5262,7 @@ async function cleanupCurrentConnection() {
 			title: getTranslation("cheers", "CHEERS"),
 			// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 			textonly: settings.textonlymode || false
-		});
-		addEvent(`Cheer: ${event.user_name || 'Anonymous'} cheered ${event.bits} bits`);
+		}, `Cheer: ${event.user_name || 'Anonymous'} cheered ${event.bits} bits`);
 	}
 
 	function buildPowerUpMeta(event) {
@@ -5262,8 +5324,7 @@ async function cleanupCurrentConnection() {
 			},
 			// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 			textonly: settings.textonlymode || false
-		});
-		addEvent(`Power-up: ${userName} used ${details.title} (${formatBitAmount(bits)})`);
+		}, `Power-up: ${userName} used ${details.title} (${formatBitAmount(bits)})`);
 	}
 
 	function handleEventSubNotification(payload) {
@@ -5294,13 +5355,11 @@ async function cleanupCurrentConnection() {
 				meta: { userId: event.user_id, followedAt: toTimestampMs(event.followed_at) },
 				// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 				textonly: settings.textonlymode || false
-			});
+			}, `Follow: ${event.user_name}`);
 			if (typeof lastKnownFollowers === 'number') {
 				lastKnownFollowers += 1;
 				pushMessage({ type: 'twitch', event: 'follower_update', meta: lastKnownFollowers });
 			}
-			// Add to recent events
-			addEvent(`Follow: ${event.user_name}`);
 			break;
 
 		case 'channel.subscribe':
@@ -5324,13 +5383,11 @@ async function cleanupCurrentConnection() {
 				meta: { userId: event.user_id, tier: event.tier, isGift: event.is_gift },
 				// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 				textonly: settings.textonlymode || false
-			});
+			}, `Subscribe: ${event.user_name} (Tier ${event.tier})`);
 			if (typeof lastKnownSubscribers === 'number') {
 				lastKnownSubscribers += 1;
 				pushMessage({ type: 'twitch', event: 'subscriber_update', meta: lastKnownSubscribers });
 			}
-			// Add to recent events
-			addEvent(`Subscribe: ${event.user_name} (Tier ${event.tier})`);
 			break;
 
 			case 'channel.subscription.message':
@@ -5339,6 +5396,7 @@ async function cleanupCurrentConnection() {
 					event: 'resub',
 					membership: getSubscriberLabel(),
 					chatname: event.user_name,
+					username: event.user_login,
 					userid: event.user_id,
 					chatmessage: event.message?.text || formatTranslation('twitch-resubscribed-message', '{name} resubscribed', {
 						name: event.user_name
@@ -5351,8 +5409,7 @@ async function cleanupCurrentConnection() {
 					},
 					// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 					textonly: settings.textonlymode || false
-				});
-				addEvent(`Resub: ${event.user_name} (${event.cumulative_months} months)`);
+				}, `Resub: ${event.user_name} (${event.cumulative_months} months)`);
 				break;
 
 			case 'channel.subscription.gift':
@@ -5372,9 +5429,7 @@ async function cleanupCurrentConnection() {
 					meta: { userId: event.user_id, total: event.total, tier: event.tier },
 					// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 					textonly: settings.textonlymode || false
-				});
-				// Add to recent events
-				addEvent(`Gift Subs: ${event.user_name} gifted ${event.total} subs`);
+				}, `Gift Subs: ${event.user_name} gifted ${event.total} subs`);
 				break;
 
 			case 'channel.cheer':
@@ -5418,10 +5473,8 @@ async function cleanupCurrentConnection() {
 					},
 					// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 					textonly: settings.textonlymode || false
-				});
+				}, `Channel Points: ${event.user_name} redeemed ${rewardTitle}`);
 				
-				// Add to recent events
-				addEvent(`Channel Points: ${event.user_name} redeemed ${rewardTitle}`);
 				break;
 
 			case 'channel.raid':
@@ -5440,8 +5493,7 @@ async function cleanupCurrentConnection() {
 					},
 					// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 					textonly: settings.textonlymode || false
-				});
-				addEvent(`Raid: ${event.from_broadcaster_user_name} with ${event.viewers} viewers`);
+				}, `Raid: ${event.from_broadcaster_user_name} with ${event.viewers} viewers`);
 				break;
 
 			case 'channel.ban':
@@ -5451,7 +5503,7 @@ async function cleanupCurrentConnection() {
 					deletePayload.username = event.user_login;
 					deletePayload.meta = { pluralmind: true };
 				}
-				pushDeleteMessage(deletePayload, event.user_login);
+				pushDeleteMessage(deletePayload, event.user_login, { userId: event.user_id, username: event.user_login });
 				pushTwitchBanMetaEvent({
 					username: event.user_login,
 					displayName: event.user_name,
@@ -5891,14 +5943,12 @@ async function cleanupCurrentConnection() {
 		} catch(e) { console.error('banUser error', e); return false; }
 	}
 
-	async function unbanUser(login) {
+	async function unbanUserById(userId, stillAllowed) {
 		try {
 			const token = getStoredToken();
 			if (!token || !currentChannelId) return false;
-			const moderator = await validateToken(token);
-			if (!moderator || isTransientTokenValidationError(moderator)) return false;
-			const userId = await getUserIdByLogin(login);
-			if (!userId) return false;
+			const moderator = await getCurrentModerator();
+			if (!moderator?.user_id || !stillAllowed(moderator)) return false;
 			const res = await fetch(`https://api.twitch.tv/helix/moderation/bans?broadcaster_id=${currentChannelId}&moderator_id=${moderator.user_id}&user_id=${userId}`,
 				{ method: 'DELETE', headers: { 'Client-ID': getTwitchApiClientId(), 'Authorization': `Bearer ${token}` } }
 			);

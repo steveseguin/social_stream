@@ -247,6 +247,9 @@ optional `sourceId`, `afterId`, `limit` up to 200, and event `types`. Its result
 accepts the same fields plus `timeoutMs` up to 25000 and returns an empty event list on a
 timeout. Use monotonic diagnostic counters when a soak test outlives the retained history.
 
+Twitch and Kick filter opted-out viewers before capture. Exclude those messages from expected
+counts for `emittedCaptures` and source events. Replies may arrive without the original quote.
+
 `getSourceDiagnostics` returns normalized source state, capture counters, lifecycle details,
 and on-demand page/process state. When available, `process.pid` and `process.type` identify
 the matched Chromium renderer, while `process.privateKb` and `process.residentSetKb` report
