@@ -933,8 +933,12 @@ async function exportMessages(format) {
     exportButton.textContent = 'Exporting...';
     try {
         const retention = window.SSNChatRetention;
-        if (!retention && localStorage.getItem('ssn.chatRetention.v1')) throw new Error('Chat retention rules are unavailable.');
         const listVersion = retention?.version;
+        const assertRetentionCurrent = () => {
+            if (!retention && localStorage.getItem('ssn.chatRetention.v1')) throw new Error('Chat retention rules are unavailable.');
+            if (listVersion !== retention?.version) throw new Error('Chat logging preferences changed. Restart the export.');
+        };
+        assertRetentionCurrent();
         const batches = snapshotArchive ? matchingArchivePages(snapshotArchive, exportFilters)
             : historyExportBatches((await loadAllMessagesMatchingFilters(exportFilters)).sort((a, b) => b.timestamp - a.timestamp));
         const parts = [];
@@ -943,7 +947,7 @@ async function exportMessages(format) {
             // A viewer can opt out after the history snapshot opens. Filter every format here
             // and discard the whole export if a list change makes earlier batches stale.
             const rows = retention ? await retention.filterRows(batch) : batch;
-            if (listVersion !== retention?.version) throw new Error('Chat logging preferences changed. Restart the export.');
+            assertRetentionCurrent();
             if (!rows.length) continue;
             if (count && format === 'json') parts.push(',\n');
             if (count && format === 'tsv') parts.push('\n');
@@ -981,6 +985,9 @@ async function exportMessages(format) {
                         </html>
                     `;
         }
+        // The archive iterator can await pages with no filter matches after
+        // its final yield. Recheck before releasing the assembled download.
+        assertRetentionCurrent();
         const blob = new Blob([header, ...parts, footer], { type: 'text/' + format });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
@@ -989,6 +996,7 @@ async function exportMessages(format) {
         URL.revokeObjectURL(link.href);
     } catch (error) {
         console.error('Error exporting messages:', error);
+        window.alert(error && error.message ? error.message : 'Failed to export chat history.');
     } finally {
         exportButton.disabled = false;
         exportButton.textContent = 'Download';
