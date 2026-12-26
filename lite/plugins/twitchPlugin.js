@@ -1,6 +1,6 @@
 import { BasePlugin } from './basePlugin.js';
 import { storage } from '../utils/storage.js';
-import { randomSessionId, safeHtml, htmlToText, getChatPreviewText } from '../utils/helpers.js';
+import { randomSessionId, safeHtml, htmlToText, getChatPreviewText, checkLiteViewer, liteCaptureCopy } from '../utils/helpers.js';
 import { loadScriptSequential } from '../../shared/utils/scriptLoader.js';
 import { renderTwitchNativeEmotes } from '../../shared/utils/twitchEmotes.js';
 import {
@@ -281,7 +281,9 @@ export class TwitchPlugin extends BasePlugin {
 
   signOut() {
     this.disable();
-    storage.remove(TOKEN_KEY);
+    if (this.token && storage.get(TOKEN_KEY)?.accessToken === this.token.accessToken) {
+      storage.remove(TOKEN_KEY);
+    }
     this.token = null;
     this.identity = null;
     this.refreshStatus();
@@ -392,13 +394,14 @@ export class TwitchPlugin extends BasePlugin {
   }
 
   async validateToken(attempt = this.connectionAttempt) {
+    const token = this.token;
     const res = await fetch('https://id.twitch.tv/oauth2/validate', {
       headers: {
-        Authorization: `OAuth ${this.token.accessToken}`
+        Authorization: `OAuth ${token.accessToken}`
       }
     });
 
-    if (attempt !== this.connectionAttempt) return;
+    if (attempt !== this.connectionAttempt || token !== this.token) return;
     if (!res.ok) {
       this.signOut();
       this.reportError(new Error('Twitch token invalid or expired. Please reconnect.'));
@@ -406,7 +409,16 @@ export class TwitchPlugin extends BasePlugin {
     }
 
     const data = await res.json();
-    if (attempt !== this.connectionAttempt) return;
+    if (attempt !== this.connectionAttempt || token !== this.token) return;
+    // The implicit callback can omit expires_in. Validation gives the remaining lifetime.
+    const seconds = Number(data.expires_in);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      token.expiresAt = Date.now() + Math.max(0, seconds - 60) * 1000;
+      if (storage.get(TOKEN_KEY)?.accessToken === token.accessToken) {
+        storage.set(TOKEN_KEY, token);
+      }
+      this.refreshStatus();
+    }
     this.identity = {
       login: data.login,
       userId: data.user_id,
@@ -469,13 +481,6 @@ export class TwitchPlugin extends BasePlugin {
     }
     const tags = payload.raw?.tags || {};
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
-    this.debugLog('Received Twitch chat message', {
-      channel,
-      messageType: payload.event,
-      tags,
-      message: payload.rawMessage,
-      self: payload.isSelf
-    });
     await this.publishWithDecorations(payload, {
       channel,
       overrides: { userId: tags?.['room-id'] || tags?.roomId },
@@ -490,6 +495,11 @@ export class TwitchPlugin extends BasePlugin {
     }
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
     const userstate = payload.raw?.userstate || {};
+    const plan = userstate['msg-param-sub-plan'] || payload.methods?.plan;
+    if (!payload.tier && !payload.meta?.tier && /^[123]000$/.test(plan) &&
+        ['new_subscriber', 'resub', 'subscription_gift'].includes(payload.event)) {
+      payload.tier = String(plan);
+    }
     const baseOptions = {
       channel,
       overrides: { userId: userstate?.['room-id'] || userstate?.roomId },
@@ -500,34 +510,18 @@ export class TwitchPlugin extends BasePlugin {
     switch (payload.event) {
       case 'new_subscriber':
       case 'resub':
-        this.debugLog('Received Twitch subscription', {
-          channel,
-          event: payload.event,
-          user: payload.chatname,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           note: payload.event === 'resub' ? 'Twitch resubscription' : 'New Twitch subscription'
         });
         break;
       case 'subscription_gift':
-        this.debugLog('Received Twitch gifted sub', {
-          channel,
-          recipient: payload.raw?.recipient,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           note: payload.chatname === 'Anonymous' ? 'Anonymous gifted sub' : 'Twitch gifted sub'
         });
         break;
       case 'cheer':
-        this.debugLog('Received Twitch cheer', {
-          channel,
-          bits: payload.bits,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           silent: false,
@@ -546,12 +540,6 @@ export class TwitchPlugin extends BasePlugin {
     }
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
     const note = payload.event === 'raid' ? 'Incoming raid' : 'New host';
-    this.debugLog('Received Twitch raid/host', {
-      channel,
-      event: payload.event,
-      viewers: payload.viewers,
-      chatname: payload.chatname
-    });
     await this.publishWithDecorations(payload, {
       channel,
       silent: false,
@@ -573,11 +561,10 @@ export class TwitchPlugin extends BasePlugin {
     this.debugLog('Twitch clear chat event', payload);
   }
 
-  handleChatWhisper(payload) {
-    if (!payload) {
-      return;
-    }
-    this.debugLog('Twitch whisper event', payload);
+  async handleChatWhisper(payload) {
+    if (!this.debug || !payload) return;
+    const decision = await checkLiteViewer(payload, 'twitch', payload);
+    if (!decision?.matched && !decision?.parentMatched) this.debugLog('Twitch whisper event', payload);
   }
 
   handleChatError(error) {
@@ -592,6 +579,11 @@ export class TwitchPlugin extends BasePlugin {
     if (!payload) {
       return;
     }
+
+    // Lite bypasses background.js. Check the sender before creating a preview or debug entry.
+    const check = checkLiteViewer(payload, 'twitch');
+    const privacy = check && await check;
+    if (privacy?.matched) return;
 
     if (typeof rawMessage === 'string' && rawMessage.length) {
       payload.previewText = rawMessage;
@@ -656,6 +648,8 @@ export class TwitchPlugin extends BasePlugin {
       }
     }
 
+    payload = liteCaptureCopy(payload, privacy);
+    if (!payload) return;
     const options = { silent };
     if (note) {
       options.note = note;

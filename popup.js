@@ -1281,11 +1281,11 @@ function decodeImportedCssParamValue(encodedValue) {
 	}
 }
 
-function getImportedParamCheckboxState(params, paramValue, allParamValues, targetId) {
+function getImportedParamCheckboxState(params, paramValue, allParamValues) {
 	var parts = String(paramValue || "").split("=");
 	var rawKey = parts.shift();
 	var expectedValue = parts.length ? parts.join("=") : null;
-	var effectiveKey = normalizeParamKey(rawKey, targetId);
+	var effectiveKey = normalizeParamKey(rawKey);
 	var values = params.getAll(effectiveKey);
 
 	if (!values.length) {
@@ -1398,11 +1398,6 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	var params = parsedUrl.searchParams;
-	if (targetId === 'hypemeter' && params.has('opacity')) {
-		var opacity = params.get('opacity') || '0.3';
-		if (!params.has('pageopacity') && parseFloat(opacity) > 0) params.set('pageopacity', opacity);
-		params.delete('opacity');
-	}
 	if (targetId === 'reactions') {
 		var minInput = document.getElementById('reactions-minlikes');
 		var minimum = validReactionMinimum(minInput, params.has('minlikes') ? params.get('minlikes') : minInput.defaultValue);
@@ -1426,7 +1421,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var loadedControlCount = 0;
 
 	checkboxes.forEach(function(element) {
-		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues, targetId);
+		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues);
 		if (nextChecked) {
 			loadedControlCount++;
 		}
@@ -1439,7 +1434,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var numberSelector = "[data-" + numberType + "]";
 	Array.prototype.slice.call(document.querySelectorAll(numberSelector)).forEach(function(element) {
 		var setting = element.dataset[numberType];
-		var effectiveKey = normalizeParamKey(setting, targetId);
+		var effectiveKey = normalizeParamKey(setting);
 		if (paramNum === 1 && !linkOwnedNumberKeys[effectiveKey]) {
 			return;
 		}
@@ -1507,6 +1502,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 			saveImportedLinkControl(element, textType, setting, importedValue);
 		}
 		handleColorAndPalette(element);
+		if (setting === "namecolors") element.dispatchEvent(new Event("namecolors-loaded"));
 		if (setting === "sourceicons") element.dispatchEvent(new Event("sourceicons-loaded"));
 		if (commaTagInputs.indexOf(element.id) !== -1) {
 			refreshCommaTagInput(element.id);
@@ -3928,6 +3924,7 @@ var sourcesManifestLoaded = false;
 function formatSourceLabel(source) {
     source = String(source || "");
     if (source === "ftjmedia") return "FTJ Media";
+    if (source === "retake") return "Cabal.live (Retake)";
     return source ? source.charAt(0).toUpperCase() + source.slice(1) : "";
 }
 
@@ -5068,6 +5065,7 @@ function showAppliedChatPreset(changes) {
       if (field.id === "spotlight-currency") ensureSelectValueOption(field, change.value);
       if (field.type === "checkbox") field.checked = change.value;
       else field.value = change.value;
+      if (change.key === "namecolors") field.dispatchEvent(new Event("namecolors-loaded"));
       if (change.key === "overlayPreset") syncChatOverlayTemplateConfig(change.value);
       else if (change.key !== "chatPageBackgrounds") updateSettings(field, false);
     });
@@ -5101,6 +5099,10 @@ function openChatOverGameplay() {
   ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
 }
 
+function classicGeneratesNames(mode) {
+  return ChatOverlayEditor.generatesNames(mode, document.getElementById("classic-platform-colors").value);
+}
+
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
   const preview = document.getElementById("chat-template-preview");
@@ -5128,6 +5130,15 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const homepage = normalizedPath === "themes/compact-glass.html" && selectedLook === "homepage";
   const homeOptions = document.getElementById("homepage-chat-options");
   if (homeOptions) homeOptions.style.display = homepage ? "" : "none";
+  const classic = document.getElementById("classic-chat-options");
+  const isClassic = normalizedPath === "themes/compact-classic.html";
+  if (classic) classic.style.display = isClassic ? "" : "none";
+  if (classic && isClassic) {
+    const mode = document.getElementById("classic-name-colors").value;
+    document.getElementById("classic-badge-limit").parentNode.hidden = document.getElementById("popup-30-nobadges").checked;
+    document.getElementById("classic-name-color").hidden = mode !== "fixed";
+    document.getElementById("classic-avoid-colors").parentNode.hidden = !classicGeneratesNames(mode);
+  }
   const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
     (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
   const artworkOption = document.getElementById("chat-artwork-option");
@@ -5253,6 +5264,28 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   const allowVoiceCommands = document.getElementById("allowVoiceCommands30");
   if ((spotlight || chatSpeech) && allowVoiceCommands && allowVoiceCommands.checked) templateParams.set("allowvoicecommands", "");
   else templateParams.delete("allowvoicecommands");
+  // Classic and Ultra share a renderer. Only include active controls on those two links.
+  const classic = document.getElementById("classic-chat-options");
+  if (classic && (page === "themes/compact-classic.html" || /\/themes\/compact-classic\.html\?/.test(templateElement.raw))) {
+    ["limitbadges", "monoicons", "chatcolors", "chatname", "avoidcolors", "namecolors"].forEach(function (key) {
+      templateParams.delete(key);
+    });
+    if (page === "themes/compact-classic.html") {
+      const limit = document.getElementById("classic-badge-limit");
+      if (!templateParams.has("nobadges") && limit.value && limit.validity.valid) {
+        templateParams.set("limitbadges", String(limit.valueAsNumber));
+      }
+      if (document.getElementById("classic-mono-icons").checked) templateParams.set("monoicons", "");
+      const mode = document.getElementById("classic-name-colors").value;
+      if (mode === "fixed") {
+        useField("chatname", "classic-name-color");
+      } else if (mode === "all" || mode === "missing") {
+        templateParams.set("chatcolors", mode);
+      }
+      useField("namecolors", "classic-platform-colors");
+      if (classicGeneratesNames(mode)) useField("avoidcolors", "classic-avoid-colors");
+    }
+  }
   // Keep Homepage Chat's saved layout out of the other compact styles.
   const homeOptions = document.getElementById("homepage-chat-options");
   if (homeOptions) {
@@ -5683,7 +5716,7 @@ function renderHypePreview(frame, select) {
 		parent.style.setProperty('--topbar-background', bar);
 	}
 	doc.body.style.backgroundColor = color('pagebg');
-	doc.body.style.opacity = params.has('opacity') ? document.getElementById('hype-opacity-range').value : '';
+	doc.body.style.opacity = params.has('pageopacity') ? document.getElementById('hype-opacity-range').value : '';
 	if (params.has('nooutline')) parent.style.textShadow = 'none';
 	track.className = viewers && (chatters || likes) ? '' : 'short';
 	track.textContent = '';
@@ -5949,6 +5982,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             if (ele) {
                 ele.value = settingObj[textParamKey];
                 updateSettings(ele, sync);
+                if (key === "namecolors") ele.dispatchEvent(new Event("namecolors-loaded"));
                 if (key === "sourceicons") ele.dispatchEvent(new Event("sourceicons-loaded"));
 
                 const paramEle = document.querySelector(`input[data-param${paramNum}='${key}']`);
@@ -9085,7 +9119,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     const parts = paramValue.split('=');
     const keyOnly = parts[0]; // e.g., 'scale' or 'darkmode'
     const valueInAttr = parts.length > 1 ? parts[1] : undefined; // e.g., '0.77' or undefined
-    const effectiveKey = normalizeParamKey(keyOnly, targetId);
+    const effectiveKey = normalizeParamKey(keyOnly);
     const isDockChroma = paramType === 'param1' && effectiveKey === 'chroma';
     if (targetId === 'reactions' && keyOnly === 'minlikes' && ele.checked) {
         const input = document.getElementById('reactions-minlikes');
@@ -9351,6 +9385,8 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
             'pagebg': 'transparent'
         },
         param12: {
+            'subvalues': sync && 'hype',
+            'hype': sync && 'subvalues',
             'resetoncomplete': 'noresetoncomplete',
             'noresetoncomplete': 'resetoncomplete'
         },
@@ -9446,6 +9482,9 @@ function handleTextParam(ele, targetId, paramType, sync) {
             if (paramValue === 'cssb64') {
                 const encodedCss = encodeURIComponent(btoa(encodeURIComponent(ele.value)));
                 targetElement.raw = updateURL(`${paramValue}=${encodedCss}`, targetElement.raw);
+            } else if (paramType === 'textparam30' && ['ttsquick', 'espeakspeed', 'espeakpitch'].includes(paramValue) && ele.validity.valid) {
+                // tts.js reads these as integer digits. A valid input like 1e2 means 100.
+                targetElement.raw = updateURL(`${paramValue}=${ele.valueAsNumber}`, targetElement.raw);
             } else {
                 const isAlertSound = paramType === 'textparam25' && (paramValue === 'custombeep' || paramValue.endsWith('sound'));
                 const linkValue = isAlertSound ? window.SSNHostedSoundPackURL(ele.value) : ele.value;
@@ -10135,8 +10174,7 @@ function getPercentFromChromaValue(chromaValue) {
     return Math.max(0, Math.min(100, percent));
 }
 
-function normalizeParamKey(key, targetId) {
-    if (targetId === 'hypemeter' && key === 'opacity') return 'pageopacity';
+function normalizeParamKey(key) {
     return key === 'chromaalpha' || key === 'chromacolor' ? 'chroma' : key;
 }
 
@@ -10195,7 +10233,7 @@ function handleNumberSetting(ele, sync) {
             (targetId === 'leaderboard' && (settingValue === 'updateinterval' || settingValue === 'rotateinterval'));
         if (isStandaloneNumber || (checkbox && checkbox.checked)) {
             const targetElement = document.getElementById(targetId);
-            const effectiveKey = normalizeParamKey(settingValue, targetId);
+            const effectiveKey = normalizeParamKey(settingValue);
             targetElement.raw = removeQueryParamWithValue(targetElement.raw, effectiveKey);
             let valueForParam = ele.value;
             if (settingValue === 'chromaalpha') {
@@ -10462,8 +10500,8 @@ function updateSettings(ele, sync = true, value = null) {
         if (sync && !ele.reportValidity()) return;
     }
     // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
-    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
-        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
+    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30 || ele.dataset.textparam30) && ele.closest) {
+        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options, #classic-chat-options");
         if (group && group.style.display === "none") return;
     }
     // Keep the existing simpletts2 setting while presenting a positive name switch.
@@ -14836,6 +14874,11 @@ async function testThermalPrinterAlignment() {
 }
 
 document.addEventListener("DOMContentLoaded", async function(event) {
+    if (window.setupNameColorPicker) {
+        document.querySelectorAll("details.name-color-picker").forEach(function (panel) {
+            setupNameColorPicker(panel, panel.querySelector("input"), updateSettings);
+        });
+    }
     ['espeak', 'piper'].forEach(function (provider) {
         const original = document.getElementById(provider + 'VoiceSelect');
         const spotlight = document.getElementById('spotlight-' + provider + 'voice');
@@ -17307,7 +17350,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	for (var i=0;i<iii.length;i++){
 		iii[i].onchange = updateSettings;
 	}
-	var iii = document.querySelectorAll("input[type='text'][class*='instant']");
+	// Update the link while typing so wrapping it on blur cannot move the next switch under the pointer.
+	var iii = document.querySelectorAll("input[type='text'][class*='instant'], #tipjar-sub-values textarea, #tipjar-sub-values input[type='number']");
 	for (var i=0;i<iii.length;i++){
 		iii[i].oninput = updateSettings;
 	}
@@ -18085,6 +18129,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				}
 				msg.selectedGoal = {
 					hype: !!document.querySelector('[data-param12="hype"]')?.checked,
+					subValues: !!document.querySelector('[data-param12="subvalues"]')?.checked,
 					excludeGiftPurchase: !!document.querySelector('[data-param12="excludegiftpurchase"]')?.checked
 				};
 				var tipjarSourceSelect = document.querySelector('[data-optionparam12="tipjarsource"]');

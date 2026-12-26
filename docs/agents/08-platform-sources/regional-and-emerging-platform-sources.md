@@ -13,7 +13,7 @@ This page covers:
 - Pilled.net
 - Portal
 - Pump.fun
-- Retake.tv
+- Cabal.live (Retake)
 - Rooter
 - SharePlay.tv
 - SoulBound.tv
@@ -59,7 +59,7 @@ Do not assume:
 | Pilled.net | `sources/pilled.js` | Public and manifest use `https://pilled.net/*`; active observer only processes `https://pilled.net/comment/*`. | Comment tree rows with profile image, username, message, and sticker image as `contentimg`; payload `type: "pilled"`. | Generic focus target for textareas/contenteditable/chat inputs. | Check exact `/comment/` URL before selector debugging. |
 | Portal | `sources/portal.js` | Public and manifest use `https://portal.abs.xyz/stream/*`. | Stream chat rows with avatar, name, name color, message; payload `type: "portal"`. | Viewer-count helper exists, but the active source loop does not call it in the inspected source. WebRTC keepalive and visibility override are present. | Confirm `.str-chat__list` chat is loaded; do not promise viewer counts without live/source validation. |
 | Pump.fun | `sources/pumpfun.js` | Public and manifest use `https://pump.fun/coin/*`. | Message rows with author/avatar/name color/message; payload `type: "pumpfun"`. | Tip rows can populate `hasDonation`; viewer-count helper exists but the active loop has the call commented out in this pass. Has WebRTC keepalive and visibility override. | Confirm coin page, new `[data-message-id]` rows after startup skip window, and tip vs normal chat expectations. |
-| Retake.tv | `sources/retake.js` | Public and manifest use `https://retake.tv/*`. | Comment-section rows with avatar, author, message; payload `type: "retake"`. | Tip rows can populate `hasDonation`; viewer-count helper exists but the active loop has the call commented out in this pass. Has WebRTC keepalive and visibility override. | Confirm `.comments-section` is loaded and a new row appears; do not promise viewer counts without validation. |
+| Cabal.live (Retake) | `sources/retake.js` | Open `https://cabal.live/CHANNEL`. Legacy URLs use `https://retake.tv/*`. | Cabal shows Twitch chat. Both domains use `type: "retake"`. | Legacy Retake tips populate `hasDonation`. | Log in and connect Twitch in Cabal's chat panel to reply. |
 | Rooter | `sources/rooter.js` | Public and manifest use `https://*.rooter.gg/*`; active path check expects `/stream/`. | Live chat tab rows parsed as `name: message`; avatar from linked image; payload `type: "rooter"`. | Duplicate suppression for same user/message; WebRTC keepalive when hidden. | Confirm Rooter stream URL, live chat tab panel, and that messages still contain a parsable `name: message` shape. |
 | SharePlay.tv | `sources/shareplay.js` | Public and manifest use `https://www.shareplay.tv/*` and `https://shareplay.tv/*`. | Chat rows with author, avatar, badges, rendered message, and reply context; payload `type: "shareplay"`. | Shoutout cards emit `event: "shoutout"`; Blitz cards emit `event: "raid"` with optional viewer metadata; viewer-count helper emits `viewer_update`. | Ask whether the user expects normal chat, replies, shoutouts, Blitz/raid cards, or viewer counts, then test that event family separately. |
 | SoulBound.tv | `sources/soulbound.js` | Public site card exists; the source file has zero manifest refs in the current source matrix. | Chat rows with avatar, author/name color, message; payload `type: "soulbound"`. | Tip/system rows can set `event` truthy and `hasDonation`; active `viewer_update` path is gated by settings. | Treat as public/source evidence but verify load path before promising current browser injection. |

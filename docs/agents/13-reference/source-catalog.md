@@ -96,13 +96,14 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Picarto.tv | popout | [picarto.js](../../../sources/picarto.js) |  |
 | Piczel.tv | popout | [piczel.js](../../../sources/piczel.js) |  |
 | Pilled.net | standard | [pilled.js](../../../sources/pilled.js) |  |
+| Pogden | popout | [pogden.js](../../../sources/pogden.js) |  |
 | Portal | standard | [portal.js](../../../sources/portal.js) |  |
 | Prime | popout | [prime.js](../../../sources/prime.js) |  |
 | Pump.fun | standard | [pumpfun.js](../../../sources/pumpfun.js) |  |
 | QuickChannel | standard | [quickchannel.js](../../../sources/quickchannel.js) |  |
 | Razo.tv | standard | [razo.js](../../../sources/razo.js) |  |
 | Restream.io Chat | standard | [restream.js](../../../sources/restream.js) |  |
-| Retake.tv | standard | [retake.js](../../../sources/retake.js) |  |
+| Cabal.live (Retake) | standard | [retake.js](../../../sources/retake.js) |  |
 | Riverside.fm | standard | [riverside.js](../../../sources/riverside.js) |  |
 | RobotStreamer | popout | [robotstreamer.js](../../../sources/robotstreamer.js) |  |
 | RokFin | popout | [rokfin.js](../../../sources/rokfin.js) |  |
@@ -111,6 +112,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Rumble | popout | [rumble.js](../../../sources/rumble.js), [websocket/rumble.html](../../../sources/websocket/rumble.html) |  |
 | Rumble API URL | websocket | [websocket/rumble.html](../../../sources/websocket/rumble.html) |  |
 | Rutube | popout | [rutube.js](../../../sources/rutube.js) |  |
+| S.V.E.R | standard | [sver.js](../../../sources/sver.js) |  |
 | Seal Team Sloth | popout | [sealteamsloth.js](../../../sources/sealteamsloth.js) |  |
 | Sessions.us | standard | [sessions.js](../../../sources/sessions.js) |  |
 | SharePlay.tv | standard | [shareplay.js](../../../sources/shareplay.js) |  |
@@ -127,6 +129,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Streamlabs | websocket | [websocket/streamlabs.html](../../../sources/websocket/streamlabs.html) |  |
 | Stripchat | standard | [stripchat.js](../../../sources/stripchat.js) |  |
 | Substack | standard | [substack.js](../../../sources/substack.js) |  |
+| Tango Live | standard | [tango.js](../../../sources/tango.js) |  |
 | Telegram | toggle | [telegram.js](../../../sources/telegram.js) |  |
 | Tellonym | standard | [tellonym.js](../../../sources/tellonym.js) |  |
 | Threads.net | manual | [static/threads.js](../../../sources/static/threads.js) |  |
@@ -161,12 +164,14 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | WorldsWave | popout | [worldswave.js](../../../sources/worldswave.js) |  |
 | X Live (Twitter) | popout | [x.js](../../../sources/x.js), [x-studio.js](../../../sources/x-studio.js), [websocket/x.html](../../../sources/websocket/x.html) |  |
 | X Static Posts | manual | [static/x.js](../../../sources/static/x.js) |  |
+| Xive | standard | [xive.js](../../../sources/xive.js) |  |
 | XP Sync | standard | [xpsync.js](../../../sources/xpsync.js) |  |
 | YouNow | standard | [younow.js](../../../sources/younow.js) |  |
 | YouTube Live | popout | [youtube.js](../../../sources/youtube.js), [websocket/youtube.html](../../../sources/websocket/youtube.html) | [youtube-setup-guide](../../youtube-setup-guide.html) |
 | YouTube Static Comments | manual | [static/youtube_static.js](../../../sources/static/youtube_static.js) |  |
 | Zap.stream | standard | [zapstream.js](../../../sources/zapstream.js) |  |
 | Zoom | standard | [zoom.js](../../../sources/zoom.js) |  |
+| Zylfr | popout | [zylfr.js](../../../sources/zylfr.js) |  |
 
 ## Capture and connection files
 
@@ -267,6 +272,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/picarto.js](../../../sources/picarto.js) | `picarto.tv`, `www.picarto.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/piczel.js](../../../sources/piczel.js) | `*.piczel.tv`, `piczel.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/pilled.js](../../../sources/pilled.js) | `pilled.net` | `hypemode`, `showviewercount`, `textonlymode` |
+| [sources/pogden.js](../../../sources/pogden.js) | `pogden.com`, `www.pogden.com` | `textonlymode` |
 | [sources/portal.js](../../../sources/portal.js) | `portal.abs.xyz` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/prime.js](../../../sources/prime.js) | `prime.gs` | `textonlymode` |
 | [sources/pumpfun.js](../../../sources/pumpfun.js) | `pump.fun` | `hostnamesext`, `hypemode`, `showviewercount`, `textonlymode` |
@@ -274,7 +280,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/quickchannel.js](../../../sources/quickchannel.js) | `play.quickchannel.com` | `textonlymode` |
 | [sources/razo.js](../../../sources/razo.js) | `razo.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/restream.js](../../../sources/restream.js) | `chat.restream.io` | `ignorealternatives`, `textonlymode` |
-| [sources/retake.js](../../../sources/retake.js) | `retake.tv` | `hypemode`, `showviewercount`, `textonlymode` |
+| [sources/retake.js](../../../sources/retake.js) | `cabal.live`, `retake.tv` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/riverside.js](../../../sources/riverside.js) | `riverside.fm` | `customriversidestate`, `textonlymode` |
 | [sources/robotstreamer.js](../../../sources/robotstreamer.js) | `robotstreamer.com`, `www.robotstreamer.com` | `textonlymode` |
 | [sources/rokfin.js](../../../sources/rokfin.js) | `*.rokfin.com`, `rokfin.com` | `textonlymode` |
@@ -300,6 +306,8 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/streamspace.js](../../../sources/streamspace.js) | `beta.stream.space`, `stream.space` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/stripchat.js](../../../sources/stripchat.js) | `*.stripchat.com`, `stripchat.com`, `www.stripchat.com` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/substack.js](../../../sources/substack.js) | `*.substack.com`, `substack.com` | `capturejoinedevent`, `hypemode`, `showviewercount`, `textonlymode` |
+| [sources/sver.js](../../../sources/sver.js) | `sver.tv`, `www.sver.tv` | `textonlymode` |
+| [sources/tango.js](../../../sources/tango.js) | `tango.me`, `www.tango.me` | `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/teams.js](../../../sources/teams.js) | `teams.cloud.microsoft`, `teams.live.com`, `teams.microsoft.com` | `textonlymode` |
 | [sources/telegram.js](../../../sources/telegram.js) | `*.telegram.org` | `hostnamesext`, `textonlymode` |
 | [sources/telegramk.js](../../../sources/telegramk.js) | `*.telegram.org` | `textonlymode` |
@@ -335,6 +343,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/wtv.js](../../../sources/wtv.js) | `w.tv` | `textonlymode` |
 | [sources/x-studio.js](../../../sources/x-studio.js) | `studio.x.com` |  |
 | [sources/x.js](../../../sources/x.js) | `twitter.com`, `www.twitter.com`, `www.x.com`, `x.com` | `detweet`, `hypemode`, `showviewercount`, `textonlymode` |
+| [sources/xive.js](../../../sources/xive.js) | `thexive.com`, `www.thexive.com` | `textonlymode` |
 | [sources/xpsync.js](../../../sources/xpsync.js) | `www.xpsync.com`, `xpsync.com` | `excludeReplyingTo`, `hideevents`, `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/younow.js](../../../sources/younow.js) | `www.younow.com` | `hypemode`, `nosubcolor`, `showviewercount`, `textonlymode` |
 | [sources/youtube.js](../../../sources/youtube.js) | `studio.youtube.com`, `www.youtube.com`, `youtube.com` | `allmemberchat`, `bttv`, `customDonationThankYou`, `customyoutubestate`, `delayyoutube`, `disableAutoLiveYoutube`, `disableYoutubeAutoScroll`, `excludeReplyingTo`, `ffz`, `hypemode`, `limitedyoutubememberchat`, `memberchatonly`, `nosubcolor`, `seventv`, `showviewercount`, `textonlymode`, `youtubeLargerFont` |
@@ -342,6 +351,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/youtube_static.js](../../../sources/youtube_static.js) |  | `flipYoutube`, `hidePaidPromotion`, `textonlymode`, `youtubeAudioPicker` |
 | [sources/zapstream.js](../../../sources/zapstream.js) | `zap.stream` | `textonlymode` |
 | [sources/zoom.js](../../../sources/zoom.js) | `*.zoom.com`, `*.zoom.us`, `zoom.com`, `zoom.us` | `textonlymode` |
+| [sources/zylfr.js](../../../sources/zylfr.js) | `zylfr.online` | `textonlymode` |
 
 ### thirdparty
 

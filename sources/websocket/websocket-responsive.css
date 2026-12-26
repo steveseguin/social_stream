@@ -8,6 +8,70 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+#manual-moderation[hidden] {
+    display: none;
+}
+
+#manual-moderation .mod-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+#manual-moderation input[type="text"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+#manual-moderation label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: 12px;
+}
+
+#manual-moderation input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 3px;
+    border: 1px solid var(--kick-border, #bbb);
+    border-radius: 4px;
+    background: var(--kick-input-bg, transparent);
+    color: inherit;
+    font-size: 13px;
+}
+
+#manual-moderation button {
+    padding: 8px 4px;
+    background: #435368;
+    border: 0;
+    color: white;
+    font-size: 14px;
+}
+
+#manual-moderation #btn-ban {
+    background: #b23;
+}
+
+#manual-moderation button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+#manual-moderation button:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+#manual-moderation output:not(:empty) {
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
 body {
     min-width: 0;
 }

@@ -60,7 +60,10 @@ SSN is free to use. Some optional integrations, AI services, and voice providers
 <a id="supported-sites"></a>
 ## 🌐 Supported platforms
 
-SSN includes integrations for livestreaming services, social networks, meetings, and community chat. Examples include YouTube, Twitch, TikTok, Kick, Facebook, Instagram, Rumble, Altstream (altstream.online), Discord, Zoom, Microsoft Teams, Google Meet, Slack, Telegram, and WhatsApp.
+- **Live chat** from YouTube Live, Twitch, TikTok LIVE, Kick, Facebook Live, Instagram Live, Rumble, Altstream (altstream.online), Bilibili, Owncast, PeerTube and more.
+- **Live shopping** on Whatnot, eBay Live and Amazon Live.
+- **Meetings and communities** including Zoom, Google Meet, Microsoft Teams, Webex, VDO.Ninja, Discord, Slack, Telegram and WhatsApp Web.
+- **Alerts and activity feeds** from Streamlabs, StreamElements and TikFinity.
 
 **[Browse supported sites and setup instructions](https://socialstream.ninja/docs/supported-sites.html)** for each platform’s capture method and limitations. Some sources need a pop-out chat; others require an explicit opt-in toggle or authentication. The [sources directory](sources/) contains the capture implementations, including newer and experimental integrations.
 
@@ -165,6 +168,8 @@ Please follow each platform’s terms when capturing or relaying messages. Autom
 Social Stream Ninja is not affiliated with similarly named companies or services.
 
 SSN is licensed under [GPL-3.0](LICENSE). See the [Terms of Service](https://socialstream.ninja/TOS.html) and [Privacy Policy](https://socialstream.ninja/privacy.html). YouTube use is also subject to [YouTube’s Terms of Service](https://www.youtube.com/t/terms).
+
+The [audio licenses and AI disclosure](https://socialstream.ninja/beta/docs/audio-license.html) list the original recordings covered by CC0 and the separate terms for third-party sound packs.
 
 Incoming AI translation to English uses Facebook's fastText language-identification model under CC BY-SA 3.0. The fastText runtime is MIT licensed. See [third-party licenses and attribution](thirdparty/fasttext/NOTICE.txt).
 

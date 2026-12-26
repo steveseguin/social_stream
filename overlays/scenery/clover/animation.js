@@ -20,7 +20,7 @@
 		g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 2 * Math.PI); g.fill();
 	}
 
-	SSO.cloverMeadow = function (host, mood, names, garden, feedHint) {
+	SSO.cloverMeadow = function (host, mood, names, garden, feedHint, sleepBetween) {
 		var sc = SSO.kit.scene(host, { transparent: true, fps: 30, paced: true });
 		sc.cv.setAttribute("role", "img");
 		var atlas = new Image(), meadow = new Image(), base = SSO.assetBase() + "overlays/scenery/clover/";
@@ -312,6 +312,22 @@
 			oval(g, 0, 0, 0.8, 3.2, "#624c34"); g.restore();
 		}
 		function idle(g, dt) {
+			if (sleepBetween) {
+				var dest = garden().bed ? basketX : home;
+				if (idleMood !== "sleep") { idleMood = "sleep"; idleFrom = x; idleTime = 0; }
+				idleTime += dt;
+				if (Math.abs(idleFrom - dest) > 3 && idleTime < 0.85) { hop(idleTime / 0.85, idleFrom, dest, 14); return; }
+				x = dest;
+				if (garden().bed) { tucked = true; lift = 8; }
+				// Fold down onto the paws before dozing off after a visit.
+				var rest = idleTime - (Math.abs(idleFrom - dest) > 3 ? 0.85 : 0);
+				if (status && status !== "sleepy" && rest < 0.58) {
+					pose = rest < 0.26 ? "blink" : "coil";
+					stretch = 1 - 0.05 * Math.sin(Math.PI * rest / 0.58);
+					return;
+				}
+				label("sleepy"); nap(g, now); return;
+			}
 			var state = mood();
 			if (idleMood !== state || idleTime >= idleLength) {
 				var entering = idleMood !== state;
@@ -377,7 +393,10 @@
 		}
 		function lettering(g, title, alpha) {
 			g.save(); g.globalAlpha = unit(alpha); g.font = "bold 17px Georgia,serif"; g.textAlign = "center"; g.lineJoin = "round";
-			g.strokeStyle = "#533e33"; g.lineWidth = 3; g.fillStyle = "#fff8e9";
+			var half = Math.min(175, g.measureText(title).width / 2);
+			g.lineCap = "round"; g.strokeStyle = "rgba(47,28,17,.82)"; g.lineWidth = 24;
+			g.beginPath(); g.moveTo(192 - half, 229); g.lineTo(192 + half, 229); g.stroke();
+			g.strokeStyle = "#533e33"; g.lineWidth = 2; g.fillStyle = "#fff8e9";
 			g.strokeText(title, 192, 235, 350); g.fillText(title, 192, 235, 350); g.restore();
 		}
 		sc.frame = function (g, dt, time) {
@@ -497,7 +516,8 @@
 				var caption = active.action === "treat" ? servings[active.dish] : captions[active.action];
 				var title = active.count > 1 ? active.count + plurals[active.action] + " for Clover" : caption + active.name;
 				if (active.action === "toy" && active.count === 1 && active.gift && active.gift.toy === "radish") title = "A plush radish for Clover";
-				lettering(g, reply || title, Math.min(ease(elapsed / 0.25), ease((duration - elapsed) / 0.5)));
+				var fade = sleepBetween ? (elapsed + 0.32) / 0.32 : elapsed / 0.25;
+				lettering(g, reply || title, Math.min(ease(fade), ease((duration - elapsed) / 0.5)));
 			} else if (!active && feedHint && hintUntil > now) lettering(g, feedHint, Math.min(ease((now - hintUntil + 4) / 0.3), ease((hintUntil - now) / 0.5)));
 			if (active && elapsed >= duration) {
 				active = null; idleMood = "";

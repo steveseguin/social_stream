@@ -1,17 +1,15 @@
-## Social Stream Ninja: Live Chat Overlay and Management Extension Documentation
+## Social Stream Ninja multistream chat and OBS overlays
 
-**Social Stream Ninja** is a free, powerful Chrome extension that empowers you to seamlessly manage and overlay live chat from various platforms directly within your streaming setup. This documentation provides a comprehensive guide to the extension's features, usage, and customization options.
+**Social Stream Ninja** brings YouTube Live, Twitch, TikTok LIVE, Kick, Facebook Live, Instagram Live and Rumble into one chat dock. Use the free, open-source [desktop app or browser extension](https://socialstream.ninja/docs/download.html) to read chat, queue questions and show selected messages in OBS.
 
 ### Overview
 
-Social Stream Ninja allows you to:
-
-- **Capture live chat:** From popular platforms like Twitch, YouTube, Facebook, Zoom, and many more.
-- **Display chat as an overlay:** Customize the appearance and positioning of your live chat in your stream.
-- **Control chat interactions:** Feature messages, queue messages for later highlighting, and manage a waitlist or draw system.
-- **Use text-to-speech:** Read chat messages aloud in various languages.
-- **Integrate with third-party services:** Push chat messages to other platforms or receive donations via webhooks.
-- **Customize extensively:** With a wide range of settings and CSS styling options.
+- [Combine chat](https://socialstream.ninja/docs/dock-live-guide.html) from multiple sources, pin messages and reply where supported.
+- [Filter words and block users](https://socialstream.ninja/docs/moderation-filtering-guide.html) before messages reach the stream.
+- [Choose an OBS overlay](https://socialstream.ninja/docs/overlay-gallery.html) for live chat, featured comments or alerts.
+- [Read chat aloud](https://socialstream.ninja/docs/tts-setup-guide.html) with text-to-speech.
+- [Run polls and giveaways](https://socialstream.ninja/docs/polls-giveaways-waitlists-guide.html) from chat.
+- [Automate responses](https://socialstream.ninja/actions/event-flow-guide.html) with Event Flow, commands and timers.
 
 ### Installation
 
@@ -338,7 +336,9 @@ Social Stream Ninja's server API enables remote control and message publishing. 
 
 ### Supported Sites
 
-Social Stream Ninja supports capturing live chat from a wide range of platforms:
+[Find your platform and setup steps](https://socialstream.ninja/docs/supported-sites.html) for more than 100 sources. Chat capture, replies, moderation and [events](https://socialstream.ninja/docs/events-alerts-compatibility.html) vary by platform and connection method.
+
+Live shopping sources include Whatnot, eBay Live and Amazon Live. For alerts and activity feeds, see [Streamlabs](https://socialstream.ninja/docs/supported-sites.html#site=Streamlabs), [StreamElements](https://socialstream.ninja/docs/supported-sites.html#site=StreamElements) and [TikFinity](https://socialstream.ninja/docs/supported-sites.html#site=TikFinity%20Activity%20Feed).
 
 - **Twitch**
 - **YouTube (Live & Static Comments)**
@@ -378,6 +378,11 @@ Social Stream Ninja supports capturing live chat from a wide range of platforms:
 - **Locals.com**
 - **Nimo.TV**
 - **Kick.com**
+- **Altstream**
+- **Joystick.tv**
+- **VPZone.tv**
+- **Favorited**
+- **Substack**
 - **Quickchannel.com**
 - **Rokfin.com**
 - **Sli.do**

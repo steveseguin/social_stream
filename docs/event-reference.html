@@ -121,6 +121,12 @@
                                     <li><a href="#meetme-dom">MeetMe</a></li>
                                     <li><a href="#velora">Velora</a></li>
                                     <li><a href="#parti">Parti</a></li>
+                                    <li><a href="#retake">Cabal.live (Retake)</a></li>
+                                    <li><a href="#tango">Tango Live</a></li>
+                                    <li><a href="#zylfr">Zylfr</a></li>
+                                    <li><a href="#xive">Xive</a></li>
+                                    <li><a href="#sver">S.V.E.R</a></li>
+                                    <li><a href="#pogden">Pogden</a></li>
                                     <li><a href="#razo">Razo</a></li>
                                     <li><a href="#chzzk">CHZZK</a></li>
                                     <li><a href="#rumble-dom">Rumble DOM</a></li>
@@ -177,6 +183,7 @@
                 <div class="alert-note alert-info">
                     <strong>Payload shape:</strong> Donation-style chat rows should use <code>hasDonation</code> and optional <code>donoValue</code>. Do not set <code>event: "donation"</code> just because a normal chat/tip row has value; use specific event names only for real platform actions or paid item types, such as <code>superchat</code>, <code>supersticker</code>, <code>gift</code>, or <code>jeweldonation</code>. Use <code>meta</code> only for additional structured data that consumers actually need and that existing fields do not already cover.
                     Popup-generated test chat and tip alerts carry <code>meta.testMessage: true</code>. Spotlight shows the sample chat row and excludes its tip from donor rankings and big-tip cards.
+                    Twitch and Kick messages with <code>meta.chatStorage</code> can appear live. For <code>skip</code>, leave the entire message out of logs and exports. For <code>reply-only</code>, save only the response, omitting the automatic quote and its metadata.
                 </div>
             </details>
 
@@ -532,6 +539,7 @@
 
             <section class="meta-guidance" id="meta-conventions">
                 <h2>Meta Conventions</h2>
+                <p>On Twitch and Kick, <code>username</code> and <code>userid</code> identify the person replying. When the source includes a quote, <code>meta.reply</code> can contain the original message's <code>messageId</code>, the original sender's <code>userId</code> and their <code>username</code>. These fields are optional strings. Use <code>userId</code> first, then <code>username</code>. The optional <code>author</code> is a display label. <code>initial</code> holds the preview and <code>reply</code> holds the response.</p>
                 <p>Overlay control transport is separate from captured chat/events. Updated receivers use an <code>ssnControl</code> envelope containing a delivery <code>id</code>, feature <code>target</code>, optional reply channel and snapshot client ID. Existing feature bodies remain intact. Public feature controls use channel 7; Actions retains channel 6. Poll and Map state includes a host <code>epoch</code>, <code>revision</code> and <code>reset</code> marker; Timer, Ticker and Spotify use <code>ssnState</code> with an epoch and revision. These markers describe host state, not restored vote/chat history. Sources must not add control-envelope fields to captured messages. A receipt acknowledgement does not establish action completion or OBS visibility. See the <a href="transport-migration-status.md">migration status</a> for supported features, reply negotiation and reconnect limits.</p>
                 <p>Phrase Guess uses the native <code>{response: text}</code> request for server2 chat replies and <code>{action: "phraseGuessResponse", value: {type: "bot", chatname: name, chatmessage: text}}</code> for dock-only announcements. The host must enable incoming server3 messages; disabling host control still blocks these requests. Dock announcements are forwarded as ordinary bot chat rows with <code>textonly: true</code>, without sending them to capture-source chat inputs. Legacy API mode retains its existing command format.</p>
                 <p>To keep dashboards and automations aligned, follow these conventions when extending <code>data.meta</code>:</p>
@@ -594,7 +602,7 @@
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
                                 <td>Gift bundle purchase banner (<code>ytd-sponsorships-live-chat-gift-purchase</code>).</td>
-                                <td><code>membership</code> becomes <code>gift_giver</code>; <code>subtitle</code> carries the gift count when known; no <code>hasDonation</code> or <code>donoValue</code>.</td>
+                                <td>Read the number of memberships from <code>giftCount</code> when available. The <code>subtitle</code> is localized and <code>membership</code> is <code>gift_giver</code>. No payment amount is supplied.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftredemption</code></td>
@@ -656,6 +664,7 @@
                         <li>The API cannot deliver custom badge imagery; badge fallbacks use emoji icons noted below.</li>
                         <li>Chat, paid-chat, and membership events include <code>videoid</code>, identifying the originating stream for targeted replies.</li>
                         <li>YouTube API chat includes <code>meta.isOwner: true</code> when the API identifies the channel owner. Automatic sender bans and mutes skip the owner.</li>
+                        <li><code>meta.youtubeApi: true</code> identifies API messages that expire from local chat history after 30 days even when the storage limit is overridden.</li>
 						<li>When the API explicitly reports <code>authorDetails.isChatModerator: true</code>, chat, Super Chat, Super Sticker, YouTube Gift, and membership-gift payloads include <code>mod: true</code>. Moderator status is not inferred or cached between events.</li>
                         <li>New subscriber alerts use the <code>myRecentSubscribers</code> API (polled every 5 minutes). Note: Results may be delayed or incomplete; only publicly visible subscriptions can be identified.</li>
                         <li>YouTube redirect banners are not exposed by the Data API, so <code>redirect</code> remains available only from Standard DOM capture.</li>
@@ -687,8 +696,8 @@
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>sponsorship</code></td>
-                                <td>New member joins via <code>newSponsorEvent</code>.</td>
-                                <td><code>membership</code> becomes <code>new_sponsor</code> or <code>new_member</code>; <code>meta</code> includes <code>originalEventType</code>, durations, and level info.</td>
+                                <td>A member joins or upgrades via <code>newSponsorEvent</code>.</td>
+                                <td>For <code>new_sponsor</code>, check <code>meta.isUpgrade</code> for an upgrade and <code>subtitle</code> for the level. For <code>new_member</code>, check <code>meta.level</code> and <code>meta.membershipDetails</code>.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
@@ -698,7 +707,7 @@
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
                                 <td>Gift bundles purchased via the API.</td>
-                                <td><code>membership</code> set to <code>gift_giver</code>; <code>subtitle</code> lists count/tier; no <code>hasDonation</code> or <code>donoValue</code>.</td>
+                                <td>When YouTube supplies the number of memberships, read it from <code>giftCount</code> in the WebSocket source and Lite. The WebSocket source also shows the count and level in <code>subtitle</code>. Neither includes a payment amount.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftredemption</code></td>
@@ -828,13 +837,18 @@
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>giftpurchase</code></td>
-                                <td>System lines such as “User gifting X Subs in the channel”.</td>
-                                <td><code>chatmessage</code> is the system line, enabling overlays to highlight gifter campaigns.</td>
+                                <td>A Twitch gift bundle announcement.</td>
+                                <td><code>giftCount</code> gives the bundle size when recognized. Some feeds also report each gift separately.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
-                                <td>Gifted subscription notices (“User gifted a Sub to …”).</td>
-                                <td>Marks the event for highlight filters; <code>membership</code> remains the recipient badge label.</td>
+                                <td>An individual gift notice, including "gifted a Tier 1 sub".</td>
+                                <td><code>chatmessage</code> includes the recipient when shown. <code>membership</code> uses the subscriber label.</td>
+                            </tr>
+                            <tr>
+                                <td class="membership-event"><code>resub</code></td>
+                                <td>Twitch reports that a viewer has subscribed for at least two months.</td>
+                                <td><code>meta.cumulativeMonths</code> gives the total months reported by Twitch.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>viewer_update</code></td>
@@ -850,6 +864,11 @@
                                 <td class="status-event"><code>community_highlight</code></td>
                                 <td>Elements inside Twitch’s “Community Highlight” widget.</td>
                                 <td><code>meta</code> is the extracted highlight text for automation hooks.</td>
+                            </tr>
+                            <tr>
+                                <td class="status-event"><code>pinata</code></td>
+                                <td>Standard mode detects an active Twitch Piñata in the popout chat banner.</td>
+                                <td>The Dock shows one alert per Piñata. <code>meta.eventId</code> identifies it and <code>meta.expiresAt</code> is the end time in Unix milliseconds.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>knock</code></td>
@@ -873,6 +892,7 @@
                     <ul class="requirements">
                         <li>OAuth scopes: <code>chat:read</code>, <code>chat:edit</code>, <code>user:write:chat</code>, <code>bits:read</code>, <code>moderator:read:followers</code>, <code>moderator:read:chatters</code>, <code>channel:read:subscriptions</code>, <code>channel:read:hype_train</code>, <code>channel:moderate</code>, <code>moderator:manage:banned_users</code>, <code>moderator:manage:chat_messages</code>, <code>channel:manage:broadcast</code>, <code>channel:read:redemptions</code>, <code>channel:read:ads</code>, <code>channel:manage:ads</code>. Broadcaster tokens unlock subscriber/follower counts.</li>
                         <li>Events delivered by EventSub, plus Helix polling for viewer/follower/subscriber totals.</li>
+                        <li>In WebSocket mode and Lite, <code>tier</code> identifies paid subscriptions, renewals and gifts when Twitch supplies the plan. Values <code>1000</code>, <code>2000</code> and <code>3000</code> correspond to Tiers 1, 2 and 3.</li>
                         <li>With <strong>Check Twitch chatters for follower status</strong> enabled, ordinary WebSocket chat can carry <code>meta.follower: true</code> when Twitch confirms the sender follows this channel. Missing status is unknown.</li>
                         <li><strong>WebSocket mode provides real-time</strong> follower alerts, subscription events, raids, cheers, Power-ups, channel point redemptions, and hype train metadata.</li>
                         <li>Shared Chat rows use Twitch IRC <code>source-room-id</code> to populate <code>sourceName</code>/<code>sourceImg</code> with the originating channel when it differs from the connected channel.</li>
@@ -908,7 +928,7 @@
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
                                 <td><code>channel.subscription.message</code> or USERNOTICE <code>msg-id=resub</code>.</td>
-                                <td><code>meta</code> carries streak and cumulative months; <code>chatmessage</code> includes the resub text.</td>
+                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub includes streak and cumulative months in <code>meta</code>.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
@@ -1473,7 +1493,7 @@
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>
                                 <td><code>channel.reward.redemption.updated</code>, plus bridge chat/system payloads that look like redemptions.</td>
-                                <td><code>meta</code> includes reward/redemption id, title, cost, status, user input, and redeemer. Structured redemptions are shown once per redemption id during capture; rejected updates and redemptions from before capture started are ignored. New redemptions that arrive already accepted are supported when their original redemption time is supplied.</td>
+                                <td><code>userid</code> and <code>username</code> identify the viewer when available. <code>meta</code> includes reward and redemption IDs, title, cost, status, user input, and redeemer. Structured redemptions are shown once per redemption ID during capture. Rejected updates and redemptions from before capture started are ignored. New redemptions that arrive already accepted are supported when their original redemption time is supplied.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>new_subscriber</code></td>
@@ -2211,6 +2231,67 @@
                 </div>
                 </article>
 
+                <article class="platform-card" id="retake">
+                    <h3>Cabal.live (Retake) - Channel Chat</h3>
+                    <p class="source-note">Implementation: <code>sources/retake.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://cabal.live/CHANNEL</code>. Use <code>type: "retake"</code> for filters and automations.</li>
+                        <li>Chat includes the display name, name color and visible badges. Emotes use their text labels.</li>
+                    </ul>
+                </article>
+
+                <article class="platform-card" id="tango">
+                    <h3>Tango Live - Chat Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/tango.js</code></p>
+                    <ul class="requirements">
+                        <li>Open the live stream at <code>https://www.tango.me/stream/STREAM_ID</code>. Copy the link from the address bar.</li>
+                        <li>Chat uses <code>type: "tango"</code>. The page and chat feed share an event ID. VIP messages include <code>membership: "vip"</code>.</li>
+                        <li>Gifts use <code>event: "gift"</code>. When visible, the coin amount goes in <code>hasDonation</code>.</li>
+                        <li>Enable viewer counts or Hype Mode for <code>viewer_update</code> with the count in <code>meta</code>.</li>
+                    </ul>
+                </article>
+
+                <article class="platform-card" id="zylfr">
+                    <h3>Zylfr - Chat Popout Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/zylfr.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://zylfr.online/c/CHANNEL?popout=chat</code>.</li>
+                        <li>Chat uses <code>type: "zylfr"</code>. Platform level, channel level and roles appear in <code>chatbadges</code>. The profile image goes in <code>chatimg</code> and attached images in <code>contentimg</code>.</li>
+                        <li>Chat and deletion messages share the channel-scoped <code>meta.messageId</code>.</li>
+                    </ul>
+                </article>
+
+                <article class="platform-card" id="xive">
+                    <h3>Xive - Channel Page Chat Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/xive.js</code></p>
+                    <ul class="requirements">
+                        <li>Keep the channel page open at <code>https://thexive.com/channel/CHANNEL</code>.</li>
+                        <li>Chat uses <code>type: "xive"</code>. Badge labels appear in <code>chatbadges</code> and GIF attachments in <code>contentimg</code>.</li>
+                        <li>Image emotes appear inline in <code>chatmessage</code>. Text-only mode uses their names.</li>
+                        <li>When Xive supplies a matching message ID, chat and deletion messages share the stream-scoped <code>meta.messageId</code>.</li>
+                    </ul>
+                </article>
+
+                <article class="platform-card" id="sver">
+                    <h3>S.V.E.R - Chat Page Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/sver.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://sver.tv/CHANNEL/chat</code>.</li>
+                        <li>Chat uses <code>type: "sver"</code>. Role, tier, supporter and subscriber labels appear in <code>chatbadges</code>. The first emote goes in <code>contentimg</code>.</li>
+                        <li>Deletions in the chat panel use the original SSN message <code>id</code>.</li>
+                    </ul>
+                </article>
+
+                <article class="platform-card" id="pogden">
+                    <h3>Pogden - Chat Popout Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/pogden.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://www.pogden.com/en/popout/chat/CHANNEL</code>.</li>
+                        <li>Chat uses <code>type: "pogden"</code>. The display name goes in <code>chatname</code> and the handle in <code>username</code>. Badges and first-chat flags appear in <code>chatbadges</code>. The first emote goes in <code>contentimg</code>.</li>
+                        <li>Chat and deletion messages share the channel-scoped <code>meta.messageId</code>.</li>
+                    </ul>
+                </article>
+
                 <article class="platform-card" id="razo">
                     <h3>Razo - Live Chat Capture</h3>
                     <p class="source-note">Implementation: <code>sources/razo.js</code></p>
@@ -2757,7 +2838,7 @@
                     <tbody>
                         <tr>
                             <td>Twitch: Standard vs Websocket</td>
-                            <td>Shared: <code>reward</code>, <code>subscription_gift</code>, <code>viewer_update</code>, <code>hype_train</code>, and opt-in <code>watch_streak</code>. Standard-only: <code>giftpurchase</code>, <code>knock</code>, <code>community_highlight</code>. Websocket-only: <code>new_subscriber</code>, <code>resub</code>, <code>cheer</code>, <code>powerup</code>, <code>raid</code>, <code>new_follower</code>, <code>follower_update</code>, <code>subscriber_update</code>.</td>
+                            <td>Shared: <code>reward</code>, <code>subscription_gift</code>, <code>viewer_update</code>, <code>hype_train</code>, and opt-in <code>watch_streak</code>. Standard-only: <code>giftpurchase</code>, <code>knock</code>, <code>community_highlight</code>, <code>pinata</code>. Websocket-only: <code>new_subscriber</code>, <code>resub</code>, <code>cheer</code>, <code>powerup</code>, <code>raid</code>, <code>new_follower</code>, <code>follower_update</code>, <code>subscriber_update</code>.</td>
                             <td><code>channel_points</code> is now a deprecated legacy alias for Twitch reward redemptions; new integrations should key off <code>reward</code>.</td>
                         </tr>
                         <tr>

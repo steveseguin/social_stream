@@ -320,13 +320,41 @@ window.createOverlayCustomizer = function (gallery) {
     number('chaticonsize', 'Icon size (px)', 'Auto', 8, 64);
     toggle('noicon', 'Hide platform icons');
     toggle('nobadges', 'Hide badges');
+    if (classic) {
+      number('limitbadges', 'Badge limit', 'All', 0);
+      toggle('monoicons', 'Grayscale icons and badges');
+    }
     if (!spotlight) toggle('time', 'Timestamps');
     toggle('stripmemberships', 'Hide memberships');
     toggle('hidebots', 'Hide bots');
     if (spotlight) toggle('hidecommands', 'Hide commands');
     section('Text and colors');
     themeColor('chattext', 'Text', '#ffffff');
-    if (style !== 'kinetic-alloy' && style !== 'kinetic-paste') themeColor(spotlight ? 'namecolor' : 'chatname', 'Name', '#bba9ff');
+    if (classic) {
+      var mode = choose('chatcolors', 'Name colors', {'': 'Theme default', missing: 'Fill missing', all: 'Random for all', fixed: 'One color'});
+      mode.title = 'Fill missing keeps supplied name colors and generates the rest.';
+      if (/^#[0-9a-f]{6}$/i.test(params.get('chatname'))) mode.value = 'fixed';
+      color('chatname', 'Name color', '#38bdf8');
+      var picker = document.createElement('details');
+      picker.className = 'name-color-picker';
+      var heading = document.createElement('summary');
+      heading.textContent = 'Name colors by platform';
+      picker.appendChild(heading);
+      var rules = document.createElement('input');
+      rules.type = 'hidden';
+      rules.name = 'namecolors';
+      rules.value = params.get('namecolors') || '';
+      picker.appendChild(rules);
+      group.appendChild(picker);
+      setupNameColorPicker(picker, rules, change);
+      var avoid = field('avoidcolors', 'Colors to avoid (hex)', 'text');
+      avoid.placeholder = 'ff00ff, 9147ff';
+      avoid.maxLength = 96;
+      avoid.value = params.get('avoidcolors') || '';
+      avoid.title = 'Skip these colors and nearby shades when generating names. Enter hex colors separated by commas.';
+    } else if (style !== 'kinetic-alloy' && style !== 'kinetic-paste') {
+      themeColor(spotlight ? 'namecolor' : 'chatname', 'Name', '#bba9ff');
+    }
     number('chatnamesize', 'Name size (px)', 'Auto', 8, 72);
     choose('chatshadow', 'Text shadow', {'': 'Theme default', on: 'On', off: 'Off'});
     toggle('chatbold', 'Bold text');
@@ -349,7 +377,8 @@ window.createOverlayCustomizer = function (gallery) {
   function speechSettings() {
     section('Text-to-speech');
     group.dataset.live = 'speech';
-    var live = card.liveSettings || new URLSearchParams();
+    var original = card.liveSettings || new URLSearchParams();
+    var live = new URLSearchParams(original);
     var spotlight = card.dataset.path.split('?')[0] === 'stream-chat.html';
     var mode = choose(spotlight ? 'spotlightspeech' : 'chatspeech', 'Read aloud',
       {off: 'Off', chat: 'Chat and tips', tips: 'Tips only'});
@@ -358,8 +387,10 @@ window.createOverlayCustomizer = function (gallery) {
       if (live.has('ttsdonos')) current = 'tips';
       else if (live.has('speech') || live.has('speak') || live.has('tts')) current = 'chat';
     }
+    if (current === 'chat' && live.has('ttsdonos')) current = 'tips';
     mode.value = !live.has('notts') && (current === 'chat' || current === 'tips') ? current : 'off';
-    var provider = choose('ttsprovider', 'Provider', {piper: 'Piper', espeak: 'eSpeak', system: 'System default'});
+    var providers = {piper: 'Piper', espeak: 'eSpeak', system: 'System default'};
+    var provider = choose('ttsprovider', 'Provider', providers);
     var piper = choose('pipervoice', 'Voice', {
       'en_US-hfc_female-medium': 'English US (HFC)', 'es_ES-davefx-medium': 'Spanish Spain (DaveFX)',
       'es_MX-ald-medium': 'Spanish Mexico (Ald)', 'pt_BR-faber-medium': 'Portuguese Brazil (Faber)',
@@ -391,9 +422,110 @@ window.createOverlayCustomizer = function (gallery) {
       input.value = value;
       if (input.selectedIndex < 0) input.add(new Option(value, value, true, true));
     }
-    selectSaved(provider, live.get('ttsprovider') || (mode.value === 'off' ? 'piper' : 'system'));
-    selectSaved(piper, live.get('pipervoice') || piper.options[0].value);
-    selectSaved(espeak, live.get('espeakvoice') || 'en');
+    // Older links can select a provider even with ttsprovider=system. Match tts.js priority.
+    var flags = ['espeak', 'kitten', 'piper', 'kokoro'];
+    var services = {
+      gemini: {keys: ['geminikey', 'geminiapikey', 'geminiApiKey'], voices: ['voicegemini']},
+      google: {keys: ['ttskey', 'googlettskey'], voices: ['voicegoogle']},
+      elevenlabs: {keys: ['elevenlabskey'], voices: ['voice11', 'elevenlabsvoice']},
+      speechify: {keys: ['speechifykey'], voices: ['voicespeechify']},
+      openai: {keys: ['openaikey', 'customttskey', 'localttskey'], voices: ['voiceopenai', 'customttsvoice', 'localttsvoice']}
+    };
+    // tts.js uses the first nonempty alias, and the first value of each parameter.
+    var keyNames = ['fishkey'];
+    var serviceKeys = {};
+    Object.keys(services).forEach(function (name) {
+      var keys = services[name].keys;
+      keyNames = keyNames.concat(keys);
+      var key = keys.find(function (key) { return live.get(key); });
+      if (key) serviceKeys[name] = key;
+    });
+    var keyed = Object.keys(serviceKeys);
+    // Older googleAPIKey spellings are credentials, but don't activate Google TTS.
+    var linkKeys = Array.from(live.keys()).filter(function (key) {
+      return keyNames.indexOf(key) !== -1 || key.toLowerCase() === 'googleapikey';
+    });
+    var initialProvider = (live.get('ttsprovider') || '').trim().toLowerCase();
+    if (!initialProvider || initialProvider === 'system') {
+      // For a muted link without a provider, a key alone doesn't select cloud speech.
+      var local = flags.find(function (name) { return live.has(name) || live.has(name + 'tts'); });
+      if (local) initialProvider = local;
+      else if (initialProvider || mode.value !== 'off') initialProvider = keyed[0] || 'system';
+      else if (keyed.length) {
+        initialProvider = keyed.find(function (name) {
+          return services[name].voices.some(function (key) { return (live.get(key) || '').trim(); });
+        });
+        // Keep the local choice across Reset, Resume and re-import after removing unused keys.
+        if (!initialProvider) live.set('ttsprovider', 'piper');
+      } else if (live.get('voice') || live.get('lang') || live.get('language') || live.get('ttsdonos')) initialProvider = 'system';
+    }
+    initialProvider = initialProvider || 'piper';
+    selectSaved(provider, initialProvider);
+    var savedPiper = live.get('pipervoice') || piper.options[0].value;
+    var savedEspeak = live.get('espeakvoice') || 'en';
+    selectSaved(piper, savedPiper);
+    selectSaved(espeak, savedEspeak);
+    var providerChanged = false;
+    var systemVoiceChanged = false;
+    var removeTipsFilter = false;
+    function providerSettings() {
+      // Remember choices in the editor, but send only the active voice settings.
+      var result = new URLSearchParams(live);
+      // Custom endpoints use the OpenAI settings in tts.js.
+      var service = provider.value;
+      if (['custom', 'customtts', 'local', 'localtts', 'node', 'nodejs', 'connector'].indexOf(service) !== -1) service = 'openai';
+      var activeKey = service === 'fish' ? 'fishkey' : serviceKeys[service];
+      linkKeys.forEach(function (key) {
+        if (key === activeKey && live.get(key)) result.set(key, live.get(key));
+        else result.delete(key);
+      });
+      if (!providerChanged) return result;
+      flags.forEach(function (name) {
+        result.delete(name);
+        result.delete(name + 'tts');
+      });
+      function omitInactive(name, options) {
+        if (provider.value !== name) options.forEach(function (key) { result.delete(key); });
+      }
+      omitInactive('system', ['voice', 'pitch']);
+      if (provider.value !== 'system') {
+        // Imported providers also use these as defaults. Keep System edits separate.
+        ['language', 'lang', 'rate'].forEach(function (key) {
+          if (provider.value === initialProvider && original.has(key)) result.set(key, original.get(key));
+          else result.delete(key);
+        });
+      }
+      omitInactive('espeak', ['espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant']);
+      omitInactive('piper', ['pipervoice', 'piperspeed']);
+      return result;
+    }
+    function liveLinkSettings() {
+      var result = providerSettings();
+      // System can use the imported language until a voice is picked. Piper
+      // and eSpeak determine the language from the voice itself.
+      var speechLanguage = result.get('speech') || result.get('speak') || result.get('tts');
+      var keepLanguage = provider.value === initialProvider;
+      if (provider.value === 'system') keepLanguage = !systemVoiceChanged;
+      if (provider.value === 'piper' && piper.value !== savedPiper) keepLanguage = false;
+      if (provider.value === 'espeak' && espeak.value !== savedEspeak) keepLanguage = false;
+      if (!keepLanguage && (provider.value === 'piper' || provider.value === 'espeak')) {
+        result.delete('language');
+        result.delete('lang');
+        // Override an older speech or interface language without changing those flags.
+        if (speechLanguage || params.get('ln')) {
+          var locale = provider.value === 'piper' ? piper.value.split('-')[0].replace('_', '-') : espeak.value;
+          if (/^[a-z]{2,3}(-[a-z]{2})?$/i.test(locale)) result.set('lang', locale);
+        }
+      }
+      // Older links use ttsdonos for both the filter and the speech language.
+      if (!keepLanguage && result.get('ttsdonos')) result.set('ttsdonos', '');
+      if (removeTipsFilter) {
+        var language = (result.get('ttsdonos') || '').trim();
+        if (language && !result.get('language') && !result.get('lang') && !speechLanguage) result.set('lang', language);
+        result.delete('ttsdonos');
+      }
+      return result;
+    }
     var pace = number('piperspeed', 'Pace', '1', 0.1, 4);
     pace.title = 'Lower values speak faster.';
     var speed = number('espeakspeed', 'Speech rate', '140', 80, 450);
@@ -430,23 +562,31 @@ window.createOverlayCustomizer = function (gallery) {
       show(limit);
     }
     showFields();
+    // A pasted link can be copied or opened before any speech control changes.
+    if (linkKeys.length) {
+      card.liveSettings = providerSettings();
+      gallery.updateLinks(card);
+    }
     group.oninput = function (event) {
       event.stopPropagation();
       var input = event.target;
       if (!input.validity.valid) return;
       if (input === mode) {
         if (mode.value !== 'off') live.delete('notts');
-        if (spotlight) live.delete('ttsdonos');
+        if (spotlight || mode.value === 'chat') removeTipsFilter = true;
       }
+      if (input === provider) providerChanged = true;
       if (input === system) {
+        systemVoiceChanged = true;
         var lang = system.options[system.selectedIndex].lang;
+        live.delete('language');
         if (lang) live.set('lang', lang);
         else live.delete('lang');
       }
-      if (input.value) live.set(input.name, input.value);
+      if (input.value) live.set(input.name, input.type === 'number' ? String(input.valueAsNumber) : input.value);
       else live.delete(input.name);
       if (mode.value !== 'off') live.set('ttsprovider', provider.value);
-      card.liveSettings = live;
+      card.liveSettings = liveLinkSettings();
       showFields();
       gallery.updateLinks(card);
       link();
@@ -516,6 +656,13 @@ window.createOverlayCustomizer = function (gallery) {
       var hidden = fields.noavatar ? fields.noavatar.checked : !fields.avatar.checked;
       fields.chatsquare.disabled = fields.chatavatar.disabled = hidden;
       fields.chaticonsize.disabled = fields.noicon.checked;
+      if (fields.chatcolors) {
+        var mode = fields.chatcolors.value;
+        fields.limitbadges.disabled = fields.nobadges.checked;
+        fields.chatname.parentNode.hidden = fields.chatname.disabled = mode !== 'fixed';
+        var generated = ChatOverlayEditor.generatesNames(mode, fields.namecolors.value);
+        fields.avoidcolors.parentNode.hidden = fields.avoidcolors.disabled = !generated;
+      }
       if (fields.safe) {
         fields.safetop.disabled = fields.safebottom.disabled = fields.safeleft.disabled = fields.saferight.disabled = fields.safe.checked;
       }
@@ -559,6 +706,12 @@ window.createOverlayCustomizer = function (gallery) {
     var value = input.value, key = input.name;
     // Integer options are read as decimal digits by the overlays, even for entries like 12.0.
     if (input.type === 'number' && value !== '') value = String(input.valueAsNumber);
+    if (key === 'chatcolors') {
+      if (value === 'fixed') {
+        params.set('chatname', form.elements.chatname.value);
+        value = '';
+      } else params.delete('chatname');
+    }
     if (key === 'chatart') {
       ChatOverlayEditor.setArtwork(params, value);
       if (/^studio-/.test(params.get('style')) && params.get('chatmotion') === 'off') params.delete('chatmotion');

@@ -3,6 +3,8 @@
   <url><loc>https://socialstream.ninja/</loc></url>
   <url><loc>https://socialstream.ninja/TOS.html</loc></url>
   <url><loc>https://socialstream.ninja/actions/event-flow-guide.html</loc></url>
+  <url><loc>https://socialstream.ninja/actions/getting-started.html</loc></url>
+  <url><loc>https://socialstream.ninja/actions/node-reference.html</loc></url>
   <url><loc>https://socialstream.ninja/actions/obs-control-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/actions/state-nodes-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/actions/user-memory-guide.html</loc></url>
@@ -15,6 +17,7 @@
   <url><loc>https://socialstream.ninja/docs/alerts-and-chat-commands.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/alerts-customization-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/animated-stream-backgrounds.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/audio-license.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/breaks.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/channel-names-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/chat-customization-guide.html</loc></url>
@@ -34,6 +37,7 @@
   <url><loc>https://socialstream.ninja/docs/credits-roll-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/custom-fonts.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/desktop-app-wont-open.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/disconnect.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/dock-live-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/download.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/effects-customization-guide.html</loc></url>
@@ -74,6 +78,7 @@
   <url><loc>https://socialstream.ninja/docs/moderation-filtering-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/monetization.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/multiple-overlays-guide.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/multistream-alerts.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/music.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/name-colors.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/ninjabacker.html</loc></url>
@@ -85,11 +90,14 @@
   <url><loc>https://socialstream.ninja/docs/overlay-customization-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/overlay-gallery.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/overlay-template-quick-start.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/pixel-pals.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/platform-setup-picker.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/poll-customization-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/polls-giveaways-waitlists-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/product-controls.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/reactions-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/safe-updates-backups.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/self-host-multistream.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/services.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/sessions-passwords-relay-modes.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/settings.html</loc></url>
@@ -123,7 +131,6 @@
   <url><loc>https://socialstream.ninja/docs/twitch-eventsub-setup.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/vdo-native-social-stream-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/video-restreaming.html</loc></url>
-  <url><loc>https://socialstream.ninja/docs/multistream-alerts.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/video-stats-bitrate.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/waitlist-customization-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/windows-administrator-mode.html</loc></url>
@@ -137,6 +144,7 @@
   <url><loc>https://socialstream.ninja/overlays/arcadebreak/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/auction/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/backdrop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/balloonparade/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/banner/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/bounce/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/bpm/</loc></url>
@@ -156,11 +164,15 @@
   <url><loc>https://socialstream.ninja/overlays/corners/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/countdown/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/countscreen/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/crittercup/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/crownrush/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/crypto/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/crystalball/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/crystalbreak/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/cta/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/cuckoocall/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/dadjoke/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/daredrop/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/daynight/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/decks/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/deepspace/</loc></url>
@@ -169,6 +181,7 @@
   <url><loc>https://socialstream.ninja/overlays/disco3d/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/donuttoss/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/dragon/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/dragonhatch/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/ferrywatch/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/fireplace/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/fireworks/</loc></url>
@@ -176,6 +189,7 @@
   <url><loc>https://socialstream.ninja/overlays/flag/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/floaties/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/followburst/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/followgarden/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/frame/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/frostmimic/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/gamepad/</loc></url>
@@ -188,6 +202,10 @@
   <url><loc>https://socialstream.ninja/overlays/growth/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/habitats/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/headerbar/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/heartexpress/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/heartleague/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/heartreef/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/honeyjar/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/hordes/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/hotbar/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/infocard/</loc></url>
@@ -202,11 +220,13 @@
   <url><loc>https://socialstream.ninja/overlays/levelup/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/liquidlight/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/listdraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/listening/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/livetimer/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/logocube/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/logostrip/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/lowerthird/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/lowerthirdfx/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/luckylines/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/lunarcastaway/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/manualgoal/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/merch/</loc></url>
@@ -216,6 +236,7 @@
   <url><loc>https://socialstream.ninja/overlays/midnightspire/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/moment/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/moonjanitor/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/moonlitgate/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/namedraw/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/napcorner/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/neonthanks/</loc></url>
@@ -229,9 +250,13 @@
   <url><loc>https://socialstream.ninja/overlays/numberdraw/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/nutcrackerdrum/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/orbitaldock/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/orbitrush/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pandaclimb/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/panels/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/parade/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pegparty/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/penguintoast/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pennyrain/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/pets/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photo/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photoframe/</loc></url>
@@ -243,6 +268,7 @@
   <url><loc>https://socialstream.ninja/overlays/popcornpanic/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/potionspill/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/prizeclaw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/prizeladder/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/prompt/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/qrcard/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/raid/</loc></url>
@@ -273,10 +299,12 @@
   <url><loc>https://socialstream.ninja/overlays/skylight/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/sleighflyby/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/slideshow/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/snackstack/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/socialcard/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/socialcycle/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/socialline/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/sociallist/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/sparksprint/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/spinner/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/splat/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/starlightcinema/</loc></url>
@@ -308,6 +336,7 @@
   <url><loc>https://socialstream.ninja/overlays/trophy3d/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/ufopickup/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/vault/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/velvetreveal/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/visualizer/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/vkit/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/vscreen/</loc></url>

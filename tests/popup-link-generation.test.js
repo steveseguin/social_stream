@@ -214,7 +214,7 @@ assert.ok(
   const initStart = popupSource.indexOf("var urlParams = new URLSearchParams(window.location.search);");
   const initEnd = popupSource.indexOf("var ssapp = false;", initStart);
   const baseStart = popupSource.indexOf("// First check if we're on a beta URL");
-  const baseEnd = popupSource.indexOf("function updateURL(", baseStart);
+  const baseEnd = popupSource.indexOf("function streamInfoLinkOptions(", baseStart);
   const directLink = popupSource.match(/^\s*obsControlDockUrl\.href = baseURL \+ [^\r\n]+/m);
   assert.ok(initStart >= 0 && initEnd > initStart && baseStart >= 0 && baseEnd > baseStart && directLink);
 

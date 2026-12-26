@@ -83,6 +83,8 @@ rsync -a \
     --exclude='claude-artifacts/' \
     --exclude='webstore/' \
     --exclude='monetization-server/' \
+    --exclude='viewer-privacy/' \
+    --exclude='ssn-viewer-privacy/' \
     --exclude='[Mm]eta-[Aa]pp-[Rr]eview*' \
     --exclude='[Mm]eta-[Rr]eview*' \
     --exclude='[Ff]acebook-[Aa]pp-[Rr]eview*' \

@@ -5,21 +5,32 @@
 		if (window.__ssnTwitchModerationReader || window.self !== window.top ||
 			!/(^|\.)twitch\.tv$/.test(location.hostname) || !/^\/popout\/[^/]+\/chat\/?$/.test(location.pathname)) return;
 		window.__ssnTwitchModerationReader = true;
-		// Read train details that Twitch can omit from the visible banner.
-		document.addEventListener("ssn-twitch-read-train", function (event) {
-			var banner = event.target;
+		function readHighlight(banner, type) {
 			if (!banner.matches || !banner.matches("[class*='community-highlight']")) return;
 			var key = Object.keys(banner).find(function (name) { return name.indexOf("__reactFiber$") === 0; });
 			for (var fiber = key && banner[key], depth = 0; fiber && depth < 12; fiber = fiber.return, depth++) {
 				var props = fiber.memoizedProps;
-				var train = props && props.highlight && props.highlight.event;
-				if (!train || train.type !== "hype_train") continue;
-				if (train.hypeTrainType === "TREASURE") banner.setAttribute("data-ssn-treasure-train", "1");
-				if (train.isSharedHypeTrain && typeof train.eventID === "string") {
-					banner.setAttribute("data-ssn-shared-train", train.eventID);
-				}
-				return;
+				var highlight = props && props.highlight && props.highlight.event;
+				if (highlight && highlight.type === type) return highlight;
 			}
+		}
+		// Read train details that Twitch can omit from the visible banner.
+		document.addEventListener("ssn-twitch-read-train", function (event) {
+			var banner = event.target;
+			var train = readHighlight(banner, "hype_train");
+			if (!train) return;
+			if (train.hypeTrainType === "TREASURE") banner.setAttribute("data-ssn-treasure-train", "1");
+			if (train.isSharedHypeTrain && typeof train.eventID === "string") {
+				banner.setAttribute("data-ssn-shared-train", train.eventID);
+			}
+		});
+		document.addEventListener("ssn-twitch-read-pinata", function (event) {
+			var banner = event.target;
+			var pinata = readHighlight(banner, "pinata");
+			if (!pinata || pinata.loading || pinata.outcome || typeof pinata.pinataID !== "string" ||
+				!pinata.pinataID || !Number.isFinite(pinata.expiresAt) || pinata.expiresAt <= Date.now()) return;
+			banner.setAttribute("data-ssn-pinata-id", pinata.pinataID);
+			banner.setAttribute("data-ssn-pinata-expires", pinata.expiresAt);
 		});
 		var subscribed = null;
 		function onModeration(message) {
@@ -40,6 +51,11 @@
 				if (!props) continue;
 				if (!id && typeof props.isDeleted === "boolean" && props.message) {
 					id = props.message.id;
+					// Pass only the direct parent across the extension's isolated world.
+					var reply = props.message.reply;
+					if (reply && !reply.parentDeleted) {
+						row.setAttribute("data-ssn-twitch-reply", JSON.stringify([reply.parentMsgId, reply.parentUid, reply.parentUserLogin]));
+					}
 					if (event.detail === "startup" && !props.isDeleted && !props.message.isHistorical &&
 						props.message.user && Number.isFinite(props.message.timestamp)) {
 						row.setAttribute("data-ssn-twitch-live-at", String(props.message.timestamp));
@@ -230,6 +246,44 @@
 			return text.join(" ");
 		}
 		return String(text || "");
+	}
+
+	// Twitch reuses the sticky banner while the countdown, hits and rewards change.
+	var seenPinatas = [];
+	function checkTwitchPinata() {
+		if (!isExtensionOn || settings.hideevents || !channelName || isEmbeddedPopout()) return;
+		var banners = document.getElementsByClassName("sticky-community-highlight");
+		for (var i = 0; i < banners.length; i++) {
+			var banner = banners[i];
+			banner.dispatchEvent(new Event("ssn-twitch-read-pinata", { bubbles: true }));
+			var id = banner.getAttribute("data-ssn-pinata-id");
+			if (!id) continue;
+			var expiresAt = Number(banner.getAttribute("data-ssn-pinata-expires"));
+			banner.removeAttribute("data-ssn-pinata-id");
+			banner.removeAttribute("data-ssn-pinata-expires");
+			if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) continue;
+			// A reload of this popout can restore the same active Piñata.
+			var key = "ssn-twitch-pinata:" + channelName.toLowerCase();
+			if (!seenPinatas.length) {
+				try {
+					var saved = JSON.parse(sessionStorage.getItem(key));
+					if (Array.isArray(saved)) seenPinatas = saved.slice(-8);
+				} catch (e) {}
+			}
+			if (seenPinatas.includes(id)) continue;
+			var message = {
+				type: "twitch", event: "pinata", sourceName: channelName, textonly: true,
+				chatmessage: getTranslation("twitch-pinata-start", "A Twitch Piñata is live!"),
+				meta: { eventId: id, expiresAt: expiresAt }
+			};
+			if (brandedImageURL) message.sourceImg = brandedImageURL;
+			try {
+				chrome.runtime.sendMessage(chrome.runtime.id, { message: message }, function () {});
+				seenPinatas.push(id);
+				if (seenPinatas.length > 8) seenPinatas.shift();
+				sessionStorage.setItem(key, JSON.stringify(seenPinatas));
+			} catch (e) {}
+		}
 	}
 
 	function publishHypeTrain(meta) {
@@ -530,6 +584,18 @@
 			var id = row.getAttribute("data-ssn-twitch-id");
 			if (id && twitchMessageIdPattern.test(id)) row.ssnTwitchId = id;
 			row.removeAttribute("data-ssn-twitch-id");
+			var raw = row.getAttribute("data-ssn-twitch-reply");
+			if (raw) {
+				row.removeAttribute("data-ssn-twitch-reply");
+				try {
+					var [messageId, userId, username] = JSON.parse(raw);
+					var reply = {};
+					if (typeof messageId === "string" && twitchMessageIdPattern.test(messageId)) reply.messageId = messageId;
+					if (/^[1-9][0-9]*$/.test(userId)) reply.userId = String(userId);
+					if (typeof username === "string" && /^[a-z0-9_]+$/i.test(username)) reply.username = username;
+					if (reply.messageId || reply.userId || reply.username) row.ssnTwitchReply = reply;
+				} catch (e) {}
+			}
 		}
 		return row.ssnTwitchId;
 	}
@@ -1056,7 +1122,7 @@
 		return container;
 	}
 
-	function processKnockAlert(container) {
+	async function processKnockAlert(container) {
 		if (!container || container.dataset.ignore) {
 			return;
 		}
@@ -1122,6 +1188,8 @@
 		// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 		data.textonly = settings.textonlymode || false;
 		data.event = "knock";
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (check && (await check)?.matched) return;
 
 		if (brandedImageURL) {
 			data.sourceImg = brandedImageURL;
@@ -1353,6 +1421,12 @@
 		var loginElement = displayNameEle && displayNameEle.closest("[data-a-user]");
 		var login = loginElement ? loginElement.getAttribute("data-a-user") : username;
 		var bot = TWITCH_BOT_LOGINS.has((login || "").trim().toLowerCase());
+		// Standard capture has no native auto-ban step. Stop before duplicate tracking and PluralMind.
+		const check = globalThis.SSNChatRetention?.check({
+			type: "twitch", username: login || username, meta: { reply: ele.ssnTwitchReply }
+		}, true);
+		const privacy = check && await check;
+		if (privacy?.matched || ele.deleted) return;
 		
 		try {
 			const badges = ele.querySelectorAll(SELECTORS.chatBadges);
@@ -1632,7 +1706,7 @@
 		var hasReply = false;
 
 		try {
-			if (!settings.excludeReplyingTo && chatmessage) {
+			if (!privacy?.parentMatched && !settings.excludeReplyingTo && chatmessage) {
 				try {
 					var t = ele.querySelector(".chat-line__message-container [title], .seventv-reply-message-part");
 					if (t){
@@ -1770,10 +1844,11 @@
 			data.title = getTranslation("cheers", "CHEERS");
 		}
 
-		if (ele.deleted || deletedTwitchIds.has(ele.ssnTwitchId)) return;
+		if (privacy?.matched || ele.deleted || deletedTwitchIds.has(ele.ssnTwitchId)) return;
 		ele.ssnSentTwitchId = ele.ssnTwitchId;
 		if (ele.ssnSentTwitchId) {
 			data.meta = { messageId: ele.ssnSentTwitchId };
+			if (ReplyMessage && ele.ssnTwitchReply) data.meta.reply = ele.ssnTwitchReply;
 		}
 		ele.ssnMidPending = true;
 		try {
@@ -1999,7 +2074,7 @@
 			|| /watch\s+streak/i.test(String(message || "").replace(/<[^>]*>/g, " "));
 	}
 
-	function processEvent(ele) {
+	async function processEvent(ele) {
 		
 		ele.dataset.ignore = true;
 		
@@ -2013,6 +2088,9 @@
 			}
 		}
 		data.chatname = displayName;
+		// Rewards and resubs can show a localized name instead of the account login.
+		const login = displayNameEle?.closest("[data-a-user]")?.getAttribute("data-a-user") || getDeleteUsername(ele);
+		if (login) data.username = login;
 		data.chatbadges = [];
 		data.nameColor = "";
 		data.chatmessage = getAllContentNodes(ele,"event");
@@ -2033,7 +2111,7 @@
 			return;
 		}
 
-		// channel-points-reward-line__icon
+		const giftBundle = data.chatmessage.match(/\bgifting\s+(\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i);
 		if (isWatchStreak) {
 			data.event = "watch_streak";
 			data.meta = {
@@ -2042,11 +2120,23 @@
 			};
 		} else if (ele.querySelector("[class*='channel-points-reward']")){
 			data.event = "reward";
-		} else if (data.chatmessage.includes(" gifting ") && data.chatmessage.includes(" Sub")) {
+		} else if (giftBundle || (data.chatmessage.includes(" gifting ") && data.chatmessage.includes(" Sub"))) {
 			data.event = "giftpurchase";
-		} else if (data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) {
+			if (giftBundle) data.giftCount = Number(giftBundle[1]);
+		} else if ((data.chatmessage.includes(" gifted ") && data.chatmessage.includes(" Sub")) ||
+			/\bgifted\s+(?:a|\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i.test(data.chatmessage)) {
 			data.event = "subscription_gift";
+		} else {
+			// Twitch can announce a renewal as "subscribed" followed by the cumulative duration.
+			const duration = data.chatmessage.match(/\bthey(?:['\u2019]ve|&#0*39;ve|\s+have)\s+subscribed\s+for\s+(\d+)\s+months?\b/i);
+			if (duration && Number(duration[1]) > 1) {
+				data.event = "resub";
+				data.meta = { cumulativeMonths: Number(duration[1]) };
+			}
 		}
+
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (check && (await check)?.matched) return;
 
 		const isMembershipNotice = (data.event === "giftpurchase") || (data.event === "subscription_gift") || isSubscriptionNoticeText(data.chatmessage);
 		if (isMembershipNotice) {
@@ -2282,6 +2372,7 @@
 			if (refreshTwitchChatObserver() && (activeHypeTrainDom || waitingForHypeTrainLevel) && !isEmbeddedPopout()) {
 				sendHypeTrainFromDom(document, true);
 			}
+			checkTwitchPinata();
 		}, 1000);
 	}
 

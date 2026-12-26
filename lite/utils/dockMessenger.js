@@ -337,12 +337,12 @@ export class DockMessenger {
     }
   }
 
-  notifyMessage(message) {
+  notifyMessage(message, incoming = false) {
     if (!this.onMessage) {
       return;
     }
     try {
-      this.onMessage({ message, sessionId: this.sessionId });
+      this.onMessage({ message, sessionId: this.sessionId, incoming });
     } catch (err) {
       this.debugLog('onMessage callback failed', { error: err?.message || err });
     }
@@ -393,7 +393,7 @@ export class DockMessenger {
     const payloads = Array.isArray(payload) ? payload : [payload];
     payloads.forEach((item) => {
       if (item && typeof item === 'object') {
-        this.notifyMessage(item);
+        this.notifyMessage(item, true);
       }
     });
   }

@@ -117,7 +117,7 @@
                         <ol>
                             <li>Choose <strong>From OBS or an encoder</strong>. Select <strong>RTMP</strong> and check <strong>Enable RTMP input</strong>.</li>
                             <li>In OBS, choose <strong>Custom...</strong> under <strong>Settings &gt; Stream</strong>. Use <strong>Copy server URL</strong> and <strong>Copy stream key</strong> in SSN to fill in the matching OBS fields.</li>
-                            <li>Use H.264 video and AAC audio. Click <strong>Start Streaming</strong> in OBS.</li>
+                            <li>Leave <strong>Multitrack Video</strong> off. Use H.264 video and AAC audio, then click <strong>Start Streaming</strong>. If OBS asks to continue without Multitrack Video, choose <strong>Yes</strong>.</li>
                             <li>Look for <strong>Receiving video</strong> in SSN, then <a href="#destinations">add your destinations</a>.</li>
                             <li>You can also <a href="self-host-multistream.html#automatic">start selected channels when OBS connects</a> under <strong>RTMP input settings</strong>.</li>
                         </ol>
@@ -138,7 +138,7 @@
                         <p><strong>Twitch</strong> &middot; Choose <strong>Open Twitch dashboard</strong> and paste your <a href="https://help.twitch.tv/s/article/twitch-stream-key-faq?language=en_US">primary stream key</a> into SSN.</p>
                         <p><strong>Kick</strong> &middot; Choose <strong>Open Kick dashboard</strong>. Copy both the <a href="https://help.kick.com/en/articles/14994318-obs-or-streamlabs-not-connecting-to-kick">server URL and stream key</a> into SSN.</p>
                         <p><strong>YouTube</strong> &middot; For a direct OBS input, use <strong>Open YouTube Studio</strong> to get the stream URL and key. Skip this destination if OBS already sends that broadcast to YouTube.</p>
-                        <p>Leave <strong>Video output</strong> on <strong>Auto</strong> and click <strong>Save destination</strong>. Saving a channel doesn't start it.</p>
+                        <p>Leave <strong>Video output</strong> on <strong>Auto</strong> and click <strong>Save destination</strong>. Auto adjusts video quality. Saving a channel doesn't start it.</p>
                     </div>
                     <figure class="guide-shot">
                         <a href="images/guides/restream-destinations.png"><img src="images/guides/restream-destinations.png" width="1094" height="784" loading="lazy" alt="Twitch destination form with the stream key field highlighted, Video output set to Auto and Save destination."></a>
@@ -326,14 +326,22 @@
             </section>
 
             <section class="guide-card">
-                <h2 id="whip">Send multiple resolutions from OBS</h2>
+                <h2 id="whip">Send video over WHIP</h2>
+                <p>In <strong>Multistream &gt; From OBS or an encoder</strong>, choose <strong>WHIP</strong> and click <strong>Enable input</strong>. Use one publisher at a time on the same computer as SSN.</p>
+                <h3>Multiple resolutions from OBS</h3>
                 <ol>
-                    <li>In <strong>Multistream &gt; From OBS or an encoder</strong>, choose <strong>WHIP</strong> and click <strong>Enable input</strong>.</li>
-                    <li>On the same computer, open <strong>Settings &gt; Stream</strong> in OBS. Select WHIP, enter the server address shown in SSN and use <strong>Copy bearer token</strong> to fill the token field.</li>
+                    <li>In OBS, open <strong>Settings &gt; Stream</strong> and select WHIP. Use <strong>Copy endpoint</strong> and <strong>Copy bearer token</strong> in SSN to fill the server and token fields.</li>
                     <li>Use H.264 and Opus. With OBS 32.1 or later, set <strong>Total Layers</strong> to send up to four resolutions. Start streaming in OBS. See the <a href="https://obsproject.com/kb/whip-streaming-guide">OBS WHIP guide</a>.</li>
                     <li>Choose a resolution beside each destination before starting it. <strong>Auto source</strong> starts with the largest available layer. With <strong>Video output</strong> on <strong>Auto</strong>, a struggling upload can switch to a smaller layer without re-encoding.</li>
                 </ol>
                 <p>Choose <strong>Passthrough</strong> to keep a particular layer unchanged. If OBS stops sending that resolution, choose another available size or <strong>Auto source</strong>.</p>
+                <h3 id="studio">From VDO.Ninja Studio</h3>
+                <ol>
+                    <li>Click <strong>Copy endpoint</strong> in SSN. Open <a href="https://vdo.ninja/studio/">VDO.Ninja Studio</a> in Chrome, paste the address under <strong>Output &gt; Custom WHIP endpoint</strong> and click <strong>Open WHIP Publisher</strong>.</li>
+                    <li>In SSN, click <strong>Copy bearer token</strong>. Paste it into <strong>Auth Token</strong> in the publisher. Keep the token private.</li>
+                    <li>Click <strong>Select window and start publishing</strong>. Share the publisher tab with tab audio and allow local network access if Chrome asks. Keep that tab open.</li>
+                    <li>When SSN shows <strong>Receiving</strong>, click <strong>Start</strong> beside each <a href="#destinations">destination</a> you want live.</li>
+                </ol>
                 <details class="guide-extra">
                     <summary>Connect an SRT, SRTLA, RTSP or UDP source</summary>
                     <p>Choose the protocol in the same encoder menu. For <strong>SRT listener</strong> or <strong>SRTLA</strong>, choose a receiving address and port, enable the input and send MPEG-TS there. For another device on your LAN, set the same SRT passphrase on both devices. SRTLA accepts one bonded group using version 2.</p>

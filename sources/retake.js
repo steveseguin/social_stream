@@ -1,6 +1,8 @@
 (function () {
-	 
-	 
+	if (window.__SSN_RETAKE_ACTIVE__) return;
+	window.__SSN_RETAKE_ACTIVE__ = true;
+
+	const cabal = location.hostname === "cabal.live";
 	var checking = false;
 	
 	function toDataURL(url, callback) {
@@ -170,11 +172,14 @@
 		pushMessage(data);
 	}
 
-	function pushMessage(data){
+	function sendToApp(request, callback){
 		try{
-			chrome.runtime.sendMessage(chrome.runtime.id, { "message": data }, function(e){});
+			chrome.runtime.sendMessage(chrome.runtime.id, request, callback || function(){});
 		} catch(e){
 		}
+	}
+	function pushMessage(data, callback){
+		sendToApp({ message: data }, callback);
 	}
 	var isExtensionOn = true;
 	
@@ -213,7 +218,115 @@
 	}
 
 
-	// OnlineViewers_root_orkvv
+	// Cabal displays Twitch chat in its own panel. Other columns also contain
+	// scrolling lists, user names and buttons, including trading controls.
+	function cabalPanel(){
+		const toggle = document.querySelector('button[aria-label="Minimise chat"], button[aria-label="Open chat"]');
+		return toggle && toggle.parentElement.nextElementSibling;
+	}
+
+	function chatInput(){
+		let input;
+		if (cabal){
+			const panel = cabalPanel();
+			const send = panel && panel.querySelector('form button[type="submit"][aria-label="Send"]');
+			input = send && send.form && send.form.querySelector('input[placeholder^="Chat as "]');
+		} else {
+			input = document.querySelector('.comments-section textarea, .comments-section input[type="text"]');
+		}
+		if (!input || input.disabled || input.readOnly || input.getAttribute("aria-disabled") === "true" ||
+			!input.getClientRects().length){ return null; }
+		return input;
+	}
+
+	function watchCabal(){
+		const seen = new WeakMap();
+		let log;
+		// Cabal keys each row by Twitch ID but does not expose that ID in the DOM.
+		// Use the exact SSN receipt even if a removal beats the response.
+		function removeMessage(receipt){
+			receipt.removed = true;
+			if (receipt.id && isExtensionOn && receipt.path === location.pathname){
+				sendToApp({ delete: { type: "retake", id: receipt.id } });
+			}
+		}
+		function readRow(row){
+			if (!row || row.parentElement !== log || seen.has(row)){ return; }
+			const author = row.querySelector(":scope > span.text-body-bold");
+			const body = row.querySelector(":scope > span.text-dark-white");
+			if (!author || !body){ return; }
+			const name = author.textContent.trim();
+			let message = "";
+			body.childNodes.forEach(function(node){
+				message += node.nodeName === "IMG" ? node.alt : node.textContent;
+			});
+			message = message.trim();
+			if (!name || !message){ return; }
+			if (!isExtensionOn){ seen.set(row, null); return; }
+			const receipt = { path: location.pathname };
+			seen.set(row, receipt);
+			const badges = [];
+			row.querySelectorAll(":scope > span.uppercase").forEach(function(badge){
+				const text = badge.textContent.trim();
+				if (text){ badges.push({ type: "text", text: escapeHtml(text), rawText: text }); }
+			});
+			pushMessage({
+				type: "retake", chatname: name, nameColor: author.style.color || "",
+				chatmessage: settings.textonlymode ? message : escapeHtml(message),
+				textonly: !!settings.textonlymode, chatbadges: badges, chatimg: "",
+				backgroundColor: "", textColor: "", hasDonation: "", membership: "", contentimg: ""
+			}, function(response){
+				if (!response || !response.id){ return; }
+				receipt.id = response.id;
+				if (receipt.removed){ removeMessage(receipt); }
+			});
+		}
+		function findLog(){
+			const panel = cabalPanel();
+			log = panel && panel.querySelector(".h-full.overflow-y-auto.py-1");
+			if (log){ Array.from(log.children).forEach(function(row){ seen.set(row, null); }); }
+		}
+		// A connection status line sits outside the site's 250-entry history.
+		function isStatus(node){
+			return node && node.nodeType === 1 && node.matches(".py-1.text-medium-gray");
+		}
+		findLog();
+		// The log is mounted after navigation. Track each row, including two
+		// identical messages from one sender, and retry partially rendered rows.
+		const changes = new MutationObserver(function(records){
+			if (!log || !log.isConnected){ findLog(); return; }
+			const removed = [];
+			let appended = false;
+			records.forEach(function(record){
+				if (record.target === log){
+					record.addedNodes.forEach(function(node){
+						if (node.nodeType === 1 && !isStatus(node)){ appended = true; readRow(node); }
+					});
+					record.removedNodes.forEach(function(node){
+						if (node.nodeType === 1 && !node.isConnected && !isStatus(node)){
+							removed.push({ row: node, previous: record.previousSibling });
+						}
+					});
+				} else if (log.contains(record.target)){
+					let row = record.target;
+					while (row.parentNode !== log){ row = row.parentNode; }
+					readRow(row);
+				}
+			});
+			if (!isExtensionOn || !removed.length){ return; }
+			// Only the leading rows can be trimmed at Cabal's 250-entry limit.
+			// A moderator can remove another message in the same render.
+			const count = log.childElementCount - (isStatus(log.firstElementChild) ? 1 : 0);
+			const trimming = appended && count + removed.length > 250;
+			removed.forEach(function(entry){
+				if (trimming && (!entry.previous || !entry.previous.isConnected || isStatus(entry.previous))){ return; }
+				const receipt = seen.get(entry.row);
+				if (!receipt || receipt.removed){ return; }
+				removeMessage(receipt);
+			});
+		});
+		changes.observe(document, { childList: true, subtree: true, characterData: true });
+	}
 	
 	chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings": true }, function(response={}){  // {"state":isExtensionOn,"streamID":channel, "settings":settings}
 		if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError) { return; }
@@ -237,10 +350,11 @@
 					startCheck();
 				}
 				
-				if ("getSource" == request){sendResponse("retake");	return;	}
+				if ("getSource" == request){ sendResponse(chatInput() ? "retake" : false); return; }
 				if ("focusChat" == request){
-					document.querySelector('.comments-section textarea,input[type="text"]').focus();
-					sendResponse(true);
+					const input = chatInput();
+					if (input){ input.focus(); }
+					sendResponse(!!input && document.activeElement === input);
 					return;
 				}
 				if (typeof request === "object"){
@@ -264,6 +378,11 @@
 			sendResponse(false);
 		}
 	);
+
+	if (cabal){
+		watchCabal();
+		return;
+	}
 
 	var lastURL =  "";
 	var observer = null;
@@ -315,6 +434,7 @@
 
 
 	function startCheck(){
+		if (cabal){ return; }
 		if (isExtensionOn && checking){return;}
 
 		clearInterval(checking);

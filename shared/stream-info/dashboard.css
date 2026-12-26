@@ -65,8 +65,10 @@ body{background:#111e2b;margin:0}
 .si .name{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;font-size:14.5px;line-height:21px}
 .si .current{grid-column:1/-1;color:var(--mut);font-weight:400;line-height:1.45}
 .si .details-line{grid-column:2;grid-row:1;font-size:12px;color:var(--mut);font-weight:500;text-align:right}
-.si .details-line.ok,.si .details-line.live{color:var(--success)}
-.si .details-line.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;vertical-align:2px;margin-right:5px}
+.si .video-state{grid-column:1/-1;color:var(--mut);font-size:12px}
+.si .details-line:empty,.si .video-state:empty,.si #si-count:empty{display:none}
+.si .details-line.ok,.si .video-state.live{color:var(--success)}
+.si .video-state.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;vertical-align:2px;margin-right:5px}
 .si .details-line.pending{color:var(--blueink)}
 .si .details-line.warn,.si .details-line.pending{grid-column:1/-1;grid-row:auto;text-align:left}
 .si .details-line.warn,.si #si-result.warn{color:var(--warning)}
@@ -78,10 +80,14 @@ body{background:#111e2b;margin:0}
 .si .specific :is(.field,.save-one){margin-top:12px}
 .si .specific .field:first-child,.si .specific .broadcast[hidden]+.field{margin-top:0}
 .si .specific :is(input,select,textarea){background:var(--panel)}
-.si #si-link{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-.si #si-link button{background:var(--well);justify-content:flex-start;min-height:39px;overflow-wrap:anywhere;min-width:0}
-.si #si-link button:hover{background:var(--bluebg);border-color:#689fdf}
-.si #si-link .logo{width:18px;height:18px;flex-shrink:0}
+.si :is(#si-link,#si-known){display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.si :is(#si-link,#si-known) button{background:var(--well);justify-content:flex-start;min-height:39px;overflow-wrap:anywhere;min-width:0;text-align:left}
+.si :is(#si-link,#si-known) button:hover{background:var(--bluebg);border-color:#689fdf}
+.si :is(#si-link,#si-known) .logo{width:18px;height:18px;flex-shrink:0}
+.si #si-known button{flex:1 1 100%}
+.si #si-known button span{margin-left:auto;color:var(--blueink);flex-shrink:0}
+.si #si-more{margin:7px 0 0;padding:4px 0}
+.si #si-more[aria-expanded=false] svg{transform:rotate(-90deg)}
 .si .empty #si-link{margin:18px 0 0}
 .si .empty #si-link button{flex:1 0 auto;justify-content:center;min-height:46px;font-size:14px}
 .si .footer button.primary,.si button.save:enabled{background:var(--button);border-color:var(--button);color:#fff;font-weight:600}
@@ -102,8 +108,20 @@ body{background:#111e2b;margin:0}
 }
 @media (max-width:677px){
   .si .workspace{grid-template-columns:minmax(0,1fr)}
-  .si .common{border-right:0;border-bottom:1px solid var(--rule)}
-  .si .pick,.si button.reveal{padding-top:12px;padding-bottom:12px}
+  .si .workspace .common{border-right:0;padding-top:0}
+  .si .common h2{display:none}
+  .si .workspace:not(.empty) .targets{padding-bottom:0;border-bottom:1px solid var(--rule)}
+  .si .pick,.si button.reveal{padding-top:8px;padding-bottom:8px}
+  .si .pick .logo{width:17px;height:17px}
+  .si .identity{gap:1px 5px}
+  .si .current{font-size:12px}
+  .si [aria-expanded=false] .current{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .si .name{line-height:18px}
+  .si .channel-head{min-height:24px}
+  .si .footer{min-height:60px}
+  .si .footer .buttons{margin-left:auto}
+  .si #si-result:empty{display:none}
+  .si :is(input:not([type=checkbox]),textarea,select){padding:8px 9px}
 }
 @media (max-width:475px){
   .si :is(section,.targets,.common){padding:12px}
@@ -127,10 +145,9 @@ body{background:#111e2b;margin:0}
 }
 @media(max-width:380px){
   .si .footer{font-size:12px}
-  .si .footer .buttons{flex:1 0 100%}
-  .si .footer .buttons:has(#si-undo[hidden]){flex:0 1 auto}
+  .si .footer .buttons{flex:1 1 auto;justify-content:space-between}
+  .si #si-result:not(:empty){flex-basis:100%}
   .si .footer button.primary{flex:1}
-  .si #si-result:empty{display:none}
   .si .heading{gap:5px}
   .si .heading #refresh svg{display:none}
   .si .channel-head{gap:2px}

@@ -122,6 +122,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `autostart` | Start listening when the page opens / Start automatically when the page loads | captions / param34 / captions • timer / param26 / timer |
 | `autoyoutubememberchat` | Auto-feature YouTube monthly member chat | dock / param1 / dock |
 | `avatar` | Show avatars | chatoverlaytemplate / param30 / chatoverlaytemplate |
+| `avoidcolors` | Colors to avoid (hex) | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Compact Classic and Ultra) |
 | `backdrop` | Background | giveaway / optionparam14 / giveaway |
 | `bademotes` | Emotes to filter out. eg: 🍆💩 | emoteswall / param3, textparam3 / emoteswall |
 | `badgebytitle` | Place platform badge beside alert title | multialerts / param25 / multialerts |
@@ -196,9 +197,11 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
+| `chatcolors` | Name colors (Compact Classic and Ultra) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatgptApiKey` | OpenAI API Key | ai / textsetting |
 | `chatgptmodel` | ChatGPT Model to use | ai / textsetting |
 | `chatmode` | View & Chat-only mode. (Can't pin or feature) | dock / param1 / dock |
+| `chatname` | Name color (Compact Classic and Ultra) | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `chatonly` | Make chat input the full menu bar | dock / param1 / dock |
 | `chatPageBackgrounds` | Overlay background (Default, Transparent, Custom color and opacity) per preset | chatoverlaytemplate / textsetting / `chatpagebg` |
 | `chatpoints` | Count chat messages as temporary points | scoreboard / param21 / scoreboard |
@@ -372,6 +375,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `excludeAlertsDock` | Exclude alert events from dock | multialerts / setting |
 | `excludefiltered` | Exclude filtered messages from auto-selecting | dock / param1 / dock |
 | `excludegiftpurchase` | Exclude YouTube gifted memberships | tipjar / param12 / tipjar |
+| `excludesubgifts` | Exclude gifted subs | tipjar / param12 / tipjar |
 | `excludeReplyingTo` | Exclude 'Replying to @user' from replies | global / setting |
 | `exit` | Exit Animation: | overlay / optionparam2 / overlay |
 | `exitmotion` | Exit animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
@@ -648,6 +652,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `listedwordspellings` | Match disguised spellings | global / setting |
 | `listedwordsplit` | Match across messages | global / setting |
 | `limit` | Limit total messages to / Message limit / Visible alerts / Maximum visible reactions: / Limit emotes shown: | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • emoteswall / numbersetting3, param3 / emoteswall • multialerts / optionparam25 / multialerts • overlay / optionparam2 / overlay • reactions / numbersetting27, param27 / reactions |
+| `limitbadges` | Badge limit (Compact Classic and Ultra) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |
 | `limitcharactersstate` |  | global / setting |
@@ -701,6 +706,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `modLLMonly` | Will respond to Moderators only | ai / setting |
 | `modnamesext` | Moderators | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
+| `monoicons` | Grayscale icons and badges (Compact Classic and Ultra) | chatoverlaytemplate / param30 / chatoverlaytemplate |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / stickers, custom media, gifts, donation choices and shared sets (`alertpack`, textparam25), `beep` and `beepvolume` |
 | `sticker-alert-packs` | [Animated alert packs](../../sticker-gallery.html#setup) | global / Points System / Sticker rewards / pack toggles and prices in `stickerRewards` (0 for free), Points off links to `enablePointsSystem` |
@@ -722,6 +728,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `namebubbleradius` | Name bubble radius (px) | dock / textparam1 / dock |
 | `namebubbletext` | Name bubble text color | dock / textparam1 / dock |
 | `namecolor` | Default name font color | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Spotlight Chat) |
+| `namecolors` | Name colors by platform | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Compact Classic and Ultra) |
 | `namefilter` | Alt-keyword filter will match on name-only | dock / param1 / dock |
 | `nanoedgevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `neurosync` | Send TTS as PCM audio to 127.0.0.1:5000 instead | ai / param10 / chatbot • dock / param1 / dock |
@@ -801,7 +808,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `onlyquestions` | Only show messages marked as questions | dock / param1 / dock |
 | `onlysupporters` | Only include supporters | credits / param13 / credits |
 | `onlytwitch` | Only show Twitch messages (no other sources) | dock / param1 / dock • overlay / param2 / overlay |
-| `opacity` | Page opacity 0.30 / Page opacity / Panel opacity 1.00 / Panel opacity | dock / numbersetting • dock / param1 / dock • hypemeter / numbersetting4, param4 / hypemeter • meta / numbersetting29, param29 / hypetrain • meta / numbersetting24, param24 / meta • waitlist / numbersetting5, param5 / waitlist |
+| `opacity` | Page opacity 0.30 / Page opacity / Panel opacity 1.00 / Panel opacity | dock / numbersetting • dock / param1 / dock • meta / numbersetting29, param29 / hypetrain • meta / numbersetting24, param24 / meta • waitlist / numbersetting5, param5 / waitlist |
 | `openai` | Capture OpenAI chat | global / setting |
 | `openaicustommodelx` | Custom model name | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
 | `openaicustomvoice` | Custom voice name | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
@@ -825,6 +832,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
 | `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
+| `pageopacity` | Page opacity 0.30 / Page opacity | hypemeter / numbersetting4, param4 / hypemeter |
 | `palbottom` | Bottom offset (px) | games / optionparam20 / Pixel Pals |
 | `palbubbles` | Chat bubbles | games / optionparam20 / Pixel Pals |
 | `palcast` | Automatic cast | games / optionparam20 / Crossover Arcade |
@@ -1015,6 +1023,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `simpletts2` |  | ai / param10 / chatbot • dock / param1 / dock • overlay / param2 / overlay |
 | `skipdonations` | Skip messages containing donations | dock / param1 / dock |
 | `skipmessages=3` | If using TTS, only announce every 3rd message | dock / param1 / dock |
+| `skiptwitchgiftbatches` | Skip Twitch gift summaries | tipjar / param12 / tipjar |
 | `slack` | Capture Slack chat | global / setting |
 | `smooth` | Messages smoothly scroll in | dock / param1 / dock |
 | `socketserver` | Enable | global / setting |
@@ -1087,9 +1096,11 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `subathonsub` | Minutes per sub | meta / textparam24 / meta |
 | `subathontip` | Minutes per $1 tipped | meta / textparam24 / meta |
 | `subpoints` | Sub/member points: | tipjar / optionparam12 / tipjar |
+| `subrenewals` | Include resub alerts | tipjar / param12 / tipjar |
 | `subslabel` | Subs label | meta / textparam24 / meta |
 | `subsound` | Subscription sound | multialerts / textparam25 / multialerts |
 | `substyle` | Subscription preset | multialerts / optionparam25 / multialerts |
+| `subvalues` | Include estimated sub values | tipjar / param12 / tipjar |
 | `swipe` | Slide out to the left | overlay / param2 / overlay |
 | `swipeleft` | Messages slide in from the right | dock / param1 / dock |
 | `swiperight` | Slide in from the left | dock / param1 / dock |
@@ -1162,6 +1173,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `twichadmute` | Automatically mute Twitch video ads | global / setting |
 | `twitch_username` | Twitch | global / textsetting |
 | `twitchcheckfollowers` | Check Twitch chatters for follower status | global / setting |
+| `twitchtier1` | Twitch Tier 1 / Prime | tipjar / optionparam12 / tipjar |
+| `twitchtier2` | Twitch Tier 2 | tipjar / optionparam12 / tipjar |
+| `twitchtier3` | Twitch Tier 3 | tipjar / optionparam12 / tipjar |
 | `twolines` | Message appears on its own line under name | dock / param1 / dock |
 | `typewriter=30` | Messages get typed in char-by-char | dock / param1 / dock |
 | `ultra` | Extra compact rows | chatoverlaytemplate / param30 / chatoverlaytemplate |
@@ -1235,6 +1249,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `youtubeAudioPicker` | Enable YouTube audio output picker (in-page) | global / setting |
 | `youtubechannelname` | Use YouTube channel names (WebSocket) | overlay / param2 / overlay |
 | `youtubeLargerFont` | Larger font for Youtube Popout chat | global / setting |
+| `ytlevels` | YouTube levels (one per line) | tipjar / textparam12 / tipjar |
+| `ytmember` | YouTube default | tipjar / optionparam12 / tipjar |
 
 ## Popup actions
 

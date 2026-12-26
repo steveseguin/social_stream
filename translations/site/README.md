@@ -1,9 +1,10 @@
 # Website translations
 
 English HTML remains the source. The builder creates separate language folders
-without relocating the site or its applications. It covers the homepage, all
-public HTML guides in `docs/`, and the linked legal, font, actions, Lite and
-Stream Deck guide pages (121 pages).
+without relocating the site or its applications. It covers the homepage,
+public HTML guides in `docs/`, fonts, actions, Lite and Stream Deck guides.
+Keep legal documents in English. List their paths under `englishOnly` in
+`publish.json` so every language links to the same English pages.
 
 Supported catalogs are Spanish (`es`), Brazilian Portuguese (`pt-br`), Russian
 (`ru`), French (`fr`), German (`de`), Japanese (`ja`), Simplified Chinese

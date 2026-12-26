@@ -1988,6 +1988,13 @@
         } catch (error) {}
     }
 
+    function saveTrackerUrl() {
+        // SSApp reopens each tracker with its own URL, independently of this page's saved settings.
+        if (window.ninjafy && typeof window.ninjafy.saveRumbleApiUrl === 'function') {
+            window.ninjafy.saveRumbleApiUrl(state.cfg.apiUrl);
+        }
+    }
+
     function syncConfigFromUi() {
         state.cfg.apiUrl = normalizeApiUrl(els.apiUrl ? els.apiUrl.value : state.cfg.apiUrl);
         state.cfg.channel = normalizeChannelLabel(els.channelLabel ? els.channelLabel.value : state.cfg.channel);
@@ -2028,7 +2035,7 @@
         }
     }
 
-    async function connect() {
+    async function connect(manual) {
         syncConfigFromUi();
         if (!state.cfg.apiUrl) {
             throw new Error('A Rumble Live Stream API URL is required. Open the API Dashboard to generate one.');
@@ -2058,6 +2065,7 @@
         try {
             await pollOnce(true);
             if (!isCurrentPoll(generation)) return;
+            if (manual) saveTrackerUrl();
             startTimers();
             websocketProxy.readyState = READY_STATE.OPEN;
             setSocketState('connected', 'Connected to the Rumble API. Polling every ' + state.cfg.pollMs + 'ms.', {
@@ -2170,13 +2178,14 @@
         if (els.saveConfig) {
             els.saveConfig.addEventListener('click', function () {
                 syncConfigFromUi();
+                saveTrackerUrl();
                 applyConfigToUi();
                 log('Configuration saved.', 'success');
             });
         }
         if (els.connect) {
             els.connect.addEventListener('click', function () {
-                connect().catch(function (error) {
+                connect(true).catch(function (error) {
                     const message = (error && error.message) || String(error || 'Unknown error');
                     setSocketState('error', 'Connect failed: ' + message);
                     log('Connect failed: ' + message, 'error');

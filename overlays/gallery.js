@@ -5,7 +5,7 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
+	var OBS_TEMPLATES = ["pets", "owl", "fox", "ember", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
 	var catalog = window.StudioCollections;
 	// One look carried across several templates; looks.js lists them.
 	var kits = SSO.kits || [];
@@ -21,15 +21,30 @@
 	};
 	var state = { input: "", cat: "all", type: "", tags: [], q: "", sort: "mix", page: 1 };
 	var galleryFilters = "";
-	var quickTags = {
-		all: ["retro", "cyber", "gaming", "cozy", "christmas", "newyear", "fireplace", "string lights", "countdown", "fireworks", "winter", "pixel-art", "cinematic"],
-		backgrounds: ["cozy", "fireplace", "christmas", "winter", "snow", "rain", "city", "night", "nature", "ocean", "space", "pixel-art", "cinematic", "gaming"],
-		photos: ["fireplace", "christmas", "cozy", "snow", "rain", "night", "studio", "office", "city", "nature", "gaming", "fantasy", "music", "sports"],
-		breaks: ["countdown", "christmas", "newyear", "fireplace", "cozy", "retro", "gaming", "winter", "city", "night", "nature", "space"],
-		frames: ["string lights", "christmas", "newyear", "cozy", "gaming", "cyber", "winter", "snow", "retro", "cute", "elegant", "simple"],
-		widgets: ["countdown", "newyear", "time zones", "christmas", "retro", "gaming", "simple", "pro", "cozy", "clockwork"],
-		alerts: ["fireworks", "newyear", "ball drop", "countdown", "christmas", "celebrate", "follow", "donation", "gaming", "cute", "retro"]
+	// Use the visitor's local date once so the order stays steady while paging.
+	var now = new Date(), month = now.getMonth() + 1, day = month * 100 + now.getDate();
+	var season = month === 12 || month < 3 ? "winter" : month < 6 ? "spring" : month < 9 ? "summer" : "autumn";
+	var holidays = {
+		halloween: month === 10,
+		christmas: day >= 1115 && day <= 1225,
+		newyear: day >= 1215 || day <= 101
 	};
+	var holidayTags = { "christmas tree": "christmas", "ball drop": "newyear", "time zones": "newyear" };
+	var seasonalTags = Object.keys(holidays).filter(function (tag) { return holidays[tag]; });
+	seasonalTags.push(season);
+	if (season === "winter") seasonalTags.push("fireplace");
+	var quickTags = {
+		all: ["retro", "cyber", "gaming", "cozy", "fireplace", "string lights", "countdown", "fireworks", "pixel-art", "cinematic"],
+		backgrounds: ["cozy", "fireplace", "snow", "rain", "city", "night", "nature", "ocean", "space", "pixel-art", "cinematic", "gaming"],
+		photos: ["fireplace", "cozy", "snow", "rain", "night", "studio", "office", "city", "nature", "gaming", "fantasy", "music", "sports"],
+		breaks: ["countdown", "fireplace", "cozy", "retro", "gaming", "city", "night", "nature", "space"],
+		frames: ["string lights", "cozy", "gaming", "cyber", "snow", "retro", "cute", "elegant", "simple"],
+		widgets: ["countdown", "time zones", "retro", "gaming", "simple", "pro", "cozy", "clockwork"],
+		alerts: ["fireworks", "ball drop", "countdown", "celebrate", "follow", "donation", "gaming", "cute", "retro"]
+	};
+	Object.keys(quickTags).forEach(function (key) {
+		quickTags[key] = seasonalTags.concat(quickTags[key].filter(function (tag) { return seasonalTags.indexOf(tag) < 0; }));
+	});
 	var tagLabels = Object.create(null);
 	SSO.VIBES.forEach(function (style) { tagLabels[style[0]] = style[1]; });
 	tagLabels.cyber = "Neon / cyber";
@@ -93,7 +108,8 @@
 			var alertMedia = hosted || !!trigger || (def.photoURL && preset.values && preset.values.scene === "fireside-holiday");
 			var input = def.galleryInput || (SSO.isDonationTrigger(trigger) ? "donations" : trigger ? "events" : liveChat ? "chat" : alertMedia ? "hosted" : "none");
 			cards.push({
-				def: def, input: input, hosted: alertMedia,
+				def: def, input: input, trigger: trigger, hosted: alertMedia,
+				petEvents: def.petActions && SSO.petEvents.enabled(def, preset.values || {}),
 				preset: preset,
 				info: catalog.metadata(def, preset, defaults, liveChat),
 				tags: preset.tags || [],
@@ -175,8 +191,46 @@
 	}
 	rankFeatured();
 
+	function seasonalMix(list, seasonalOnly) {
+		// Delay holiday-specific designs by two four-column pages, even when a collection pins one.
+		list.forEach(function (card, index) {
+			var holiday = card.info.holiday;
+			var current = holiday ? holidays[holiday] : card.tags.indexOf(season) >= 0;
+			card.browseOrder = index;
+			if (seasonalOnly && !current) card.browseOrder += list.length;
+			if (holiday && !current) card.browseOrder += 32;
+		});
+		list.sort(function (a, b) { return a.browseOrder - b.browseOrder; });
+
+		// Move up to two matching presets into the first eight cards before pagination.
+		function pick(slot, key) {
+			var index = list.findIndex(function (card) { return card.def.id + "/" + card.preset.name === key; });
+			if (index > slot) list.splice(slot, 0, list.splice(index, 1)[0]);
+		}
+		if (holidays.christmas) pick(3, "winterstrip/Christmas town");
+		else if (holidays.newyear) {
+			if (state.collection === "shops") pick(0, "midnightatlas/Midnight Atlas");
+			else if (state.collection === "alerts") pick(1, "midnightspire/Midnight ball drop");
+			else if (state.collection === "breaks") pick(3, "screen/New Year's Eve countdown");
+			else if (state.collection === "frames") pick(3, "corners/New Year champagne lights");
+			else pick(3, "midnight/Crystal ball drop");
+		} else if (holidays.halloween) pick(3, "backdrop/Halloween night");
+		if (season === "winter") pick(state.collection === "backgrounds" ? 3 : 7, "fireplace/Cozy fireplace");
+		else if (season === "spring") pick(7, "seasonfx/Cherry blossom corners");
+		else if (season === "summer") pick(7, "pixelscenes/Morning at the swimming dock");
+		else pick(7, "habitats/Old forest in golden autumn");
+	}
+
+	function twitchPinata(card) {
+		if (card.def.id !== "pinataparty") return false;
+		if (state.input) return state.input === "events";
+		return /\btwitch\b/i.test(state.q) && /\bpi[nñ]ata\b/i.test(state.q) && !/\bdonations?\b/i.test(state.q);
+	}
 	function query(card) {
-		return card.query || (card.query = SSO.presetQuery(card.def, card.preset));
+		var preset = card.query || (card.query = SSO.presetQuery(card.def, card.preset));
+		if (twitchPinata(card)) return preset + "&playon=pinata";
+		if (card.def.id === "pinataparty" && (state.input === "hosted" || state.input === "none")) return preset + "&playon=manual";
+		return preset;
 	}
 	// A background and its break-screen treatment share a design. Keep alternate
 	// compositions with the same engine separate unless their preset names match.
@@ -320,7 +374,9 @@
 	function fitTags() {
 		var focused = document.activeElement, chosen = moreTags.value;
 		tagButtons.forEach(function (button) {
-			button.hidden = button.disabled;
+			// Keep off-season holidays in More tags until selected.
+			var tag = button.dataset.tag, holiday = holidayTags[tag] || tag;
+			button.hidden = button.disabled || (holidays[holiday] === false && state.tags.indexOf(holiday) < 0 && state.tags.indexOf(tag) < 0);
 		});
 		var space = tagBox.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tagBox).columnGap) || 0;
 		// Measure before hiding any chips. Keep active filters reachable first, then fill the row with available tags.
@@ -398,7 +454,9 @@
 		var flags = state.features ? state.features.split(",") : [];
 		var list = cards.filter(function (c) {
 			return (!c.def.directOnly || c.preset.gallery || state.type === c.def.id) &&
-				(!state.input || c.input === state.input || (state.input === "hosted" && c.hosted)) &&
+				(!state.input || c.input === state.input || (state.input === "hosted" && c.hosted) ||
+					(c.def.id === "pinataparty" && (state.input === "events" || state.input === "none")) ||
+					(c.petEvents && /^(donations|events|chat)$/.test(state.input))) &&
 				(state.cat === "all" || c.def.category === state.cat) &&
 				(!state.type || c.def.id === state.type) &&
 				state.tags.every(function (tag) { return c.tags.indexOf(tag) !== -1; }) &&
@@ -413,7 +471,9 @@
 		if (q) {
 			var matches = list.filter(function (c) {
 				var name = catalog.words(c.preset.name);
-				c.score = name === q ? 4 : name.indexOf(q) >= 0 ? 3 : contains(c.info.describe().specific) ? 2 : contains(c.info.describe().text) ? 1 : 0;
+				var terms = c.petEvents ? " donation donations wake events chat" : "";
+				if (c.def.id === "pinataparty") terms += " twitch pinata piñata donation donations";
+				c.score = name === q ? 4 : name.indexOf(q) >= 0 ? 3 : contains(c.info.describe().specific) ? 2 : contains(c.info.describe().text + terms) ? 1 : 0;
 				return c.score > 0;
 			});
 			// A shared template description can mention an option present in only one preset.
@@ -451,6 +511,9 @@
 			}
 			return a.order - b.order;
 		});
+		if (state.sort === "mix" && !sets && !q && !state.type && state.tags.every(function (tag) {
+			return ["winter", "spring", "summer", "autumn", "cozy", "snow"].indexOf(tag) >= 0;
+		})) seasonalMix(list, !state.tags.length && flags.indexOf("seasonal") >= 0);
 		return list;
 	}
 
@@ -787,7 +850,7 @@
 			box.className = "thumb bg-" + thumbBg(card);
 			var pick = card.def.id === "frame" ? "frame:" + card.preset.name : card.def.id + "." + card.index;
 			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + encodeURIComponent(pick));
-			a.href = "editor.html?" + query(card) + back;
+			a.href = "editor.html?" + query(card) + (card.petEvents && state.input === "donations" ? "&wake=donations" : "") + back;
 			wrap.querySelectorAll(".companion-link").forEach(function (link) { link.remove(); });
 			var kit = kitById(card.preset.kit);
 			(card.matches || []).forEach(function (match) {
@@ -820,14 +883,30 @@
 				sub.appendChild(document.createTextNode(" ")); sub.appendChild(b);
 			}
 			var labels = { donations: "Donation alerts", events: "Event alerts", chat: "Live chat", hosted: "Via Multi-Alerts" };
+			var alerts = {
+				donation: "Donation alerts", bits: "Bits", follow: "Follows", subscription: "Subscriptions",
+				giftsub: "Gift subs", raid: "Raids", hype: "Hype Train", like: "Likes", share: "Shares", firstchat: "First chat"
+			};
+			var manualPinata = card.def.id === "pinataparty" && state.input === "none";
 			if (card.def.heartGame) {
 				var input = card.preset.values.count || card.def.defaultCount;
 				var activityLabels = { follows: "Follows", subs: "Subscriptions", reactions: "Reactions" };
 				badge(card.def.namedLikes ? "Named likes" : activityLabels[input] || "Likes & hearts");
-			} else if (labels[card.input]) badge(labels[card.input]);
-			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0) badge("OBS", "Reacts to OBS scene changes or going live");
+			} else if (twitchPinata(card)) {
+				badge("Twitch Piñata", "Keep popout chat open in Twitch Standard mode");
+			} else if (manualPinata) {
+				badge("Manual / OBS", "Can play when OBS shows the source");
+			} else if (card.def.id === "pinataparty") {
+				badge(labels[state.input] || (/\bdonations?\b/i.test(state.q) ? labels.donations : "Donations or Twitch Piñata"));
+			} else if (card.petEvents && labels[state.input]) badge(labels[state.input]);
+			else if (alerts[card.trigger]) badge(alerts[card.trigger], "Enter your SSN session ID in the editor for live alerts");
+			else if (labels[card.input]) badge(labels[card.input]);
+			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0 && !twitchPinata(card) && !manualPinata) {
+				var onShow = card.def.fields.some(function (f) { return f.key === "onshow"; });
+				badge("OBS", onShow ? "Can play when OBS shows the source" : "Uses OBS browser source events");
+			}
 			if (card.def.still) badge("PNG", "Downloadable channel artwork");
-			var poster = card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);
+			var poster = twitchPinata(card) ? "scenery/previews/pinataparty-twitch.webp" : card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);
 			if (poster) {
 				var img = document.createElement("img");
 				img.loading = "lazy"; img.decoding = "async"; img.alt = "";

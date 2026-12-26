@@ -10,6 +10,12 @@
 	<title>Not Found - Social Stream Ninja</title>
 	<script>
 		(function () {
+			// Old translated legal links now point to the English page in the same channel.
+			const legal = window.location.pathname.match(/^\/(beta\/)?(?:es|pt-br|ru|fr|de|ja|zh-cn|zh-tw|it|pl|ko|uk|ar|tr|cs|th|et)\/(privacy|TOS|docs\/audio-license)(?:\.html)?$/);
+			if (legal) {
+				window.location.replace("/" + (legal[1] || "") + legal[2] + ".html" + window.location.search + window.location.hash);
+				return;
+			}
 			const match = window.location.pathname.match(/^\/resources\/social_stream_fallback\/(main|beta)\/(.+\.html)$/i);
 			if (!match) return;
 			const branch = match[1].toLowerCase();

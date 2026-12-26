@@ -58,6 +58,7 @@
         }
         .container {
             padding: clamp(18px, 4vw, 36px);
+            padding-top: 12px;
             margin: 0 auto;
             max-width: 50rem;
             min-width: 0;
@@ -105,6 +106,14 @@
             font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
             font-size: 0.95em;
         }
+        .service-terms {
+            margin: 0.25rem 0 0;
+            font-size: 0.875rem;
+            line-height: 1.4;
+            text-align: center;
+            text-wrap: balance;
+            color: #c7d1dc;
+        }
         .video-container {
             position: relative;
             padding-bottom: 56.25%; /* 16:9 aspect ratio */
@@ -112,7 +121,7 @@
             overflow: hidden;
             max-width: 100%;
             background: #000;
-            margin: 20px 0;
+            margin: 12px 0 8px;
             border-radius: 8px;
         }
         .video-container iframe {
@@ -195,6 +204,7 @@
             <img src="images/welcome-ninja.webp" width="68" height="68" alt="">
             <h1 data-i18n-html="documentTitle">Welcome to Social Stream Ninja</h1>
         </div>
+        <p class="service-terms" data-i18n-html="welcome.terms">By using our hosted services, you agree to our <a href="https://socialstream.ninja/TOS" target="_blank" rel="noopener noreferrer">Terms of Service</a>. See our <a href="https://socialstream.ninja/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
 
         <div class="video-container">
             <iframe
@@ -244,7 +254,7 @@
                 <p data-i18n-html="welcome.warning">
                     <strong>Important Notice:</strong> Using this application may potentially violate the Terms of Service of some social media platforms. Additionally, using timed commands, bots, or automated messaging in chats increases the risk of your account being temporarily blocked or permanently banned by these platforms. Please use responsibly and be aware of each platform's terms before proceeding.
                 </p>
-                <p data-i18n-html="footer.terms">By using Social Stream Ninja, you agree to our <a href="https://socialstream.ninja/TOS" target="_blank">Terms of Service</a> and <a href="https://socialstream.ninja/privacy" target="_blank">Privacy Policy</a>. Please also be aware of <a class="lightblue" href="https://www.youtube.com/t/terms" target="_blank">YouTube's Terms of Service</a>.</p>
+                <p data-i18n-html="footer.youtube">Please also be aware of <a class="lightblue" href="https://www.youtube.com/t/terms" target="_blank">YouTube's Terms of Service</a>.</p>
             </details>
         </footer>
     </div>
@@ -276,7 +286,8 @@
                     "features.queue": "Message queuing for later highlighting.",
                     "features.transport": "Secure data transport using VDO.Ninja's API - free and low latency!",
                     "terms.title": "Terms of Service",
-                    "footer.terms": "By using Social Stream Ninja, you agree to our <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Terms of Service</a> and <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Privacy Policy</a>. Please also be aware of <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube's Terms of Service</a>."
+                    "welcome.terms": "By using our hosted services, you agree to our <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Terms of Service</a>. See our <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Privacy Policy</a>.",
+                    "footer.youtube": "Please also be aware of <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube's Terms of Service</a>."
                 },
                 "ko": {
                     documentTitle: "Social Stream Ninja 시작하기",
@@ -302,7 +313,8 @@
                     "features.queue": "나중에 강조할 메시지를 대기열에 보관합니다.",
                     "features.transport": "VDO.Ninja API를 이용한 안전한 데이터 전송 — 무료이며 지연이 짧습니다!",
                     "terms.title": "이용약관",
-                    "footer.terms": "Social Stream Ninja를 사용하면 <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">이용약관</a> 및 <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">개인정보 처리방침</a>에 동의하게 됩니다. <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 이용약관</a>도 확인하세요."
+                    "welcome.terms": "저희가 호스팅하는 서비스를 이용하면 <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">이용약관</a>에 동의하게 됩니다. <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">개인정보 처리방침</a>을 확인하세요.",
+                    "footer.youtube": "<a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 이용약관</a>도 확인하세요."
                 },
                 "en-uk": {
                     documentTitle: "Welcome to Social Stream Ninja",
@@ -333,7 +345,8 @@
                     "features.queue": "Fila de mensagens para destacar mais tarde.",
                     "features.transport": "Transporte seguro de dados usando a API do VDO.Ninja - gratuito e com baixa latência!",
                     "terms.title": "Termos de Serviço",
-                    "footer.terms": "Ao usar o Social Stream Ninja, você concorda com nossos <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Termos de Serviço</a> e nossa <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Política de Privacidade</a>. Também esteja ciente dos <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Termos de Serviço do YouTube</a>."
+                    "welcome.terms": "Ao usar nossos serviços hospedados, você concorda com nossos <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Termos de Serviço</a>. Consulte nossa <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Política de Privacidade</a>.",
+                    "footer.youtube": "Também esteja ciente dos <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Termos de Serviço do YouTube</a>."
                 },
                 "fr": {
                     documentTitle: "Bienvenue sur Social Stream Ninja",
@@ -359,7 +372,8 @@
                     "features.queue": "Mise en file d'attente des messages pour les mettre en avant plus tard.",
                     "features.transport": "Transport sécurisé des données avec l'API de VDO.Ninja : gratuit et à faible latence !",
                     "terms.title": "Conditions d'utilisation",
-                    "footer.terms": "En utilisant Social Stream Ninja, vous acceptez nos <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Conditions d'utilisation</a> et notre <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Politique de confidentialité</a>. Veuillez également prendre connaissance des <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Conditions d'utilisation de YouTube</a>."
+                    "welcome.terms": "En utilisant nos services hébergés, vous acceptez nos <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Conditions d'utilisation</a>. Consultez notre <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Politique de confidentialité</a>.",
+                    "footer.youtube": "Veuillez également prendre connaissance des <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Conditions d'utilisation de YouTube</a>."
                 },
                 "es": {
                     documentTitle: "Bienvenido a Social Stream Ninja",
@@ -385,7 +399,8 @@
                     "features.queue": "Cola de mensajes para destacarlos más tarde.",
                     "features.transport": "Transporte seguro de datos usando la API de VDO.Ninja: gratis y con baja latencia.",
                     "terms.title": "Términos de servicio",
-                    "footer.terms": "Al usar Social Stream Ninja, aceptas nuestros <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Términos de Servicio</a> y nuestra <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Política de Privacidad</a>. También ten en cuenta los <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Términos de Servicio de YouTube</a>."
+                    "welcome.terms": "Al usar nuestros servicios alojados, aceptas nuestros <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Términos de Servicio</a>. Consulta nuestra <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Política de Privacidad</a>.",
+                    "footer.youtube": "También ten en cuenta los <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Términos de Servicio de YouTube</a>."
                 },
                 "de": {
                     documentTitle: "Willkommen bei Social Stream Ninja",
@@ -411,7 +426,8 @@
                     "features.queue": "Nachrichten-Warteschlange zum späteren Hervorheben.",
                     "features.transport": "Sichere Datenübertragung über die VDO.Ninja-API - kostenlos und mit niedriger Latenz!",
                     "terms.title": "Nutzungsbedingungen",
-                    "footer.terms": "Durch die Nutzung von Social Stream Ninja stimmst du unseren <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Nutzungsbedingungen</a> und unserer <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Datenschutzerklärung</a> zu. Bitte beachte auch die <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Nutzungsbedingungen von YouTube</a>."
+                    "welcome.terms": "Mit der Nutzung unserer gehosteten Dienste stimmst du unseren <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Nutzungsbedingungen</a> zu. Siehe unsere <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Datenschutzerklärung</a>.",
+                    "footer.youtube": "Bitte beachte auch die <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Nutzungsbedingungen von YouTube</a>."
                 },
                 "cs": {
                     documentTitle: "Vítejte v Social Stream Ninja",
@@ -437,7 +453,8 @@
                     "features.queue": "Řazení zpráv do fronty pro pozdější zvýraznění.",
                     "features.transport": "Bezpečný přenos dat přes API VDO.Ninja - zdarma a s nízkou latencí!",
                     "terms.title": "Podmínky služby",
-                    "footer.terms": "Používáním Social Stream Ninja souhlasíte s našimi <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Podmínkami služby</a> a <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Zásadami ochrany osobních údajů</a>. Berte prosím na vědomí také <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Podmínky služby YouTube</a>."
+                    "welcome.terms": "Používáním námi hostovaných služeb souhlasíte s našimi <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">podmínkami služby</a>. Přečtěte si naše <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">zásady ochrany osobních údajů</a>.",
+                    "footer.youtube": "Berte prosím na vědomí také <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Podmínky služby YouTube</a>."
                 },
                 "ar": {
                     documentTitle: "مرحبًا بك في Social Stream Ninja",
@@ -463,7 +480,8 @@
                     "features.queue": "إمكانية وضع الرسائل في قائمة انتظار لتمييزها لاحقًا.",
                     "features.transport": "نقل آمن للبيانات باستخدام واجهة VDO.Ninja، مجانًا وبزمن استجابة منخفض.",
                     "terms.title": "شروط الخدمة",
-                    "footer.terms": "باستخدامك لـ Social Stream Ninja فإنك توافق على <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">شروط الخدمة</a> و<a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">سياسة الخصوصية</a>. كما يُرجى الاطلاع أيضًا على <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">شروط خدمة YouTube</a>."
+                    "welcome.terms": "باستخدام خدماتنا المستضافة، فإنك توافق على <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">شروط الخدمة</a>. اطّلع على <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">سياسة الخصوصية</a>.",
+                    "footer.youtube": "كما يُرجى الاطلاع أيضًا على <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">شروط خدمة YouTube</a>."
                 },
             };
 
@@ -492,7 +510,8 @@
                     "features.queue": "จัดคิวข้อความไว้ไฮไลต์ภายหลัง",
                     "features.transport": "ส่งข้อมูลอย่างปลอดภัยผ่าน API ของ VDO.Ninja - ฟรีและหน่วงต่ำ!",
                     "terms.title": "ข้อกำหนดการให้บริการ",
-                    "footer.terms": "เมื่อใช้ Social Stream Ninja คุณยอมรับ <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">ข้อกำหนดการให้บริการ</a> และ <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">นโยบายความเป็นส่วนตัว</a> ของเรา โปรดทราบถึง <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">ข้อกำหนดการให้บริการของ YouTube</a> ด้วย"
+                    "welcome.terms": "เมื่อใช้บริการที่เราโฮสต์ คุณยอมรับ<a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">ข้อกำหนดการให้บริการ</a>ของเรา โปรดดู<a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">นโยบายความเป็นส่วนตัว</a>ของเรา",
+                    "footer.youtube": "โปรดทราบถึง <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">ข้อกำหนดการให้บริการของ YouTube</a> ด้วย"
                 },
                 "zh-CN": {
                     documentTitle: "欢迎使用 Social Stream Ninja",
@@ -518,7 +537,8 @@
                     "features.queue": "可将消息排队，稍后高亮显示。",
                     "features.transport": "使用 VDO.Ninja API 安全传输数据 - 免费且低延迟！",
                     "terms.title": "服务条款",
-                    "footer.terms": "使用 Social Stream Ninja 即表示你同意我们的 <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">服务条款</a> 和 <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">隐私政策</a>。也请注意 <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 的服务条款</a>。"
+                    "welcome.terms": "使用我们托管的服务即表示你同意我们的<a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">服务条款</a>。请参阅我们的<a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">隐私政策</a>。",
+                    "footer.youtube": "也请注意 <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 的服务条款</a>。"
                 },
                 "zh-TW": {
                     documentTitle: "歡迎使用 Social Stream Ninja",
@@ -544,7 +564,8 @@
                     "features.queue": "可將訊息排入佇列，稍後再醒目顯示。",
                     "features.transport": "使用 VDO.Ninja API 安全傳輸資料 - 免費且低延遲！",
                     "terms.title": "服務條款",
-                    "footer.terms": "使用 Social Stream Ninja 即表示你同意我們的 <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">服務條款</a> 和 <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">隱私權政策</a>。也請留意 <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 的服務條款</a>。"
+                    "welcome.terms": "使用我們代管的服務即表示你同意我們的<a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">服務條款</a>。請參閱我們的<a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">隱私權政策</a>。",
+                    "footer.youtube": "也請留意 <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube 的服務條款</a>。"
                 },
                 "tr": {
                     documentTitle: "Social Stream Ninja'ya Hoş Geldiniz",
@@ -570,7 +591,8 @@
                     "features.queue": "Daha sonra öne çıkarmak için mesaj kuyruğu.",
                     "features.transport": "VDO.Ninja API ile güvenli veri aktarımı - ücretsiz ve düşük gecikmeli!",
                     "terms.title": "Hizmet şartları",
-                    "footer.terms": "Social Stream Ninja'yı kullanarak <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Hizmet Şartlarımızı</a> ve <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Gizlilik Politikamızı</a> kabul etmiş olursunuz. Lütfen <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube Hizmet Şartları</a>nı da dikkate alın."
+                    "welcome.terms": "Barındırdığımız hizmetleri kullanarak <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Hizmet Şartlarımızı</a> kabul etmiş olursunuz. <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Gizlilik Politikamızı</a> inceleyin.",
+                    "footer.youtube": "Lütfen <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube Hizmet Şartları</a>nı da dikkate alın."
                 },
                 "uk": {
                     documentTitle: "Ласкаво просимо до Social Stream Ninja",
@@ -596,7 +618,8 @@
                     "features.queue": "Черга повідомлень для подальшого виділення.",
                     "features.transport": "Безпечна передача даних через API VDO.Ninja - безкоштовно і з низькою затримкою!",
                     "terms.title": "Умови надання послуг",
-                    "footer.terms": "Використовуючи Social Stream Ninja, ви погоджуєтеся з нашими <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">Умовами надання послуг</a> і <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">Політикою конфіденційності</a>. Також зверніть увагу на <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Умови надання послуг YouTube</a>."
+                    "welcome.terms": "Користуючись сервісами, які ми розміщуємо, ви погоджуєтеся з нашими <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">Умовами надання послуг</a>. Перегляньте нашу <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Політику конфіденційності</a>.",
+                    "footer.youtube": "Також зверніть увагу на <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">Умови надання послуг YouTube</a>."
                 },
                 "test": {
                     documentTitle: "[TEST] Welcome to Social Stream Ninja",
@@ -634,7 +657,8 @@
                 "features.queue": "Sõnumite järjekord hilisemaks esiletõstmiseks.",
                 "features.transport": "Turvaline andmeedastus VDO.Ninja API abil – tasuta ja väikese viivitusega!",
                 "terms.title": "Kasutustingimused",
-                "footer.terms": "Social Stream Ninja kasutamisega nõustud meie <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\">kasutustingimuste</a> ja <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\">privaatsuspõhimõtetega</a>. Tutvu ka <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube’i kasutustingimustega</a>."
+                "welcome.terms": "Meie majutatud teenuseid kasutades nõustud meie <a href=\"https://socialstream.ninja/TOS\" target=\"_blank\" rel=\"noopener noreferrer\">kasutustingimustega</a>. Tutvu meie <a href=\"https://socialstream.ninja/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">privaatsuspõhimõtetega</a>.",
+                "footer.youtube": "Tutvu ka <a class=\"lightblue\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\">YouTube’i kasutustingimustega</a>."
             };
             translations["en-uk"] = Object.assign({}, translations["en-us"], translations["en-uk"]);
             translations["test"] = Object.assign({}, translations["en-us"], translations["test"]);

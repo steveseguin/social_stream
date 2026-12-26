@@ -151,7 +151,12 @@
 	if (onlyScenes.length) { SSO.obs.scene(function (sc) { if (sc) { sceneVisible(sc.name); } }); }
 	SSO.obs.on("obsSceneChanged", function (d) {
 		sceneVisible(d.name);
-		if (cfg.replay && !ctx.hosted) { draw(); }
+		if (cfg.replay && !ctx.hosted) {
+			// A redraw removes the original scene listener before it sees this change.
+			if (def.petActions && (cfg.wake || def.cornerPet)) ctx.replayScene = d;
+			draw();
+			delete ctx.replayScene;
+		}
 	});
 
 	// Hosted: the embedding page decides when it plays and plays its own sound, so the overlay's own triggers and sound
@@ -167,7 +172,16 @@
 	}
 	function tell(message) { try { window.parent.postMessage(message, "*"); } catch (e) {} }
 	if (!ctx.hosted) {
-		SSO.loadScripts(def.libs || [], draw);
+		var libs = def.libs || [];
+		if (def.petActions && cfg.wake && SSO.petEvents.enabled(def, cfg) && !ctx.preview && cfg.session.trim() && SSO.petEvents.needsSession(cfg)) {
+			libs = libs.slice();
+			if (!window.SocialStreamLocalServer) libs.push("js/local-server-url.js");
+			if (!SSO.arcade) libs.push("overlays/templates/arcade-kit.js");
+			if (!window.SSNSessionStats && libs.indexOf("shared/session-stats.js") < 0) libs.push("shared/session-stats.js");
+			if (!window.getDonationValueUSD && libs.indexOf("currency.js") < 0) libs.push("currency.js");
+			if (!window.SSNOverlayControl && (params.has("server") || params.has("server2"))) libs.push("shared/overlay-control-transport.js");
+		}
+		SSO.loadScripts(libs, draw);
 	} else {
 		hostedQuiet(false);
 		// playId: the play in progress (0 = none). stageBusy: a moment's stage says whether it still has something on screen.

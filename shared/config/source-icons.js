@@ -1,7 +1,7 @@
 /* Source icon options shared by the dock and its settings panel. */
 window.SSNSourceIcons = (function () {
     'use strict';
-    const platforms = 'altstream amazon antislave arena arenasocial bandlab beamstream bigo bilibili bitchute blaze bmac boltplus bongacams buzzit cam4 camsoda captions castr castyr cbox chatango chatroll chaturbate cherrytv chime chzzk cime circle claude cloudhub clouthub cozy crowdcast default discord dlive ebay estrim facebook fansly favorited fc2 flextv floatplane fourthwall gala generic global goodgame google gosh group houla ilmfix instagram instagramlive irc jaco joystick kick kiwiirc kofi kwai l2games lfg linkedin livacha livejasmin livepush livestorm livestream locals loco lumni meet meetme megaphonetv minnit mixcloud mixlr myfreecams nextcloud nicovideo nimo ninjabacker noice nonolive nostr odysee on24 onlinechurch openai openstreamingplatform owncast parti patreon peertube picarto piczel pilled portal prime pumpfun quakenet quickchannel razo restream retake riverside robotstreamer rokfin roll20 rooter rplay rumble rutube sealteamsloth sessions shareplay simps slack slido socialstream socialstreamchat sooplive spotify stageten starvios steam streamate streamelements streamerbot streamlabs streamplace streamspace stripchat stripe substack teams telegram telegramk tellonym threads throne tikfinity tiktok tradingview truffle twitcasting twitch twitter unknown uscreen vaughn vdoninja velora vidstur view vimeovk vklive vkplay vkvideo vpzone wavevideo webex webinargeek whatnot whatsapp whop wix workplace worldswave wtv x xeenon xpsync younow youtube youtubeshorts zapstream zoom'.split(' ');
+    const platforms = 'altstream amazon antislave arena arenasocial bandlab beamstream bigo bilibili bitchute blaze bmac boltplus bongacams buzzit cam4 camsoda captions castr castyr cbox chatango chatroll chaturbate cherrytv chime chzzk cime circle claude cloudhub clouthub cozy crowdcast default discord dlive ebay estrim facebook fansly favorited fc2 flextv floatplane fourthwall gala generic global goodgame google gosh group houla ilmfix instagram instagramlive irc jaco joystick kick kiwiirc kofi kwai l2games lfg linkedin livacha livejasmin livepush livestorm livestream locals loco lumni meet meetme megaphonetv minnit mixcloud mixlr myfreecams nextcloud nicovideo nimo ninjabacker noice nonolive nostr odysee on24 onlinechurch openai openstreamingplatform owncast parti patreon peertube picarto piczel pilled pogden portal prime pumpfun quakenet quickchannel razo restream retake riverside robotstreamer rokfin roll20 rooter rplay rumble rutube sealteamsloth sessions shareplay simps slack slido socialstream socialstreamchat sooplive spotify stageten starvios steam streamate streamelements streamerbot streamlabs streamplace streamspace stripchat stripe substack sver tango teams telegram telegramk tellonym threads throne tikfinity tiktok tradingview truffle twitcasting twitch twitter unknown uscreen vaughn vdoninja velora vidstur view vimeovk vklive vkplay vkvideo vpzone wavevideo webex webinargeek whatnot whatsapp whop wix workplace worldswave wtv x xeenon xive xpsync younow youtube youtubeshorts zapstream zoom zylfr'.split(' ');
     const library = new Set(platforms);
     const popular = new Set('tiktok twitch youtube youtubeshorts kick facebook instagram instagramlive x twitter discord'.split(' '));
     const styles = ['original', 'dark', 'light', 'transparent'];
@@ -54,5 +54,17 @@ window.SSNSourceIcons = (function () {
         return './sources/images/' + encodeURIComponent(base || key) + '.png';
     }
 
-    return {platforms, styles, labels, stylesFor, uploadedURL, read, imageURL};
+    // The icon and username color pickers use the same platform list.
+    const brands = {tiktok:'TikTok', twitch:'Twitch', youtube:'YouTube', youtubeshorts:'YouTube Shorts', kick:'Kick', facebook:'Facebook', instagram:'Instagram', instagramlive:'Instagram Live', zoom_poll:'Zoom poll', obs:'OBS', ftjmedia:'FTJ Media'};
+    function platformLabel(key) {
+        return Object.prototype.hasOwnProperty.call(brands, key) ? brands[key] : key.charAt(0).toUpperCase() + key.slice(1);
+    }
+    function platformKeys(extra) {
+        const pinned = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook', 'instagram'];
+        const others = new Set(platforms.concat('zoom_poll', 'external', 'obs', 'ftjmedia', extra));
+        for (const key of pinned) others.delete(key);
+        return pinned.concat(Array.from(others).sort());
+    }
+
+    return {platforms, platformKeys, platformLabel, styles, labels, stylesFor, uploadedURL, read, imageURL};
 })();

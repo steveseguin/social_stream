@@ -38,10 +38,42 @@
         if (!storage) return;
         try { storage.setItem(key, JSON.stringify(value)); } catch (error) {}
     }
+    function isTwitchSingleGift(data) {
+        return data.type === 'twitch' && data.event === 'subscription_gift' &&
+            /\bgifted\s+a\s+(?:tier\s*[123]\s+)?sub(?:scription)?\s+to\s+\S/i.test(data.chatmessage || '');
+    }
+    // Standard Twitch chat can follow a bundle with one notice per recipient.
+    // Match only against a bundle already credited by this counter, never an independent payment or API total.
+    function isTwitchBundleRecipient(data, bundles, now) {
+        if (data.type !== 'twitch' || !data.chatname || (data.event !== 'giftpurchase' && data.event !== 'subscription_gift')) return false;
+        var meta = metaOf(data);
+        if (data.hasDonation || data.donation || data.donationAmount || data.donoValue != null || meta.amount != null ||
+            data.total || meta.total || data.tier || meta.tier || data.count || meta.count || data.quantity || meta.quantity ||
+            data.totalGifted || meta.totalGifted || data.giftQuantity || data.gifts) return false;
+        var text = String(data.chatmessage || '');
+        var key = JSON.stringify([data.sourceName || '', data.chatname, tierOf(data, meta)]);
+        var time = now();
+        if (data.event === 'giftpurchase') {
+            var match = text.match(/\bis gifting\s+(\d+)\s+(?:tier\s*[123]\s+)?sub(?:scription)?s?\b/i);
+            if (!match || Number(match[1]) !== data.giftCount || data.giftCount < 1) return false;
+            bundles.forEach(function (entry, id) {
+                if (entry.until < time) bundles.delete(id);
+            });
+            // A second bundle can arrive before the first one's recipient lines finish.
+            var previous = bundles.get(key);
+            bundles.set(key, { remaining: data.giftCount + (previous ? previous.remaining : 0), until: time + DEDUPE_MS });
+            return false;
+        }
+        var bundle = bundles.get(key);
+        if (!bundle || time > bundle.until || data.giftCount || meta.giftCount || !isTwitchSingleGift(data)) return false;
+        if (--bundle.remaining === 0) bundles.delete(key);
+        return true;
+    }
     function giftCount(data, meta) {
         var direct = [data.total, data.count, data.quantity, data.giftCount, data.totalGifted,
             meta.total, meta.count, meta.quantity, meta.giftCount, meta.totalGifted].map(total).filter(Boolean)[0];
         if (direct) return Math.round(direct);
+        if (isTwitchSingleGift(data)) return 1;
         var text = [data.hasDonation, data.chatmessage, data.subtitle].filter(Boolean).join(' ');
         // Twitch IRC follows a mass-gift notice with one notice per recipient, and those are what get counted.
         if (/\bis gifting\s+\d+/i.test(text)) return 0;
@@ -193,6 +225,7 @@
         var storage = options.storage, key = options.key, daily = options.daily !== false;
         var getUSD = options.getUSD, now = options.now || Date.now;
         var recent = {}, state = load();
+        var twitchBundles = new Map();
 
         function load() {
             var today = localDay(now());
@@ -245,6 +278,7 @@
             var today = localDay(now());
             if (!daily || state.day === today) return false;
             state = blankStats(today, state);
+            twitchBundles.clear();
             save();
             return true;
         }
@@ -278,6 +312,7 @@
             var worth = classify(data);
             var streakId = giftStreakId(data, worth.meta);
             if ((!worth.subs && !worth.gifted && !worth.bits && !worth.follow && !worth.raid && !worth.label) || (!streakId && isRepeat(data, worth.meta))) return null;
+            if (worth.gifted && isTwitchBundleRecipient(data, twitchBundles, now)) return null;
             var donationTotal = worth.label ? total(getUSD(data)) : 0;
             worth.usd = streakId ? giftIncrement(streakId, donationTotal) : donationTotal;
             if (streakId && !worth.usd) { save(); return null; }
@@ -308,6 +343,7 @@
         function reset() {
             var kept = { latest: blankStats('').latest, platformSubs: state.platformSubs, platformFollows: state.platformFollows, giftStreaks: state.giftStreaks };
             state = blankStats(localDay(now()), kept);
+            twitchBundles.clear();
             save();
         }
         function read() {
@@ -612,6 +648,7 @@
     }
 
     var api = {
+        isTwitchBundleRecipient: isTwitchBundleRecipient, isTwitchSingleGift: isTwitchSingleGift,
         create: create, classify: classify, supportValue: supportValue, isAnonymousSupporter: isAnonymousSupporter, isCountable: isCountable, parseDuration: parseDuration,
         parseCounters: parseCounters, createCounters: createCounters, createSubathon: createSubathon, formatClock: formatClock
     };

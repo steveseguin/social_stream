@@ -189,7 +189,12 @@ body .popup-panel-hidden:not(.popup-enabled-filter-match) { display:none !import
 .popup-settings-panel button:disabled { opacity:.65; cursor:default; }
 .popup-icon-button { background:transparent; }
 .popup-settings-panel summary { cursor:pointer; padding:6px 0; }
-#dock-icon-picker { display:block; }
+#dock-icon-picker, details.name-color-picker { display:block; }
+.name-color-picker [hidden] { display:none !important; }
+.name-color-picker .name-color-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:6px; padding:4px 0; }
+.name-color-controls label { display:grid; gap:3px; min-width:0; }
+.name-color-controls select { min-width:0; width:100%; }
+.name-color-controls input[type="color"] { width:38px; height:32px; padding:2px; }
 #dock-icon-picker [hidden] { display:none !important; }
 #dock-icon-picker .dock-icon-form { display:grid; gap:8px; padding:4px 0; }
 #dock-icon-picker .dock-icon-form > label { display:grid; gap:3px; }

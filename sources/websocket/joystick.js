@@ -76,8 +76,10 @@ async function refreshToken(){syncCfg(); if(!st.cfg.clientId||!st.cfg.clientSecr
  st.tokens={access_token:j.access_token,token_type:j.token_type||st.tokens.token_type||'Bearer',refresh_token:j.refresh_token||st.tokens.refresh_token||'',expires_at:exp(j.expires_in)};saveTokens();scheduleRefresh();wss('authorized','Joystick token refreshed');log('OAuth token refreshed.','success');
  if(!st.sdToken)loadStreamDetails(true).catch(()=>{});
 }
-async function loadStreamSettings(){if(!st.tokens||!st.tokens.access_token)return null;const tk=st.tokens.access_token;let j;try{j=await apiJson(`${API}/api/users/stream-settings`,{headers:{Authorization:`Bearer ${st.tokens.access_token}`,Accept:'application/json','Content-Type':'application/json'},auth:`Bearer ${st.tokens.access_token}`,authType:'bearer'});}catch(e){log(`Stream settings fetch failed: ${e.message||e}`,'warn');return null;} if(!st.tokens||st.tokens.access_token!==tk)return null;const s=slug(j.username||st.cfg.channelSlug||''); const c=j.channel_id!=null?String(j.channel_id).trim():'';
+async function loadStreamSettings(ownerOnly=false){if(!st.tokens||!st.tokens.access_token)return null;const tk=st.tokens.access_token;let j;try{j=await apiJson(`${API}/api/users/stream-settings`,{headers:{Authorization:`Bearer ${st.tokens.access_token}`,Accept:'application/json','Content-Type':'application/json'},auth:`Bearer ${st.tokens.access_token}`,authType:'bearer'});}catch(e){log(`Stream settings fetch failed: ${e.message||e}`,'warn');return null;} if(!st.tokens||st.tokens.access_token!==tk)return null;const s=slug(j.username||st.cfg.channelSlug||''); const c=j.channel_id!=null?String(j.channel_id).trim():'';
  if(c&&j.username)streamOwner={id:c,slug:s,token:tk};
+ // Reloading the editor must leave the current chat configuration alone.
+ if(ownerOnly)return j;
  if(s){st.cfg.channelSlug=s;st.cfg.sourceName=s;}if(c)st.cfg.channelId=c;if(j.photo_url)st.cfg.sourceImg=String(j.photo_url);if(typeof j.live==='boolean')st.cfg.live=j.live;if(Number.isFinite(Number(j.number_of_followers)))st.cfg.followers=Number(j.number_of_followers);if(typeof j.stream_title==='string'&&els.stitle&&!els.stitle.value){els.stitle.value=j.stream_title;sdPreview();}applyCfg();syncCfg();log(`Stream settings loaded${s?` for @${s}`:''}${c?` (channel ${c})`:''}.`,'success');return j;}
 
 // Stream details editor: title and tags through the v1 REST API. Saving needs the bot's stream:manage permission.
@@ -94,7 +96,8 @@ function sdErr(e){
 }
 let streamOwner;
 const streamEditor=window.SSNStreamEditor?.('joystick',{
- valid:row=>!!st.tokens?.access_token&&streamOwner?.token===st.tokens.access_token&&row.id==='joystick:'+streamOwner.id+':',
+ valid:row=>!!st.sdToken&&st.sdToken===st.tokens?.access_token&&
+  (!row.id||(streamOwner?.token===st.sdToken&&row.id==='joystick:'+streamOwner.id+':')),
  refresh:refreshStreamDetails,
  onSaved:()=>log('Stream details saved.','success'),
  save:saveStreamDetails
@@ -110,12 +113,13 @@ function sdReset(){
 function sdApply(j,onlyMissing=false){
  const d=j&&j.stream_title===undefined&&j.data&&typeof j.data==='object'?j.data:(j||{});
  const tags=Array.isArray(d.tags)?d.tags.filter(t=>typeof t==='string').map(t=>t.trim()).filter(Boolean):null;
- if(streamEditor&&streamOwner?.token===st.tokens?.access_token&&typeof d.stream_title==='string'){
+ if(streamEditor&&st.tokens?.access_token&&typeof d.stream_title==='string'){
+  const owner=streamOwner?.token===st.tokens.access_token?streamOwner:null;
   const fields={title:d.stream_title};
   if(tags)fields.tags=tags.join(', ');
   if(els.stags)els.stags.disabled=!tags;
-  st.sdToken=streamOwner.token;
-  streamEditor.loaded(streamOwner.id,streamOwner.slug,fields);
+  st.sdToken=st.tokens.access_token;
+  streamEditor.loaded(owner?.id,owner?.slug,fields);
   sdPreview();return;
  }
  if(els.stitle&&typeof d.stream_title==='string'&&(!onlyMissing||!els.stitle.value))els.stitle.value=d.stream_title;
@@ -130,7 +134,12 @@ async function loadStreamDetails(onlyMissing=false){
  if(!st.tokens||st.tokens.access_token!==tk)return null;
  sdApply(j,onlyMissing);return j;
 }
-async function refreshStreamDetails(){
+async function refreshStreamDetails(explicit=false){
+ if(explicit&&streamEditor&&st.tokens?.access_token&&streamOwner?.token!==st.tokens.access_token){
+  const tk=st.tokens.access_token;
+  await loadStreamSettings(true);
+  if(st.tokens?.access_token!==tk)return null;
+ }
  const j=await loadStreamDetails();
  return typeof (j?.stream_title??j?.data?.stream_title)==='string'&&j;
 }
@@ -248,7 +257,7 @@ function bind(){els.save?.addEventListener('click',()=>{syncCfg();applyCfg();set
    else sdStatus('Save unconfirmed. Reload to check.','error');
   }).catch(e=>{log(`Stream details save failed: ${e.message||e}`,'error');sdStatus(sdErr(e),'error');});
  });
- els.sreload?.addEventListener('click',()=>{sdStatus('Loading...');loadStreamDetails().then(j=>sdStatus(j?'Loaded current details.':'Authorization changed. Try again.',j?'success':'error')).catch(e=>{log(`Stream details load failed: ${e.message||e}`,'warn');sdStatus(`Could not load details: ${sdErr(e)}`,'error');});});
+ els.sreload?.addEventListener('click',()=>{sdStatus('Loading...');refreshStreamDetails(true).then(j=>sdStatus(j?'Loaded current details.':'Could not load current details. Try again.',j?'success':'error')).catch(e=>{log(`Stream details load failed: ${e.message||e}`,'warn');sdStatus(`Could not load details: ${sdErr(e)}`,'error');});});
 }
 function boot(){loadCfg();loadTokens();applyCfg();setAuth();setStatus('disconnected');bind();bridge();if(els.sd)els.sd.classList.remove('hidden');const q=new URLSearchParams(location.search);const code=q.get('code'),ret=q.get('state'),exp=localStorage.getItem(SK)||'';if(code&&(!exp||!ret||exp===ret)){try{const u=new URL(location.href);u.searchParams.delete('code');u.searchParams.delete('state');history.replaceState({},document.title,u.toString());}catch(_){ }if(els.code)els.code.value=code;exchange(code).catch(e=>log(`Auto exchange failed: ${e.message||e}`,'error'));}
  if(st.tokens&&st.tokens.access_token){scheduleRefresh();loadStreamSettings().catch(()=>{}).then(()=>loadStreamDetails()).catch(()=>{});}

@@ -430,6 +430,8 @@ Desktop.ini
 
 # Private monetization server source and deployment files.
 monetization-server/
+viewer-privacy/
+ssn-viewer-privacy/
 
 # Separate private repository, kept locally for development reference.
 /cloud/

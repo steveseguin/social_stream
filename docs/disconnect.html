@@ -2,13 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/disconnect.html">
+    <meta name="twitter:title" content="Revoke Social Stream Ninja&#x27;s account access">
+    <meta name="twitter:description" content="Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+
     <meta name="robots" content="index, follow, max-image-preview:large">
     <link rel="canonical" href="https://socialstream.ninja/docs/disconnect.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/disconnect.html">
-    <meta property="og:title" content="Revoke Social Stream Ninja's account access">
+    <meta property="og:title" content="Revoke Social Stream Ninja&#x27;s account access">
     <meta property="og:description" content="Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Revoke Social Stream Ninja's account access</title>
@@ -87,11 +98,11 @@
                     </div>
                     <div id="twitch">
                         <dt><a href="https://www.twitch.tv/settings/connections" target="_blank" rel="noopener noreferrer"><img src="../sources/images/twitch.png" alt="" width="32" height="32"><span translate="no">Twitch</span></a></dt>
-                        <dd>Under "Other Connections", select "Disconnect" next to the app and confirm.</dd>
+                        <dd>Under "Other Connections", select "Disconnect" next to the app and confirm. To remove only the privacy sign-in, choose <strong translate="no">Stream Ninja Privacy</strong>.</dd>
                     </div>
                     <div id="kick">
                         <dt><a href="https://kick.com/settings/connections" target="_blank" rel="noopener noreferrer"><img src="../sources/images/kick.png" alt="" width="32" height="32"><span translate="no">Kick</span></a></dt>
-                        <dd>Find the app in "Connections". Select "Disconnect" and confirm.</dd>
+                        <dd>Find the app in "Connections". Select "Disconnect" and confirm. To remove only the privacy sign-in, choose <strong translate="no">SocialStreamNinjaPrivacy</strong>.</dd>
                     </div>
                     <div id="facebook">
                         <dt><a href="https://www.facebook.com/settings?tab=business_tools" target="_blank" rel="noopener noreferrer"><img src="../sources/images/facebook.png" alt="" width="32" height="32"><span translate="no">Facebook / Instagram</span></a></dt>
@@ -129,7 +140,7 @@
             </section>
             <section class="guide-card" id="history">
                 <h2>What happens to saved chat?</h2>
-                <p>Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. SSN removes expired messages when the database opens and daily while running.</p>
+                <p>Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. The override excludes messages identified as coming from the YouTube API. SSN removes expired messages when the database opens and daily while running.</p>
                 <p>To clear history for all sources, open "Chat history & storage", click "local message database" and choose "Delete All History". This also resets first-time chatter and last activity records. Delete exported files separately.</p>
                 <p><a href="chat-history-guide.html#storage">How to stop saving chat history</a></p>
             </section>

@@ -148,6 +148,11 @@ jobs:
                 test "$(wc -c < "$checkout/thirdparty/neural-tts/$asset")" -le 26214400
               done
             fi
+            if grep -qs 'shared/config/name-color-picker.js' "$checkout/popup.html"; then
+              test -f "$checkout/shared/config/name-colors.js"
+              test -f "$checkout/shared/config/name-color-picker.js"
+              test -f "$checkout/shared/config/source-icons.js"
+            fi
             if grep -qs 'shared/config/chat-overlay-fonts.js' "$checkout/sampleoverlay.html" "$checkout/stream-chat.html"; then
               test -f "$checkout/shared/config/chat-overlay-fonts.js"
             fi
@@ -231,6 +236,8 @@ jobs:
             --exclude='/.github/' \
             --exclude='/.githooks/' \
             --exclude='/node_modules/' \
+            --exclude='viewer-privacy/' \
+            --exclude='ssn-viewer-privacy/' \
             --exclude='/scripts/' \
             --exclude='/tests/' \
             --exclude='/tmp/' \
@@ -256,6 +263,8 @@ jobs:
             --exclude='/.github/' \
             --exclude='/.githooks/' \
             --exclude='/node_modules/' \
+            --exclude='viewer-privacy/' \
+            --exclude='ssn-viewer-privacy/' \
             --exclude='/scripts/' \
             --exclude='/tests/' \
             --exclude='/tmp/' \

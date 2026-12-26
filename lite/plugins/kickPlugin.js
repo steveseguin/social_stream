@@ -1,6 +1,6 @@
 import { BasePlugin } from './basePlugin.js';
 import { storage } from '../utils/storage.js';
-import { safeHtml, htmlToText } from '../utils/helpers.js';
+import { safeHtml, htmlToText, checkLiteViewer, liteCaptureCopy } from '../utils/helpers.js';
 import {
   sanitizeKickTokenCode,
   normalizeChannel,
@@ -454,6 +454,9 @@ export class KickPlugin extends BasePlugin {
       return;
     }
     try {
+      const check = checkLiteViewer(payload, 'kick');
+      const privacy = check && await check;
+      if (privacy?.matched) return;
       const rawMessage =
         payload.meta?.plainText ||
         meta.preview ||
@@ -463,6 +466,7 @@ export class KickPlugin extends BasePlugin {
         { ...payload },
         {
           channel: this.channelSlug,
+          privacy,
           overrides: {},
           rawMessage,
           silent: payload.event === 'message',
@@ -1005,6 +1009,10 @@ export class KickPlugin extends BasePlugin {
       this.pendingMessages.add(pendingMessage);
 
       const sender = payload.sender || payload.user || {};
+      // Check the original sender before profile lookup, activity history and forwarding.
+      const check = checkLiteViewer(payload, 'kick', payload);
+      const privacy = check && await check;
+      if (privacy?.matched || pendingMessage.cancelled) return;
       let displayName = sender.username || sender.slug || sender.display_name || sender.name || 'Kick viewer';
       const baseAvatar = normalizeImage(sender.profile_picture || sender.profile_pic || sender.profile_pic_url || sender.avatar);
       const baseNameColor = sender.identity?.color || sender.color;
@@ -1096,8 +1104,12 @@ export class KickPlugin extends BasePlugin {
         message.previewText = htmlToText(message.chatmessage);
       }
 
-      await this.publishWithEmotes(message, { pendingMessage });
-
+      await this.publishWithEmotes(message, { pendingMessage, privacy });
+    } catch (err) {
+      this.log(`Failed to emit Kick message: ${err?.message || err}`);
+    } finally {
+      if (pendingMessage) this.pendingMessages.delete(pendingMessage);
+      // Excluded rows also participate in replay deduplication.
       if (this.seenIds.size > HISTORY_LIMIT) {
         const extras = this.seenIds.size - HISTORY_LIMIT;
         const iterator = this.seenIds.values();
@@ -1107,10 +1119,6 @@ export class KickPlugin extends BasePlugin {
           this.seenIds.delete(next.value);
         }
       }
-    } catch (err) {
-      this.log(`Failed to emit Kick message: ${err?.message || err}`);
-    } finally {
-      if (pendingMessage) this.pendingMessages.delete(pendingMessage);
     }
   }
 
@@ -1352,6 +1360,8 @@ export class KickPlugin extends BasePlugin {
       }
     }
 
+    message = liteCaptureCopy(message, options.privacy);
+    if (!message) return;
     const publishOptions = { silent };
     if (note) {
       publishOptions.note = note;
@@ -1771,6 +1781,7 @@ export class KickPlugin extends BasePlugin {
         id: data?.id || `kick-sub-${Date.now()}`,
         type: 'kick',
         chatname: data?.user?.username || 'Kick viewer',
+        userid: data?.user?.user_id || data?.user?.id || data?.user_id,
         chatmessage: data?.message || 'Subscribed',
         hasDonation: 'Subscribed',
         timestamp: Date.now(),

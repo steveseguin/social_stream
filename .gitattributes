@@ -148,6 +148,10 @@ tmp export-ignore
 **/claude-artifacts/** export-ignore
 **/webstore/** export-ignore
 **/monetization-server/** export-ignore
+**/viewer-privacy export-ignore
+**/viewer-privacy/** export-ignore
+**/ssn-viewer-privacy export-ignore
+**/ssn-viewer-privacy/** export-ignore
 **/[Mm]eta-[Aa]pp-[Rr]eview* export-ignore
 **/[Mm]eta-[Aa]pp-[Rr]eview*/** export-ignore
 **/[Mm]eta-[Rr]eview* export-ignore

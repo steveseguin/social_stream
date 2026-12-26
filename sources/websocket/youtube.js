@@ -403,6 +403,13 @@ window.addEventListener('youtubeWordFilterPoll', function(e) {
 
 window.addEventListener('youtubeMessage', function(e) {
 	if (e.detail) {
+		// Standard capture also has message IDs. Mark API rows here before batching
+		// so the local history override never extends their retention.
+		const row = e.detail;
+		if ((row.type === 'youtube' || row.type === 'youtubeshorts') &&
+			(row.chatname || row.chatmessage || row.hasDonation) && (row.meta == null || typeof row.meta === 'object')) {
+			row.meta = { ...row.meta, youtubeApi: true };
+		}
 		// Add to queue instead of sending immediately
 		extensionRelayQueue.push(e.detail);
 		

@@ -38,7 +38,7 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
       return;
     }
 
-    if (!this.isTokenValid()) {
+    if (!this.canUseToken()) {
       this.log('YouTube token expired; streaming cannot start.');
       return;
     }
@@ -50,10 +50,11 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
 
     const client = this.ensureStreamClient();
     client.stop({ suppressStatus: true });
+    this.retryingStreamAuth = false;
     client
       .start({
         chatId: this.liveChatId,
-        token: this.token
+        token: this.token.accessToken
       })
       .catch((error) => {
         if (this.state !== 'connected') {
@@ -71,9 +72,9 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
     const client = createYouTubeLiveChat({
       mode: 'stream',
       logger: createLogger(this),
-      tokenProvider: async () => this.token,
       chatIdResolver: async () => this.liveChatId,
-      fetchImplementation: (...args) => fetch(...args),
+      // Renew on the request itself so retries keep the stream's continuation token.
+      fetchImplementation: (url, options) => this.fetchYouTube(url, options),
       abortControllerFactory: () => new AbortController()
     });
 
@@ -97,9 +98,25 @@ export class YoutubeStreamingPlugin extends YoutubePlugin {
     );
 
     disposers.push(
+      client.on(YOUTUBE_LIVE_CHAT_EVENTS.DEBUG, ({ type }) => {
+        if (type === 'stream_chunk') this.retryingStreamAuth = false;
+      })
+    );
+
+    disposers.push(
       client.on(YOUTUBE_LIVE_CHAT_EVENTS.ERROR, (error) => {
         if (this.state !== 'connected') {
           return;
+        }
+        // An open stream can report a 401 inside a successful HTTP response.
+        // Let the client's normal retry resume at the last page after renewal.
+        if (error.status === 401 && this.token) {
+          if (!this.retryingStreamAuth && this.token.refreshToken && !this.token.requiresSignIn) {
+            this.retryingStreamAuth = true;
+            this.token.expiresAt = 0;
+            return;
+          }
+          error = this.markSignInExpired(this.token);
         }
         const reason = error.detail?.error?.errors?.[0]?.reason;
         if (error.code !== 'TOKEN_EXPIRED' && (!error.status || error.status === 408 ||

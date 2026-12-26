@@ -796,6 +796,13 @@ All accept `session`, `password`, `source`, `save` and `run`. Use a new run name
 
 ### Pets
 
+Choose **Wake on** in [Stream pets](../../../overlays/editor.html?t=pets&wake=donations), Nap corner, Cartoon cat, Pip the little owl, Maple the sleepy fox, Ember the little dragon or Clover. **Donations only** includes tips, Super Chats, Super Stickers, Bits and paid gifts. Enter an SSN session ID for live viewer events. Use **Custom** for separate reactions to subscriptions, follows, commands, other events or a timer. OBS events and timers work without a session. Use **Test** beside a custom event to preview its reaction.
+
+**Play on** uses the same controls for Seasonal corner visitors, Character parade, Santa's sleigh fly-by and the dog in [Lane three](../../../overlays/editor.html?t=pixelscenes&scene=flamingo). Other pixel scenes keep their usual routines.
+
+- Shared controls [pet-events.js](../../../overlays/templates/pet-events.js) uses `wake=donations`, `wakematch` (minimum or exact), `wakemin` and `wakemax` (exclusive, zero for no limit) in USD. For `wake=custom`, the editor builds `wakerules`. Bubble text can include `{name}` and `{amount}`.
+- Use **Copy link** to include the masked `session` and optional `password` in the OBS link. Setting the Stream pets timer to zero only stops scheduled wake-ups.
+
 **Clover the garden bunny** (`clover`) [Editor](../../../overlays/editor.html?t=clover) / [template](../../../overlays/templates/clover.js)
 
 - Preset Clover's meadow, a 384 x 256 transparent pet for OBS. Bits and donations feed Clover, gifts bring a toy, subscriptions give head rubs and follows get a happy hop. Each reward can be reassigned or turned off.
@@ -804,6 +811,24 @@ All accept `session`, `password`, `source`, `save` and `run`. Use a new run name
 - A willow ball stays for six hours. A gift worth US$5, one gifted sub, or three paid interactions from the same viewer in seven days earns a plush radish. US$15, three gifted subs, or five paid interactions earn a patchwork quilt. The radish and quilt last seven days. US$50 or ten gifted subs earn a wicker bed for fourteen days.
 - Clover plays with her toys, sleeps in her bed and occasionally thinks of a giver by name. The plush and bedding look worn in their final third. A smaller gift leaves the better item in place. Turn off **Show viewer names** to hide dedications and name bubbles.
 - Controls `session`, `password`, `donation`, `bits`, `sub`, `gift`, `follow`, `names`, `hints`
+
+**Ember the little dragon** (`ember`) [Editor](../../../overlays/editor.html?t=ember) / [overlays/templates/ember.js](../../../overlays/templates/ember.js)
+
+- Ember peeks up on scene changes and sneezes fire when you go live. Choose **Donations only** for a fiery sneeze or **Custom** to trigger a peek, wing stretch or crystal glow.
+- Controls `scales`, `crystal`, `size`, `corner`, `smoke`, `sleepy`
+- Presets Ember and the sunstone, Midnight frost, Lavender dream
+
+**Maple the sleepy fox** (`fox`) [Editor](../../../overlays/editor.html?t=fox) / [overlays/templates/fox.js](../../../overlays/templates/fox.js)
+
+- Maple perks up on a scene change and waves when you go live. Choose **Donations only** for a tail hug or set **Custom** to catch a leaf on her nose.
+- Controls `coat`, `light`, `size`, `corner`, `sleepy`
+- Presets Maple at sunset, Arctic moon, Silver sunrise
+
+**Pip the little owl** (`owl`) [Editor](../../../overlays/editor.html?t=owl) / [overlays/templates/owl.js](../../../overlays/templates/owl.js)
+
+- Pip tilts his head on scene changes and flutters his wings when you go live. Use **Custom** to add a wink or follow a firefly. Turn off **Branch** to perch Pip on a frame.
+- Controls `light`, `size`, `corner`, `branch`, `sleepy`
+- Presets Pip at dusk, Moonlit perch
 
 **Nap corner** (`napcorner`) [Editor](../../../overlays/editor.html?t=napcorner) / [overlays/templates/party.js](../../../overlays/templates/party.js)
 

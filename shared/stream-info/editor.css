@@ -8,7 +8,9 @@ body[data-stream-info] {
 	margin: 0;
 	padding: clamp(8px, 2vw, 20px) !important;
 }
-body[data-stream-info] > :is(.container, .wrap, .stream-info-note) {
+body[data-stream-info] > .container,
+body[data-stream-info] > .wrap,
+body[data-stream-info] > .stream-info-note {
 	box-sizing: border-box;
 	width: 100%;
 	max-width: 780px;
@@ -34,28 +36,34 @@ body[data-stream-info] > .stream-info-note {
 .stream-info-note strong { color: white; font-size: 17px; font-weight: 600; }
 body[data-stream-info="youtube"] .policy-footer { position: static; margin-top: 12px; }
 body[data-stream-info="youtube"] .landing-container { margin: 0 auto; padding-block: 24px; }
-.landing-container :is(.landing-title, .landing-subtitle) { text-align: center; margin: 0 0 12px; }
+.landing-container .landing-title,
+.landing-container .landing-subtitle { text-align: center; margin: 0 0 12px; }
 .landing-container .landing-title { font-size: 20px; }
 .landing-container .youtube-logo { margin-bottom: 12px; }
 .stream-info-chat, .ss-compact-toolbar, .compact-toolbar,
 #chat-compose, #viewer-chip, #socket-chip, #last-event-chip, .wrap h1,
 .header-target, .header-source-type, .header-info > .header-item + .header-item,
 .channel-input-container > :not(#sign-out-button),
-.socket > :not(.channel-header, #stream-details, #youtube-private-stream-warning, #quota-warning),
-.kick-page :is(.header-main-row, .channel-picker-row, .channel-picker-hint, .layout aside),
+.socket > :not(.channel-header):not(#stream-details):not(#youtube-private-stream-warning):not(#quota-warning),
+.kick-page .header-main-row, .kick-page .channel-picker-row,
+.kick-page .channel-picker-hint, .kick-page .layout aside,
 .kick-page .main-content > :not(#kick-stream-details) {
 	display: none !important;
 }
 
-body[data-stream-info] :is(.layout, .main-content, .socket:not(.hidden)) {
+body[data-stream-info] .layout,
+body[data-stream-info] .main-content,
+body[data-stream-info] .socket:not(.hidden) {
 	height: auto;
 	min-height: 0;
 	overflow: visible;
 }
 body[data-stream-info] .layout,
 body[data-stream-info]:not(.kick-page) .container { display: block; min-height: 0; }
-body[data-stream-info]:not(.kick-page) .container > :not(.main-content, #quota-warning) { display: none; }
-body[data-stream-info] :is(.channel-header, .header-top, .header-bottom) {
+body[data-stream-info]:not(.kick-page) .container > :not(.main-content):not(#quota-warning) { display: none; }
+body[data-stream-info] .channel-header,
+body[data-stream-info] .header-top,
+body[data-stream-info] .header-bottom {
 	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap;
@@ -65,7 +73,8 @@ body[data-stream-info] :is(.channel-header, .header-top, .header-bottom) {
 	margin: 0;
 }
 body[data-stream-info] .channel-header { padding: 14px; }
-body[data-stream-info] :is(.header-top, .header-bottom) { width: auto; }
+body[data-stream-info] .header-top,
+body[data-stream-info] .header-bottom { width: auto; }
 body[data-stream-info] .auth-row {
 	flex-direction: row;
 	align-items: center;
@@ -80,11 +89,13 @@ body[data-stream-info] .socket .stream-details { margin: 12px 0 0; }
 body[data-stream-info] .stream-details-toggle { margin-left: auto; }
 body[data-stream-info] .stream-details[open] .stream-details-preview,
 body[data-stream-info] #kick-stream-details[open] .stream-details-preview { display: none; }
-body[data-stream-info] :is(.stream-details-body, .stream-details-grid) {
+body[data-stream-info] .stream-details-body,
+body[data-stream-info] .stream-details-grid {
 	grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 	gap: 14px;
 }
-body[data-stream-info] :is(.wrap, .split) { grid-template-columns: minmax(0, 1fr); }
+body[data-stream-info] .wrap,
+body[data-stream-info] .split { grid-template-columns: minmax(0, 1fr); }
 body[data-stream-info] .wrap { padding: 0 !important; }
 .wrap:has(#auth-chip.good) #stream-details { order: -1; }
 .wrap #status-text:empty { display: none; }
@@ -93,6 +104,8 @@ body[data-stream-info] .wrap { padding: 0 !important; }
 .wrap .log { height: 130px; }
 #channel-editor { margin-top: 16px; }
 @media (max-width: 580px) {
-	body[data-stream-info].kick-page :is(#kick-setup, #kick-stream-details, #kick-privacy):not([hidden], .hidden) { display: block; }
+	body[data-stream-info].kick-page #kick-setup:not([hidden]):not(.hidden),
+	body[data-stream-info].kick-page #kick-stream-details:not([hidden]):not(.hidden),
+	body[data-stream-info].kick-page #kick-privacy:not([hidden]):not(.hidden) { display: block; }
 	body[data-stream-info] .wrap .card { padding: 12px; }
 }

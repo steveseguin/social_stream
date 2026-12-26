@@ -51,7 +51,7 @@ For the inverse lookup from public site card to manifest row/source file, use `p
 | 24 | `sources/openstreamingplatform.js` | top-level source | 1 | - | `https://demo.openstreamingplatform.com/view/*chatOnly=True*` | - | - |
 | 25 | `sources/streamplace.js` | top-level source | 1 | - | `https://stream.place/*` | Stream.place | - |
 | 26 | `sources/simps.js` | top-level source | 1 | - | `https://simps.com/app/*` | Simps | - |
-| 27 | `sources/retake.js` | top-level source | 1 | - | `https://retake.tv/*` | Retake.tv | - |
+| 27 | `sources/retake.js` | top-level source | 2 | - | `https://retake.tv/*` | Cabal.live (Retake) | - |
 | 28 | `sources/truffle.js` | top-level source | 1 | - | `https://chat.truffle.vip/chat/*` | Truffle.vip | - |
 | 29 | `sources/riverside.js` | top-level source | 1 | - | `https://riverside.fm/studio/*` | Riverside.fm | - |
 | 30 | `sources/favorited.js` | top-level source | 1 | - | `https://studio.favorited.com/popout/chat` | Favorited | - |

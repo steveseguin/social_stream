@@ -17,6 +17,7 @@
 <script src="js/local-server-url.js"></script>
 <script src="libs/objects.js"></script>
 <script src="shared/utils/chatHtml.js"></script>
+<script src="shared/session-stats.js"></script>
 <script src="shared/config/chat-overlay-fonts.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1605,6 +1606,8 @@
                 }
             }
 
+            // "Gifted a Tier 2 sub" describes a single gift.
+            if (window.SSNSessionStats?.isTwitchSingleGift?.(data)) return 1;
             const text = [data && data.subtitle, data && data.chatmessage].filter(Boolean).join(' ');
             const match = text.match(/(?:gifted\s+)?([0-9][0-9,]*)\s*(?:(?:subs?|subscriptions?|memberships?)\b|x\s+\S)/i);
             if (match) {
@@ -1934,6 +1937,7 @@
 
         // User tracking
         const users = new Map();
+        const twitchBundles = new Map();
         let lastResetTime = Date.now();
         let lastActivityTime = Date.now();
         let autoHideTimer = null;
@@ -2817,6 +2821,7 @@
 
         function resetLeaderboardData() {
             users.clear();
+            twitchBundles.clear();
             clearSupporterActivities();
             lastResetTime = Date.now();
             lastActivityTime = lastResetTime;
@@ -2979,6 +2984,7 @@
                 user.isMember = true;
             }
 
+            const bundledGift = window.SSNSessionStats?.isTwitchBundleRecipient?.(data, twitchBundles, Date.now);
             if (normalizedEvent) {
                 if (CONTRIBUTION_EVENT_TYPES.has(normalizedEvent)) {
                     user.eventCount++;
@@ -2988,7 +2994,7 @@
                     user.isMember = true;
                 }
 
-                if (GIFT_EVENT_TYPES.has(normalizedEvent)) {
+                if (!bundledGift && GIFT_EVENT_TYPES.has(normalizedEvent)) {
                     handleGiftEvent(user, data, normalizedEvent);
                 }
             }
@@ -3028,7 +3034,7 @@
                 }
             }
 
-            trackSupporterActivity(data, user, normalizedEvent, donationAmount, isSupporterDonation, supporterDonationUpdate);
+            if (!bundledGift) trackSupporterActivity(data, user, normalizedEvent, donationAmount, isSupporterDonation, supporterDonationUpdate);
 
             updateLeaderboard();
             handleAutoHide();

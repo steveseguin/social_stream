@@ -254,7 +254,7 @@ Inventory totals: 155 pages scanned; 125 contain a transport-related path in the
 | [landing.html](../landing.html) | No direct SSN overlay transport found; setup, preview, storage/export, documentation or unrelated tool. Not a relay parity claim. |
 | [leaderboard.html](../leaderboard.html) | Capability-gated relay/bridge chat receiver with duplicate guard; eligible server2 links can omit bridge. Custom/API modes still require separate checks. |
 | [map.html](../map.html) | Chat sockets + P2P; host controls bridge-only; confirmed mirrored-vote defect. |
-| [message-ai-export.html](../message-ai-export.html) | No direct SSN overlay transport found; setup, preview, storage/export, documentation or unrelated tool. Not a relay parity claim. |
+| Former AI chat export page | No direct SSN overlay transport found; setup, preview, storage/export, documentation or unrelated tool. Not a relay parity claim. |
 | [meta.html](../meta.html) | Relay feed or bridge selection; inspect mixed API+captured feeds separately for duplicate state effects. |
 | [midimonitor.html](../midimonitor.html) | No direct SSN overlay transport found; setup, preview, storage/export, documentation or unrelated tool. Not a relay parity claim. |
 | [minecraft.html](../minecraft.html) | Shared multi-alerts.js theme; same transport/control limits as multi-alerts. |

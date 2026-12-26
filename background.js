@@ -17,6 +17,7 @@ var useNinjaSDK = true;
 
 var settings = {};
 var messageTimeout = {};
+const autoReplyTimesByTab = new Map();
 var lastSentMessage = "";
 var lastSentTimestamp = 0;
 var lastMessageCounter = 0;
@@ -879,6 +880,7 @@ if (typeof chrome.runtime == "undefined") {
 		for (const id of ssappTabUrls.keys()) {
 			if (!currentIds.has(id)) {
 				ssappTabUrls.delete(id);
+				autoReplyTimesByTab.delete(id);
 				tabSourceCache.delete(id);
 			}
 		}
@@ -969,6 +971,7 @@ if (typeof chrome.runtime == "undefined") {
 				}
 			} else {
 				// Handle single message (backward compatibility)
+				if (args[0].message && args[0].message.type === "shareplay") applySharePlayEmotes(args[0].message);
 				onMessageCallback(args[0], sender, function (response) {
 					if (event.returnValue) {
 						event.returnValue = response;
@@ -1834,6 +1837,7 @@ function loadSettings(item, resave = false) {
 	log("loadSettings (or saving new settings)", item);
 	let reloadNeeded = false;
 	let normalizedSettings = false;
+	const previousStreamId = streamID;
 	const { storedId, storedState } = getPersistedSession();
 	const hasIncomingSettings = !!(item && item.settings && Object.keys(item.settings).length);
 	const isFirstRun = !storedId && !(item && item.streamID) && storedState === null && !(item && "state" in item) && !hasIncomingSettings;
@@ -1931,6 +1935,10 @@ function loadSettings(item, resave = false) {
 			settings[pattern] = findExistingEvents(pattern, { settings });
 		});
 	}
+
+	if (!loadedFirst) loadDockBlockState();
+	else if (previousStreamId !== streamID) resetDockBlockState();
+	if (dockBlockIds.size) reconcileDockBlockIds();
 
 	if (isFirstRun && !getSettingFlag("beginnerMode")) {
 		settings.beginnerMode = { setting: true };
@@ -4637,6 +4645,88 @@ function loadGlobalEmotes(provider, load) {
 	return pendingGlobalEmotes[provider];
 }
 
+// TODO Remove this temporary workaround and its fromMain call once live SharePlay
+// chat.message events reliably include working image URLs for built-in emotes.
+// SharePlay's web picker includes global emotes that aren't in the public list.
+// Keep the actual image filenames, including kewk.gif and squritle.webp.
+const sharePlayBuiltins = new Map([
+	[":2024:", "2024.png"], [":beatdrop:", "beatdrop.gif"],
+	[":bigl:", "bigl.png"], [":bigw:", "bigw.png"],
+	[":blitz:", "blitz.png"], [":blobdance:", "blobdance.gif"],
+	[":blueberries:", "blueberries.png"], [":catjam:", "catjam.gif"],
+	[":charchar:", "charchar.gif"], [":clap:", "clap.gif"],
+	[":concerned:", "concerned.png"], [":couldyounot:", "couldyounot.gif"],
+	[":dogedoge:", "dogedoge.gif"], [":explodinghead:", "exploding-head.gif"],
+	[":eyes:", "eyes.gif"], [":feelsbad:", "feelsbad.png"],
+	[":feelsgood:", "feelsgood.png"], [":gg:", "gg.png"],
+	[":ghost:", "ghost.gif"], [":hype:", "shareplayhype.png"],
+	[":hypehype:", "hypehype.gif"], [":joy:", "face-with-tears-of-joy.gif"],
+	[":kekleo:", "kekleo.png"], [":kekw:", "kewk.gif"],
+	[":letsgo:", "lets_go.webp"], [":lfg:", "lfg.png"],
+	[":oops:", "oops.png"], [":partyparrot:", "partyparrot.gif"],
+	[":peeposhy:", "peeposhy.gif"], [":pikahi:", "pikahi.gif"],
+	[":pikapika:", "pikapika.gif"], [":rage:", "rage.png"],
+	[":raisedeyebrow:", "face-with-raised-eyebrow.gif"], [":rollingeyes:", "face-with-rolling-eyes.gif"],
+	[":saltyshower:", "saltyshower.gif"], [":shock:", "shock.png"],
+	[":squirtle:", "squritle.webp"], [":sus:", "sus.png"],
+	[":sway:", "sway.gif"], [":w:", "win.webp"],
+	[":wesmart:", "wesmart.gif"], [":what:", "what.gif"],
+	[":wiggle:", "wiggle.gif"], [":wowee:", "wowee.png"],
+].map(([code, file]) => [code, "https://shareplay-tv.us-east-1.linodeobjects.com/emotes/global/" + file]));
+let sharePlayEmotes = sharePlayBuiltins;
+let sharePlayRefreshAt = 0;
+
+async function refreshSharePlayEmotes() {
+	// Reserve the five-minute window before fetching, even for an empty list or a failed request.
+	sharePlayRefreshAt = Date.now() + 5 * 60 * 1000;
+	try {
+		const response = await fetchNodeAsync("https://api.shareplay.tv/api/v1/emotes/global", {}, "GET", null, null, 5000);
+		if (response.status !== 200) return;
+		const list = JSON.parse(response.data).data;
+		if (!Array.isArray(list)) return;
+		const emotes = new Map(sharePlayBuiltins);
+		for (const item of list) {
+			if (!item || typeof item.name !== "string" || typeof item.url !== "string") continue;
+			const name = item.name.replace(/^:|:$/g, "");
+			if (!/^[\w-]+$/.test(name)) continue;
+			try {
+				const url = new URL(item.url);
+				if (url.protocol === "https:" && !url.username && !url.password) emotes.set(":" + name + ":", url.href);
+			} catch (e) { /* Ignore a malformed image URL. */ }
+		}
+		sharePlayEmotes = emotes;
+	} catch (e) {
+		// Keep the last usable list while SharePlay is unavailable.
+	}
+}
+
+function applySharePlayEmotes(message) {
+	if (message.textonly || typeof message.chatmessage !== "string" || !/:[\w-]+:/.test(message.chatmessage)) return;
+	// The native client has already rendered supplied emotes and the reply prefix.
+	// Only the remaining top-level text can contain unresolved codes.
+	const template = document.createElement("template");
+	template.innerHTML = message.chatmessage;
+	let changed = false;
+	for (const node of Array.from(template.content.childNodes)) {
+		if (node.nodeType !== Node.TEXT_NODE) continue;
+		const parts = node.data.split(/(:[\w-]+:)/g);
+		if (parts.length === 1) continue;
+		if (Date.now() >= sharePlayRefreshAt) refreshSharePlayEmotes();
+		for (let i = 1; i < parts.length; i += 2) {
+			const url = sharePlayEmotes.get(parts[i]);
+			if (!url) continue;
+			const img = node.ownerDocument.createElement("img");
+			img.className = "emote";
+			img.src = url;
+			img.alt = img.title = parts[i];
+			parts[i] = img;
+			changed = true;
+		}
+		node.replaceWith(...parts);
+	}
+	if (changed) message.chatmessage = template.innerHTML;
+}
+
 async function loadGlobalBTTV() {
 	Globalbttv = getItemWithExpiry("globalbttv2");
 
@@ -5601,6 +5691,7 @@ try {
 			}
 			clearThrottleState(tabId);
 			delete messageTimeout[tabId];
+			autoReplyTimesByTab.delete(tabId);
 			priorityTabs.delete(tabId); // Clean up content script registration
 			tabSourceCache.delete(tabId); // Clean up source type cache
 		});
@@ -6046,7 +6137,7 @@ function prepareIncomingWordFilter(message, sender) {
 	return checkGlobalWordFilter(message, sender?.tab);
 }
 
-async function processIncomingMessage(message, sender = null, wordDecision) {
+async function processIncomingMessage(message, sender = null, prepared) {
 	// Older desktop connectors can still send TikTok likes after the source setting changes.
 	if (message && message.type === "tiktok" && (isIndividualLikeEvent(message) || message.event === "likes_update") && getSettingFlag("disabletiktoklikes")) return;
 	if (message && (message.chatname || message.chatmessage) && !message.id) {
@@ -6058,7 +6149,17 @@ async function processIncomingMessage(message, sender = null, wordDecision) {
 		? { message: Object.assign({}, message), cancelled: false } : null;
 	if (pendingCapture) pendingModeratedCaptures.add(pendingCapture);
 	try {
-		if (wordDecision === undefined) wordDecision = prepareIncomingWordFilter(message, sender);
+		// Twitch and Kick already track captures for moderation. Keep the original
+		// identity check there so aliases and deferred delivery can't change the match.
+		if (pendingCapture && (message.type === "twitch" || message.type === "kick")) {
+			const check = prepared ? prepared.check : globalThis.SSNChatRetention?.check(message, true);
+			if (check) {
+				pendingCapture.retention = await check;
+				message = SSNChatRetention.captureCopy(message, pendingCapture.retention);
+				if (!message || pendingCapture.cancelled) return;
+			}
+		}
+		const wordDecision = prepared ? prepared.wordDecision : prepareIncomingWordFilter(message, sender);
 		return await processCapturedMessage(message, sender, pendingCapture, wordDecision);
 	} finally {
 		if (pendingCapture) pendingModeratedCaptures.delete(pendingCapture);
@@ -6066,12 +6167,13 @@ async function processIncomingMessage(message, sender = null, wordDecision) {
 }
 
 async function processCapturedMessage(message, sender, pendingCapture, wordDecision) {
+	const retention = pendingCapture?.retention || null;
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
 		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
 		if (wordDecision && await wordDecision) return;
-		if (pendingCapture && pendingCapture.cancelled) return;
+		if (retention?.matched || pendingCapture?.cancelled) return;
 	}
 	// Carry chatmessage and textonly together through processing: true is a literal string,
 	// false/missing may be HTML. Ingestion does not itself prove HTML has been sanitized.
@@ -6264,22 +6366,23 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 
 		let finishFirstTimer;
 		try {
-			if (message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
+			// A list update may have arrived while this message was queued.
+			if (retention?.matched || pendingCapture?.cancelled) return;
+			if (retention?.unverified !== "skip" && message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
 				try {
 					finishFirstTimer = await messageStoreDB.beginFirstTimerCapture(message);
 				} catch (error) {
 					console.warn("Could not check pending first-time chatter", error);
 				}
-				if (pendingCapture && pendingCapture.cancelled) return;
+				if (pendingCapture?.cancelled || retention?.matched) return;
 			}
 			try {
-				message = await applyBotActions(message, sender?.tab, false, true); // perform any immediate actions
+				message = await applyBotActions(message, sender?.tab, false, true, retention); // perform any immediate actions
 			} catch (e) {
 				console.warn(e);
 			}
-			if (!message || (pendingCapture && pendingCapture.cancelled)) {
-				return message;
-			}
+			if (!message || pendingCapture?.cancelled) return message;
+			if (retention?.matched) return;
 
 			try {
 				message = await window.eventFlowSystem.processMessage(message); // perform any immediate actions
@@ -6326,6 +6429,27 @@ async function applyGalleryChatPreset(path, design) {
         });
     });
 }
+
+// Use the same tab channel for Chrome and SSApp. Only the host stores the list.
+function sendChatOptOuts(tab) {
+	if (tab?.id == null || !tab.url) return;
+	const url = tab.url.split(/[?#]/, 1)[0];
+	let type;
+	if (tab.chatOptOutSource === "kick" || tab.chatOptOutSource === "twitch") type = tab.chatOptOutSource;
+	else if (/^https:\/\/(?:[\w-]+\.)*twitch\.tv\/popout\//i.test(url)) type = "twitch";
+	else if (/^https:\/\/(?:www\.)?kick\.com\/(?:.*\/)?(?:popout\/[^/]+\/chat|chatroom)\/?$/i.test(url)) type = "kick";
+	else if (url.includes("/sources/websocket/") || /^http:\/\/localhost:(8080|8181)\//.test(url)) {
+		type = url.match(/\/(twitch|kick)(?:\.html)?\/?$/)?.[1];
+	}
+	if (!type) return;
+	const chatOptOuts = SSNChatRetention.snapshot(type);
+	Promise.resolve(chrome.tabs.sendMessage(tab.id, { chatOptOuts })).catch(() => {}); // Tab closed or no capture script.
+	return true;
+}
+
+globalThis.SSNChatRetention?.onListChange?.(() => {
+	chrome.tabs.query({}, tabs => tabs?.forEach(sendChatOptOuts));
+});
 
 async function handleRuntimeMessage(request, sender, sendResponseReal) {
  if (request && request.cmd === "applyChatPreset") {
@@ -6390,6 +6514,12 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		const hasSenderTabId = !!(senderTab && senderTab.id !== null && typeof senderTab.id !== "undefined");
 		const senderTabId = hasSenderTabId ? senderTab.id : null;
 		const senderTabUrl = senderTab && typeof senderTab.url === "string" ? senderTab.url : "";
+
+		if (request.cmd === "getChatOptOuts") {
+			if (sendChatOptOuts(senderTab)) SSNChatRetention.refreshIfDue?.();
+			sendResponse({});
+			return response;
+		}
 
 		// A selected tab has one destination. Let the desktop assign message IDs and run its own filters and bots.
 		if (hasSenderTabId && window.desktopChat && window.desktopChat.forward(senderTab, request, sendResponse)) return;
@@ -6518,27 +6648,6 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
             } catch (error) {
                 sendResponse({ success: false, error: error.message || String(error) });
             }
-		} else if (request.cmd && request.cmd === "classifyMessageForExport") {
-			try {
-				const llmResponse = await callLLMAPI(String(request.prompt || ""), null, null, null, null, null, { settings: request.settingsOverride || null });
-				sendResponse({ success: true, response: llmResponse });
-			} catch (error) {
-				let payload;
-				if (typeof LLMServiceError !== "undefined" && error instanceof LLMServiceError) {
-					payload = {
-						provider: error.provider,
-						status: error.status,
-						code: error.code,
-						message: error.message,
-						hint: error.hint || null
-					};
-				} else {
-					payload = {
-						message: error?.message || "Unexpected error"
-					};
-				}
-				sendResponse({ success: false, error: payload });
-			}
 		} else if (request.cmd && request.cmd === "saveSetting") {
 			if (request.setting === LEGACY_AI_CHATBOT_SETTING_KEY) {
 				request.setting = AI_CHATBOT_SETTING_KEY;
@@ -6669,7 +6778,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 					const storageError = chrome.runtime.lastError;
 					if (!storageError && (request.setting === "blacklistusers" || request.setting === "blacklistuserstoggle")) {
 						notifyBlockedUsersChanged(request.setting === "blacklistuserstoggle");
-						if (isExtensionOn && previousBlocks) notifyRemovedBlocks(previousBlocks);
+						if (previousBlocks) notifyRemovedBlocks(previousBlocks);
 					}
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
 						messagePopup({chatBackgroundEdit});
@@ -7095,7 +7204,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				if (wordFilterLoading) wordFilterLoading.then(() => forgetHeldWordMessages(request.delete, sender?.tab), () => {});
 				else if (heldWordMessages.size) forgetHeldWordMessages(request.delete, sender?.tab);
 				cancelPendingModeratedCaptures(request.delete);
-				sendToDestinations({ delete: request.delete });
+				sendToDestinations({ delete: request.delete }, false, null, request.banTarget);
 			}
 		} else if ("liveStats" in request) {
 			sendResponse({ state: isExtensionOn });
@@ -7137,7 +7246,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 			if (request.target) {
 				if (isExtensionOn) {
-					sendTargetP2P(request.message, request.target);
+					const check = globalThis.SSNChatRetention?.check(request.message, true);
+					const row = check ? SSNChatRetention.captureCopy(request.message, await check) : request.message;
+					if (row) sendTargetP2P(row, request.target);
 				}
 			} else {
 				var letsGo = await processIncomingMessage(request.message, sender);
@@ -7148,11 +7259,19 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			sendResponse({ state: isExtensionOn });
 			if (Array.isArray(request.messages)) {
 				if (getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
-					const decisions = getSettingFlag("blocklistedwords") && getSettingFlag("listedwordsplit")
-						? request.messages.map(message => prepareIncomingWordFilter(message, sender)) : null;
+					// Start split-word checks together. Reuse each original account check during ordered delivery.
+					const prepared = getSettingFlag("blocklistedwords") && getSettingFlag("listedwordsplit")
+						? request.messages.map(message => {
+							const check = globalThis.SSNChatRetention?.check(message, true);
+							const wordDecision = check ? check.then(retention => {
+								const row = SSNChatRetention.captureCopy(message, retention);
+								return row ? prepareIncomingWordFilter(row, sender) : true;
+							}) : prepareIncomingWordFilter(message, sender);
+							return { check, wordDecision };
+						}) : null;
 					for (const [index, message] of request.messages.entries()) {
 						try {
-							await processIncomingMessage(message, sender, decisions?.[index]);
+							await processIncomingMessage(message, sender, prepared?.[index]);
 						} catch (error) {
 							console.error("Error processing message:", error);
 						}
@@ -8182,6 +8301,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 			persistSession({ streamId: streamID, state: isExtensionOn });
 			if (previousRelaySession !== streamID) {
+				resetDockBlockState();
 				// Each relay socket joins its room once. Recreate both enabled routes
 				// before sending chat or actions for the newly selected session.
 				clearTimeout(reconnectionTimeout);
@@ -8713,7 +8833,17 @@ function hasTargetedMetaPayload(message) {
 	return true;
 }
 
-async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture) {
+async function sendToDestinations(message, individualLikeAlreadyRouted, pendingCapture, banTarget) {
+	let retention = pendingCapture?.retention;
+	if (!retention && (message?.type === "twitch" || message?.type === "kick")) {
+		const check = globalThis.SSNChatRetention?.check(message, true);
+		if (check) retention = await check;
+	}
+	// Direct submissions and delayed messages can reach this point without going through capture.
+	if (retention) {
+		message = SSNChatRetention.captureCopy(message, retention);
+		if (!message) return false;
+	}
 
 	if (typeof message == "object") {
 		if (message.delete && typeof cancelQueuedBotResponses === "function") {
@@ -8890,7 +9020,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 
 	// Emote/pronoun/translation lookups can also yield before the first relay.
-	if (pendingCapture && pendingCapture.cancelled) return false;
+	if (pendingCapture?.cancelled || retention?.matched) return false;
+	if (retention?.parentMatched) message = SSNChatRetention.captureCopy(message, retention);
     // A local moderation decision may arrive while those lookups are pending.
     if (typeof isLocalCensorBlocked === 'function' && isLocalCensorBlocked(message)) return false;
 
@@ -8920,7 +9051,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 
 	try {
 		if (!excludeFromDockAsAlert) {
-			sendDataP2P(message);
+			const chatStorage = retention?.unverified;
+			sendDataP2P(chatStorage ? { ...message, meta: { ...message.meta, chatStorage } } : message);
 		} else if (settings.server2 && isExtensionOn && !settings.disablehost && socketserverDock && socketserverDock.readyState === 1 &&
 			!message.private && !message.filtered && !message.delete && !message.action) {
 			// Studio still needs public alerts when the host omits them from the Dock feed on channel 4.
@@ -9012,14 +9144,27 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 		console.error(e);
 	}
 
-	sendToDisk(message);
+	// File logs and the database share a single copy, including any last-minute opt-out.
+	const saved = retention ? SSNChatRetention.storedCopy(message, retention) : message;
+	// Check only the file copy. Live removals and the streamer's block list must still work.
+	const fileTarget = banTarget ? {
+		type: message.delete?.type, userid: banTarget.userId, username: banTarget.username
+	} : message.blockUser;
+	const fileCheck = saved && fileTarget && (newFileHandle || newFileHandleExcel) && globalThis.SSNChatRetention?.check(fileTarget);
+	if (fileCheck) {
+		// Other outputs can add fields while the file check is pending.
+		saved.timestamp = saved.timestamp || Date.now();
+		const fileCopy = { ...saved };
+		fileCheck.then(decision => { if (!decision.matched) sendToDisk(fileCopy); });
+	} else if (saved) sendToDisk(saved);
 	if (getSettingFlag("tvoverlay")) sendToTvOverlay(message);
 	sendToH2R(message);
 	sendToPost(message);
 	sendToDiscord(message); // donos only
 	sendToStreamerBot(message);
-	if (message.chatmessage || message.hasDonation || message.chatname) {
-		message.idx = await addMessageDB(message);
+	if (saved && (message.chatmessage || message.hasDonation || message.chatname)) {
+		// Live points and points commands also run from the database hook.
+		message.idx = await addMessageDB(saved, retention);
 	}
 	if (window.processStickerReward && /^!stickers?(?:\s|$)/i.test(message.chatmessage || '')) {
 		// Opt-in reward failures must never interrupt normal chat delivery.
@@ -9037,7 +9182,7 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 		const transaction = messageStoreDB.historyTransaction(db, "readonly");
 		const store = transaction.objectStore(messageStoreDB.storeName);
 		const index = store.index("timestamp");
-		const messages = [];
+		let messages = [];
 		const retentionCheckTime = Date.now();
 
 		let range;
@@ -9049,7 +9194,7 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 
 		const cursorRequest = index.openCursor(range);
 
-		cursorRequest.onsuccess = event => {
+		cursorRequest.onsuccess = async event => {
 			const cursor = event.target.result;
 			if (cursor) {
 				if (!messageStoreDB.isMessageExpired(cursor.value, retentionCheckTime)) {
@@ -9057,6 +9202,14 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 				}
 				cursor.continue();
 			} else {
+				// Replay bypasses capture. Leave the original records alone and filter the playback copy.
+				const listVersion = globalThis.SSNChatRetention?.version;
+				try {
+					if (listVersion) messages = await SSNChatRetention.filterRows(messages);
+				} catch (error) {
+					reject(error);
+					return;
+				}
 				if (messages.length === 0) {
 					resolve({ messageCount: 0, messages: [] });
 					return;
@@ -9110,10 +9263,13 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 
 					delete message.mid; // only found in messages restored from db.
 
-					const timeoutId = setTimeout(() => {
-						if (sessionId && replaySessions[sessionId]) {
-							if (!replaySessions[sessionId].isPaused) {
-								sendDataP2P(message);
+					const timeoutId = setTimeout(async () => {
+						// A long replay may cross a list update. Recheck before sending the row or its preview.
+						const row = globalThis.SSNChatRetention?.version === listVersion
+							? message : (await SSNChatRetention.filterRows([message]))[0];
+						if (sessionId) {
+							if (replaySessions[sessionId] && !replaySessions[sessionId].isPaused) {
+								if (row) sendDataP2P(row);
 								replaySessions[sessionId].currentIndex = messageIndex + 1;
 
 								// Send progress update
@@ -9127,9 +9283,9 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 										currentMessage: messageIndex + 1,
 										totalMessages: messages.length,
 										currentTimestamp: message.timestamp,
-										messageDetails: {
-											chatname: message.chatname,
-											chatmessage: message.chatmessage
+										messageDetails: row && {
+											chatname: row.chatname,
+											chatmessage: row.chatmessage
 										}
 									})
 									.catch(() => {
@@ -9141,8 +9297,8 @@ async function replayMessagesFromTimestamp(startTimestamp, endTimestamp = null, 
 									delete replaySessions[sessionId];
 								}
 							}
-						} else {
-							sendDataP2P(message);
+						} else if (row) {
+							sendDataP2P(row);
 						}
 					}, scaledDelay);
 
@@ -11148,6 +11304,9 @@ function setupSocketDock() {
 		if (streamID !== joinedDockSession || socketserverDock !== joinedDockSocket) return;
 		conConDock = 0;
 		socketserverDock.send(JSON.stringify({ join: streamID, out: 4, in: 3 }));
+		if (settings.server2 && dockBlockSequence && isExtensionOn && !settings.disablehost) {
+			socketserverDock.send(JSON.stringify(dockBlockSnapshot()));
+		}
 		if (typeof window.requestPointsLeaderboardBroadcast === "function") {
 			window.requestPointsLeaderboardBroadcast("connected", { immediate: true });
 		}
@@ -11294,6 +11453,9 @@ function markP2PPeerConnected(uuid, label) {
 	if (uuid && label) {
 		connectedPeers[uuid] = label;
 		if (label === "music" && window.musicService) window.musicService.publish();
+		if (label === "dock" && dockBlockSequence && isExtensionOn && !settings.disablehost) {
+			sendDataP2P(dockBlockSnapshot(), uuid);
+		}
 	}
 }
 
@@ -14795,6 +14957,12 @@ function handleOverlayControlRequest(data, socket, replyChannel, allowSnapshot) 
 		if (pending && pending.session === streamID && pending.target === data.ssnControlAck.target) pending.resolve(true);
 		return true;
 	}
+	if (data.ssnControlRequest && data.ssnControlRequest.target === "dockBlocks") {
+		if (allowSnapshot && replyChannel === 3 && dockBlockSequence && socket === socketserverDock && socket.readyState === 1) {
+			socket.send(JSON.stringify(dockBlockSnapshot()));
+		}
+		return true;
+	}
 	if (data.ssnControlRequest && data.ssnControlRequest.target === "leaderboard") {
 		if (allowSnapshot || settings.server3) {
 			const session = streamID;
@@ -17551,14 +17719,17 @@ async function processIncomingRequest(request, UUID = false) {
 		} else if (request.action === "getUserHistory" && request.value && request.value.chatname && request.value.type) {
 			if (isExtensionOn) {
 				// The same SSApp click can arrive by IPC and WebSocket. Keep distinct clicks and targeted replies independent.
-				if (!UUID && typeof request.requestId === "string" && request.requestId.startsWith("dock_history_")) {
+				const dockRequest = typeof request.requestId === "string" && request.requestId.startsWith("dock_history_");
+				if (!UUID && dockRequest) {
 					if (recentDockHistoryRequests.has(request.requestId)) return;
 					recentDockHistoryRequests.add(request.requestId);
 					if (recentDockHistoryRequests.size > 32) recentDockHistoryRequests.delete(recentDockHistoryRequests.values().next().value);
 				}
 				const room = streamID;
 				const response = await getSelectedUserHistory(request.value);
-				if (isExtensionOn && room === streamID) sendDataP2P({ userHistory: response }, UUID);
+				const reply = { userHistory: response };
+				if (dockRequest) reply.historyRequestId = request.requestId;
+				if (isExtensionOn && room === streamID) sendDataP2P(reply, UUID);
 			}
 		} else if (request.action === "getRecentHistory" && request.value) {
 			if (isExtensionOn) {
@@ -18196,9 +18367,12 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	if (control === "pinMessage" || control === "unpinMessage") {
 		const tabId = Number(payload.tid);
 		if (payload.type !== "twitch" || !Number.isInteger(tabId) || tabId <= 0) return;
-		sendSourceControlMessageToTab(tabId, {
-			type: "SOURCE_CONTROL", control: control, platform: "twitch", payload: payload
-		}, new Set(["twitch"]));
+		// SSApp exposes its source windows through tabs.query, without tabs.get.
+		chrome.tabs.query({}, function (tabs) {
+			const tab = (tabs || []).find(entry => entry.id === tabId);
+			if (chrome.runtime.lastError || !tab || getWebsocketSourcePlatformFromUrl(tab.url) !== "twitch") return;
+			chrome.tabs.sendMessage(tab.id, { type: "SOURCE_CONTROL", control, platform: "twitch", payload }, function () { chrome.runtime.lastError; });
+		});
 		return;
 	}
 	const platforms = new Set(getSourceControlPlatforms(payload.type || payload.platform || ""));
@@ -18228,28 +18402,100 @@ function parseBlockedUsers(value) {
 	}).filter(user => user.username);
 }
 
+// Rejoining Docks only need to check blocks they previously received. Never
+// publish the saved list (which can include manually entered accounts).
+const dockBlockIds = new Map();
+let dockBlockEpoch = overlayStateEpoch;
+let dockBlockSequence = 0;
+
+// Keep the host's IDs across a background reload. The saved settings remain
+// authoritative, including when a backup is imported or the list is cleared.
+function saveDockBlockState() {
+	try {
+		localStorage.setItem("ssnDockBlocks", JSON.stringify({
+			session: streamID, epoch: dockBlockEpoch, through: dockBlockSequence, ids: Array.from(dockBlockIds)
+		}));
+	} catch (e) {}
+}
+
+function resetDockBlockState() {
+	dockBlockIds.clear();
+	dockBlockSequence = 0;
+	dockBlockEpoch = overlayStateEpoch + ":" + (++overlayStateSequence);
+	try { localStorage.removeItem("ssnDockBlocks"); } catch (e) {}
+}
+
+function loadDockBlockState() {
+	try {
+		const saved = JSON.parse(localStorage.getItem("ssnDockBlocks"));
+		if (!saved) return;
+		if (saved.session !== streamID || typeof saved.epoch !== "string" || !saved.epoch ||
+			!Number.isSafeInteger(saved.through) || saved.through < 1 || !Array.isArray(saved.ids)) {
+			return resetDockBlockState();
+		}
+		for (const [key, id] of saved.ids) {
+			if (typeof key !== "string" || !Number.isSafeInteger(id) || id < 1 || id > saved.through) return resetDockBlockState();
+			dockBlockIds.set(key, id);
+		}
+		dockBlockEpoch = saved.epoch;
+		dockBlockSequence = saved.through;
+	} catch (e) { resetDockBlockState(); }
+}
+
+function dockBlockSnapshot() {
+	return {
+		action: "syncDockBlocks", epoch: dockBlockEpoch, through: dockBlockSequence,
+		enabled: !!settings.blacklistuserstoggle, active: Array.from(dockBlockIds.values())
+	};
+}
+
 function notifyBlockedUsersChanged(syncToggle) {
 	const enabled = !!settings.blacklistuserstoggle;
 	// The Dock already knows its blocks. Only the popup needs the saved list.
-	if (syncToggle && isExtensionOn) broadcastDockControl({ action: "hideBlockedUsers", value: enabled });
+	if (syncToggle && isExtensionOn) {
+		dockBlockSequence++;
+		saveDockBlockState();
+		broadcastDockControl({ action: "hideBlockedUsers", value: enabled, epoch: dockBlockEpoch, through: dockBlockSequence });
+	}
 	const update = { blockedUsers: { value: settings.blacklistusers?.textsetting || "", enabled } };
 	// Direct popup replies aren't merged into SSApp's persisted state.
 	if (isSSAPP) ipcRenderer.send("fromBackgroundPopupResponse", { forPopup: update });
 	else messagePopup(update);
 }
 
-function notifyRemovedBlocks(previous) {
-	// Compare with the current list in case the user was blocked again while saving.
+function reconcileDockBlockIds() {
+	const before = dockBlockIds.size;
 	const remaining = new Map();
 	for (const { username, type } of parseBlockedUsers(settings.blacklistusers?.textsetting)) {
 		if (!remaining.has(username)) remaining.set(username, new Set());
 		remaining.get(username).add(type);
 	}
+	for (const key of dockBlockIds.keys()) {
+		const [name, source] = key.split(":");
+		const types = remaining.get(name);
+		if (!types || (!types.has(source) && !types.has("*"))) dockBlockIds.delete(key);
+	}
+	if (dockBlockIds.size !== before) {
+		dockBlockSequence++;
+		saveDockBlockState();
+	}
+	return remaining;
+}
+
+function notifyRemovedBlocks(previous) {
+	// Compare with the current list in case the user was blocked again while saving.
+	const revision = dockBlockSequence;
+	const remaining = reconcileDockBlockIds();
+	if (!isExtensionOn) return;
+	// Both transports may still have a copy of a removed block in flight.
+	if (revision !== dockBlockSequence) broadcastDockControl(dockBlockSnapshot());
 	for (const user of parseBlockedUsers(previous)) {
 		const types = remaining.get(user.username);
 		if (types?.has(user.type)) continue;
 		// An all-sources block can also cover a later block from a single Dock row.
 		if (user.type === "*" && types) user.keep = Array.from(types);
+		user.epoch = dockBlockEpoch;
+		user.through = dockBlockSequence;
 		broadcastDockControl({ unblockUser: user });
 	}
 }
@@ -18311,7 +18557,14 @@ function blockUser(data, syncToSource = true) {
 		}
 
 		if (isExtensionOn) {
-			sendToDestinations({ blockUser: userToBlock });
+			const key = userToBlock.username + ":" + userToBlock.type;
+			if (!dockBlockIds.has(key)) {
+				dockBlockIds.set(key, ++dockBlockSequence);
+				saveDockBlockState();
+			}
+			sendToDestinations({ blockUser: Object.assign({}, userToBlock, {
+				epoch: dockBlockEpoch, blockId: dockBlockIds.get(key)
+			}) });
 		}
 		const sourceControlUser = Object.assign({}, userToBlock, {
 			chatname: data.username || data.chatname
@@ -19495,6 +19748,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 			lastSentTimestamp = now;
 			lastMessageCounter = 0;
 			messageTimeout[tab.id] = now;
+			if (typeof data.onTyped === "function") data.onTyped(true);
 			relayTabContext.markAutoIfNeeded();
 		}
 		return;
@@ -19627,7 +19881,30 @@ async function isCurrentYouTubeReplyTarget(tabId, videoId) {
 	return await getYouTubeReplyVideoIdForTab(tab) === videoId;
 }
 
-async function sendMessageToTabs(data, reverse = false, metadata = null, relayMode = false, antispam = false, overrideTimeout = 0) {
+// Aliases share a rule's cooldown in each destination chat. Reserve it while the reply
+// is queued, but start the clock only once the sender has submitted the reply.
+async function sendTimedAutoReply(tab, data, options, ruleId, timeout) {
+	let times = autoReplyTimesByTab.get(tab.id);
+	if (!times) {
+		times = new Map();
+		autoReplyTimesByTab.set(tab.id, times);
+	}
+	if (times.has(ruleId) && Date.now() - times.get(ruleId) < timeout) return;
+
+	times.set(ruleId, Infinity);
+	let sent = false;
+	const onTyped = result => {
+		sent = result === true || result === "sent";
+	};
+	try {
+		await dispatchRelayMessageToTab(tab, { ...data, onTyped }, options);
+	} finally {
+		if (sent) times.set(ruleId, Date.now());
+		else times.delete(ruleId);
+	}
+}
+
+async function sendMessageToTabs(data, reverse = false, metadata = null, relayMode = false, antispam = false, overrideTimeout = 0, autoReplyId = null) {
 	if (!chrome.debugger || !isExtensionOn || settings.disablehost) {
 		return false;
 	}
@@ -19728,18 +20005,24 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 
 		const processTab = async tab => {
 			processedAnyTab = true;
-			// Apply the configured delay to the resolved destination, including bot-account routing.
-			if (overrideTimeout > 0 && tab.id in messageTimeout && Date.now() - messageTimeout[tab.id] < overrideTimeout) {
-				return;
-			}
-			await dispatchRelayMessageToTab(tab, routingData, {
+			const options = {
 				now: now,
 				overrideTimeout: overrideTimeout,
 				relayMode: relayMode,
 				messageOrigin: dispatchMessageOrigin,
 				shouldCheckDynamicPerTab: shouldCheckDynamicPerTab,
 				rumbleCooldownMs: RUMBLE_COOLDOWN_MS
-			});
+			};
+			// A Dock command is itself a send. Keep its time out of the rule's cooldown
+			// and leave the chat's normal rate limit in charge of pacing the reply.
+			if (autoReplyId !== null && overrideTimeout > 0) {
+				options.overrideTimeout = 0;
+				return sendTimedAutoReply(tab, routingData, options, autoReplyId, overrideTimeout);
+			}
+			if (overrideTimeout > 0 && tab.id in messageTimeout && Date.now() - messageTimeout[tab.id] < overrideTimeout) {
+				return;
+			}
+			await dispatchRelayMessageToTab(tab, routingData, options);
 		};
 
 		const hasSpecificTids = hasExplicitRelayTabTargets(routingData, roleRoutingReverse);
@@ -19974,6 +20257,8 @@ function zoomFakeChat(tabid, message, middle = false, keypress = true, backspace
 						() => {
 							if (chrome.runtime.lastError) {
 								console.warn(`Error sending keyDown for tab ${tabid}:`, chrome.runtime.lastError);
+							} else if (!canSendCommand && throttleOptions?.onTyped) {
+								throttleOptions.onTyped(true);
 							}
 							delayedDetach(tabid);
 							resolve();
@@ -21000,7 +21285,16 @@ function findExistingEvents(eventType, response) {
 }
 
 // expects an object; not False/Null/undefined
-async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
+async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false, retention) {
+	if (!userFiltersOnly && retention === undefined) {
+		// Direct bot inputs bypass the main capture path.
+		const check = globalThis.SSNChatRetention?.check(data);
+		if (check) {
+			retention = await check;
+			data = SSNChatRetention.captureCopy(data, retention);
+			if (!data) return false;
+		}
+	}
 	if (!userFiltersOnly) {
 		// Both single and batched messages can arrive with their own ID.
 		window.dashboardMessageCount = (window.dashboardMessageCount || 0) + 1;
@@ -21211,7 +21505,9 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			data.containsBadWords = containsProfanity(data.chatmessage);
 		}
 
-		if (chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
+		if (retention?.matched) return false;
+		const trackChatter = retention?.unverified !== "skip";
+		if (trackChatter && chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
 			try {
 				const checkResult = await messageStoreDB.checkUserTypeExists(data.userid, data.type, data.chatname);
 				const exists = typeof checkResult === "object" ? checkResult.exists : !!checkResult;
@@ -21232,13 +21528,13 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			}
 		}
 
-		prependFirstTimerBadge(data);
+		if (trackChatter) prependFirstTimerBadge(data);
 
 		const returningBeepEnabled = !!(settings.beepreturning?.setting ?? settings.beepreturning);
 		const hasChatFields = typeof data.chatname === "string" && data.chatname.trim() !== "" && typeof data.chatmessage === "string" && data.chatmessage.trim() !== "";
 		const skipReturningBeep = data.reflection || data.replay || data.history || data.reload || data.bot || data.host;
 
-		if (returningBeepEnabled && hasChatFields && !skipReturningBeep) {
+		if (trackChatter && returningBeepEnabled && hasChatFields && !skipReturningBeep) {
 			const nowSeconds = normalizeTimestampToSeconds(data.timestamp) || Math.round(Date.now() / 1000);
 			const lastActivitySeconds = normalizeTimestampToSeconds(data.lastactivity);
 			const inactiveForEightHours = Number.isFinite(lastActivitySeconds) && nowSeconds && nowSeconds - lastActivitySeconds >= 8 * 60 * 60;
@@ -21581,7 +21877,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 					...(data.tid && !settings[`botReplyAll${id}`] && { tid: data.tid })
 				};
 
-				sendMessageToTabs(msg, false, null, false, false, timeout);
+				sendMessageToTabs(msg, false, null, false, false, timeout, id);
 				break; // Stop after first match
 			}
 

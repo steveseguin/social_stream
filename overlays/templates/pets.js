@@ -5,7 +5,7 @@
 /* Pets: little animals that live along the bottom of the screen. They nap, play with a toy, a butterfly, each other
    and a line of social tags, and they react to OBS on their own: scene changes (and what the scene is called), going
    live, ending the stream, recording, saved replays, the virtual camera, and how long you have been live.
-   Nothing here talks to chat or to an SSN session. The animals themselves are drawn by petrig.js. */
+   Optional viewer reactions use the Studio pet event feed. The animals themselves are drawn by petrig.js. */
 (function () {
 	"use strict";
 	var esc = SSO.esc, R = SSO.petRig;
@@ -78,7 +78,9 @@
 		"@keyframes pet-rise{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}18%{opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) - 2.6em)) scale(1.1);opacity:0}}",
 		".pet-fx.dust{width:.7em;height:.7em;border-radius:50%;background:rgba(255,255,255,.75);animation:pet-dust .6s ease-out forwards;}",
 		"@keyframes pet-dust{0%{transform:translate(var(--x),var(--y)) scale(.3);opacity:.9}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) - .7em)) scale(1.5);opacity:0}}",
-		".pet-fx.conf{width:.45em;height:.3em;border-radius:1px;animation:pet-conf 1.5s cubic-bezier(.2,.6,.4,1) forwards;}",
+		".pet-fx.conf.pop{animation:pet-pop 1.45s ease-in both;}",
+		"@keyframes pet-pop{0%{transform:translate(var(--x),var(--y)) scale(.6);opacity:0;animation-timing-function:ease-out}7%{opacity:1}34%{transform:translate(calc(var(--x) + var(--dx)*.68),calc(var(--y) - var(--rise))) rotate(calc(var(--r)*.46)) scaleY(.8)}64%{opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--fall))) rotate(var(--r)) scaleY(.42);opacity:0}}",
+		".pet-fx.conf{z-index:2;width:.45em;height:.3em;border-radius:1px;animation:pet-conf 1.5s cubic-bezier(.2,.6,.4,1) forwards;}",
 		"@keyframes pet-conf{0%{transform:translate(var(--x),var(--y)) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) rotate(var(--r));opacity:0}}"
 	].join("\n");
 
@@ -131,7 +133,7 @@
 			{ key: "hat2", label: "Second pet hat", type: "select", group: "Pet", default: "", options: HAT_OPTIONS, show: { animal2: "!" } },
 			{ key: "size", label: "Pet size", type: "range", group: "Pet", default: 120, min: 50, max: 400, step: 5 },
 			{ key: "sleepy", label: "Naps between activities", type: "bool", group: "Behaviour", default: true },
-			{ key: "every", label: "Wakes up on its own every (minutes, 0 = only on events)", type: "number", group: "Behaviour", default: 4, min: 0, max: 240, step: 0.5 },
+			{ key: "every", label: "Wake every (minutes, 0 = off)", type: "number", group: "Behaviour", default: 4, min: 0, max: 240, step: 0.5 },
 			{ key: "toy", label: "Toy", type: "select", group: "Behaviour", default: "yarn", options: [["", "None"], ["yarn", "Ball of yarn"], ["ball", "Tennis ball"], ["bone", "Bone"]] },
 			{ key: "flies", label: "A butterfly drops by to be chased", type: "bool", group: "Behaviour", default: true },
 			{ key: "pee", label: "Dogs may pee on the edge of the screen", type: "bool", group: "Behaviour", default: true },
@@ -202,7 +204,7 @@
 				if (raf) { cancelAnimationFrame(raf); }
 			});
 			SSO.loadFont(c.font);
-			var preview = !!(ctx && ctx.preview);
+			var eventMode = !!c.wake, preview = !eventMode && !!(ctx && ctx.preview);
 			var rnd = Math.random, clamp = SSO.clamp;
 			function pick(list) { return list[Math.floor(rnd() * list.length)]; }
 			var stage = document.createElement("div");
@@ -279,6 +281,14 @@
 			function confetti(x, y, n) {
 				var cols = ["#ff4d8d", "#ffd23f", "#4cc9f0", "#06d6a0", "#ffffff", "#b388ff"];
 				for (var i = 0; i < n; i++) {
+					if (eventMode) {
+						// Two fans clear the face, slow at the crest and fall back under gravity.
+						var dx = (i % 2 ? -1 : 1) * (42 + rnd() * 105) * S;
+						var rise = Math.min((35 + rnd() * 60) * S, Math.max(10, H() - c.floor - y - 10));
+						fx("conf pop", x, y, "", "background:" + cols[i % cols.length] + ";--dx:" + dx.toFixed(0) + "px;--rise:" + rise.toFixed(0) +
+							"px;--fall:" + ((32 + rnd() * 45) * S).toFixed(0) + "px;--r:" + Math.round((rnd() - 0.5) * 1050) + "deg;animation-delay:" + (rnd() * 0.1).toFixed(2) + "s;");
+						continue;
+					}
 					var a = rnd() * Math.PI, sp = (70 + rnd() * 130) * S;
 					fx("conf", x, y, "", "background:" + cols[i % cols.length] + ";--dx:" + (Math.cos(a) * sp).toFixed(0) + "px;--dy:" + (-Math.sin(a) * sp * 0.9 + 60 * S).toFixed(0) + "px;--r:" + Math.round((rnd() - 0.5) * 900) + "deg;animation-delay:" + (rnd() * 0.15).toFixed(2) + "s;");
 				}
@@ -327,6 +337,7 @@
 			}
 
 			// ----- nap spot -----
+			var secondX, secondBed;
 			var bedX = 0, bedBack = null, bedFront = null, boxH = Math.round(c.size * 0.36), boxW = Math.round(c.size * 1.02), boxLift = boxH / S - 21;
 			function bedPart(z, html, w, dy) {
 				var el = document.createElement("div");
@@ -342,9 +353,27 @@
 				bedFront = bedPart(5, '<svg viewBox="0 0 120 42" width="100%" height="' + boxH + '" preserveAspectRatio="none"><path d="M4 2 h112 v40 h-112z" fill="#c8955c" stroke="#7a5630" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 2 h112" stroke="#e2b77f" stroke-width="3"/><rect x="48" y="9" width="24" height="7" rx="3.5" fill="#7a5630" opacity=".55"/><text x="60" y="33" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="10" fill="#8a6234">FRAGILE</text></svg>', boxW, -2);
 			} else if (c.bed === "cushion") {
 				bedBack = bedPart(0, '<svg viewBox="0 0 120 26" width="100%"><ellipse cx="60" cy="17" rx="58" ry="9" fill="#6b4f99"/><ellipse cx="60" cy="13" rx="52" ry="8" fill="#8f73c4"/><ellipse cx="60" cy="11" rx="40" ry="5" fill="#a78ad6"/></svg>', Math.round(c.size * 1.18), -Math.round(c.size * 0.045));
+				if (c.animal2) secondBed = bedPart(0, bedBack.innerHTML, bedBack._w, -Math.round(c.size * 0.045));
 			}
 			function placeBed() {
-				bedX = c.home / 100 * (W() - c.size) + c.size / 2;
+				var w = W(), margin = c.size / 2, room = w - c.size;
+				bedX = c.home / 100 * room + margin;
+				secondX = Math.max(0, c.home / 100 - 0.18) * room + margin;
+				if (eventMode && c.animal2 && room > 0) {
+					// Keep the first pet at its chosen spot wherever there's room for both.
+					var gap = Math.min(room, Math.max(c.size * 1.18, room * 0.18));
+					if (bedX >= margin + gap || bedX >= w / 2) {
+						bedX = Math.max(bedX, margin + gap);
+						secondX = bedX - gap;
+					} else {
+						bedX = Math.min(bedX, w - margin - gap);
+						secondX = bedX + gap;
+					}
+				}
+				if (secondBed) {
+					secondBed.style.display = Math.abs(secondX - bedX) < secondBed._w * 0.8 ? "none" : "";
+					secondBed.style.transform = "translate3d(" + Math.round(secondX - secondBed._w / 2) + "px,0,0)";
+				}
 				[bedBack, bedFront].forEach(function (el) { if (el) { el.style.transform = "translate3d(" + Math.round(bedX - el._w / 2) + "px,0,0)"; } });
 			}
 			placeBed();
@@ -410,11 +439,11 @@
 
 			// ----- pets -----
 			var pets = [];
-			function makePet(animal, coat, hat, homeFrac, name) {
+			function makePet(animal, coat, hat, name) {
 				var cw = Math.round(B.w * S), ch = Math.round(B.h * S);
 				var p = {
-					animal: R.SPECIES[animal] ? animal : "cat", home: homeFrac, name: name, x: 0, dir: 1, face: 1, vel: 0, speedMul: 1, pace: 0.88 + rnd() * 0.24,
-					state: "awake", co: null, waitT: 0, waitFn: null, tag: "", dest: null, air: null, osc: null, chase: null, lookAt: undefined,
+					animal: R.SPECIES[animal] ? animal : "cat", second: !!pets.length, name: name, x: 0, dir: 1, face: 1, vel: 0, speedMul: 1, pace: 0.88 + rnd() * 0.24,
+					state: "awake", co: null, cues: [], currentCue: null, waitT: 0, waitFn: null, tag: "", dest: null, air: null, osc: null, chase: null, lookAt: undefined,
 					inBox: false, settle: 0, locked: false, lastAct: "", dustT: 0, drawT: 1, cw: cw, ch: ch, ownHat: hat === "auto" ? seasonalHat() : hat
 				};
 				p.rig = R.create(p.animal, coat, { hat: p.ownHat });
@@ -422,7 +451,7 @@
 				pos.className = "pet-pos";
 				pos.style.cssText = "width:" + cw + "px;height:" + ch + "px;bottom:" + (c.floor - Math.round((B.h - B.oy) * S)) + "px;z-index:6;";
 				pos.innerHTML = '<canvas width="' + Math.round(cw * dpr) + '" height="' + Math.round(ch * dpr) + '" style="width:' + cw + "px;height:" + ch + 'px"></canvas>' +
-					'<div class="pet-zzz" style="font-size:' + Math.max(11, Math.round(c.size * 0.13)) + 'px"><span>z</span><span>z</span><span>z</span></div>' +
+					'<div class="pet-zzz" style="font-size:' + Math.max(13, Math.round(c.size * 0.145)) + 'px"><span>z</span><span>z</span><span>z</span></div>' +
 					'<div class="pet-bubble" style="background:' + SSO.color(c.bubblebg) + ";color:" + SSO.color(c.bubblefg) + ";font-size:" + Math.max(12, Math.round(c.size * 0.13)) + 'px"></div>';
 				stage.appendChild(pos);
 				p.pos = pos;
@@ -434,28 +463,46 @@
 				pets.push(p);
 				return p;
 			}
-			function homeX(p) { return clampX(p.home * (W() - c.size) + c.size / 2); }
+			function homeX(p) { return clampX(p.second ? secondX : bedX); }
 			function other(p) { return pets.length > 1 ? pets[p === pets[0] ? 1 : 0] : null; }
+			// Keep the dog's profile and anything it carries together through a quick turn.
+			function facing(p) {
+				if (p.animal !== "dog") return p.face;
+				return p.face * 0.2 + (p.face < 0 ? -0.8 : 0.8);
+			}
 			// Where a point on the pet is on the stage: x in pixels, y in pixels above the ground.
 			function spot(p, which) {
-				var K = p.rig.K, up = (p.rig.alt + p.rig.galt), f = p.face;
+				var K = p.rig.K, up = (p.rig.alt + p.rig.galt), f = facing(p);
 				if (which === "head") { return { x: p.x + f * (K.headX - 2) * S, y: (K.headY + p.rig.sp.head[1] + up) * S }; }
 				if (which === "paws") { return { x: p.x + f * K.legs[1].fx * S, y: (K.legs[1].fy + up) * S }; }
 				if (which === "tail") { return { x: p.x + f * K.tx * S, y: (K.ty + up) * S }; }
 				return { x: p.x + f * (K.mouthX + 3) * S, y: (K.mouthY + up) * S };
 			}
-			function say(p, text, sec) {
-				if (!text) { return; }
+			function say(p, text, sec, cue) {
+				if (!text || !cue && p.customBubble && p.talking) { return; }
+				p.customBubble = !!cue;
+				p.sharedBubble = cue && cue.shared;
+				p.partyBubble = cue && cue.action === "party";
 				p.bubble.textContent = text;
+				if (eventMode) {
+					p.bubble.style.boxSizing = "border-box";
+					p.bubble.style.width = "max-content";
+					p.bubble.style.maxWidth = "calc(100vw - 24px)";
+					p.bubble.style.overflow = "hidden";
+					p.bubble.style.textOverflow = "ellipsis";
+					p.bubbleWidth = p.bubble.offsetWidth;
+					p.bubbleHeight = p.bubble.offsetHeight;
+				}
 				p.bubble.className = "pet-bubble on";
 				p.talking = true; p.lastBubble = "";
 				clearTimeout(p.sayT);
-				p.sayT = later(function () { p.bubble.className = "pet-bubble"; p.talking = false; }, (sec || 2.2) * 1000);
+				p.sayT = later(function () { p.bubble.className = "pet-bubble"; p.talking = false; p.customBubble = false; }, (sec || 2.2) * 1000);
 				kick();
 			}
 			function setNap(p, on) {
 				p.pos.className = "pet-pos" + (on ? " nap" : "");
 				p.settle = 1.8;
+				p.placeZ = on;
 			}
 			function setBox(p, on) {
 				p.inBox = on;
@@ -495,7 +542,7 @@
 			function whatNext(p) {
 				var was = p.tag;
 				p.locked = false;
-				if (!alive || p.state !== "awake") { return; }
+				if (eventMode || !alive || p.state !== "awake") { return; }
 				if (mood === "hide") { start(p, hide(p), "hide"); }
 				else if (mood === "nap") { start(p, goNap(p), "nap"); }
 				else if (mood === "zoomies") { start(p, routine(p, { lively: true }), "routine"); }
@@ -581,8 +628,11 @@
 					R.pose(rig, "loaf", { eo: 0, ea: 0.3, ny: -6 });
 				} else {
 					yield* go(p, homeX(p), "walk");
-					if (a === "dog") { yield* turn(p, -1); yield 0.25; }
-					yield* turn(p, 1);
+					if (a === "dog") {
+						// Settle facing the way the dog arrived, with a small head tilt before the yawn.
+						R.pose(rig, "sit", { ht: -0.18, ea: 0.4, tw: 0.32, tf: 1.7 });
+						yield 0.38;
+					} else yield* turn(p, 1);
 					R.pose(rig, "yawn"); yield 1.1;
 					R.pose(rig, "lie"); yield 0.7;
 					if (a === "dog" && r < 0.18) { R.pose(rig, "belly", { es: 0, eo: 0, mo: 0, tg: 0, tw: 0, bl: 0 }); }
@@ -932,7 +982,7 @@
 				dig: { w: 0.8, run: dig },
 				pee: { w: 0.6, can: function (p) { return p.animal === "dog" && c.pee; }, run: pee },
 				tall: { w: 0.8, run: standTall },
-				friend: { w: 1.7, can: function (p) { var q = other(p); return q && !q.locked && q.state !== "hidden"; }, run: friend },
+				friend: { w: 1.7, can: function (p) { var q = other(p); return !eventMode && q && !q.locked && q.state !== "hidden"; }, run: friend },
 				peek: { w: 0.6, run: peek },
 				box: { w: 1, can: function (p) { return c.bed === "box" && p === pets[0]; }, run: boxPlay },
 				sit: { w: 0.9, run: sitWatch }
@@ -971,6 +1021,108 @@
 					if (p.locked) { return; }
 					if (p.state === "awake" && p.tag === "routine" && p.co) { if (text) { say(p, text, 1.4); } return; }
 					later(function () { if (!p.locked) { var q = {}, k; for (k in (o || {})) { q[k] = o[k]; } q.say = text; act(p, routine(p, q), "routine"); } }, i * 600);
+				});
+			}
+
+			// Let another Test skip the pose hold without cutting a jump short.
+			function holdPose(p, seconds) {
+				if (!ctx.preview) return seconds;
+				var until = p.rig.time + seconds;
+				return function () { return p.cues.length || p.rig.time >= until; };
+			}
+			// Finish jumps and box exits before taking the next cue. Each animal owns its queue.
+			function* reaction(p, cue) {
+				var rig = p.rig, hold = cue.seconds;
+				// Wait for both queues before waking either pet, then allow for different wake-up times.
+				if (cue.shared) {
+					cue.arrived++;
+					yield function () { return !cue.shared || cue.arrived === 2; };
+				}
+				if (cue.action === "hide" || cue.action === "nap") {
+					if (cue.speaker === p && cue.text) say(p, cue.text, hold, cue);
+					if (cue.action === "hide") yield* hide(p);
+					else {
+						if (p.state === "hidden") yield* getUp(p, true);
+						yield* goNap(p);
+					}
+					return;
+				}
+				if (p.state === "asleep") {
+					setNap(p, false);
+					R.pose(rig, p.inBox ? "loaf" : "lie", { eo: 0.6, ht: -0.1 });
+					yield 0.14;
+				}
+				if (p.inBox && cue.action !== "zoomies" && cue.action !== "play") {
+					if (p.state === "asleep") yield* wakeUp(p, true);
+				} else yield* getUp(p, true);
+				if (cue.shared) {
+					cue.awake++;
+					yield function () { return !cue.shared || cue.awake === 2; };
+					if (cue.shared && p.second) yield 0.24;
+				}
+				if (cue.speaker === p && cue.text) {
+					var jumping = cue.action === "party" ? (p.inBox ? 0.7 : 1.22) : 0;
+					say(p, cue.text, hold + jumping, cue);
+				}
+				if (cue.action === "party") {
+					var land = p.inBox ? boxLift : 0;
+					// A wind-up, a full leap, then a smaller rebound. The paws reach for the ground on descent.
+					yield* leap(p, p.x, p.inBox ? 20 : p.animal === "bunny" ? 43 : 36, 0.5, {
+						end: land, top: function () { confetti(p.x, spot(p, "head").y, 22); }
+					});
+					if (!p.inBox) yield* leap(p, p.x, 15, 0.32, { flat: true, up: "happy" });
+					R.pose(rig, "happy");
+					yield holdPose(p, 0.48);
+					hold -= 0.48;
+					R.pose(rig, p.animal === "dog" ? "beg" : "sitlook", { tw: 0.44, tf: 2.2, bl: 1 });
+					if (!cue.text) {
+						var m = spot(p, "head");
+						heart(m.x, m.y + 10 * S);
+					}
+					if (hold > 1.4) {
+						yield holdPose(p, 1.05); hold -= 1.05;
+						R.pose(rig, "love", { ht: -0.11 });
+					}
+				} else if (cue.action === "zoomies") { yield* zoomies(p); }
+				else if (cue.action === "play") { yield* routine(p, { quick: true, steps: 1 }); }
+				else if (cue.action === "wave") {
+					R.pose(rig, "wave");
+					p.osc = function (o, t) { o.fdx = Math.sin(t * 11) * 3.5; o.fdy = Math.cos(t * 11) * 2.5; };
+				} else { R.pose(rig, "sitlook"); }
+				yield holdPose(p, hold);
+				p.osc = null;
+			}
+			function* reactions(p) {
+				p.locked = true;
+				do {
+					while (p.cues.length) {
+						p.currentCue = p.cues.shift();
+						yield* reaction(p, p.currentCue);
+						p.currentCue = null;
+					}
+					if (p.state === "awake") yield* goNap(p);
+				} while (p.cues.length);
+				p.locked = false;
+			}
+			function respond(cue) {
+				var targets = pets.filter(function (p, i) {
+					return !p.sceneHidden && (pets.length === 1 || !cue.target || Number(cue.target) === i + 1);
+				});
+				if (!targets.length || targets.some(function (p) { return p.cues.length >= 20; })) return;
+				cue.speaker = targets[0];
+				cue.shared = targets.length === 2;
+				cue.arrived = cue.awake = 0;
+				if (window.SSNSound) SSNSound.cue("hop", 3000);
+				if (ctx.preview) pets.forEach(function (p) {
+					if (p.customBubble) {
+						clearTimeout(p.sayT);
+						p.bubble.className = "pet-bubble";
+						p.talking = p.customBubble = false;
+					}
+				});
+				targets.forEach(function (p) {
+					p.cues.push(cue);
+					if (p.tag !== "event" || !p.co) act(p, reactions(p), "event");
 				});
 			}
 
@@ -1028,14 +1180,14 @@
 				}
 				if (was === "asleep" && c.sleepy) { yield* goNap(p); }
 			}
-			function sceneRule(name) {
+			function sceneRule(name, manualOnly) {
 				var n = String(name || "").toLowerCase(), i, rules = SSO.lines(c.scenerules), b, key;
 				for (i = 0; i < rules.length; i++) {
 					b = rules[i].split("|");
 					key = b[0].trim().toLowerCase();
 					if (key && b[1] && n.indexOf(key) !== -1 && REACTIONS[b[1].trim().toLowerCase()]) { return { act: b[1].trim().toLowerCase(), text: b.length > 2 ? b.slice(2).join("|").trim() : null }; }
 				}
-				if (c.scenesmart) { for (i = 0; i < SMART.length; i++) { if (SMART[i][0].test(n)) { return { act: SMART[i][1], text: SMART[i][2] }; } } }
+				if (!manualOnly && c.scenesmart) { for (i = 0; i < SMART.length; i++) { if (SMART[i][0].test(n)) { return { act: SMART[i][1], text: SMART[i][2] }; } } }
 				return null;
 			}
 			function onScene(name, quiet) {
@@ -1061,10 +1213,13 @@
 					}, quiet ? 0 : i * 400);
 				});
 			}
-			if (c.onscene || c.scenesmart || c.scenerules) {
-				SSO.onCleanup(root, SSO.obs.on("obsSceneChanged", function (d) { onScene(d && d.name); }));
+			function observe(name, handler) {
+				if (!eventMode) SSO.onCleanup(root, SSO.obs.on(name, handler));
 			}
-			SSO.onCleanup(root, SSO.obs.on("obsSourceVisibleChanged", function (d) {
+			if (c.onscene || c.scenesmart || c.scenerules) {
+				observe("obsSceneChanged", function (d) { onScene(d && d.name); });
+			}
+			observe("obsSourceVisibleChanged", function (d) {
 				if (!d || !d.visible) { return; }
 				// make an entrance
 				pets.forEach(function (p, i) {
@@ -1075,39 +1230,39 @@
 						act(p, routine(p, { say: "!" }), "routine");
 					}, i * 500);
 				});
-			}));
+			});
 			function goLive() {
 				liveSince = Date.now(); lastHour = 0;
 				SSO.store.set("pets:live", String(liveSince));
 			}
-			SSO.onCleanup(root, SSO.obs.on("obsStreamingStarting", function () {
+			observe("obsStreamingStarting", function () {
 				if (!c.onlive) { return; }
 				pets.forEach(function (p) { act(p, (function* () { yield* getUp(p, false); R.pose(p.rig, "sitlook", { tw: 0.5, tf: 3 }); say(p, "ooh!", 1.2); yield 2.5; })(), "loiter-once"); });
-			}));
-			SSO.onCleanup(root, SSO.obs.on("obsStreamingStarted", function () {
+			});
+			observe("obsStreamingStarted", function () {
 				goLive();
 				if (!c.onlive) { return; }
 				if (mood === "nap" || mood === "hide") { mood = "normal"; }
 				pets.forEach(function (p, i) { later(function () { act(p, celebrate(p, c.livetext, true), "routine"); }, i * 300); });
-			}));
-			SSO.onCleanup(root, SSO.obs.on("obsStreamingStopped", function () {
+			});
+			observe("obsStreamingStopped", function () {
 				liveSince = 0; SSO.store.remove("pets:live");
 				pets.forEach(function (p, i) { later(function () { act(p, farewell(p, "bye! 👋"), "nap"); }, i * 300); });
-			}));
+			});
 			function camEvent(text, trick) {
 				return function () { pets.forEach(function (p, i) { if (!p.locked && p.state !== "hidden") { later(function () { act(p, pose4cam(p, text, trick), p.state === "asleep" ? "nap" : ""); }, i * 250); } }); };
 			}
-			SSO.onCleanup(root, SSO.obs.on("obsRecordingStarted", camEvent("📹 rec!", false)));
-			SSO.onCleanup(root, SSO.obs.on("obsRecordingStopped", camEvent("cut! 🎬", false)));
-			SSO.onCleanup(root, SSO.obs.on("obsRecordingPaused", function () { pets.forEach(function (p) { say(p, "⏸", 1.8); }); }));
-			SSO.onCleanup(root, SSO.obs.on("obsRecordingUnpaused", function () { pets.forEach(function (p) { say(p, "▶", 1.8); }); }));
-			SSO.onCleanup(root, SSO.obs.on("obsReplaybufferSaved", camEvent("clip it! ✂️", true)));
+			observe("obsRecordingStarted", camEvent("📹 rec!", false));
+			observe("obsRecordingStopped", camEvent("cut! 🎬", false));
+			observe("obsRecordingPaused", function () { pets.forEach(function (p) { say(p, "⏸", 1.8); }); });
+			observe("obsRecordingUnpaused", function () { pets.forEach(function (p) { say(p, "▶", 1.8); }); });
+			observe("obsReplaybufferSaved", camEvent("clip it! ✂️", true));
 			function shades(on) {
 				pets.forEach(function (p) { p.rig.shades = on; p.settle = Math.max(p.settle, 0.3); say(p, on ? "😎" : "", 1.8); });
 				kick();
 			}
-			SSO.onCleanup(root, SSO.obs.on("obsVirtualcamStarted", function () { shades(true); }));
-			SSO.onCleanup(root, SSO.obs.on("obsVirtualcamStopped", function () { shades(false); }));
+			observe("obsVirtualcamStarted", function () { shades(true); });
+			observe("obsVirtualcamStopped", function () { shades(false); });
 
 			// ----- one frame -----
 			function petStep(p, dt) {
@@ -1148,15 +1303,16 @@
 				}
 				// eyes: the butterfly, a moving toy, or straight ahead
 				K = rig.K;
+				f = facing(p);
 				tgt = p.lookAt !== undefined ? p.lookAt : (fly.on && Math.abs(fly.x - p.x) < 520 * S ? fly : (toy && (toy.vx || toy.y > 0) ? toy : null));
 				if (tgt && p.state === "awake") {
-					hx = p.x + p.face * K.headX * S; hy = (K.headY + rig.alt + rig.galt) * S;
+					hx = p.x + f * K.headX * S; hy = (K.headY + rig.alt + rig.galt) * S;
 					rig.lookTo.x = clamp((tgt.x - hx) / (140 * S), -1, 1) * (p.face < 0 ? -1 : 1); rig.lookTo.y = clamp((tgt.y - hy) / (110 * S), -1, 1);
 				} else { rig.lookTo.x = 0; rig.lookTo.y = 0; }
 				R.step(rig, dt);
 				k = (p.x - B.ox * S).toFixed(1);
 				if (k !== p.lastX) { p.lastX = k; p.pos.style.transform = "translate3d(" + k + "px,0,0)"; }
-				f = Math.abs(p.face) < 0.14 ? (p.face < 0 ? -0.14 : 0.14) : p.face;
+				if (Math.abs(f) < 0.14) f = f < 0 ? -0.14 : 0.14;
 				// The drawing is redone about 30 times a second (cartoons are drawn "on twos"); the pet still glides at the full frame rate.
 				p.drawT += dt;
 				if (p.drawT >= 0.03) {
@@ -1170,12 +1326,24 @@
 				}
 				k = (K.topY + rig.alt + rig.galt) * S + (B.h - B.oy) * S;
 				if (p.talking) {
-					m = (k + 4).toFixed(0) + "px " + (p.face * K.headX * S * 0.6).toFixed(0) + "px";
-					if (m !== p.lastBubble) { p.lastBubble = m; p.bubble.style.bottom = (k + 4).toFixed(0) + "px"; p.bubble.style.marginLeft = (p.face * K.headX * S * 0.6).toFixed(0) + "px"; }
+					var dx = facing(p) * K.headX * S * 0.6, bottom = k + 4;
+					if (eventMode) {
+						if (p.customBubble) {
+							// Keep thank-you text steady while paws, heads and tails move below it.
+							dx = (p.sharedBubble ? (bedX + secondX) / 2 : homeX(p)) - p.x;
+							bottom = (B.h - B.oy + (p.partyBubble ? 141 : 111) + (p.inBox ? boxLift : 0)) * S;
+						}
+						var edge = p.bubbleWidth / 2 + 6;
+						dx = clamp(p.x + dx, edge, W() - edge) - p.x;
+						bottom = Math.min(bottom, H() - c.floor + (B.h - B.oy) * S - p.bubbleHeight - 4);
+					}
+					m = bottom.toFixed(0) + "px " + dx.toFixed(0) + "px";
+					if (m !== p.lastBubble) { p.lastBubble = m; p.bubble.style.bottom = bottom.toFixed(0) + "px"; p.bubble.style.marginLeft = dx.toFixed(0) + "px"; }
 				}
 				if (p.state === "asleep") {
-					if (p.settle > 0 && p.settle - dt <= 0) {
-						p.zzz.style.left = (B.ox * S + p.face * (K.headX + 8) * S).toFixed(0) + "px";
+					if (p.placeZ || p.settle > 0 && p.settle - dt <= 0) {
+						p.placeZ = false;
+						p.zzz.style.left = (B.ox * S + f * (K.headX + 8) * S).toFixed(0) + "px";
 						p.zzz.style.bottom = (k - 10 * S).toFixed(0) + "px";
 					}
 					p.settle -= dt;
@@ -1201,12 +1369,55 @@
 			}
 			function kick() { calmAll = false; if (!running && alive) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
 
+			// An explicit scene hide still applies when the other automatic OBS reactions are off.
+			function sceneHides() {
+				var hides = SSO.petEvents.rules(c).filter(function (r) {
+					return r.event === "obsSceneChanged" && r.action === "hide" && String(r.filter || "").trim();
+				});
+				if (!c.scenerules && !hides.length) return;
+				function apply(sc) {
+					if (!alive || !sc || !sc.name) return;
+					var name = String(sc.name).toLowerCase(), rule = sceneRule(name, true);
+					pets.forEach(function (p, i) {
+						var hidden = rule && rule.act === "hide" || hides.some(function (r) {
+							return (!r.target || pets.length < 2 || Number(r.target) === i + 1) && name.indexOf(String(r.filter).trim().toLowerCase()) !== -1;
+						});
+						if (hidden && !p.sceneHidden) {
+							// A pet hidden by OBS must not leave its partner waiting for a cancelled cue.
+							[p.currentCue].concat(p.cues).forEach(function (cue) {
+								if (!cue || !cue.shared) return;
+								cue.shared = false;
+								cue.speaker = other(p);
+							});
+							p.currentCue = null;
+							p.cues = [];
+							if (p.state !== "asleep" || p.co) {
+								act(p, null);
+								p.locked = p.customBubble = p.talking = false;
+								p.bubble.classList.remove("on");
+								p.x = homeX(p);
+								setBox(p, c.bed === "box" && !i);
+								p.rig.alt = p.inBox ? boxLift : 0;
+								R.pose(p.rig, p.inBox ? "loaf" : "sleep", { eo: 0 }, true);
+								p.state = "asleep";
+								setNap(p, true);
+							}
+						}
+						p.sceneHidden = hidden;
+						p.pos.style.visibility = hidden ? "hidden" : "";
+					});
+				}
+				SSO.onCleanup(root, SSO.obs.on("obsSceneChanged", apply));
+				if (ctx.replayScene) apply(ctx.replayScene);
+				else SSO.obs.scene(apply);
+			}
+
 			// ----- start -----
-			makePet(c.animal, c.coat, c.hat, c.home / 100, c.name);
-			if (c.animal2) { makePet(c.animal2, c.coat2, c.hat2, Math.max(0, c.home / 100 - 0.18), ""); }
+			makePet(c.animal, c.coat, c.hat, c.name);
+			if (c.animal2) { makePet(c.animal2, c.coat2, c.hat2, ""); }
 			if (toy) { placeToy(); }
 			pets.forEach(function (p, i) {
-				if (c.sleepy) {
+				if (eventMode || c.sleepy) {
 					if (c.bed === "box" && i === 0) { setBox(p, true); p.rig.alt = boxLift; R.pose(p.rig, "loaf", { eo: 0, ea: 0.3, ny: -6 }, true); }
 					else { R.pose(p.rig, "sleep", null, true); }
 					p.state = "asleep"; setNap(p, true);
@@ -1216,11 +1427,15 @@
 			});
 			kick();
 
-			var everyMs = c.every > 0 ? c.every * 60000 : 0;
+			if (eventMode) {
+				sceneHides();
+				SSO.petEvents.bind(root, c, ctx, respond);
+			}
+			var everyMs = !eventMode && c.every > 0 ? c.every * 60000 : 0;
 			if (preview) { everyMs = 11000; }
 			if (everyMs) { (function again() { later(function () { if (mood === "normal" || mood === "watch") { wakeAll(""); } again(); }, everyMs); })(); }
 			later(function () { if (preview) { wakeAll(""); } }, 900);
-			if (c.flies) {
+			if (!eventMode && c.flies) {
 				(function again() {
 					later(function () {
 						var awake = pets.filter(function (p) { return p.state === "awake"; }), asleep = pets.filter(function (p) { return p.state === "asleep"; }), p;
@@ -1235,13 +1450,13 @@
 			}
 			// hours live
 			var saved = parseInt(SSO.store.get("pets:live"), 10) || 0;
-			SSO.obs.status(function (st) {
+			if (!eventMode) SSO.obs.status(function (st) {
 				if (!alive || !st) { return; }
 				if (st.streaming) { liveSince = saved && Date.now() - saved < 86400000 ? saved : Date.now(); lastHour = Math.floor((Date.now() - liveSince) / 3600000); SSO.store.set("pets:live", String(liveSince)); }
 				else { SSO.store.remove("pets:live"); }
 				if (st.virtualcam) { pets.forEach(function (p) { p.rig.shades = true; }); kick(); }
 			});
-			if (c.milestones) {
+			if (!eventMode && c.milestones) {
 				(function again() {
 					later(function () {
 						var h = liveSince ? Math.floor((Date.now() - liveSince) / 3600000) : 0;
@@ -1251,12 +1466,13 @@
 				})();
 			}
 			// start in the right mood for the scene that is already showing
-			SSO.obs.scene(function (sc) { if (alive && sc && sc.name && sceneRule(sc.name)) { onScene(sc.name, true); } });
+			if (!eventMode) SSO.obs.scene(function (sc) { if (alive && sc && sc.name && sceneRule(sc.name)) { onScene(sc.name, true); } });
 
 			function resize() {
 				placeTags();
 				line.innerHTML = lineSVG(c.line, c.linecolor, W());
 				placeBed();
+				pets.forEach(function (p) { if (eventMode && p.talking) p.bubbleWidth = p.bubble.offsetWidth; });
 				pets.forEach(function (p) { if (p.state !== "hidden") { p.x = p.state === "asleep" ? (p.inBox ? bedX : homeX(p)) : clampX(p.x); } p.settle = Math.max(p.settle, 0.2); });
 				if (toy) { toy.x = clamp(toy.x, toy.w / 2, W() - toy.w / 2); placeToy(); }
 				kick();

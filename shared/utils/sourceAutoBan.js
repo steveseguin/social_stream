@@ -181,6 +181,53 @@
 
 	window.SSNWordFilter = { compile: compileWords, trackSplitWords: trackSplitWords };
 
+	// Manual controls work independently of Dock sync and the automatic word list.
+	window.bindSourceModeration = function (getContext, moderate) {
+		const panel = document.getElementById("manual-moderation");
+		if (!panel) return;
+		const name = panel.querySelector("#mod-username");
+		const time = panel.querySelector('input[type="number"]');
+		const reason = panel.querySelector("#mod-reason");
+		const status = panel.querySelector("#mod-status");
+		const fields = panel.querySelectorAll("input,button");
+		let context, busy = false;
+		function refresh() {
+			const next = getContext();
+			if (next !== context) {
+				name.value = status.textContent = "";
+				if (reason) reason.value = "";
+				context = next;
+			}
+			panel.hidden = !context;
+		}
+		panel.addEventListener("click", async function (event) {
+			const button = event.target.closest("button");
+			if (!button || busy || panel.hidden) return;
+			const action = button.id.slice(4);
+			if (!["ban", "timeout", "unban"].includes(action)) return;
+			refresh();
+			if (!context || !name.reportValidity()) return;
+			// A missing duration would turn a timeout into a permanent ban.
+			if (action === "timeout" && !time.reportValidity()) return;
+			const selected = context;
+			busy = true;
+			fields.forEach(field => { field.disabled = true; });
+			status.textContent = "Checking account...";
+			try {
+				const result = await moderate(action, name.value.trim(), time.valueAsNumber, reason ? reason.value.trim() : "");
+				if (selected === getContext()) status.textContent = result;
+			} catch (_) {
+				status.textContent = "Action not confirmed. Check the channel before retrying.";
+			} finally {
+				busy = false;
+				fields.forEach(field => { field.disabled = false; });
+				refresh();
+			}
+		});
+		refresh();
+		return refresh;
+	};
+
 	window.createSourceAutoBan = function (platform, getChannel, log) {
 		var channel = "", key = "", policy = {}, matcher = null, opened = Date.now();
 		var toggle, words, spellings, split, sample, result, saved, tracker;

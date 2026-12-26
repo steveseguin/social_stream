@@ -166,7 +166,7 @@ Support note: these public entries represent source-page/API workflows. They can
 - Pump.fun
 - QuickChannel
 - Restream.io Chat
-- Retake.tv
+- Cabal.live (Retake)
 - Riverside.fm
 - Roll20
 - Rooter

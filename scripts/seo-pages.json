@@ -1,6 +1,6 @@
 {
   "index.html": {
-    "description": "Bring 100+ chat sources together with custom OBS overlays, alerts, text-to-speech and Event Flow automation. Free, open source and yours to customize."
+    "description": "Combine YouTube, Twitch, TikTok, Kick and Facebook Live in one free chat dock. Show messages in OBS, play alerts and read chat aloud."
   },
   "landing.html": {
     "description": "Bring your live chats together with Social Stream Ninja. Get the free app or browser extension for OBS overlays, text-to-speech and stream automation."
@@ -42,7 +42,7 @@
   },
   "docs/supported-sites.html": {
     "title": "Supported Live Chat Platforms - Social Stream Ninja",
-    "description": "Find supported chat platforms and setup instructions for Social Stream Ninja, including YouTube, Twitch, TikTok, Kick, Facebook and more."
+    "description": "Find setup instructions for 100+ sources including YouTube, Twitch, Kick, TikTok, Rumble, Discord, Zoom, Whatnot, Streamlabs and StreamElements."
   },
   "docs/templates.html": {
     "title": "Chat Overlay Templates and Custom Skins - Social Stream Ninja",

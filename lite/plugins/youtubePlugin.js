@@ -33,30 +33,54 @@ function shouldFallbackToLegacyYouTubeAuth(error) {
   return !status || status === 401 || status === 403 || status === 405 || status >= 500;
 }
 
+function youtubeAuthError(message = 'YouTube authentication expired. Please reconnect.') {
+  const error = new Error(message);
+  error.code = 'TOKEN_EXPIRED';
+  return error;
+}
+
 async function postHostedYouTubeAuthJson(path, payload) {
   async function postToBase(baseUrl) {
-    const res = await fetch(`${baseUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const message = data?.error_description || data?.error || 'YouTube token exchange failed.';
-      const error = new Error(message);
-      error.status = res.status;
-      error.payload = data;
-      throw error;
+    const controller = path === '/refresh' ? new AbortController() : null;
+    const timeout = controller && setTimeout(() => controller.abort(), 10000);
+    try {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller?.signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = data?.error_description || data?.error || 'YouTube token exchange failed.';
+        const error = new Error(message);
+        error.status = res.status;
+        error.payload = data;
+        throw error;
+      }
+      return data;
+    } finally {
+      clearTimeout(timeout);
     }
-    return data;
   }
 
   try {
     return await postToBase(AUTH_BASE_URL);
   } catch (error) {
+    if (path === '/refresh' && error.payload?.error === 'invalid_grant') throw error;
     if (AUTH_BASE_URL !== LEGACY_AUTH_BASE_URL && shouldFallbackToLegacyYouTubeAuth(error)) {
-      console.warn('YouTube SSO bridge failed; falling back to legacy ytauth bridge.', error);
-      return postToBase(LEGACY_AUTH_BASE_URL);
+      console.warn('YouTube SSO bridge failed; falling back to legacy ytauth bridge.', error.status);
+      try {
+        return await postToBase(LEGACY_AUTH_BASE_URL);
+      } catch (fallback) {
+        // A missing legacy route during an outage isn't a rejected refresh token.
+        if (path === '/refresh' && (!error.status || error.status >= 500) &&
+            (fallback.status === 404 || fallback.status === 405)) {
+          const authErrors = ['invalid_grant', 'invalid_client', 'invalid_request', 'unauthorized_client', 'unsupported_grant_type', 'invalid_scope'];
+          if (!authErrors.includes(fallback.payload?.error)) throw error;
+        }
+        throw fallback;
+      }
     }
     throw error;
   }
@@ -113,6 +137,7 @@ export class YoutubePlugin extends BasePlugin {
     this.authButton = null;
 
     this.token = storage.get(TOKEN_KEY, null);
+    this.tokenRefresh = null;
     this.channelInfo = storage.get(CHANNEL_KEY, null);
     this.pollTimer = null;
     this.pollGeneration = 0;
@@ -184,6 +209,14 @@ export class YoutubePlugin extends BasePlugin {
     authButton.className = 'btn';
     authButton.textContent = 'Sign in';
     authButton.setAttribute('aria-label', 'Sign in to YouTube');
+    const notice = document.createElement('div');
+    notice.className = 'source-card__subtext';
+    notice.id = 'youtube-sign-in-terms';
+    notice.innerHTML = 'By signing in, you agree to our <a href="https://socialstream.ninja/TOS.html" target="_blank" rel="noopener noreferrer">Terms</a>, ' +
+      '<a href="https://socialstream.ninja/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and ' +
+      '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube&#39;s Terms</a>.';
+    authButton.setAttribute('aria-describedby', notice.id);
+    this.signInNotice = notice;
     authButton.addEventListener('click', () => this.handleConnect());
 
     const signOut = document.createElement('button');
@@ -203,7 +236,7 @@ export class YoutubePlugin extends BasePlugin {
     actions.appendChild(authButton);
     statusWrap.append(statusLabel, streamLabel, signOut);
 
-    container.append(statusWrap);
+    container.append(statusWrap, notice);
     this.clientIdInput = null;
     this.chatIdInput = null;
     this.statusLabel = statusLabel;
@@ -360,6 +393,7 @@ export class YoutubePlugin extends BasePlugin {
 
     if (this.authButton) {
       this.authButton.hidden = signedIn;
+      this.signInNotice.hidden = signedIn;
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {
@@ -552,21 +586,13 @@ export class YoutubePlugin extends BasePlugin {
     if (!chatId) {
       return false;
     }
-    if (!this.isTokenValid()) {
-      throw new Error('YouTube token expired. Please reconnect.');
-    }
-
-    const headers = {
-      Authorization: `Bearer ${this.token.accessToken}`,
-      Accept: 'application/json'
-    };
     const params = new URLSearchParams({
       part: 'id',
       liveChatId: chatId,
       maxResults: '1'
     });
 
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/liveChat/messages?${params.toString()}`, { headers, signal });
+    const res = await this.fetchYouTube(`https://www.googleapis.com/youtube/v3/liveChat/messages?${params.toString()}`, { signal });
     if (res.ok) {
       return true;
     }
@@ -584,7 +610,7 @@ export class YoutubePlugin extends BasePlugin {
       throw new Error('Start a session before connecting YouTube.');
     }
 
-    if (this.isTokenValid()) {
+    if (this.canUseToken()) {
       this.setupLiveChat();
       return;
     }
@@ -665,18 +691,7 @@ export class YoutubePlugin extends BasePlugin {
       refreshToken: null
     };
 
-    storage.set(TOKEN_KEY, tokenData);
-    this.token = tokenData;
-    this.refreshSubscriberCapability(tokenData, { force: true });
-    this.refreshStatus();
-
-    if (this.messenger.getSessionId()) {
-      this.setState('connecting');
-      this.log('Authorization successful. Connecting to live chat...');
-      this.setupLiveChat();
-    } else {
-      this.log('Authorization successful. Start a session and press Connect when ready.');
-    }
+    this.finishSignIn(tokenData);
   }
 
   async completeAuthorizationCodeFlow(params) {
@@ -689,11 +704,12 @@ export class YoutubePlugin extends BasePlugin {
 
     const storedState = storage.get(STATE_KEY, null);
     if (!storedState || storedState !== state) {
-      storage.remove(STATE_KEY);
       throw new Error('OAuth state mismatch for YouTube.');
     }
 
-    storage.remove(STATE_KEY);
+    // Consume the callback once. A new sign-in or sign-out cancels this exchange
+    // even if it happens in another Lite dock while the server is responding.
+    storage.set(STATE_KEY, { exchanging: state });
 
     const storedRedirect = storage.get(REDIRECT_KEY, null);
     storage.remove(REDIRECT_KEY);
@@ -706,8 +722,13 @@ export class YoutubePlugin extends BasePlugin {
         code,
         redirect_uri: redirectUrl
       });
+      if (storage.get(STATE_KEY)?.exchanging !== state) {
+        throw new Error('YouTube sign-in changed. Reload this page to reconnect.');
+      }
     } catch (err) {
       throw new Error(err?.message || 'Failed to exchange YouTube authorization code.');
+    } finally {
+      if (storage.get(STATE_KEY)?.exchanging === state) storage.remove(STATE_KEY);
     }
 
     const expiresIn = parseInt(tokenResponse.expires_in, 10) || 0;
@@ -727,6 +748,15 @@ export class YoutubePlugin extends BasePlugin {
       expiresAt: expiresIn ? Date.now() + Math.max((expiresIn - 60) * 1000, 0) : null
     };
 
+    this.finishSignIn(tokenData);
+  }
+
+  finishSignIn(tokenData) {
+    // An interactive login can change channels. Keep explicit chat selections,
+    // but discover the signed-in channel's broadcast again.
+    this.channelInfo = null;
+    storage.remove(CHANNEL_KEY);
+    if (this.chatIdSource === 'auto') this.clearStoredLiveChatId({ silent: true });
     storage.set(TOKEN_KEY, tokenData);
     this.token = tokenData;
     this.refreshSubscriberCapability(tokenData, { force: true });
@@ -763,8 +793,125 @@ export class YoutubePlugin extends BasePlugin {
     return this.token && !this.isTokenExpired();
   }
 
+  canUseToken() {
+    return this.isTokenValid() || Boolean(this.token?.refreshToken && !this.token.requiresSignIn);
+  }
+
+  markSignInExpired(token, message) {
+    // Keep the saved credentials available for Clear saved sign-in and revocation.
+    token.expiresAt = 0;
+    token.requiresSignIn = true;
+    const saved = storage.get(TOKEN_KEY);
+    if (saved && saved.accessToken === token.accessToken && saved.refreshToken === token.refreshToken) {
+      storage.set(TOKEN_KEY, token);
+    }
+    this.refreshStatus();
+    return youtubeAuthError(message);
+  }
+
+  async refreshAccessToken({ optional = false } = {}) {
+    const token = this.token;
+    const generation = this.pollGeneration;
+    if (!token?.refreshToken || token.requiresSignIn) throw youtubeAuthError();
+
+    const request = this.tokenRefresh || this.renewToken(token);
+    this.tokenRefresh = request;
+    try {
+      await request;
+    } catch (error) {
+      // Chat and subscriber checks share the request, but only chat can reject
+      // an access token that hasn't expired yet.
+      if (error.renewalRejected && token === this.token && generation === this.pollGeneration &&
+          (!optional || !this.isTokenValid())) {
+        throw this.markSignInExpired(token, error.message);
+      }
+      throw error;
+    } finally {
+      if (this.tokenRefresh === request) this.tokenRefresh = null;
+    }
+  }
+
+  async renewToken(token) {
+    const generation = this.pollGeneration;
+    // Another dock may have refreshed, signed out or switched Google accounts.
+    const useSavedToken = () => {
+      const saved = storage.get(TOKEN_KEY);
+      if (generation === this.pollGeneration && this.token === token &&
+          saved?.refreshToken === token.refreshToken && !saved.requiresSignIn) {
+        if (saved.accessToken === token.accessToken) return false;
+        if (saved.accessToken) {
+          Object.assign(token, saved);
+          // A sleeping dock may outlive another dock's replacement token.
+          if (!(token.expiresAt > Date.now())) return false;
+          this.refreshStatus();
+          return true;
+        }
+      }
+      throw youtubeAuthError('YouTube sign-in changed. Reload this page to reconnect.');
+    };
+    if (useSavedToken()) return;
+
+    let data;
+    try {
+      data = await postHostedYouTubeAuthJson('/refresh', {
+        refresh_token: token.refreshToken,
+        client_id: storage.get(CLIENT_ID_KEY, '') || DEFAULT_CLIENT_ID
+      });
+    } catch (error) {
+      if (useSavedToken()) return;
+      const status = error.status;
+      const invalidGrant = error.payload?.error === 'invalid_grant';
+      if (invalidGrant || (status && status !== 408 && status !== 429 && status < 500 &&
+          !['temporarily_unavailable', 'server_error'].includes(error.payload?.error))) {
+        const rejection = youtubeAuthError(invalidGrant ? undefined : 'Could not renew the YouTube sign-in. Please reconnect.');
+        rejection.renewalRejected = true;
+        throw rejection;
+      }
+    }
+    if (useSavedToken()) return;
+    const expiresIn = parseInt(data?.expires_in, 10);
+    if (!data?.access_token || !(expiresIn > 0)) {
+      const error = new Error('YouTube sign-in temporarily unavailable.');
+      error.code = 'YOUTUBE_REFRESH_RETRY';
+      throw error;
+    }
+    token.accessToken = data.access_token;
+    token.refreshToken = data.refresh_token || token.refreshToken;
+    token.scope = data.scope || token.scope;
+    token.tokenType = data.token_type || token.tokenType;
+    token.expiresAt = Date.now() + Math.max(expiresIn - 60, 0) * 1000;
+    storage.set(TOKEN_KEY, token);
+    this.refreshStatus();
+  }
+
+  async fetchYouTube(url, { optional = false, ...options } = {}) {
+    const token = this.token;
+    const generation = this.pollGeneration;
+    const current = () => token === this.token && generation === this.pollGeneration && !options.signal?.aborted;
+    const send = () => fetch(url, {
+      ...options,
+      headers: { Accept: 'application/json', ...options.headers, Authorization: `Bearer ${token.accessToken}` }
+    });
+    // expiresAt already includes a one-minute margin. Share renewal with subscriber checks.
+    const expired = !this.isTokenValid();
+    if (expired) await this.refreshAccessToken();
+    if (!current()) throw youtubeAuthError();
+    const sent = token.accessToken;
+    let response = await send();
+    if (response.status === 401 && current() && !expired && token.refreshToken) {
+      if (sent === token.accessToken) await this.refreshAccessToken({ optional });
+      if (!current()) throw youtubeAuthError();
+      response = await send();
+    }
+    // A subscriber lookup alone must never invalidate a working chat connection.
+    if (response.status === 401 && current() && !optional) throw this.markSignInExpired(token);
+    return response;
+  }
+
   signOut() {
     this.disable();
+    storage.remove(STATE_KEY);
+    storage.remove(REDIRECT_KEY);
     storage.remove(PINNED_ID_KEY);
     this.manualId = '';
     if (this.chatIdInput) this.chatIdInput.value = '';
@@ -835,6 +982,11 @@ export class YoutubePlugin extends BasePlugin {
       this.startSubscriberWatcher();
     } catch (err) {
       if (discovery.signal.aborted) return;
+      if (err.code === 'YOUTUBE_REFRESH_RETRY') {
+        this.discoveryTimer = setTimeout(() => this.setupLiveChat(unavailableChatId), this.waitDelay);
+        this.waitDelay = Math.min(this.waitDelay * 2, 60000);
+        return;
+      }
       if (err.code === 'VIDEO_HAS_NO_LIVE_CHAT') {
         this.waitForBroadcast(unavailableChatId);
         return;
@@ -844,17 +996,8 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   async getLiveChatIdFromVideoId(videoId, signal) {
-    if (!this.isTokenValid()) {
-      throw new Error('YouTube token expired. Please reconnect.');
-    }
-
-    const headers = {
-      Authorization: `Bearer ${this.token.accessToken}`,
-      Accept: 'application/json'
-    };
-
     // Fetch video details to get the live chat ID
-    const videoRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=${encodeURIComponent(videoId)}`, { headers, signal });
+    const videoRes = await this.fetchYouTube(`https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=${encodeURIComponent(videoId)}`, { signal });
     if (!videoRes.ok) {
       const errBody = await videoRes.json().catch(() => ({}));
       throw this.createApiError(errBody, videoRes.status, 'videos');
@@ -966,16 +1109,7 @@ export class YoutubePlugin extends BasePlugin {
       }
     }
 
-    if (!this.isTokenValid()) {
-      throw new Error('YouTube token expired. Please reconnect.');
-    }
-
-    const headers = {
-      Authorization: `Bearer ${this.token.accessToken}`,
-      Accept: 'application/json'
-    };
-
-    const broadcastRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&mine=true', { headers, signal });
+    const broadcastRes = await this.fetchYouTube('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&mine=true', { signal });
     if (!broadcastRes.ok) {
       const errBody = await broadcastRes.json().catch(() => ({}));
       throw this.createApiError(errBody, broadcastRes.status, 'liveBroadcasts');
@@ -1030,6 +1164,7 @@ export class YoutubePlugin extends BasePlugin {
 
   stopListening() {
     this.pollGeneration++;
+    this.tokenRefresh = null;
     if (this.pollTimer) {
       window.clearTimeout(this.pollTimer);
       this.pollTimer = null;
@@ -1041,7 +1176,11 @@ export class YoutubePlugin extends BasePlugin {
     if (this.state !== 'connected') {
       return;
     }
-    if (!this.isTokenValid()) {
+    if (!this.canUseToken()) {
+      if (this.token?.requiresSignIn) {
+        this.reportError(youtubeAuthError());
+        return;
+      }
       this.setState('idle');
       this.log('YouTube token expired during polling.');
       return;
@@ -1062,16 +1201,7 @@ export class YoutubePlugin extends BasePlugin {
         params.set('pageToken', this.nextPageToken);
       }
 
-      const res = await fetch(`https://www.googleapis.com/youtube/v3/liveChat/messages?${params.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${this.token.accessToken}`,
-          Accept: 'application/json'
-        }
-      });
-
-      if (res.status === 401) {
-        throw new Error('YouTube authentication expired. Please reconnect.');
-      }
+      const res = await this.fetchYouTube(`https://www.googleapis.com/youtube/v3/liveChat/messages?${params.toString()}`);
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -1100,6 +1230,10 @@ export class YoutubePlugin extends BasePlugin {
       }
     } catch (err) {
       if (generation !== this.pollGeneration) {
+        return;
+      }
+      if (err.code === 'YOUTUBE_REFRESH_RETRY') {
+        this.pollTimer = window.setTimeout(() => this.pollChat(), Math.max(this.pollInterval, 15000));
         return;
       }
       if (this.isLiveChatInactiveError(err) && this.beginLiveChatRecovery({ reason: err })) {
@@ -1228,6 +1362,10 @@ export class YoutubePlugin extends BasePlugin {
       }
       if (membershipInfo.event) {
         message.event = membershipInfo.event;
+      }
+      // Only publish an explicit count. The display label defaults to one when YouTube omits it.
+      if (membershipInfo.membershipGiftCount && Number(snippet.membershipGiftingDetails?.giftMembershipsCount) > 0) {
+        message.giftCount = membershipInfo.membershipGiftCount;
       }
       if (membershipInfo.previewText) {
         message.previewText = membershipInfo.previewText;
@@ -1793,29 +1931,18 @@ export class YoutubePlugin extends BasePlugin {
     if (this.state !== 'connected') {
       return;
     }
-    if (!this.isTokenValid()) {
+    if (!this.canUseToken()) {
       return;
     }
 
     const token = this.token;
-    const headers = {
-      Authorization: `Bearer ${this.token.accessToken}`,
-      Accept: 'application/json'
-    };
-
     const params = new URLSearchParams({
       part: 'snippet,subscriberSnippet',
       myRecentSubscribers: 'true',
       maxResults: '50'
     });
 
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/subscriptions?${params.toString()}`, {
-      headers
-    });
-
-    if (res.status === 401) {
-      throw new Error('YouTube authentication expired while checking subscribers.');
-    }
+    const res = await this.fetchYouTube(`https://www.googleapis.com/youtube/v3/subscriptions?${params.toString()}`, { optional: true });
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
@@ -2072,6 +2199,8 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   shouldAutoConnect() {
-    return super.shouldAutoConnect() && this.isTokenValid();
+    if (!super.shouldAutoConnect() || !this.canUseToken()) return false;
+    // Let the OAuth callback select the account before starting any saved login.
+    return !/[?&#]state=youtube(%3A|:)/i.test(window.location.href);
   }
 }

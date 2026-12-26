@@ -38,7 +38,7 @@
 	function begin(id, host, o, colour) {
 		var live = null, gone = false, drop = null;
 		drop = PX.need(id, function (def) {
-			if (!gone) { live = PX.start(def, host, { speed: o.speed, life: o.life }); }
+			if (!gone) { live = PX.start(def, host, { speed: o.speed, life: o.life, puppy: o.puppy }); }
 		}, function () {
 			if (!gone) { host.style.background = "#" + colour; }
 		});
@@ -60,12 +60,17 @@
 			{ key: "speed", label: "Animation speed (0 = a still picture)", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 }
 		],
 		presets: LIST.map(function (s) { return { name: s[1], tags: ["pixel-art", "cozy", "retro"].concat(s[4] || []), values: { scene: s[0] } }; }),
-		render: function (root, c) {
+		render: function (root, c, ctx) {
 			var host = document.createElement("div"), ok = false, i;
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
 			for (i = 0; i < LIST.length; i++) { if (LIST[i][0] === c.scene) { ok = true; } }
-			SSO.startEngine("px-" + (ok ? c.scene : LIST[0][0]), host, { speed: c.speed, life: c.life });
+			var options = { speed: c.speed, life: c.life };
+			if (c.scene === "flamingo" && c.wake) {
+				options.puppy = { drink: false };
+				SSO.petEvents.bind(root, c, ctx, function () { options.puppy.drink = true; });
+			}
+			SSO.startEngine("px-" + (ok ? c.scene : LIST[0][0]), host, options);
 		}
 	});
 })();

@@ -171,6 +171,9 @@ html.gallery-site { scroll-padding-top: var(--gallery-inset, 110px); }
 .edit-swatch button { padding: 2px 6px; font-size: 17px; line-height: 1.2; }
 .edit-swatch .edit-color input { width: 36px; }
 .edit-swatch.theme-color input::-webkit-color-swatch { background: linear-gradient(135deg, transparent 46%, currentColor 47% 53%, transparent 54%) var(--panel) !important; }
+.edit-group .name-color-picker { grid-column:1 / -1; }
+.name-color-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:6px; }
+.name-color-controls input[type="color"] { width:38px; height:34px; padding:2px; }
 .edit-group .edit-time { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
 .edit-group .edit-time input { width: calc(50% - 6px); }
 .edit-times { display: flex; gap: 4px; align-self: end; grid-column: 1 / -1; }

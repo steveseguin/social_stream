@@ -319,8 +319,6 @@ These are active source extraction targets. Start with the high-volume platforms
 - `cohost.html`
 - `cohost-local-qwen-worker.js`
 - `cohost-overlay.html`
-- `message-ai-export.html`
-- `message-ai-export.js`
 - `chatbot.html`
 - `bot.html`
 - `tts.html`

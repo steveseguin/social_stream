@@ -1248,8 +1248,8 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'popout',
 			instructions: `
 				<ul>
-					<li>URL: https://beamstream.gg/*/chat</li>
-					<li>Open https://beamstream.gg/USERNAME/chat (*note the /chat added at the end)</li>
+					<li>Open the chat popout on Beamstream.</li>
+					<li>In the desktop app, paste the popout URL into the Beamstream source. The channel address can differ from the display name.</li>
 				</ul>
 			`
 		},
@@ -1603,14 +1603,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Retake.tv',
+			name: 'Cabal.live (Retake)',
 			icon: 'retake.png',
-			description: 'Web3 live streaming platform.',
+			description: 'Twitch chat on Cabal.live channel pages.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://retake.tv/live/*</li>
-					<li>No pop out needed</li>
+					<li>Open https://cabal.live/CHANNEL. To reply, log in and connect Twitch in the chat panel.</li>
+					<li>Use either Cabal.live or Twitch for the same chat to avoid duplicate messages.</li>
 				</ul>
 			`
 		},
@@ -1637,6 +1637,66 @@ document.addEventListener('DOMContentLoaded', function() {
 					<li>Dashboard popout is supported: https://velora.tv/dashboard/stream/popout?panels=chat%2Cactivity&amp;channel=CHANNEL&amp;layout=vertical</li>
 					<li>OBS chat popout is supported: https://velora.tv/dashboard/stream/popout/CHANNEL/obs-chat</li>
 					<li>Login URL: https://velora.tv/login</li>
+				</ul>
+			`
+		},
+		{
+			name: 'Tango Live',
+			icon: 'tango.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>Open a live stream on tango.me and copy its /stream/ link.</li>
+					<li>Viewer counts need viewer-count capture or hype mode</li>
+				</ul>
+			`
+		},
+		{
+			name: 'Zylfr',
+			icon: 'zylfr.png',
+			description: 'Live streaming platform.',
+			type: 'popout',
+			instructions: `
+				<ul>
+					<li>https://zylfr.online/c/CHANNEL?popout=chat</li>
+					<li>Use the chat popout</li>
+				</ul>
+			`
+		},
+		{
+			name: 'Xive',
+			icon: 'xive.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>https://thexive.com/channel/CHANNEL</li>
+					<li>Keep the channel page open</li>
+				</ul>
+			`
+		},
+		{
+			name: 'S.V.E.R',
+			icon: 'sver.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>https://sver.tv/CHANNEL/chat</li>
+					<li>Use the chat page</li>
+				</ul>
+			`
+		},
+		{
+			name: 'Pogden',
+			icon: 'pogden.png',
+			description: 'Live streaming platform.',
+			type: 'popout',
+			instructions: `
+				<ul>
+					<li>https://www.pogden.com/en/popout/chat/CHANNEL</li>
+					<li>Use the chat popout</li>
 				</ul>
 			`
 		},
@@ -1991,7 +2051,16 @@ document.addEventListener('DOMContentLoaded', function() {
         populateSites(filteredSites);
     }
     
-    // Open site modal
+    // Keep links shareable without adding a history entry for every selection.
+    function updateSiteLink(site) {
+        const url = new URL(location.href);
+        // Preserve ordinary anchors like #siteSearch when the dialog closes.
+        const parts = url.hash.slice(1).split('&').filter(part => part && !part.startsWith('site='));
+        if (site) parts.push('site=' + encodeURIComponent(site.name));
+        url.hash = parts.join('&');
+        if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }
+
     function openSiteModal(site) {
         selectedSite = site;
         showDesktopHelp(site);
@@ -2013,11 +2082,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Show modal
-        if (siteModal.showModal) siteModal.showModal();
+        if (siteModal.showModal && !siteModal.open) siteModal.showModal();
         siteModal.classList.add('show');
         siteModal.scrollTop = 0;
         document.body.style.overflow = 'hidden';
         modalClose.focus();
+        updateSiteLink(site);
     }
     
     // Close modal
@@ -2026,8 +2096,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (siteModal.open) siteModal.close();
         siteModal.classList.remove('show');
         document.body.style.overflow = '';
+        updateSiteLink(null);
     }
     modalClose.addEventListener('click', closeSiteModal);
+    siteModal.addEventListener('cancel', closeSiteModal);
     siteModal.addEventListener('click', (e) => {
         if (e.target === siteModal) closeSiteModal();
     });
@@ -2039,6 +2111,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Initial population of sites
+    function showLinkedSite() {
+        const name = new URLSearchParams(location.hash.slice(1)).get('site');
+        const match = sitesData.find(site => site.name === name);
+        if (match && match !== selectedSite) openSiteModal(match);
+        else if (!match && selectedSite) closeSiteModal();
+    }
+
     populateSites(sitesData);
+    window.addEventListener('hashchange', showLinkedSite);
+    showLinkedSite();
 });

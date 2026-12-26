@@ -1,7 +1,7 @@
 import { DockMessenger } from './utils/dockMessenger.js';
 import { initReader } from './utils/reader.js';
 import { storage } from './utils/storage.js';
-import { randomSessionId, formatTime, safeHtml } from './utils/helpers.js';
+import { randomSessionId, formatTime, safeHtml, checkLiteViewer, liteCaptureCopy } from './utils/helpers.js';
 import { EmoteManager } from './utils/emoteManager.js';
 import { YoutubePlugin } from './plugins/youtubePlugin.js';
 
@@ -197,8 +197,19 @@ const messenger = isStandaloneOverlay ? {
     status.textContent = connected ? 'Connected' : label;
     status.classList.toggle('connected', connected);
   } : null,
-  onMessage: ({ message }) => handleRelayMessage(message)
+  onMessage: ({ message, sessionId, incoming }) => {
+    // Incoming reader chat can come from an older host. Keep deletes behind
+    // pending matches, without checking echoes of our own sends twice.
+    const type = message.delete?.type || message.type;
+    if (!incoming || (type !== 'twitch' && type !== 'kick')) return handleRelayMessage(message);
+    const check = !message.delete && checkLiteViewer(message);
+    incomingChat = incomingChat.then(async () => {
+      const row = liteCaptureCopy(message, await check);
+      if (row && sessionId === messenger.getSessionId()) handleRelayMessage(row);
+    }).catch(() => console.warn('Could not process incoming chat.'));
+  }
 });
+let incomingChat = Promise.resolve();
 const emotes = new EmoteManager();
 let plugins = [];
 
@@ -1970,6 +1981,9 @@ function updateSourceCount() {
 }
 
 function handleSourceStatus({ kind = 'debug', plugin, state }) {
+  if (state === 'connected' && (plugin === 'kick' || plugin === 'twitch')) {
+    globalThis.SSNChatRetention?.refreshIfDue?.();
+  }
   updateSourceCount();
   addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() });
 }

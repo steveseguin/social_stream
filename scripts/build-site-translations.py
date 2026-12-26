@@ -473,17 +473,24 @@ if __name__ == "__main__":
         if args.record_runtime_sources:
             record_runtime_sources(root)
             parser.exit(0, 'Recorded reviewed dynamic text sources.\n')
-        selected = public_pages(root) if args.all_pages else args.pages
+        selected = public_pages(root) if args.all_pages or args.published else args.pages
         languages = args.languages or [args.language]
-        if args.published:
+        publication = root / "translations/site/publish.json"
+        if args.published or (selected and publication.is_file()):
             try:
-                languages = json.loads((root / 'translations/site/publish.json').read_text(encoding='utf-8'))['languages']
-                if not languages or any(language not in LANGUAGES for language in languages):
-                    raise ValueError('Invalid published website language list')
+                config = json.loads(publication.read_text(encoding="utf-8"))
+                if args.published:
+                    languages = config["languages"]
+                    if not languages or any(language not in LANGUAGES for language in languages):
+                        raise ValueError('Invalid published website language list')
+                # Keep each checkout's legal pages out of translations, menus and runtime link rewrites.
+                excluded = {page.casefold() for page in config.get("englishOnly", [])}
+                selected = tuple(page for page in selected if posixpath.normpath(page.replace("\\", "/")).casefold() not in excluded)
+                if not selected:
+                    parser.exit(0, 'Only English pages selected.\n')
             except (ValueError, KeyError, TypeError) as error:
                 translation_problem(f'Cannot read published languages: {error}; publishing English only.', args.allow_english_fallback)
                 languages = []
-            selected = public_pages(root)
         for language in languages:
             build(root, args.check, args.extract, language, selected, bool(selected), args.base_path, args.public, languages, args.allow_english_fallback, args.site_url)
         if args.publish_links or args.published:

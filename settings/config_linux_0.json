@@ -10,7 +10,7 @@
     "signin": { "url": "https://hou.la/login" }
   },
   "global": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "size": {
       "width": 1366,
       "height": 768
@@ -27,46 +27,46 @@
     "mockUserAgentData": {
       "brands": [
         {
-          "brand": "Chromium",
-          "version": "148"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148"
+          "version": "159"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99"
+          "version": "8"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159"
         }
       ],
       "mobile": false,
       "platform": "Linux",
       "fullVersionList": [
         {
-          "brand": "Chromium",
-          "version": "148.0.7778.217"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148.0.7778.217"
+          "version": "159.0.8154.112"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99.0.0.0"
+          "version": "8.0.0.0"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159.0.8154.112"
         }
       ],
       "architecture": "x86",
       "bitness": "64",
       "model": "",
       "platformVersion": "5.15.0",
-      "uaFullVersion": "148.0.7778.217",
+      "uaFullVersion": "159.0.8154.112",
       "wow64": false,
       "enhancedHeaders": true
     }
   },
   "antislave": {
     "signin": {
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "fillMissingOrigin": {
@@ -84,7 +84,7 @@
   },
   "bongacams": {
     "signin": {
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "fillMissingOrigin": {
@@ -103,7 +103,7 @@
   "nicovideo": {
     "signin": {
       "url": "https://account.nicovideo.jp/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "fillMissingOrigin": {
@@ -124,7 +124,7 @@
   "vkvideo": {
     "signin": {
       "url": "https://live.vkvideo.ru/",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "fillMissingOrigin": {
         "pageOrigins": [
           "https://id.vk.ru",
@@ -140,6 +140,9 @@
         "includePopups": true
       }
     }
+  },
+  "pogden": {
+    "websocketMonitoring": "pogden.com/ws/chat/"
   },
   "ebay": {
     "websocketMonitoring": "fanout.ebay.com"
@@ -161,7 +164,7 @@
   "patreon": {
     "signin": {
       "url": "https://patreon.com/",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "size": {
         "width": 1280,
         "height": 720
@@ -182,7 +185,7 @@
     },
     "signin": {
       "url": "https://joystick.tv/login",
-      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "origin": "https://joystick.tv",
@@ -212,7 +215,7 @@
   "restream": {
     "signin": {
       "url": "https://restream.io/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "size": {
         "width": 1280,
         "height": 720
@@ -224,7 +227,7 @@
   "loco": {
     "signin": {
       "url": "https://dashboard.loco.com/dashboard/stream",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "origin": "https://loco.com",
@@ -240,7 +243,7 @@
     "referrer": "https://loco.com/"
   },
   "tiktok": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "preload": "none",
     "enforceSigninCSP": false,
     "origin": "https://www.tiktok.com",
@@ -265,7 +268,7 @@
     }
   },
   "chatgpt": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "signin": {
       "url": "https://auth.openai.com/log-in",
       "userAgent": "Chrome",
@@ -288,11 +291,11 @@
   "favorited": {
     "signin": {
       "url": "https://studio.favorited.com/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
     }
   },
   "instagram": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "origin": "https://www.instagram.com",
     "referrer": "https://www.instagram.com/",
     "signin": {
@@ -308,7 +311,7 @@
     }
   },
   "instagramlive": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "origin": "https://www.instagram.com",
     "referrer": "https://www.instagram.com/",
     "signin": {
@@ -324,10 +327,10 @@
     }
   },
   "facebook": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "signin": {
       "url": "https://www.facebook.com",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "size": {
         "width": 1920,
         "height": 1080
@@ -345,7 +348,7 @@
     "referrer": "https://www.facebook.com/"
   },
   "youtube": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "signin": {
       "url": "https://youtube.com/",
       "userAgent": "Chrome"
@@ -360,7 +363,7 @@
     }
   },
   "youtubeshorts": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "signin": {
       "url": "https://youtube.com/",
       "userAgent": "Chrome"
@@ -375,49 +378,49 @@
     }
   },
   "rumble": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "mockUserAgentData": {
       "brands": [
         {
-          "brand": "Chromium",
-          "version": "148"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148"
+          "version": "159"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99"
+          "version": "8"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159"
         }
       ],
       "mobile": false,
       "platform": "Linux",
       "fullVersionList": [
         {
-          "brand": "Chromium",
-          "version": "148.0.7778.217"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148.0.7778.217"
+          "version": "159.0.8154.112"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99.0.0.0"
+          "version": "8.0.0.0"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159.0.8154.112"
         }
       ],
       "architecture": "x86",
       "bitness": "64",
       "model": "",
       "platformVersion": "5.15.0",
-      "uaFullVersion": "148.0.7778.217",
+      "uaFullVersion": "159.0.8154.112",
       "wow64": false,
       "enhancedHeaders": true
     },
     "signin": {
       "url": "https://rumble.com/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "mock",
       "enforceSigninCSP": false
     }
@@ -441,7 +444,7 @@
     "signin": {
       "preload": "none",
       "enforceSigninCSP": false,
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
     }
   },
   "arena": {
@@ -488,43 +491,43 @@
     "websocketMonitoring": true,
     "signin": {
       "url": "https://kick.com",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "mockUserAgentData": {
         "brands": [
           {
-            "brand": "Not=A?Brand",
-            "version": "99"
+            "brand": "Google Chrome",
+            "version": "159"
           },
           {
-            "brand": "Google Chrome",
-            "version": "151"
+            "brand": "Not/A)Brand",
+            "version": "8"
           },
           {
             "brand": "Chromium",
-            "version": "151"
+            "version": "159"
           }
         ],
         "mobile": false,
         "platform": "Linux",
         "fullVersionList": [
           {
-            "brand": "Not=A?Brand",
-            "version": "99.0.0.0"
+            "brand": "Google Chrome",
+            "version": "159.0.8154.112"
           },
           {
-            "brand": "Google Chrome",
-            "version": "151.0.7922.77"
+            "brand": "Not/A)Brand",
+            "version": "8.0.0.0"
           },
           {
             "brand": "Chromium",
-            "version": "151.0.7922.77"
+            "version": "159.0.8154.112"
           }
         ],
         "architecture": "x86",
         "bitness": "64",
         "model": "",
         "platformVersion": "5.15.0",
-        "uaFullVersion": "151.0.7922.77",
+        "uaFullVersion": "159.0.8154.112",
         "wow64": false,
         "enhancedHeaders": true
       },
@@ -543,7 +546,7 @@
   "parti": {
     "signin": {
       "url": "https://parti.com/",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "allowPopups": true,
@@ -558,50 +561,50 @@
   "discord": {
     "signin": {
       "url": "https://discord.com/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "mockUserAgentData": null,
       "preload": "none",
       "enforceSigninCSP": false
     }
   },
   "twitch": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "mockUserAgentData": {
       "brands": [
         {
-          "brand": "Chromium",
-          "version": "148"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148"
+          "version": "159"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99"
+          "version": "8"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159"
         }
       ],
       "mobile": false,
       "platform": "Linux",
       "fullVersionList": [
         {
-          "brand": "Chromium",
-          "version": "148.0.7778.217"
-        },
-        {
           "brand": "Google Chrome",
-          "version": "148.0.7778.217"
+          "version": "159.0.8154.112"
         },
         {
           "brand": "Not/A)Brand",
-          "version": "99.0.0.0"
+          "version": "8.0.0.0"
+        },
+        {
+          "brand": "Chromium",
+          "version": "159.0.8154.112"
         }
       ],
       "architecture": "x86",
       "bitness": "64",
       "model": "",
       "platformVersion": "5.15.0",
-      "uaFullVersion": "148.0.7778.217",
+      "uaFullVersion": "159.0.8154.112",
       "wow64": false,
       "enhancedHeaders": true
     },
@@ -610,43 +613,43 @@
     "signin": {
       "chrome": true,
       "url": "https://twitch.tv/",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "mockUserAgentData": {
         "brands": [
           {
-            "brand": "Not=A?Brand",
-            "version": "99"
+            "brand": "Google Chrome",
+            "version": "159"
           },
           {
-            "brand": "Google Chrome",
-            "version": "151"
+            "brand": "Not/A)Brand",
+            "version": "8"
           },
           {
             "brand": "Chromium",
-            "version": "151"
+            "version": "159"
           }
         ],
         "mobile": false,
         "platform": "Linux",
         "fullVersionList": [
           {
-            "brand": "Not=A?Brand",
-            "version": "99.0.0.0"
+            "brand": "Google Chrome",
+            "version": "159.0.8154.112"
           },
           {
-            "brand": "Google Chrome",
-            "version": "151.0.7922.77"
+            "brand": "Not/A)Brand",
+            "version": "8.0.0.0"
           },
           {
             "brand": "Chromium",
-            "version": "151.0.7922.77"
+            "version": "159.0.8154.112"
           }
         ],
         "architecture": "x86",
         "bitness": "64",
         "model": "",
         "platformVersion": "5.15.0",
-        "uaFullVersion": "151.0.7922.77",
+        "uaFullVersion": "159.0.8154.112",
         "wow64": false,
         "enhancedHeaders": true
       },
@@ -673,7 +676,7 @@
       "telegramk": {
         "signin": {
           "url": "https://web.telegram.org/k/",
-          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
         }
       }
     }
@@ -684,13 +687,13 @@
       "telegram": {
         "signin": {
           "url": "https://web.telegram.org/k/",
-          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
         }
       }
     }
   },
   "zoom": {
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
     "size": {
       "width": 1280,
       "height": 720
@@ -707,7 +710,7 @@
     "wss": {
       "Origin": "https://live.bilibili.com",
       "Referer": "https://live.bilibili.com/",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "webSecurity": false,
       "size": {
         "width": 860,
@@ -718,7 +721,7 @@
   "x": {
     "signin": {
       "url": "https://x.com/i/flow/login",
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "googleOAuthCompatibility": true,
@@ -730,7 +733,7 @@
     "referrer": "https://www.mixcloud.com/",
     "signin": {
       "url": "https://www.mixcloud.com/login/",
-      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "none",
       "enforceSigninCSP": false,
       "origin": "https://www.mixcloud.com",
@@ -749,7 +752,7 @@
     "signin": {
       "url": "https://arena.social/",
       "enforceSigninCSP": false,
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "preload": "kasada",
       "monitorAntiBot": false,
       "useSystemBrowser": false,

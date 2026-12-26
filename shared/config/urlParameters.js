@@ -308,6 +308,24 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Deterministically generates every username color, overriding supplied colors"
           },
           {
+            "key": "namecolors",
+            "displayName": "namecolors",
+            "aliases": [
+              "namecolors"
+            ],
+            "values": "platform rules",
+            "description": "Override name colors per platform, e.g. kick:53fc18,youtube:all,twitch:missing. Use six hex digits, all to generate every color, or missing to fill in missing colors."
+          },
+          {
+            "key": "avoidcolors",
+            "displayName": "avoidcolors",
+            "aliases": [
+              "avoidcolors"
+            ],
+            "values": "hex colors",
+            "description": "Skip nearby hues when generating name colors, e.g. ff00ff,9147ff. Supplied and fixed colors are unchanged."
+          },
+          {
             "key": "fontcolor",
             "displayName": "fontcolor",
             "aliases": [

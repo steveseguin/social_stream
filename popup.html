@@ -5660,6 +5660,14 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                     <input type="color" aria-labelledby="dock_name_color_label" data-color="dock_name_color" id="dock_name_color_palette" class="colorPicker" />
                                 </div>
+                                <details class="name-color-picker popup-settings-panel popup-subsection" data-search-row data-search-label="Name colors by platform" data-keywords="custom username colors by source YouTube Twitch Kick Discord TikTok random fallback">
+                                    <summary>Name colors by platform</summary>
+                                    <input type="text" id="dock-platform-colors" data-textparam1="namecolors" hidden>
+                                </details>
+                                <div class="textInputContainer" title="Skip these colors and nearby shades when generating names. Enter hex colors separated by commas." data-keywords="chroma key exclude pink purple">
+                                    <input type="text" id="dock-avoid-colors" class="textInput instant" data-textparam1="avoidcolors" autocomplete="off" placeholder="ff00ff, 9147ff" maxlength="96" />
+                                    <label for="dock-avoid-colors">Colors to avoid (hex)</label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -8885,7 +8893,7 @@ details.wrapper[open] > .collapsible-text {
                                 <div>
                                     <span><a href="https://socialstream.ninja/docs/first-time-chatters.html" target="_blank" class="lightblue">First-time and returning chatters guide</a></span>
                                 </div>
-								<div title="Override's the database 30-day storage limits">
+								<div title="Keep local history beyond 30 days. YouTube API messages still expire after 30 days.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="unlimitedDB" />
                                         <span class="slider round"></span>
@@ -13343,12 +13351,12 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div>
                                     <label class="switch">
-                                        <input type="checkbox" data-param4="opacity" aria-label="Enable page opacity" />
+                                        <input type="checkbox" data-param4="pageopacity" aria-label="Enable page opacity" />
                                         <span class="slider round"></span>
                                     </label>
                                     <span>
                                         👻 Page opacity
-                                        <input type="range" id="hype-opacity-range" aria-label="Page opacity" min="0" max="1" step="0.05" value="0.3" style="width: 150px;" data-numbersetting4="opacity" data-range-display="hype-opacity-display" />
+                                        <input type="range" id="hype-opacity-range" aria-label="Page opacity" min="0" max="1" step="0.05" value="0.3" style="width: 150px;" data-numbersetting4="pageopacity" data-range-display="hype-opacity-display" />
                                         <span class="range-value" id="hype-opacity-display">0.30</span>
                                     </span>
                                 </div>
@@ -13888,7 +13896,7 @@ details.wrapper[open] > .collapsible-text {
 				<input type="checkbox" id="help-tipjar" class="link-help-toggle">
 				<div class="link-help-content">
 					<strong>Track donations or build a mixed supporter goal.</strong>
-					<p>Normal mode counts donations and paid messages. Enable Hype Cup scoring to also count memberships and subscriptions.</p>
+					<p>Use Subscription values for a money goal with estimated subs, or Hype Cup Scoring for points.</p>
 					<ul>
 						<li>Running total of all donations</li>
 						<li>Optional count goals for Super Chats and Super Stickers</li>
@@ -14205,6 +14213,58 @@ details.wrapper[open] > .collapsible-text {
                                     </select>
                                     <small style="display: block; opacity: 0.8;">Count goals take priority over Hype scoring. The follower and sub options add 1 per new supporter and ignore donations; YouTube subscribers need the YouTube API source and a public subscription.</small>
                                 </div>
+                                <details id="tipjar-sub-values" class="options popup-subsection popup-settings-panel">
+                                    <summary><span class="popup-control-icon" aria-hidden="true">⭐</span>Subscription values (USD)</summary>
+                                    <div title="Add Twitch subs and YouTube memberships to Total donation value. Leave Hype Cup off and both donation filters on All. Enter 0 to skip a tier.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="subvalues" aria-labelledby="tipjar-subvalues-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-subvalues-label"><span class="popup-control-icon" aria-hidden="true">💵</span>Include estimated sub values</span>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier1" class="textInput" data-optionparam12="twitchtier1" min="0" step="0.01" placeholder="4.99" title="Also used when Twitch omits the tier." />
+                                        <label for="tipjar-twitchtier1">Twitch Tier 1 / Prime</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier2" class="textInput" data-optionparam12="twitchtier2" min="0" step="0.01" placeholder="9.99" title="USD per Tier 2 sub." />
+                                        <label for="tipjar-twitchtier2">Twitch Tier 2</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-twitchtier3" class="textInput" data-optionparam12="twitchtier3" min="0" step="0.01" placeholder="24.99" title="USD per Tier 3 sub." />
+                                        <label for="tipjar-twitchtier3">Twitch Tier 3</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="tipjar-ytmember" class="textInput" data-optionparam12="ytmember" min="0" step="0.01" placeholder="4.99" title="Used when the level is missing or has no price below." />
+                                        <label for="tipjar-ytmember">YouTube default</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <textarea id="tipjar-ytlevels" class="textInput" data-textparam12="ytlevels" rows="2" placeholder="Silver=5&#10;Gold=10" title="One level per line. Use the name shown by YouTube followed by = and its USD value."></textarea>
+                                        <label for="tipjar-ytlevels">YouTube levels (one per line)</label>
+                                    </div>
+                                    <div title="Add the tier value for resub alerts and YouTube membership upgrades.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="subrenewals" aria-labelledby="tipjar-subrenewals-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-subrenewals-label"><span class="popup-control-icon" aria-hidden="true">🔄</span>Include resub alerts</span>
+                                    </div>
+                                    <div title="Skip Twitch gift subs and YouTube gifted memberships for this money goal.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="excludesubgifts" aria-labelledby="tipjar-excludesubgifts-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-excludesubgifts-label"><span class="popup-control-icon" aria-hidden="true">🎁</span>Exclude gifted subs</span>
+                                    </div>
+                                    <div title="Turn on only if Twitch shows a bundle announcement and each gift separately. Counts the individual gifts.">
+                                        <label class="switch">
+                                            <input type="checkbox" data-param12="skiptwitchgiftbatches" aria-labelledby="tipjar-skiptwitchgiftbatches-label" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                        <span id="tipjar-skiptwitchgiftbatches-label"><span class="popup-control-icon" aria-hidden="true">🎁</span>Skip Twitch gift summaries</span>
+                                    </div>
+                                    <a class="popup-guide-link" href="https://socialstream.ninja/docs/tip-jar-goal-meter.html#subscription-values" target="_blank" rel="noopener" data-translate="commerce-setup-guide">Setup guide</a>
+                                </details>
                                 <div>
                                     <label><span class="popup-control-icon" aria-hidden="true">🔎</span>Paid event filter:</label>
                                     <select data-optionparam12="tipjarevent" class="textInput">
@@ -16840,7 +16900,7 @@ details.wrapper[open] > .collapsible-text {
 					<label class="collapsible-label" for="wrapper-overlay-theme-options"><span data-translate="chat-quick-settings">Quick settings</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-                            <div id="chat-background-settings" data-keywords="page color transparency transparent opacity" hidden>
+                            <div id="chat-background-settings" data-keywords="page color transparency transparent opacity chroma key green screen" hidden>
                                 <input type="hidden" id="chat-page-backgrounds" data-textsetting="chatPageBackgrounds" />
                                 <div class="textInputContainer">
                                     <label for="chat-page-mode">Overlay background</label>
@@ -17426,6 +17486,36 @@ details.wrapper[open] > .collapsible-text {
 										🏷️ Hide chat badges
 									</label>
 								</div>
+                                <div id="classic-chat-options" style="display:none">
+                                    <div class="textInputContainer" title="Leave blank to show all badges. The platform icon is separate." data-keywords="max badges limitbadges">
+                                        <label for="classic-badge-limit">Badge limit</label>
+                                        <input type="number" id="classic-badge-limit" class="textInput" data-optionparam30="limitbadges" min="0" step="1" placeholder="All" />
+                                    </div>
+                                    <div class="popup-toggle-row" title="Remove color from platform icons and badges for chroma keying.">
+                                        <label class="switch"><input type="checkbox" id="classic-mono-icons" data-param30="monoicons" /><span class="slider round"></span></label>
+                                        <label for="classic-mono-icons">Grayscale icons and badges</label>
+                                    </div>
+                                    <div class="colorInputRow" data-keywords="random username colors">
+                                        <div class="textInputContainer">
+                                            <label for="classic-name-colors">Name colors</label>
+                                            <select class="textInput" id="classic-name-colors" data-optionparam30="chatcolors">
+                                                <option value="">Theme default</option>
+                                                <option value="missing">Random for uncolored names</option>
+                                                <option value="all">Random for all</option>
+                                                <option value="fixed">One color</option>
+                                            </select>
+                                        </div>
+                                        <input type="color" class="colorPicker" id="classic-name-color" aria-label="Name color" data-textparam30="chatname" value="#38bdf8" hidden />
+                                    </div>
+                                    <details class="name-color-picker popup-settings-panel popup-subsection" data-search-row data-search-label="Name colors by platform" data-keywords="custom username colors by source YouTube Twitch Kick Discord TikTok random fallback">
+                                        <summary>Name colors by platform</summary>
+                                        <input type="text" id="classic-platform-colors" data-textparam30="namecolors" hidden>
+                                    </details>
+                                    <div class="textInputContainer" hidden title="Skip these colors and nearby shades when generating names. Enter hex colors separated by commas." data-keywords="chroma key exclude pink purple">
+                                        <label for="classic-avoid-colors">Colors to avoid (hex)</label>
+                                        <input class="textInput" id="classic-avoid-colors" data-textparam30="avoidcolors" type="text" autocomplete="off" placeholder="ff00ff, 9147ff" maxlength="96" />
+                                    </div>
+                                </div>
 								<div id="compact-clean-membership-option">
 									<label class="switch">
 										<input id="popup-30-stripmemberships" type="checkbox" data-param30="stripmemberships" aria-labelledby="compact-clean-hide-membership-labels" />
@@ -19702,19 +19792,21 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/packs.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=chat8">
+        <link rel="stylesheet" href="popup-ui.css?v=chat9">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=13"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=14"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
         <script src="shared/utils/linkPrivacy.js?v=privacy4"></script>
-        <script type="text/javascript" src="popup.js?v=privacy2"></script>
-        <script src="shared/config/source-icons.js"></script>
-        <script src="shared/config/source-icon-picker.js"></script>
+        <script type="text/javascript" src="popup.js?v=chattts2"></script>
+        <script src="shared/config/source-icons.js?v=2"></script>
+        <script src="shared/config/name-colors.js"></script>
+        <script src="shared/config/name-color-picker.js"></script>
+        <script src="shared/config/source-icon-picker.js?v=2"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>
