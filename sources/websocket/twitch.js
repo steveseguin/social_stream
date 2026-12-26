@@ -2888,6 +2888,12 @@ async function ensureChatClientInstance() {
 			if (request?.type === 'SSN_STREAM_INFO' && streamEditor) return streamEditor.respond(request, sendResponse);
 			if (streamEditor?.only) { sendResponse(false); return; }
 			if ("getSource" == request){sendResponse("twitch");	return;	}
+			if (request === "getTwitchReplyChannel") {
+				sendResponse(currentChannelId && isTwitchChatConnected()
+					? { id: currentChannelId, channel: chatClient.getState().channel }
+					: null);
+				return;
+			}
 			if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
 				document.querySelector('#sendmessage').focus();
 				sendResponse(true);
@@ -2925,7 +2931,7 @@ async function ensureChatClientInstance() {
 					return true;
 				}
 				if (request.type === 'SEND_MESSAGE' && typeof request.message === 'string') {
-					sendMessage(request.message, { messageOrigin: request.messageOrigin })
+					sendMessage(request.message, { messageOrigin: request.messageOrigin, twitchReplyChannelId: request.twitchReplyChannelId })
 						.then((result) => sendResponse(request.detail === true
 							? { ok: result?.ok === true, busy: result?.busy === true }
 							: result?.ok === true))
@@ -3161,7 +3167,11 @@ async function ensureChatClientInstance() {
 		return Array.isArray(authUser?.scopes) && authUser.scopes.includes(requiredScope);
 	}
 
-	async function sendTwitchMainChatChunk(message, allowTokenRetry = true) {
+	async function sendTwitchMainChatChunk(message, allowTokenRetry = true, expectedChannelId) {
+		// Check each chunk, including a retry after token refresh.
+		if (expectedChannelId !== undefined && expectedChannelId !== currentChannelId) {
+			throw new Error('Twitch channel changed. Select the channel again.');
+		}
 		if (!isTwitchChatConnected()) {
 			throw new Error('Twitch chat is reconnecting. Message not sent.');
 		}
@@ -3210,7 +3220,7 @@ async function ensureChatClientInstance() {
 		if (response.status === 401 && allowTokenRetry) {
 			const refreshedToken = await refreshAccessToken({ reason: 'chat-send' });
 			if (refreshedToken && refreshedToken !== token) {
-				return sendTwitchMainChatChunk(message, false);
+				return sendTwitchMainChatChunk(message, false, expectedChannelId);
 			}
 		}
 
@@ -3306,7 +3316,7 @@ async function ensureChatClientInstance() {
 		if (options.useBotAccount) {
 			return sendTwitchBotChatChunk(message);
 		}
-		return sendTwitchMainChatChunk(message);
+		return sendTwitchMainChatChunk(message, true, options.twitchReplyChannelId);
 	}
 
 	async function sendMessage(message, options = {}) {
@@ -3353,7 +3363,7 @@ async function ensureChatClientInstance() {
 		let acceptedChunks = 0;
 		try {
 			for (let index = 0; index < plan.length; index += 1) {
-				const messageId = await sendTwitchChatChunk(plan[index].message, { useBotAccount });
+				const messageId = await sendTwitchChatChunk(plan[index].message, { useBotAccount, twitchReplyChannelId: options.twitchReplyChannelId });
 				acceptedMessageIds.push(messageId);
 				acceptedChunks += 1;
 				if (index < plan.length - 1) {

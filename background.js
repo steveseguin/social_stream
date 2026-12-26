@@ -709,6 +709,7 @@ function errorlog(msg) {
 	console.error(msg);
 }
 var priorityTabs = new Set();
+const chromePickerTabs = new Map(); // Only the extension keeps the URL associated with a selection.
 var tabSourceCache = new Map(); // Cache tab source types to avoid repeated content script queries
 
 function getPersistedSession() {
@@ -5692,6 +5693,7 @@ try {
 			clearThrottleState(tabId);
 			delete messageTimeout[tabId];
 			autoReplyTimesByTab.delete(tabId);
+			chromePickerTabs.delete(tabId);
 			priorityTabs.delete(tabId); // Clean up content script registration
 			tabSourceCache.delete(tabId); // Clean up source type cache
 		});
@@ -5700,6 +5702,10 @@ try {
 		chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 			if (changeInfo.status === "loading") {
 				releaseInstagramInboxPollerForTab(tabId);
+			}
+			const picked = chromePickerTabs.get(tabId);
+			if (picked && changeInfo.url && chatCommandChatUrl(changeInfo.url) !== chatCommandChatUrl(picked.url)) {
+				chromePickerTabs.delete(tabId);
 			}
 			// A navigation invalidates the old reply destination and source type.
 			if (changeInfo.status === "loading" && changeInfo.url) {
@@ -17643,7 +17649,13 @@ async function processIncomingRequest(request, UUID = false) {
 	}
 
 	if ("response" in request) {
-		// we receieved a response from the dock
+		const pickerSend = !isSSAPP && request.dockInput === true && "destinationIds" in request;
+		const pickerSession = streamID;
+		const pickerResult = ok => {
+			if (streamID === pickerSession) sendDataP2P({ action: "chatDestinationResult", requestId: request.requestId, ok }, UUID);
+		};
+		const picked = pickerSend ? await validateChromePickerTargets(request) : null;
+		if (pickerSend && (!picked || streamID !== pickerSession || !isExtensionOn || settings.disablehost)) return pickerResult(false);
 		if (!request.outgoingOrigin && !request.bot) {
 			request.outgoingOrigin = "host";
 		}
@@ -17651,10 +17663,25 @@ async function processIncomingRequest(request, UUID = false) {
 			getSettingFlag("showdocksentmessages") && typeof request.response === "string" && request.response.trim()) {
 			const firstHost = getCachedCommaList(getSettingTextValue("hostnamesext"))[0] || "";
 			const name = firstHost.split(":")[0].trim() || "Host";
-			sendDataP2P({ id: ++messageCounter, type: "socialstream", host: true, chatname: filterXSS(name), chatmessage: request.response, textonly: true });
-			request[displayedDockReply] = true;
+			const reply = { type: "socialstream", host: true, chatname: filterXSS(name), chatmessage: request.response, textonly: true };
+			if (picked && Array.from(picked.values()).every(tab => isWebsocketSourceTabUrl(tab.url))) {
+				// Show one copy when the first selected source accepts the post.
+				request[displayedDockReply] = () => {
+					if (reply.id || streamID !== pickerSession) return;
+					reply.id = ++messageCounter;
+					sendDataP2P(reply);
+				};
+			} else {
+				sendDataP2P({ id: ++messageCounter, ...reply });
+				request[displayedDockReply] = true;
+			}
 		}
-		sendMessageToTabs(request, false, null, false, false, false);
+		if (picked) {
+			const accepted = await sendMessageToTabs(request, false, null, false, false, false, null, picked);
+			pickerResult(accepted);
+		} else {
+			sendMessageToTabs(request, false, null, false, false, false);
+		}
 	} else if ("action" in request) {
 		if (request.action === "phraseGuessResponse") {
 			// Game-only dock announcements use the native inbound relay contract.
@@ -17824,8 +17851,11 @@ async function processIncomingRequest(request, UUID = false) {
 			}
 		} else if (request.action === "getChatSources") {
 			if (isExtensionOn && chrome.debugger) {
-				chrome.tabs.query({}, function (tabs) {
+				const chromePicker = !isSSAPP && location.protocol === "chrome-extension:";
+				const session = streamID;
+				chrome.tabs.query({}, async function (tabs) {
 					chrome.runtime.lastError;
+					if (!tabs) return;
 					var tabsList = [];
 					for (var i = 0; i < tabs.length; i++) {
 						try {
@@ -17833,7 +17863,8 @@ async function processIncomingRequest(request, UUID = false) {
 								continue;
 							}
 							var websocketPlatform = getWebsocketSourcePlatformFromUrl(tabs[i].url);
-							if (tabs[i].url.startsWith("https://socialstream.ninja/") && !websocketPlatform) {
+							const websocketPage = chromePicker ? isWebsocketSourceTabUrl(tabs[i].url) : !!websocketPlatform;
+							if (tabs[i].url.startsWith("https://socialstream.ninja/") && !websocketPage) {
 								continue;
 							}
 							if (tabs[i].url.startsWith("https://www.youtube.com/watch") && !tabs[i].url.includes("&socialstream")) {
@@ -17851,11 +17882,11 @@ async function processIncomingRequest(request, UUID = false) {
 							if (tabs[i].url.startsWith("file://") && tabs[i].url.includes("index.html?")) {
 								continue;
 							}
-							if (tabs[i].url.startsWith("chrome-extension") && !websocketPlatform) {
+							if (tabs[i].url.startsWith("chrome-extension") && !websocketPage) {
 								continue;
 							}
 							var tab = tabs[i];
-							if (websocketPlatform) {
+							if (!chromePicker && websocketPlatform) {
 								tab = Object.assign({}, tabs[i]);
 								tab.title = tab.title || websocketPlatform.charAt(0).toUpperCase() + websocketPlatform.slice(1) + " WebSocket";
 								tab.favIconUrl = tab.favIconUrl || "./sources/images/" + websocketPlatform + ".png";
@@ -17866,6 +17897,17 @@ async function processIncomingRequest(request, UUID = false) {
 								tabsList.push(tab);
 							}
 						} catch (e) {}
+					}
+
+					if (chromePicker) {
+						const destinations = await Promise.all(tabsList.map(getChromeChatDestination));
+						if (!isExtensionOn || settings.disablehost || streamID !== session) return;
+						tabsList = destinations.filter(Boolean);
+						const names = new Map();
+						for (const entry of tabsList) names.set(entry.title, (names.get(entry.title) || 0) + 1);
+						for (const entry of tabsList) {
+							if (names.get(entry.title) > 1) entry.title += " (tab " + entry.id + ")";
+						}
 					}
 
 					let ttsTab = {};
@@ -17886,7 +17928,9 @@ async function processIncomingRequest(request, UUID = false) {
 						tabsList.push(botTab);
 					}
 
-					sendDataP2P({ tabsList: tabsList }, UUID);
+					const response = { tabsList: tabsList };
+					if (chromePicker) response.chromeDestinations = true;
+					sendDataP2P(response, UUID);
 				});
 			}
 		} else if (request.action === "blockUser") {
@@ -18241,6 +18285,112 @@ function getSourceControlPlatforms(type) {
 		return ["twitch", "kick", "youtube", "vpzone"];
 	}
 	return [normalized];
+}
+
+// These sources also register on non-chat pages. Check only the existing chat controls,
+// without focusing them. Webex and Wix widgets can be in a child frame.
+async function hasPickerChat(tabId, type) {
+	const frames = await chrome.scripting.executeScript({
+		target: { tabId, allFrames: type !== "zoom" },
+		args: [type],
+		func: function (source) {
+			if (source === "wix") {
+				return location.origin === "https://editor.wixapps.net" && location.pathname.startsWith("/render/prod/modals/wix-vod-widget/");
+			}
+			if (source === "webex") {
+				return /(^|\.)webex\.com$/.test(location.hostname) && !!document.querySelector("div[class^='style-text-container-']>textarea");
+			}
+			const input = "textarea.chat-box__chat-textarea.window-content-bottom, .chat-rtf-box__chat-textarea-wrapper div[contenteditable='true']";
+			if (document.querySelector(input)) return true;
+			return Array.from(document.querySelectorAll("iframe")).some(frame => frame.contentDocument?.querySelector(input));
+		}
+	});
+	return frames.some(frame => frame.result === true);
+}
+
+// The Dock sends back opaque IDs. Recheck the document and source before any send side effects.
+async function validateChromePickerTargets(request) {
+	if (!Array.isArray(request.tid) || !request.tid.length || !Array.isArray(request.destinationIds) ||
+		request.destinationIds.length !== request.tid.length) return null;
+	const targets = new Map();
+	for (let i = 0; i < request.tid.length; i++) {
+		const tab = chromePickerTabs.get(Number(request.tid[i]));
+		if (!tab || tab.destinationId !== request.destinationIds[i] || tab.session !== streamID || tab.audienceId === null) return null;
+		targets.set(tab.id, tab);
+	}
+	const valid = await Promise.all(Array.from(targets.values(), async original => {
+		const tab = await currentChatCommandTab(original);
+		const current = tab && await getChromeChatDestination(tab);
+		return current && current.destinationId === original.destinationId;
+	}));
+	return valid.every(Boolean) ? targets : null;
+}
+
+// Only send a label and routing IDs to the Dock. Tab titles, URLs and favicons can contain private data.
+async function getChromeChatDestination(tab) {
+	try {
+		if (!Number.isInteger(tab.id) || tab.discarded || (tab.pendingUrl && tab.pendingUrl !== tab.url)) return null;
+		const url = new URL(tab.url);
+		const path = url.pathname;
+		const socketPage = isWebsocketSourceTabUrl(tab.url) && /\/sources\/websocket\/([\w-]+)\.html$/.exec(path);
+		let type;
+		if (socketPage) {
+			const packaged = url.protocol === "chrome-extension:" && url.host === chrome.runtime.id;
+			const hosted = url.origin === "https://socialstream.ninja" || url.origin === "https://beta.socialstream.ninja";
+			if (!packaged && !hosted && url.protocol !== "file:") return null;
+			if (url.protocol !== "file:" && !/^\/(?:beta\/)?sources\/websocket\//.test(path)) return null;
+			if (url.searchParams.get("streaminfo") === "1") return null;
+			// The built-in WebSocket pages can be opened before their scripts register.
+			const platform = getWebsocketSourcePlatformFromUrl(path);
+			if (!platform && !/^(bilibili|irc|joystick|lumni|velora)$/.test(socketPage[1])) return null;
+			type = platform && (packaged || hosted) ? platform : await getSourceType(tab.id, 500, false);
+		} else {
+			if (!["https:", "http:", "file:"].includes(url.protocol) || !isRelayAllowedTabUrl(tab.url)) return null;
+			// Ask the current document without focusing an input or populating the relay cache.
+			type = await getSourceType(tab.id, 500, false);
+			if ((type === "instagram" || type === "discord") && usesReplyDestinationUpdates(tab.url) && !priorityTabs.has(tab.id)) return null;
+			// Some content scripts run on ordinary browsing pages as well as their chat pages.
+			if (type === "linkedin" && /(^|\.)linkedin\.com$/.test(url.hostname) &&
+				!/^\/(?:video\/(?:live|event|golive)|events)(?:\/|$)/.test(path)) return null;
+			if (type === "substack" && !/(?:liveStream=|\/live-stream\/)/i.test(tab.url)) return null;
+			if (type === "zoom" || type === "webex" || (type === "wix" && !path.includes("live-video"))) {
+				if (!(await hasPickerChat(tab.id, type))) return null;
+			}
+			if ((type === "x" || type === "twitter") && !settings.xcapture && /(^|\.)x\.com$/.test(url.hostname) &&
+				!/^\/(?:i\/broadcasts\/|[^/]+\/(?:chat|live|livechat)\/?$)/i.test(path)) return null;
+			if (type === "facebook" && /(^|\.)facebook\.com$/.test(url.hostname) &&
+				!/(?:\/videos(?:\/|$)|\/watch\/live\/|\/live\/producer(?:\/|$))/.test(path) && !url.searchParams.has("v")) return null;
+			if (type === "threads" || type === "claude" || type === "rplay") return null;
+		}
+		if (typeof type !== "string" || !/^[a-z0-9_-]{1,48}$/i.test(type)) return null;
+
+		let title = type === "youtube" ? "YouTube" : type.charAt(0).toUpperCase() + type.slice(1);
+		if (socketPage) title += " WebSocket";
+		let channel, audienceId;
+		// WebSocket pages can switch chats without navigating. A URL can label a page
+		// while it connects, but only a verified audience can be selected for sending.
+		if (socketPage && (type === "twitch" || type === "kick")) {
+			const active = await getWebsocketReplyTarget(tab.id, type === "kick" ? "getKickReplyChannel" : "getTwitchReplyChannel");
+			audienceId = active?.id || null;
+			channel = active?.channel || url.searchParams.get("channel");
+		} else if (socketPage && type === "youtube") {
+			audienceId = await getWebsocketYouTubeVideoId(tab.id);
+			channel = audienceId || getYouTubeReplyVideoId(tab.url);
+		} else if (type === "youtube") channel = getYouTubeReplyVideoId(tab.url);
+		else if (type === "twitch" || type === "kick") channel = path.match(/\/(?:popout\/)?([^/]+)\/(?:chat|chatroom)\/?$/)?.[1];
+		else if (type === "tiktok" || type === "instagram") channel = path.match(/^\/@?([^/]+)\/live(?:\/|$)/)?.[1];
+		if (channel && /^[\w.-]{1,64}$/.test(channel)) title += " · " + channel;
+		let picked = chromePickerTabs.get(tab.id);
+		if (!picked || picked.session !== streamID || picked.type !== type || picked.audienceId !== audienceId ||
+			chatCommandChatUrl(picked.url) !== chatCommandChatUrl(tab.url)) {
+			const destinationId = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : generateStreamID();
+			picked = { id: tab.id, url: tab.url, type, audienceId, session: streamID, destinationId };
+			chromePickerTabs.set(tab.id, picked);
+		}
+		return { id: tab.id, title, destinationId: picked.destinationId };
+	} catch (e) {
+		return null;
+	}
 }
 
 function getWebsocketSourcePlatformFromUrl(url) {
@@ -19302,6 +19452,7 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 				const entry = handleMessageStore(tab.id, sanitized, now, relayMode, messageOrigin, data && data.captionIds);
 				if (entry && data[displayedDockReply]) entry.dockText = normalizeMessageForTracking(value, true);
 				if (entry && typeof data.onChatCommandStored === "function") data.onChatCommandStored(entry);
+				return entry;
 			}
 		},
 		markAutoIfNeeded() {
@@ -19329,12 +19480,13 @@ function isWebsocketSourceTabUrl(url) {
 
 const pendingCaptionPosts = new Map();
 
-// Sends a caption post to a WebSocket source and waits for the source's own answer, in the
-// extension and in SSApp alike. Resolves "sent", "busy" (the source was in the middle of another
-// send and attempted nothing) or "failed" (refused, unknown, or no answer in time).
-function sendCaptionToWebsocketSourceTab(tabId, message, platform) {
+// Captions and Chrome picker sends need the source's result, including a busy or missing response.
+function sendConfirmedWebsocketMessage(tabId, message, platform, pickerTarget = null) {
 	return new Promise(resolve => {
-		const request = { type: "SEND_MESSAGE", message: message, messageOrigin: "caption", detail: true };
+		const request = { type: "SEND_MESSAGE", message, messageOrigin: pickerTarget ? "host" : "caption", detail: true };
+		if (pickerTarget && platform === "youtube") request.youtubeReplyVideoId = pickerTarget.audienceId;
+		if (pickerTarget && platform === "twitch") request.twitchReplyChannelId = pickerTarget.audienceId;
+		if (pickerTarget && platform === "kick") request.kickReplyChannelId = pickerTarget.audienceId;
 		let settled = false;
 		const finish = outcome => {
 			if (settled) return;
@@ -19344,14 +19496,14 @@ function sendCaptionToWebsocketSourceTab(tabId, message, platform) {
 			resolve(outcome);
 		};
 		const timer = setTimeout(() => finish("failed"), 12000);
-		if (platform === "youtube" || platform === "kick") {
-			// The desktop tab bridge can acknowledge dispatch before the platform API finishes.
+		if (platform === "youtube" || (platform === "kick" && !pickerTarget)) {
+			// YouTube always acknowledges dispatch first. Kick does so only for captions.
 			request.captionRequestId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
 			pendingCaptionPosts.set(request.captionRequestId, { tabId, platform, finish });
 		}
 		try {
 			const pending = chrome.tabs.sendMessage(tabId, request, function (response) {
-				chrome.runtime.lastError;
+				if (chrome.runtime.lastError && pickerTarget) return finish("failed");
 				if (request.captionRequestId) {
 					if (response !== true) finish("failed");
 					return;
@@ -19724,7 +19876,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 			// echoes it. Then it waits for the source to say whether it really sent it: the caption queue
 			// sends nothing more to this chat until that answer arrives, and retries if the source was busy.
 			relayTabContext.storeMessage(data.response);
-			const outcome = await sendCaptionToWebsocketSourceTab(tab.id, data.response, getWebsocketSourcePlatformFromUrl(url.split(/[?#]/, 1)[0]));
+			const outcome = await sendConfirmedWebsocketMessage(tab.id, data.response, getWebsocketSourcePlatformFromUrl(url.split(/[?#]/, 1)[0]));
 			// Reported per chat tab: with two tabs of one platform, only the one that was busy is asked again.
 			if (Array.isArray(data.captionOutcomes)) {
 				data.captionOutcomes.push({ tab: tab.id, outcome: outcome });
@@ -19742,15 +19894,27 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 		}
 		const youtubeBotReply = messageOrigin === "chatbot" && getWebsocketSourcePlatformFromUrl(url.split(/[?#]/, 1)[0]) === "youtube";
 		const message = youtubeBotReply ? limitMessageForPlatform(data.response, "youtube") : data.response;
-		if (relayMessageToWebsocketSourceTab(tab.id, message, messageOrigin, data.youtubeReplyVideoId)) {
+		if (options.pickerTarget) {
+			// Record a possible echo before sending, then remove it if the source refuses the post.
+			const entry = relayTabContext.storeMessage(message);
+			const outcome = await sendConfirmedWebsocketMessage(tab.id, message, options.pickerTarget.type, options.pickerTarget);
+			if (outcome !== "sent") {
+				forgetChatCommandPost(tab.id, entry);
+				data.onTyped(false);
+				return;
+			}
+			if (typeof data[displayedDockReply] === "function") data[displayedDockReply]();
+		} else if (relayMessageToWebsocketSourceTab(tab.id, message, messageOrigin, data.youtubeReplyVideoId)) {
 			relayTabContext.storeMessage(message);
-			lastSentMessage = sanitizeMessageForTracking(message, false);
-			lastSentTimestamp = now;
-			lastMessageCounter = 0;
-			messageTimeout[tab.id] = now;
-			if (typeof data.onTyped === "function") data.onTyped(true);
-			relayTabContext.markAutoIfNeeded();
+		} else {
+			return;
 		}
+		lastSentMessage = sanitizeMessageForTracking(message, false);
+		lastSentTimestamp = now;
+		lastMessageCounter = 0;
+		messageTimeout[tab.id] = now;
+		if (typeof data.onTyped === "function") data.onTyped(true);
+		relayTabContext.markAutoIfNeeded();
 		return;
 	}
 
@@ -19815,7 +19979,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 	});
 }
 
-async function processRelayTabBatch(tabs, published, validator, processor) {
+async function processRelayTabBatch(tabs, published, validator, processor, picked = null) {
 	await Promise.allSettled(
 		tabs.map(async tab => {
 			try {
@@ -19825,7 +19989,9 @@ async function processRelayTabBatch(tabs, published, validator, processor) {
 						return;
 					}
 				}
-				if (!claimPublishedUrl(published, tab.url)) {
+				// Two selected WebSocket tabs can share a page URL but be connected to different chats.
+				const audienceId = picked?.get(tab.id)?.audienceId;
+				if (!claimPublishedUrl(published, audienceId ? JSON.stringify([tab.url, audienceId]) : tab.url)) {
 					return;
 				}
 				await processor(tab);
@@ -19852,23 +20018,31 @@ function getYouTubeReplyVideoId(url) {
 	return null;
 }
 
+function getWebsocketReplyTarget(tabId, request) {
+	return new Promise(resolve => {
+		const timer = setTimeout(() => resolve(null), 1000);
+		try {
+			chrome.tabs.sendMessage(tabId, request, response => {
+				clearTimeout(timer);
+				resolve(chrome.runtime.lastError ? null : response);
+			});
+		} catch (e) {
+			clearTimeout(timer);
+			resolve(null);
+		}
+	});
+}
+
+async function getWebsocketYouTubeVideoId(tabId) {
+	const videoId = await getWebsocketReplyTarget(tabId, "getYouTubeVideoId");
+	return typeof videoId === "string" && videoId ? videoId : null;
+}
+
 async function getYouTubeReplyVideoIdForTab(tab) {
 	if (!tab || !tab.url) return null;
 	if (isWebsocketSourceTabUrl(tab.url) && getWebsocketSourcePlatformFromUrl(tab.url) === "youtube") {
 		// API sources can discover or switch streams without navigating the page.
-		return new Promise(resolve => {
-			const timer = setTimeout(() => resolve(null), 1000);
-			try {
-				chrome.tabs.sendMessage(tab.id, "getYouTubeVideoId", videoId => {
-					clearTimeout(timer);
-					chrome.runtime.lastError;
-					resolve(typeof videoId === "string" && videoId ? videoId : null);
-				});
-			} catch (e) {
-				clearTimeout(timer);
-				resolve(null);
-			}
-		});
+		return getWebsocketYouTubeVideoId(tab.id);
 	}
 	return getYouTubeReplyVideoId(tab.url);
 }
@@ -19904,7 +20078,7 @@ async function sendTimedAutoReply(tab, data, options, ruleId, timeout) {
 	}
 }
 
-async function sendMessageToTabs(data, reverse = false, metadata = null, relayMode = false, antispam = false, overrideTimeout = 0, autoReplyId = null) {
+async function sendMessageToTabs(data, reverse = false, metadata = null, relayMode = false, antispam = false, overrideTimeout = 0, autoReplyId = null, picked = null) {
 	if (!chrome.debugger || !isExtensionOn || settings.disablehost) {
 		return false;
 	}
@@ -19965,8 +20139,10 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 	}
 
 	let processedAnyTab = false;
+	let pickerFailed = false;
 	try {
 		let tabs = await new Promise(resolve => chrome.tabs.query({}, resolve));
+		if (picked && !Array.from(picked.keys()).every(id => tabs.some(tab => tab.id === id))) return false;
 		let routingData = data;
 		const chatbotDestinationRoles = messageOrigin === "chatbot" || data.botRoleControlled ? getAccountRoleListSetting("botreplyaccountroles") : [];
 		const dispatchMessageOrigin = chatbotDestinationRoles.length && data.botRoleControlled ? "chatbot" : messageOrigin;
@@ -20022,26 +20198,47 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 			if (overrideTimeout > 0 && tab.id in messageTimeout && Date.now() - messageTimeout[tab.id] < overrideTimeout) {
 				return;
 			}
+			if (picked) {
+				// Repeat the check before typing and Enter, including after any throttle delay.
+				const original = picked.get(tab.id);
+				const canSendCommand = async () => {
+					const current = original && await currentChatCommandTab(original);
+					if (!current || chromePickerTabs.get(tab.id) !== original || original.session !== streamID) {
+						pickerFailed = true;
+						return false;
+					}
+					return true;
+				};
+				if (!(await canSendCommand())) return;
+				options.pickerTarget = original;
+				const onTyped = result => { if (result === false) pickerFailed = true; };
+				try {
+					await dispatchRelayMessageToTab(tab, { ...routingData, canSendCommand, onTyped }, options);
+				} catch (e) {
+					pickerFailed = true;
+				}
+				return;
+			}
 			await dispatchRelayMessageToTab(tab, routingData, options);
 		};
 
 		const hasSpecificTids = hasExplicitRelayTabTargets(routingData, roleRoutingReverse);
 		const needsValidation = routingData.destination || relayMode || chatbotDestinationRoles.length || relayRoleAllowList.length || relayRoleBlockList.length;
 
-		await processRelayTabBatch(tabs, published, !hasSpecificTids || needsValidation ? tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }) : null, processTab);
+		await processRelayTabBatch(tabs, published, !hasSpecificTids || needsValidation ? tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }) : null, processTab, picked);
 
 		// If no platform match was found, fall back to matching a custom destination against the tab URL.
 		// Not for caption posts: those go to the picked chat type or nowhere.
 		if (routingData.destination && !processedAnyTab && messageOrigin !== "caption") {
 			published = {};
-			await processRelayTabBatch(tabs, published, tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { destinationMode: "url", chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }), processTab);
+			await processRelayTabBatch(tabs, published, tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { destinationMode: "url", chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }), processTab, picked);
 		}
 	} catch (error) {
 		//console.log('Error in sendMessageToTabs:', error);
 		return false;
 	}
 
-	return processedAnyTab;
+	return processedAnyTab && !pickerFailed;
 }
 
 // Helper function to check if a tab is valid for processing
@@ -20750,9 +20947,8 @@ async function focusChatForSend(tabId, pointerFocusSelectors = null) {
 
 // During the current extension + legacy SSApp support window, getSource is used
 // as an outbound-routeability signal, not as pure source identity.
-async function getSourceType(tabId, timeoutMs = 150) {
-	// Check cache first
-	if (tabSourceCache.has(tabId)) {
+async function getSourceType(tabId, timeoutMs = 150, useCache = true) {
+	if (useCache && tabSourceCache.has(tabId)) {
 		return tabSourceCache.get(tabId);
 	}
 
@@ -20771,7 +20967,7 @@ async function getSourceType(tabId, timeoutMs = 150) {
 				resolved = true;
 				clearTimeout(timer);
 				// Cache the result if we got a valid source type
-				if (response) {
+				if (useCache && response) {
 					tabSourceCache.set(tabId, response);
 				}
 				resolve(response);

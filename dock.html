@@ -8293,10 +8293,56 @@
 			} catch (e) {}
 
 			var activeChatDestinations = new Set();
+			const destinationRoutes = new WeakMap();
+			const destinationSessions = new Map();
+			const destinationOptions = new Map();
+			let pendingChatSend = null;
+			var needsChatDestination = false;
+			const chatDestinationHeading = "Custom Message Destinations. (if none set, it goes to all)";
+
+			// Each iframe belongs to one room. The relay is connected to the first room only.
+			function updateChatDestinations(data) {
+				const route = destinationRoutes.get(data);
+				const slot = route ? iframes.indexOf(route.frame) : 0;
+				const multiple = roomID.includes(",");
+				destinationSessions.set(slot, { route, tabs: data.tabsList });
+				destinationOptions.clear();
+				destinationSessions.forEach((session, index) => {
+					if (session.route && session.route !== route && session.route.frame.connectedPeers[session.route.uid] !== "SocialStream") {
+						destinationSessions.delete(index);
+						return;
+					}
+					for (const tab of session.tabs) {
+						const key = tab.id === "TTS" ? "TTS" : (multiple ? index + ":" : "") + (tab.destinationId || tab.id);
+						destinationOptions.set(key, { tab, session, index });
+					}
+				});
+				const hadSelection = activeChatDestinations.size > 0;
+				activeChatDestinations.forEach(key => {
+					if (!destinationOptions.has(key) && (data.chromeDestinations || multiple || key === "BOT")) {
+						activeChatDestinations.delete(key);
+					}
+				});
+				if (hadSelection && !activeChatDestinations.size) {
+					// An empty selection normally broadcasts. Never switch to it on a Chrome refresh.
+					needsChatDestination = !!data.chromeDestinations || multiple;
+					if (!needsChatDestination) {
+						getById("getChatSources").innerHTML = "🌐";
+						getById("getChatSources").title = "Sending to all end points";
+					}
+				}
+			}
 
 			function updateChatDestinationSelection(checkbox) {
 				if (!checkbox || !checkbox.dataset || checkbox.dataset.tab === undefined) {
 					return;
+				}
+				const key = checkbox.dataset.destination;
+				if (!destinationOptions.has(key)) return;
+				if (needsChatDestination) {
+					needsChatDestination = false;
+					getById("chooseAllChats").remove();
+					getById("chatDestinationsFor").innerText = chatDestinationHeading;
 				}
 				var tabId = String(checkbox.dataset.tab);
 				if (checkbox.checked) {
@@ -8307,15 +8353,14 @@
 							destinationInputs[i].checked = destinationInputs[i] === checkbox;
 						}
 					} else {
-						activeChatDestinations.delete("BOT");
-						var botInput = document.querySelector('#chatDestinationsList input[data-tab="BOT"]');
-						if (botInput) {
+						document.querySelectorAll('#chatDestinationsList input[data-tab="BOT"]').forEach(botInput => {
+							activeChatDestinations.delete(botInput.dataset.destination);
 							botInput.checked = false;
-						}
+						});
 					}
-					activeChatDestinations.add(tabId);
+					activeChatDestinations.add(key);
 				} else {
-					activeChatDestinations.delete(tabId);
+					activeChatDestinations.delete(key);
 				}
 			}
 
@@ -9167,27 +9212,18 @@
 						} catch (e) {}
 					}
 					return;
+				} else if (data.action === "chatDestinationResult") {
+					const pending = pendingChatSend;
+					const target = pending && pending.requests.get(data.requestId);
+					const route = destinationRoutes.get(data);
+					if (!target || target.route?.frame !== route?.frame || target.route?.uid !== route?.uid) return;
+					pending.requests.delete(data.requestId);
+					if (data.ok !== true) pending.failed = true;
+					if (!pending.requests.size) finishChatSend(pending);
+					return;
 				} else if ("tabsList" in data) {
-					//delete messages, but also block user. remote, so we won't sync,
-					//console.log(data.tabsList);
-					if (isOBSBrowserSource) {
-						return;
-					}
-					if (!data.tabsList.some(function(tab) {
-						return String(tab.id) === "BOT";
-					})) {
-						activeChatDestinations.delete("BOT");
-						if (!activeChatDestinations.size) {
-							getById("getChatSources").innerHTML = "🌐";
-							getById("getChatSources").title = "Sending to all end points";
-						}
-					}
-					// Private BOT prompts are intentionally exclusive so they cannot also be
-					// published to a selected chat destination.
-					if (activeChatDestinations.has("BOT") && activeChatDestinations.size > 1) {
-						activeChatDestinations.clear();
-						activeChatDestinations.add("BOT");
-					}
+					if (isOBSBrowserSource || !Array.isArray(data.tabsList)) return;
+					updateChatDestinations(data);
 					if (document.getElementById("getChatSourcesButton")) {
 						clearTimeout(getById("getChatSourcesButton").setTimeout);
 					}
@@ -9212,9 +9248,25 @@
 					const messagesFor = getById("chatDestinationsFor");
 					chatDestinationsList.innerHTML = "";
 
-					messagesFor.innerText = "Custom Message Destinations. (if none set, it goes to all)";
+					messagesFor.innerText = chatDestinationHeading;
 
-					data.tabsList.forEach(tab => {
+					if (needsChatDestination) {
+						messagesFor.innerText = "Destination unavailable. Choose where to send.";
+						getById("getChatSources").innerHTML = "⚠";
+						getById("getChatSources").title = "Choose a destination";
+						const all = document.createElement("button");
+						all.id = "chooseAllChats";
+						all.textContent = "Use all destinations";
+						all.onclick = function () {
+							needsChatDestination = false;
+							getById("getChatSources").innerHTML = "🌐";
+							getById("getChatSources").title = "Sending to all end points";
+							span.click();
+						};
+						chatDestinationsList.appendChild(all);
+					}
+
+					destinationOptions.forEach(({ tab, index }, key) => {
 					  const para = document.createElement("p");
 					  const checkbox = document.createElement("input");
 					  para.append(checkbox);
@@ -9222,8 +9274,9 @@
 
 					  checkbox.type = "checkbox";
 					  checkbox.dataset.tab = tab.id;
-					  checkbox.checked = activeChatDestinations.has(checkbox.dataset.tab.toString());
-					  checkbox.value = activeChatDestinations.has(checkbox.dataset.tab.toString());
+					  checkbox.dataset.destination = key;
+					  checkbox.checked = activeChatDestinations.has(key);
+					  checkbox.value = checkbox.checked;
 					  checkbox.style.cursor = "pointer";
 
 					  para.title = "TabID: "+tab.id;
@@ -9248,6 +9301,9 @@
 					  } else {
 						const pageIcon = document.createTextNode("📄 ");
 						para.appendChild(pageIcon);
+					  }
+					  if (roomID.includes(",") && tab.id !== "TTS") {
+						para.appendChild(document.createTextNode("Session " + (index + 1) + " · "));
 					  }
 					  if (titleText) {
 						para.appendChild(titleText);
@@ -10201,6 +10257,11 @@
 						// raw data
 						if ("overlayNinja" in e.data.dataReceived) {
 							var remotePayload = e.data.dataReceived.overlayNinja;
+							if (remotePayload && (remotePayload.action === "chatDestinationResult" ||
+								(remotePayload.tabsList && (remotePayload.chromeDestinations || roomID.includes(","))))) {
+								if (!e.data.UUID || iframe.connectedPeers[e.data.UUID] !== "SocialStream") return;
+								destinationRoutes.set(remotePayload, { frame: iframe, uid: e.data.UUID });
+							}
 							if (remotePayload && remotePayload.type === "commandResult" && remotePayload.action === "chatGroups") {
 								if (iframe.connectedPeers[e.data.UUID] === "SocialStream") dockChatGroups.receive(remotePayload, e.data.UUID);
 								return;
@@ -14246,9 +14307,10 @@
 				}
 			}
 
-			function sendExtensionDataToPeers(data, uid) {
+			function sendExtensionDataToPeers(data, uid, targetFrame) {
 				var sent = false;
 				iframes.forEach(iframe => {
+					if (targetFrame && iframe !== targetFrame) return;
 					if (!uid) {
 						var keys = Object.keys(iframe.connectedPeers);
 						for (var i = 0; i < keys.length; i++) {
@@ -14415,6 +14477,53 @@
 				} catch (e) {
 					console.error(e);
 				}
+			}
+
+			function finishChatSend(pending) {
+				if (pending !== pendingChatSend) return;
+				clearTimeout(pending.timer);
+				pendingChatSend = null;
+				if (pending.requests.size) {
+					showDockActionNotice("No confirmation. Check chat before sending again.");
+				} else if (pending.failed) {
+					showDockActionNotice("Could not send to every destination. Check chat before sending again.");
+					getById("getChatSources").click();
+				} else if (pending.input.value === pending.draft) {
+					pending.input.value = "";
+				}
+			}
+
+			function sendSelectedChats(input) {
+				if (pendingChatSend || blockMessageSelecting || blockMessageSelecting3 || !input.value.trim()) return;
+				const groups = new Map();
+				for (const key of activeChatDestinations) {
+					if (key === "TTS") continue;
+					const entry = destinationOptions.get(key);
+					if (!entry) return;
+					if (!groups.has(entry.session)) groups.set(entry.session, []);
+					groups.get(entry.session).push(entry.tab);
+				}
+				const pending = { input, draft: input.value, requests: new Map(), failed: false };
+				pendingChatSend = pending;
+				const text = input.value.trim();
+				for (const [session, tabs] of groups) {
+					const route = session.route;
+					const packet = tabs[0].id === "BOT" ? { action: "askBot", value: text } :
+						{ response: text, tid: tabs.map(tab => String(tab.id)), dockInput: true };
+					if (tabs[0].destinationId) {
+						packet.destinationIds = tabs.map(tab => tab.destinationId);
+						packet.requestId = "picker_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+						pending.requests.set(packet.requestId, session);
+					}
+					const sent = route ? sendExtensionDataToPeers(packet, route.uid, route.frame) : sendExtensionDataToServer(packet);
+					if (!sent) {
+						pending.requests.delete(packet.requestId);
+						pending.failed = true;
+					}
+				}
+				if (pending.requests.size) pending.timer = setTimeout(() => finishChatSend(pending), 15000);
+				else finishChatSend(pending);
+				if (activeChatDestinations.has("TTS")) TTS.speak(text, true);
 			}
 
 			function respondP2P(data = null, tid = false) {
@@ -15136,9 +15245,19 @@
 
 				function sendMessage(event) {
 					event.preventDefault();
+					if (pendingChatSend) return;
+					if (input.value && needsChatDestination) {
+						getChatSourcesButton.click();
+						return;
+					}
 					if (input.value) {
 						if (activeChatDestinations && activeChatDestinations.size) {
-							respondP2P(input.value, [...activeChatDestinations]);
+							const keys = [...activeChatDestinations];
+							if (roomID.includes(",") || keys.some(key => destinationOptions.get(key)?.tab.destinationId)) {
+								sendSelectedChats(input);
+								return;
+							}
+							respondP2P(input.value, keys);
 						} else {
 							respondP2P(input.value);
 						}
