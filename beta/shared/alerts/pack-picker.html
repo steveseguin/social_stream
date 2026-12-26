@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="Alert packs. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Alert packs | Social Stream Ninja</title>
+    <link rel="stylesheet" href="audio-browser.css">
+    <link rel="stylesheet" href="../../themes/illustrated-packs/spotlight.css">
+    <link rel="stylesheet" href="packs.css">
+    <link rel="stylesheet" href="pack-picker.css">
+</head>
+<body>
+    <header>
+        <h1>Alert packs</h1>
+        <div class="tools">
+            <select id="saved" aria-label="My sets" hidden><option value="">My sets</option></select>
+            <button id="delete" hidden>Delete set</button>
+            <button id="save">Save a copy</button>
+            <button id="import">Import</button>
+            <input id="file" type="file" accept=".json,application/json" hidden>
+            <button id="export" title="Save this set as a JSON file, including any custom media links.">Export</button>
+            <button id="close">Close</button>
+        </div>
+    </header>
+    <main>
+        <form id="save-form" hidden>
+            <label>Set name<input id="set-name" type="text" maxlength="45" required autocomplete="off"></label>
+            <button type="submit">Save locally</button>
+            <button type="button" id="cancel">Cancel</button>
+        </form>
+        <div id="packs" role="group" aria-label="Choose a pack"></div>
+        <div class="workspace">
+            <section>
+                <div class="bar">
+                    <h2>Preview</h2>
+                    <div class="tools">
+                        <select id="motion" aria-label="Sticker motion" title="Auto respects the system's reduced motion preference. Animate plays stickers even when OBS requests reduced motion.">
+                            <option value="">Auto motion</option><option value="animate">Animate</option><option value="still">Still</option>
+                        </select>
+                        <select id="scene" aria-label="Sample background">
+                            <option value="studio">Studio</option><option value="sunset">Sunset</option>
+                            <option value="arcade">Arcade</option><option value="plain">Plain</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="preview" data-scene="studio"><div id="stage"></div></div>
+                <div class="bar controls">
+                    <div class="tools"><button class="primary" id="play">Play donation</button><button id="all">Play all</button></div>
+                    <label class="inline">Volume<input type="range" min="0" max="100" step="5" value="35" id="volume"><output for="volume" id="level">35%</output></label>
+                </div>
+                <div class="tools">
+                    <label class="inline"><input type="checkbox" id="caption" checked>Show name and details</label>
+                    <label class="inline" title="Updates Play alert sound in Sound &amp; Timing for the whole Multi-Stream Alert Box."><input type="checkbox" id="audio">Sound for all alerts</label>
+                </div>
+            </section>
+            <section>
+                <div class="bar"><h2>Use pack for</h2><small>Unchecked events keep their settings</small></div>
+                <div id="rows"></div>
+                <p id="rules" hidden>Matching event rules take priority.</p>
+            </section>
+        </div>
+        <section id="editor" hidden>
+            <div class="bar"><h2 id="edit-title"></h2><button id="done">Done</button></div>
+            <p id="override" hidden></p>
+            <div class="fields">
+                <label id="threshold">At least (USD)<input type="number" min="0.01" max="9999999.99" step="0.01" id="minimum" required></label>
+                <label>Sticker<select id="sticker"></select></label>
+                <label>Sound<select id="sound"><option value="silent">Silent</option></select></label>
+                <button id="test">Play changes</button>
+                <button id="reset">Reset event</button>
+            </div>
+            <details id="custom">
+                <summary>Use my own media</summary>
+                <div class="fields">
+                    <label>Image URL<input id="imageUrl" type="url" placeholder="https://.../image.webp" maxlength="2048"></label>
+                    <button id="upload-imageUrl">Upload image</button>
+                    <label>Sound URL<input id="soundUrl" type="url" placeholder="https://.../sound.mp3" maxlength="2048"></label>
+                    <button id="upload-soundUrl">Upload sound</button>
+                </div>
+            </details>
+        </section>
+        <details id="viewers">
+            <summary>Viewer choices</summary>
+            <label class="inline"><input type="checkbox" id="commands">Allow !play in donation and Bits messages</label>
+            <div id="gifts"></div>
+            <button id="rewards">Chat stickers for free or points</button>
+        </details>
+    </main>
+    <footer>
+        <span id="status" role="status">Preview plays here only.</span>
+        <div class="tools">
+            <button id="remove" hidden>Remove pack</button>
+            <button class="primary" id="apply">Apply pack</button>
+        </div>
+    </footer>
+    <script src="packs.js"></script>
+    <script src="pack-picker.js"></script>
+</body>
+</html>

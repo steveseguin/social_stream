@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr" data-site-root="../../" data-site-language="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="Utilisez les nœuds d’état Event Flow de Social Stream Ninja pour suivre les valeurs, appliquer des délais et coordonner les actions entre les événements de chat entrants.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/fr/actions/state-nodes-guide.html">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:url" content="https://socialstream.ninja/beta/fr/actions/state-nodes-guide.html">
+    <meta property="og:title" content="Guide pratique des nœuds d’état - Social Stream Ninja">
+    <meta property="og:description" content="Utilisez les nœuds d’état Event Flow de Social Stream Ninja pour suivre les valeurs, appliquer des délais et coordonner les actions entre les événements de chat entrants.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/fr/actions/state-nodes-guide.html">
+    <meta name="twitter:title" content="Guide pratique des nœuds d’état - Social Stream Ninja">
+    <meta name="twitter:description" content="Utilisez les nœuds d’état Event Flow de Social Stream Ninja pour suivre les valeurs, appliquer des délais et coordonner les actions entre les événements de chat entrants.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logo Social Stream Ninja">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide pratique des nœuds d’état - Social Stream Ninja</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: radial-gradient(circle at top, #4338ca 0%, #0f172a 55%, #020617 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            padding: 25px;
+        }
+        .shell {
+            max-width: 1150px;
+            margin: 0 auto;
+            background: #fdfdfd;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 35px 80px rgba(3, 7, 18, 0.55);
+        }
+        header {
+            background: linear-gradient(135deg, #4c1d95, #312e81, #1d4ed8);
+            color: #fff;
+            padding: 60px 55px;
+        }
+        header h1 {
+            font-size: 2.7rem;
+            margin-bottom: 12px;
+        }
+        header p {
+            font-size: 1.15rem;
+            max-width: 680px;
+            opacity: 0.92;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.06em;
+            margin-bottom: 18px;
+        }
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        nav a {
+            color: #f8fafc;
+            text-decoration: none;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 999px;
+            padding: 6px 16px;
+            transition: background 0.2s;
+        }
+        nav a:hover {
+            background: rgba(15,23,42,0.25);
+        }
+        .content {
+            padding: 50px 55px 70px;
+        }
+        section {
+            margin-bottom: 70px;
+        }
+        h2 {
+            font-size: 2rem;
+            color: #312e81;
+            margin-bottom: 18px;
+        }
+        h3 {
+            font-size: 1.35rem;
+            color: #4338ca;
+            margin: 20px 0 10px;
+        }
+        p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+        ul {
+            padding-left: 24px;
+            margin: 12px 0;
+        }
+        li {
+            margin: 6px 0;
+        }
+        .panel {
+            border-radius: 16px;
+            padding: 22px;
+            margin: 18px 0;
+        }
+        .panel.info {
+            background: #eef2ff;
+            border: 1px solid rgba(67,56,202,0.2);
+        }
+        .panel.warn {
+            background: #fff7ed;
+            border: 1px solid rgba(234,88,12,0.25);
+        }
+        .panel.success {
+            background: #ecfdf5;
+            border: 1px solid rgba(5,150,105,0.2);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+            margin: 20px 0;
+        }
+        .card {
+            border-radius: 18px;
+            border: 1px solid rgba(15,23,42,0.08);
+            box-shadow: 0 10px 30px rgba(15,23,42,0.08);
+            padding: 20px 22px;
+            background: #fff;
+        }
+        .card h4 {
+            margin-bottom: 10px;
+            color: #4c1d95;
+        }
+        .diagram {
+            font-family: 'JetBrains Mono','Courier New', monospace;
+            background: #0f172a;
+            color: #e0e7ff;
+            border-radius: 14px;
+            padding: 18px;
+            margin: 16px 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .recipe {
+            border-left: 4px solid #312e81;
+            padding-left: 18px;
+            margin: 18px 0;
+        }
+        .recipe h4 {
+            margin-bottom: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+        table th, table td {
+            border: 1px solid #e5e7eb;
+            padding: 12px;
+            text-align: left;
+        }
+        table th {
+            background: #f1f5f9;
+            color: #312e81;
+        }
+        code {
+            background: rgba(15,23,42,0.06);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono','Courier New', monospace;
+        }
+        @media (max-width: 720px) {
+            table { display: block; max-width: 100%; overflow-x: auto; }
+            header, .content {
+                padding: 35px 20px;
+            }
+            nav {
+                flex-direction: column;
+            }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="fr">
+<script id="ssn-site-language" type="application/json">{"language":"fr","page":"actions/state-nodes-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Salut de Toronto !","First time catching you live":"Première fois que je te vois en direct","That was a new record.":"Nouveau record !","Replay that last jump!":"Repasse le dernier saut !","For the victory lap!":"Pour le tour d'honneur !","The sound is great today":"Le son est super aujourd'hui","One more round?":"Une autre manche ?","gg":"Bien joué","Love the new setup":"J'adore ta nouvelle installation","Watching from the train":"Je regarde depuis le train","Switch to light theme":"Passer au thème clair","Switch to dark theme":"Passer au thème sombre","Light mode":"Mode clair","Dark mode":"Mode sombre","Open navigation menu":"Ouvrir le menu de navigation","Close navigation menu":"Fermer le menu de navigation","Copy this document as Markdown to the clipboard":"Copier ce document au format Markdown dans le presse-papiers","Copy Markdown":"Copier le Markdown","Copying…":"Copie en cours…","Markdown copied":"Markdown copié","Copy failed":"Échec de la copie","Copy comprehensive Markdown for an AI assistant":"Copier le Markdown complet pour un assistant IA","Copy this documentation page as Markdown for an AI assistant":"Copier cette page de documentation en Markdown pour un assistant IA"},"strings":{"!hello ──▶ Switch (ON?) ─▶ Send Reply ─▶ Set Gate: OFF ─▶ Delay 15s ─▶ Set Gate: ON":"!hello ──▶ Interrupteur (ON ?) ─▶ Envoyer une réponse ─▶ Porte : OFF ─▶ Délai 15 s ─▶ Porte : ON","(OFF) referencing “helloCooldown”.":"(OFF) référençant « helloCooldown ».","(ON) for “helloCooldown”.":"(ON) pour « helloCooldown ».","01 · Quick Orientation":"01 · Repères rapides","02 · On/Off Switch (Gate)":"02 · Interrupteur marche/arrêt (porte)","03 · Counter":"03 · Compteur","04 · Rate Limiter (Throttle)":"04 · Limiteur de fréquence","05 · User Memory":"05 · Mémoire utilisateur","06 · Examples":"06 · Examples","07 · Troubleshooting & FAQ":"07 · Dépannage et FAQ","08 · Next Steps":"08 · Étapes suivantes",": add or subtract custom amounts.":"— ajouter ou soustraire des quantités personnalisées.",": flip ON or OFF.":"— basculer sur ON ou OFF.",": jump to a specific number.":"— passer à un nombre précis.",": revert to default (usually ON).":"— revenir à la valeur par défaut, généralement ON.",": revert to the default start value.":"— revenir à la valeur initiale par défaut.","A User Memory operation has no dashed link.":"Une opération User Memory n’a pas de lien pointillé.","Actions":"Actions","Add a":"Ajoutez un","Add another":"Ajoutez une autre action","Add the State node first, give it a unique name, then select it from each matching operation. Without the base node, state actions have nothing to update.":"Ajoutez d’abord le nœud d’état, donnez-lui un nom unique, puis sélectionnez-le dans chaque opération correspondante. Sans ce nœud de base, les actions d’état n’ont rien à modifier.","Add the switch node first and confirm the dropdown references it.":"Ajoutez d’abord l’interrupteur et vérifiez que la liste déroulante le référence.","After your action, add":"Après votre action, ajoutez un nœud","Any Message → Counter → Play Audio Clip":"Any Message → Counter → Play Audio Clip","At most one API call every ten seconds.":"At most one API call every ten seconds.","Auto-Reset":"Auto-Reset","Auto-Reset is off.":"Auto-Reset is off.","Best for":"Idéal pour","Build Steps":"Étapes de création","Can live anywhere in the flow. Just pick the matching node name.":"Peut se trouver n’importe où dans le flux ; choisissez simplement le nom du nœud correspondant.","Celebrate every third tip":"Celebrate every third tip","Choose the named memory in the operation's properties or drag its purple side connector onto the memory.":"Choisissez la mémoire nommée dans les propriétés de l’opération ou faites glisser son connecteur latéral violet vers la mémoire.","Combine state nodes with the rest of the Event Flow toolkit:":"Combinez les nœuds d’état avec les autres outils Event Flow :","Compare state nodes":"Compare state nodes","Configuration":"Configuration","Connect the command paths directly to Set Gate State so they can still run when Alerts is off.":"Connect the command paths directly to Set Gate State so they can still run when Alerts is off.","Connect your trigger → switch → actions.":"Reliez votre déclencheur → interrupteur → actions.","Cooldowns for chat commands.":"Délais entre commandes de chat.","Counter":"Compteur (Counter)","Counter never increments.":"Le compteur n’augmente jamais.","Counter runs on every match after the first milestone.":"Counter runs on every match after the first milestone.","Counters track numbers across messages. They increment automatically when a message flows through, and you can adjust values manually with actions.":"Les compteurs conservent des nombres entre les messages. Ils s’incrémentent automatiquement au passage d’un message et leurs valeurs peuvent être ajustées manuellement avec des actions.","Delay":"Délai (Delay)","Draw a name":"Draw a name","Drop the switch node, name it “helloCooldown”, default ON.":"Ajoutez l’interrupteur, nommez-le « helloCooldown » et activez-le par défaut.","Enable Auto-Reset to start counting again after each milestone.":"Enable Auto-Reset to start counting again after each milestone.","Event Flow System":"Système Event Flow","Event Flow guide":"guide Event Flow","Every fifth message triggers a sound.":"Every fifth message triggers a sound.","Example: 15s Cooldown":"Exemple : délai de 15 secondes","Example: Celebrate Every 5 Messages":"Exemple : célébrer tous les 5 messages","Examples":"Examples","Export working patterns as templates so your team can re-import them later.":"Exportez les configurations fonctionnelles comme modèles pour permettre à votre équipe de les réimporter.","Extra matches are skipped. Use the rate to set the limit. Burst Size and Drop Strategy do not change it.":"Extra matches are skipped. Use the rate to set the limit. Burst Size and Drop Strategy do not change it.","Fix":"Solution","Gate, Counter, and Rate Limiter can run in the normal event path.":"Gate, Counter et Rate Limiter peuvent faire partie du chemin normal des événements.","Gift-based or badge-based eligibility.":"Admissibilité selon les cadeaux ou les badges.","Great When You Need":"Utile pour","Heads up:":"À savoir :","Holds the value (ON/OFF, count, timestamps, or users).":"Contient la valeur : ON/OFF, compteur, horodatages ou utilisateurs.","Key Actions":"Actions principales","Likely Cause":"Cause probable","Limit a chat command across all viewers.":"Limit a chat command across all viewers.","Limit a sound command":"Limit a sound command","Lives on the canvas.":"Se trouve sur le canevas.","Maintenance windows (pause features during BRB scenes).":"Plages de maintenance, pour suspendre des fonctions pendant les scènes de pause.","Make sure the trigger wire passes through the counter and the gate output is true.":"Vérifiez que le fil du déclencheur passe par le compteur et que la sortie de la porte est true.","Manual toggles (enable/disable overlays).":"Interrupteurs manuels pour activer/désactiver les incrustations.","Messages Per Second":"Messages Per Second","New Follower → Alerts → Show Text !pause + Moderator → AND Gate → Set Gate State (Alerts, OFF) !resume + Moderator → AND Gate → Set Gate State (Alerts, ON)":"New Follower → Alerts → Show Text !pause + Moderator → AND Gate → Set Gate State (Alerts, OFF) !resume + Moderator → AND Gate → Set Gate State (Alerts, ON)","No matching switch node exists (or the names differ).":"Aucun interrupteur correspondant n’existe, ou les noms diffèrent.","No target memory is selected.":"Aucune mémoire cible n’est sélectionnée.","On/Off Switch":"Interrupteur marche/arrêt (On/Off Switch)","Operations":"Opérations","Overview":"Vue d’ensemble","Participation Trigger ──▶ Remember User ······▶ User Memory: Entrants Draw Command ───────────▶ Pick Random User ···▶ User Memory: Entrants Reset Command ──────────▶ Clear All Users ·····▶ User Memory: Entrants":"Déclencheur de participation ──▶ Remember User ······▶ User Memory : Entrants Commande de tirage ───────────▶ Pick Random User ···▶ User Memory : Entrants Commande de remise à zéro ──────────▶ Clear All Users ·····▶ User Memory : Entrants","Pause and resume an alert":"Pause and resume an alert","Placed downstream.":"Placée en aval.","Put an On/Off Switch named Alerts between the trigger and the action. Use two separate commands to control the switch. For each command, combine Message Equals and User Role (Moderator) with an AND Gate.":"Put an On/Off Switch named Alerts between the trigger and the action. Use two separate commands to control the switch. For each command, combine Message Equals and User Role (Moderator) with an AND Gate.","Rate Limiter":"Limiteur de fréquence (Rate Limiter)","Reads or changes the stored value (set ON, add +1, remember, draw, reset, etc.).":"Lit ou modifie la valeur conservée : activer, ajouter +1, mémoriser, tirer au sort, réinitialiser, etc.","Relax the limit and drop a Reset State Node action before retesting.":"Assouplissez la limite et ajoutez une action Reset State Node avant de refaire le test.","Remember:":"Rappel :","Remembering viewers who liked, entered, or participated.":"Mémoriser les spectateurs qui ont aimé, participé ou rejoint un concours.","Reset state nodes between tests so you are not reading stale data.":"Réinitialisez les nœuds d’état entre les tests pour éviter de lire des données périmées.","See the dedicated":"Consultez le guide dédié","Separate lists for separate campaigns.":"Listes distinctes pour les campagnes distinctes.","Set":"Définissez","Set Gate State":"Définir l’état de la porte (Set Gate State)","Set Gate State action won’t save.":"L’action Set Gate State ne s’enregistre pas.","Set a Display Name on each switch or counter so you can follow its connections.":"Set a Display Name on each switch or counter so you can follow its connections.","Set the target to 5 and turn on Auto-Reset. To count tips instead, try the":"Set the target to 5 and turn on Auto-Reset. To count tips instead, try the","Social Stream Ninja logo":"Logo Social Stream Ninja","Solid teal wires carry events. Dashed purple links show which shared memory an operation uses. Each User Memory has its own count, persistence mode, and reset policy, so clearing one list does not affect another.":"Les fils turquoise pleins transportent les événements. Les liens violets pointillés indiquent la mémoire partagée utilisée par une opération. Chaque User Memory possède son propre compteur, mode de conservation et règle de réinitialisation ; vider une liste ne touche donc pas les autres.","State Action":"Action d’état","State Node":"Nœud d’état","State Nodes Playbook":"Guide pratique des nœuds d’état","State Nodes Playbook - Social Stream Ninja":"Guide pratique des nœuds d’état - Social Stream Ninja","State nodes give Social Stream Ninja memory. Use them to build cooldowns, toggles, counters, throttles, participant lists, and prize draws that keep automations predictable.":"Les nœuds d’état donnent une mémoire à Social Stream Ninja. Utilisez-les pour créer des délais, interrupteurs, compteurs, limitations de fréquence, listes de participants et tirages au sort au comportement prévisible.","State tools have an object that owns the value and operations that read or change it:":"Les outils d’état comportent un objet qui détient la valeur et des opérations qui la lisent ou la modifient :","Store points redeemed via commands.":"Enregistrer les points échangés via des commandes.","Store state-driven metadata under":"Stockez les métadonnées liées à l’état sous","Symptom":"Symptôme","Temporarily shorten cooldowns (2 seconds) or lower counter targets while verifying.":"Pendant les vérifications, raccourcissez temporairement les délais à 2 secondes ou réduisez les cibles des compteurs.","Test Flow":"Tester le flux (Test Flow)","Testing Checklist":"Liste de vérification des tests","The flow bypasses the counter node or the gate is false.":"Le flux contourne le compteur ou la porte est false.","The switch is a boolean guard. When ON, messages pass through; when OFF, the flow halts at this node.":"L’interrupteur est un contrôle booléen. Sur ON, les messages passent ; sur OFF, le flux s’arrête à ce nœud.","The throttle remembers timestamps and refuses new events until the rate you specify is respected.":"Le limiteur mémorise les horodatages et refuse les nouveaux événements jusqu’au respect de la fréquence définie.","Throttle blocks everything forever.":"Le limiteur bloque tout indéfiniment.","Throttles do not auto-reset when you edit the flow. Use":"Les limiteurs ne se réinitialisent pas automatiquement lorsque vous modifiez le flux. Utilisez","Track progress to a community goal.":"Suivre la progression vers un objectif communautaire.","Trigger at Count":"Trigger at Count","Troubleshooting":"Dépannage","Unique-entry prize draws.":"Tirages au sort avec participations uniques.","Use":"Utilisez","Use Cases":"Cas d’utilisation","Use logic gates (AND/OR/NOT) before a switch to decide who can toggle it.":"Utilisez des portes logiques AND/OR/NOT avant un interrupteur pour décider qui peut le modifier.","Use state nodes in Social Stream Ninja Event Flow to track values, apply cooldowns and coordinate actions across incoming chat events.":"Utilisez les nœuds d’état Event Flow de Social Stream Ninja pour suivre les valeurs, appliquer des délais et coordonner les actions entre les événements de chat entrants.","User Memory":"Mémoire utilisateur (User Memory)","User Memory guide":"Guide User Memory","User Memory is a shared hub referenced by other nodes.":"User Memory est un point de mémoire partagé référencé par d’autres nœuds.","User Memory owns one named list of unique people. Remember users when they participate, check that list on later messages, remove a person, choose a random winner, or clear only that list.":"User Memory détient une liste nommée de personnes uniques. Mémorisez les utilisateurs lors de leur participation, consultez la liste pour les messages suivants, retirez une personne, choisissez un gagnant au hasard ou videz uniquement cette liste.","Window too strict or leftover state from testing.":"Fenêtre trop restrictive ou état restant des tests.","and":"et","for screenshots, a downloadable draw flow, TikTok eligibility, participation examples, and reset details.":"for screenshots, a downloadable draw flow, TikTok eligibility, participation examples, and reset details.","from a list of unique entrants.":"from a list of unique entrants.","if you need a clean slate during testing.":"si vous avez besoin de repartir de zéro pendant les tests.","node (15 seconds).":"(15 secondes).","on, the counter starts over after reaching the target. With it off, later matches at or above the target also pass.":"on, the counter starts over after reaching the target. With it off, later matches at or above the target also pass.","or":"ou","so overlays know why a branch fired.":"pour que les incrustations sachent pourquoi une branche s’est déclenchée.","tip milestone example":"tip milestone example","to 1 for one event per second or 0.1 for one every ten seconds.":"to 1 for one event per second or 0.1 for one every ten seconds.","to once every ten seconds.":"to once every ten seconds.","to the number of matches needed. With":"to the number of matches needed. With","to try commands. Actions can run during a test.":"to try commands. Actions can run during a test.","with an on-screen thank-you.":"with an on-screen thank-you."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/actions/state-nodes-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/actions/state-nodes-guide.html">
+<!-- ssn-languages:end --></head>
+<body>
+    <div class="shell">
+        <header>
+            <div class="badge">Système Event Flow<!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Français"><span aria-hidden="true">🌐 </span><span lang="fr">Français</span></summary><div class="site-language-options"><a class="site-language-link" href="../../actions/state-nodes-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/actions/state-nodes-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/actions/state-nodes-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/actions/state-nodes-guide.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="state-nodes-guide.html" lang="fr" hreflang="fr" aria-current="true">Français</a><a class="site-language-link" href="../../de/actions/state-nodes-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/actions/state-nodes-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/actions/state-nodes-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/actions/state-nodes-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/actions/state-nodes-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/actions/state-nodes-guide.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/actions/state-nodes-guide.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/actions/state-nodes-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/actions/state-nodes-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/actions/state-nodes-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/actions/state-nodes-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/actions/state-nodes-guide.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/actions/state-nodes-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --></div>
+            <h1>Guide pratique des nœuds d’état</h1>
+            <p>Les nœuds d’état donnent une mémoire à Social Stream Ninja. Utilisez-les pour créer des délais, interrupteurs, compteurs, limitations de fréquence, listes de participants et tirages au sort au comportement prévisible.</p>
+            <nav>
+                <a href="#overview">Vue d’ensemble</a>
+                <a href="#switch">Interrupteur marche/arrêt (On/Off Switch)</a>
+                <a href="#counter">Compteur (Counter)</a>
+                <a href="#throttle">Limiteur de fréquence (Rate Limiter)</a>
+                <a href="#user-memory">Mémoire utilisateur (User Memory)</a>
+                <a href="#recipes">Examples</a>
+                <a href="#troubleshooting">Dépannage</a>
+            </nav>
+        </header>
+        <div class="content">
+            <section id="overview">
+                <h2>01 · Repères rapides</h2>
+                <p>Les outils d’état comportent un objet qui détient la valeur et des opérations qui la lisent ou la modifient :</p>
+                <div class="grid">
+                    <div class="card">
+                        <h4>Nœud d’état</h4>
+                        <ul>
+                            <li>Se trouve sur le canevas.</li>
+                            <li>Contient la valeur : ON/OFF, compteur, horodatages ou utilisateurs.</li>
+                            <li>Gate, Counter et Rate Limiter peuvent faire partie du chemin normal des événements.</li>
+                            <li>User Memory est un point de mémoire partagé référencé par d’autres nœuds.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h4>Action d’état</h4>
+                        <ul>
+                            <li>Placée en aval.</li>
+                            <li>Lit ou modifie la valeur conservée : activer, ajouter +1, mémoriser, tirer au sort, réinitialiser, etc.</li>
+                            <li>Peut se trouver n’importe où dans le flux ; choisissez simplement le nom du nœud correspondant.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="panel info">
+                    <strong>Rappel :</strong> Ajoutez d’abord le nœud d’état, donnez-lui un nom unique, puis sélectionnez-le dans chaque opération correspondante. Sans ce nœud de base, les actions d’état n’ont rien à modifier.
+                </div>
+            </section>
+
+            <section id="switch">
+                <h2>02 · Interrupteur marche/arrêt (porte)</h2>
+                <p>L’interrupteur est un contrôle booléen. Sur ON, les messages passent ; sur OFF, le flux s’arrête à ce nœud.</p>
+                <div class="grid">
+                    <div class="card">
+                        <h4>Idéal pour</h4>
+                        <ul>
+                            <li>Délais entre commandes de chat.</li>
+                            <li>Interrupteurs manuels pour activer/désactiver les incrustations.</li>
+                            <li>Plages de maintenance, pour suspendre des fonctions pendant les scènes de pause.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h4>Actions principales</h4>
+                        <ul>
+                            <li><code>Set Gate State</code>— basculer sur ON ou OFF.</li>
+                            <li><code>Reset State Node</code>— revenir à la valeur par défaut, généralement ON.</li>
+                        </ul>
+                    </div>
+                </div>
+                <h3>Exemple : délai de 15 secondes</h3>
+                <div class="diagram">
+!hello ──▶ Interrupteur (ON ?) ─▶ Envoyer une réponse ─▶ Porte : OFF ─▶ Délai 15 s ─▶ Porte : ON
+                </div>
+                <div class="recipe">
+                    <h4>Étapes de création</h4>
+                    <ol>
+                        <li>Ajoutez l’interrupteur, nommez-le « helloCooldown » et activez-le par défaut.</li>
+                        <li>Reliez votre déclencheur → interrupteur → actions.</li>
+                        <li>Après votre action, ajoutez un nœud <em>Définir l’état de la porte (Set Gate State)</em> (OFF) référençant « helloCooldown ».</li>
+                        <li>Ajoutez un <em>Délai (Delay)</em> (15 secondes).</li>
+                        <li>Ajoutez une autre action <em>Définir l’état de la porte (Set Gate State)</em> (ON) pour « helloCooldown ».</li>
+                    </ol>
+                </div>
+            </section>
+
+            <section id="counter">
+                <h2>03 · Compteur</h2>
+                <p>Les compteurs conservent des nombres entre les messages. Ils s’incrémentent automatiquement au passage d’un message et leurs valeurs peuvent être ajustées manuellement avec des actions.</p>
+                <div class="panel success">
+                    Définissez <strong>Trigger at Count</strong> to the number of matches needed. With <strong>Auto-Reset</strong> on, the counter starts over after reaching the target. With it off, later matches at or above the target also pass.
+                </div>
+                <div class="grid">
+                    <div class="card">
+                        <h4>Cas d’utilisation</h4>
+                        <ul>
+                            <li>Every fifth message triggers a sound.</li>
+                            <li>Suivre la progression vers un objectif communautaire.</li>
+                            <li>Enregistrer les points échangés via des commandes.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h4>Actions</h4>
+                        <ul>
+                            <li><code>Increment Counter</code>— ajouter ou soustraire des quantités personnalisées.</li>
+                            <li><code>Set Counter Value</code>— passer à un nombre précis.</li>
+                            <li><code>Reset State Node</code>— revenir à la valeur initiale par défaut.</li>
+                        </ul>
+                    </div>
+                </div>
+                <h3>Exemple : célébrer tous les 5 messages</h3>
+                <div class="diagram">
+Any Message &rarr; Counter &rarr; Play Audio Clip
+                </div>
+                <p>Set the target to 5 and turn on Auto-Reset. To count tips instead, try the <a href="../../actions/getting-started.html#tips">tip milestone example</a>.</p>
+            </section>
+
+            <section id="throttle">
+                <h2>04 · Limiteur de fréquence</h2>
+                <p>Le limiteur mémorise les horodatages et refuse les nouveaux événements jusqu’au respect de la fréquence définie.</p>
+                <div class="grid">
+                    <div class="card">
+                        <h4>Utile pour</h4>
+                        <ul>
+                            <li>At most one API call every ten seconds.</li>
+                            <li>Limit a chat command across all viewers.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h4>Configuration</h4>
+                        <ul>
+                            <li>Définissez <strong>Messages Per Second</strong> to 1 for one event per second or 0.1 for one every ten seconds.</li>
+                            <li>Extra matches are skipped. Use the rate to set the limit. Burst Size and Drop Strategy do not change it.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="panel warn">
+                    <strong>À savoir :</strong> Les limiteurs ne se réinitialisent pas automatiquement lorsque vous modifiez le flux. Utilisez <code>Reset State Node</code> si vous avez besoin de repartir de zéro pendant les tests.
+                </div>
+            </section>
+
+            <section id="user-memory">
+                <h2>05 · Mémoire utilisateur</h2>
+                <p>User Memory détient une liste nommée de personnes uniques. Mémorisez les utilisateurs lors de leur participation, consultez la liste pour les messages suivants, retirez une personne, choisissez un gagnant au hasard ou videz uniquement cette liste.</p>
+                <div class="grid">
+                    <div class="card">
+                        <h4>Idéal pour</h4>
+                        <ul>
+                            <li>Admissibilité selon les cadeaux ou les badges.</li>
+                            <li>Mémoriser les spectateurs qui ont aimé, participé ou rejoint un concours.</li>
+                            <li>Tirages au sort avec participations uniques.</li>
+                            <li>Listes distinctes pour les campagnes distinctes.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h4>Opérations</h4>
+                        <ul>
+                            <li><code>Remember User</code> et <code>Forget User</code>.</li>
+                            <li><code>User Is Remembered</code>.</li>
+                            <li><code>Pick Random User</code>.</li>
+                            <li><code>Clear All Users</code> ou <code>Reset State Node</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="diagram">
+Déclencheur de participation ──▶ Remember User ······▶ User Memory : Entrants Commande de tirage ───────────▶ Pick Random User ···▶ User Memory : Entrants Commande de remise à zéro ──────────▶ Clear All Users ·····▶ User Memory : Entrants
+                </div>
+                <p>Les fils turquoise pleins transportent les événements. Les liens violets pointillés indiquent la mémoire partagée utilisée par une opération. Chaque User Memory possède son propre compteur, mode de conservation et règle de réinitialisation ; vider une liste ne touche donc pas les autres.</p>
+                <div class="panel success">
+                    Consultez le guide dédié <a href="user-memory-guide.html">Guide User Memory</a> for screenshots, a downloadable draw flow, TikTok eligibility, participation examples, and reset details.
+                </div>
+            </section>
+
+            <section id="recipes">
+                <h2>06 · Examples</h2>
+                <ul>
+                    <li><a href="../../actions/getting-started.html#limit">Limit a sound command</a> to once every ten seconds.</li>
+                    <li><a href="../../actions/getting-started.html#tips">Celebrate every third tip</a> with an on-screen thank-you.</li>
+                    <li><a href="../../actions/getting-started.html#draw">Draw a name</a> from a list of unique entrants.</li>
+                </ul>
+                <h3>Pause and resume an alert</h3>
+                <p>Put an On/Off Switch named Alerts between the trigger and the action. Use two separate commands to control the switch. For each command, combine Message Equals and User Role (Moderator) with an AND Gate.</p>
+                <div class="diagram">New Follower &rarr; Alerts &rarr; Show Text
+!pause + Moderator &rarr; AND Gate &rarr; Set Gate State (Alerts, OFF)
+!resume + Moderator &rarr; AND Gate &rarr; Set Gate State (Alerts, ON)</div>
+                <p>Connect the command paths directly to Set Gate State so they can still run when Alerts is off.</p>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>07 · Dépannage et FAQ</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Symptôme</th>
+                            <th>Cause probable</th>
+                            <th>Solution</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>L’action Set Gate State ne s’enregistre pas.</td>
+                            <td>Aucun interrupteur correspondant n’existe, ou les noms diffèrent.</td>
+                            <td>Ajoutez d’abord l’interrupteur et vérifiez que la liste déroulante le référence.</td>
+                        </tr>
+                        <tr>
+                            <td>Le compteur n’augmente jamais.</td>
+                            <td>Le flux contourne le compteur ou la porte est false.</td>
+                            <td>Vérifiez que le fil du déclencheur passe par le compteur et que la sortie de la porte est true.</td>
+                        </tr>
+                        <tr>
+                            <td>Le limiteur bloque tout indéfiniment.</td>
+                            <td>Fenêtre trop restrictive ou état restant des tests.</td>
+                            <td>Assouplissez la limite et ajoutez une action Reset State Node avant de refaire le test.</td>
+                        </tr>
+                        <tr>
+                            <td>Une opération User Memory n’a pas de lien pointillé.</td>
+                            <td>Aucune mémoire cible n’est sélectionnée.</td>
+                            <td>Choisissez la mémoire nommée dans les propriétés de l’opération ou faites glisser son connecteur latéral violet vers la mémoire.</td>
+                        </tr>
+                        <tr>
+                            <td>Counter runs on every match after the first milestone.</td>
+                            <td>Auto-Reset is off.</td>
+                            <td>Enable Auto-Reset to start counting again after each milestone.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <h3>Liste de vérification des tests</h3>
+                <ul>
+                    <li>Utilisez <strong>Tester le flux (Test Flow)</strong> to try commands. Actions can run during a test.</li>
+                    <li>Pendant les vérifications, raccourcissez temporairement les délais à 2 secondes ou réduisez les cibles des compteurs.</li>
+                    <li>Réinitialisez les nœuds d’état entre les tests pour éviter de lire des données périmées.</li>
+                    <li>Set a Display Name on each switch or counter so you can follow its connections.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>08 · Étapes suivantes</h2>
+                <p>Combinez les nœuds d’état avec les autres outils Event Flow :</p>
+                <ul>
+                    <li>Utilisez des portes logiques AND/OR/NOT avant un interrupteur pour décider qui peut le modifier.</li>
+                    <li>Stockez les métadonnées liées à l’état sous <code>meta</code> pour que les incrustations sachent pourquoi une branche s’est déclenchée.</li>
+                    <li>Exportez les configurations fonctionnelles comme modèles pour permettre à votre équipe de les réimporter.</li>
+                </ul>
+                <div class="panel info">
+                    <a href="../../actions/node-reference.html#state">Compare state nodes</a> &middot; <a href="event-flow-guide.html">guide Event Flow</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</body>
+</html>

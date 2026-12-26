@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th" data-site-root="../../" data-site-language="th">
+<head>
+    <meta charset="UTF-8">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="โลโก้ Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/th/docs/disconnect.html">
+    <meta name="twitter:title" content="เพิกถอนสิทธิ์ของ Social Stream Ninja ในการเข้าถึงบัญชีของคุณ">
+    <meta name="twitter:description" content="ถอนสิทธิ์การเข้าถึงได้ในการตั้งค่าบัญชี แม้จะถอนการติดตั้ง Social Stream Ninja (SSN) แล้วก็ตาม">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="โลโก้ Social Stream Ninja">
+
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/th/docs/disconnect.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="th_TH">
+    <meta property="og:url" content="https://socialstream.ninja/beta/th/docs/disconnect.html">
+    <meta property="og:title" content="เพิกถอนสิทธิ์ของ Social Stream Ninja ในการเข้าถึงบัญชีของคุณ">
+    <meta property="og:description" content="ถอนสิทธิ์การเข้าถึงได้ในการตั้งค่าบัญชี แม้จะถอนการติดตั้ง Social Stream Ninja (SSN) แล้วก็ตาม">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>เพิกถอนสิทธิ์ของ Social Stream Ninja ในการเข้าถึงบัญชีของคุณ</title>
+    <meta name="description" content="ถอนสิทธิ์การเข้าถึงได้ในการตั้งค่าบัญชี แม้จะถอนการติดตั้ง Social Stream Ninja (SSN) แล้วก็ตาม">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <script src="../../docs/js/site-shell.js"></script>
+    <style>
+        .visual-guide .container { max-width: 94rem; }
+        .visual-guide .page-hero { padding-bottom: 2.4rem; }
+        .visual-guide .page-hero p { max-width: 68rem; }
+        .visual-guide .guide-section { padding-top: 2.4rem; }
+        .accounts { margin: 1.6rem 0; }
+        .accounts > div {
+            display: grid;
+            grid-template-columns: 25rem 1fr;
+            align-items: center;
+            gap: 1.6rem;
+            padding: 1.5rem 0;
+            border-block-start: 1px solid var(--border-color);
+        }
+        .accounts > div:last-child { border-block-end: 1px solid var(--border-color); }
+        .accounts dt a { display: inline-flex; align-items: center; gap: 1rem; min-height: 4.4rem; font-weight: 600; }
+        .accounts dt a::after { content: "↗"; font-size: 1.7rem; }
+        .accounts dt img { flex: none; object-fit: contain; }
+        .accounts dd { margin: 0; line-height: 1.55; }
+        .guide-card p a, .accounts dd a { text-decoration: underline; }
+        .visual-guide .guide-step-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); row-gap: 1.6rem; }
+        .visual-guide .guide-shot { margin: 0; padding: 0; border: 0; }
+        .visual-guide .guide-step-layout h3 { margin-top: 0; color: var(--text-primary); }
+        .visual-guide .guide-step-layout p:last-child { margin-bottom: 0; }
+        .signout-intro { grid-column: 1 / -1; }
+        .meta-signout { grid-column: 1 / -1; padding-top: 1.5rem; border-block-start: 1px solid var(--border-color); }
+        .visual-guide .guide-shot img { width: 100%; }
+        @media (max-width: 780px) {
+            .accounts > div, .visual-guide .guide-step-layout { grid-template-columns: minmax(0, 1fr); }
+            .accounts > div { gap: .4rem; padding: 1.2rem 0; }
+            .visual-guide .guide-card { padding: 1.6rem; }
+            .visual-guide .guide-shot { max-width: 36rem; margin: auto; }
+        }
+        @media (max-width: 400px) {
+            .site-header .site-brand { flex-shrink: 1; white-space: normal; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="th">
+<script id="ssn-site-language" type="application/json">{"language":"th","page":"docs/disconnect.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"สวัสดีจากโตรอนโต!","First time catching you live":"เพิ่งได้ดูไลฟ์ของคุณเป็นครั้งแรก","That was a new record.":"นั่นเป็นสถิติใหม่เลย","Replay that last jump!":"ขอดูจังหวะกระโดดสุดท้ายอีกครั้ง!","For the victory lap!":"สำหรับรอบฉลองชัย!","The sound is great today":"วันนี้เสียงดีมาก","One more round?":"อีกสักรอบไหม","gg":"เล่นได้ดีมาก","Love the new setup":"ชอบมุมสตรีมใหม่จัง","Watching from the train":"กำลังดูบนรถไฟ","Switch to light theme":"เปลี่ยนเป็นธีมสว่าง","Switch to dark theme":"เปลี่ยนเป็นธีมมืด","Light mode":"โหมดสว่าง","Dark mode":"โหมดมืด","Open navigation menu":"เปิดเมนูนำทาง","Close navigation menu":"ปิดเมนูนำทาง","Copy this document as Markdown to the clipboard":"คัดลอกเอกสารนี้ในรูปแบบ Markdown ไปยังคลิปบอร์ด","Copy Markdown":"คัดลอก Markdown","Copying…":"กำลังคัดลอก…","Markdown copied":"คัดลอก Markdown แล้ว","Copy failed":"คัดลอกไม่สำเร็จ","Copy comprehensive Markdown for an AI assistant":"คัดลอก Markdown ฉบับครบถ้วนสำหรับผู้ช่วย AI","Copy this documentation page as Markdown for an AI assistant":"คัดลอกเอกสารหน้านี้เป็น Markdown สำหรับผู้ช่วย AI"},"strings":{"Choose a platform":"เลือกแพลตฟอร์ม","Download":"ดาวน์โหลด","Features":"ฟีเจอร์","Find the app in \"Connections\". Select \"Disconnect\" and confirm. To remove only the privacy sign-in, choose":"Find the app in \"Connections\". Select \"Disconnect\" and confirm. To remove only the privacy sign-in, choose","Find the app you created for SSN and select \"Remove access\".":"หาแอปที่คุณสร้างไว้สำหรับ SSN แล้วเลือก \"ลบสิทธิ์เข้าถึง\"","For current details, see the privacy policy.":"ดูรายละเอียดล่าสุดได้ในนโยบายความเป็นส่วนตัว","Forgets this login locally. The app keeps its permissions.":"ลบข้อมูลการเข้าสู่ระบบที่บันทึกไว้ในเครื่อง แอปยังคงมีสิทธิ์เดิม","Guides":"คู่มือ","Home":"หน้าแรก","How to stop saving chat history":"วิธีหยุดบันทึกประวัติแชต","If the app is missing, check Apps and websites.":"หากไม่พบแอป ให้ตรวจสอบในแอปและเว็บไซต์","If you already revoked access on the platform, you don't need to sign out separately. SSN may still show your account until it checks again.":"หากเพิกถอนสิทธิ์บนแพลตฟอร์มแล้ว คุณไม่จำเป็นต้องออกจากระบบอีกครั้ง SSN อาจยังแสดงบัญชีของคุณจนกว่าจะตรวจสอบสิทธิ์ครั้งถัดไป","If your Lite login expired, open Options and select \"Clear saved sign-in\".":"หากการเข้าสู่ระบบใน Lite หมดอายุ ให้เปิด Options แล้วเลือก \"Clear saved sign-in\"","In the Facebook window, use \"Sign out\". In the Instagram window, use \"Clear sign-in\". Remove permissions through Facebook above.":"ในหน้าต่าง Facebook ให้เลือก \"Sign out\" ในหน้าต่าง Instagram ให้เลือก \"Clear sign-in\" จากนั้นถอนสิทธิ์ผ่านลิงก์ Facebook ด้านบน","Inspiration":"ไอเดียสร้างสรรค์","Main navigation":"เมนูหลัก","Open navigation menu":"เปิดเมนูนำทาง","Options for signing out of YouTube":"ตัวเลือกการออกจากระบบ YouTube","Overlay Gallery":"แกลเลอรีโอเวอร์เลย์","Privacy summary":"สรุปความเป็นส่วนตัว","Refresh the list to check that access is gone. If you only opened a chat page or entered a channel name, there may be no app to remove.":"รีเฟรชรายการเพื่อตรวจสอบว่าถอนสิทธิ์แล้ว ถ้าคุณเพียงเปิดหน้าแชตหรือป้อนชื่อช่อง อาจไม่มีแอปที่ต้องลบ","Remove access in your account settings, even if you already uninstalled Social Stream Ninja (SSN).":"ถอนสิทธิ์การเข้าถึงได้ในการตั้งค่าบัญชี แม้จะถอนการติดตั้ง Social Stream Ninja (SSN) แล้วก็ตาม","Revoke Social Stream Ninja's account access":"เพิกถอนสิทธิ์ของ Social Stream Ninja ในการเข้าถึงบัญชีของคุณ","Select \"Sign out\" in the YouTube, Twitch or Kick WebSocket window. In Lite, go to Sources for YouTube or Twitch. \"Disconnect\" stops capture but keeps your login.":"เลือก \"Sign out\" ในหน้าต่าง WebSocket ของ YouTube, Twitch หรือ Kick ใน Lite ให้เปิด Sources สำหรับ YouTube หรือ Twitch ส่วน \"Disconnect\" จะหยุดรับข้อความแต่ยังคงสถานะการเข้าสู่ระบบไว้","Select the app with access to your Google Account. Choose \"See details\", then \"Remove access\" and confirm.":"เลือกแอปที่มีสิทธิ์เข้าถึงบัญชี Google ของคุณ เลือก \"ดูรายละเอียด\" แล้วเลือก \"นำสิทธิ์เข้าถึงออก\" และยืนยัน","Sign in with the account you used for SSN. Look for Social Stream Ninja or the app name you approved. Repeat for any separate bot account.":"เข้าสู่ระบบด้วยบัญชีที่ใช้กับ SSN มองหา Social Stream Ninja หรือชื่อแอปที่คุณอนุญาต หากบอตใช้บัญชีแยก ให้ทำซ้ำในบัญชีนั้นด้วย","Sign out and revoke access":"ออกจากระบบและถอนสิทธิ์การเข้าถึง","Sign out here":"ออกจากระบบที่นี่","Sign out on this device":"ออกจากระบบบนอุปกรณ์นี้","Signing in doesn't upload your saved chat history to SSN. Hosted services and integrations may receive sign-in data or live messages. SSN doesn't sell your data.":"การลงชื่อเข้าใช้จะไม่อัปโหลดประวัติแชตที่บันทึกไว้ไปยัง SSN บริการออนไลน์และบริการที่เชื่อมต่ออาจได้รับข้อมูลการลงชื่อเข้าใช้หรือข้อความแชตสด SSN ไม่ขายข้อมูลของคุณ","Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. The override excludes messages identified as coming from the YouTube API. SSN removes expired messages when the database opens and daily while running.":"Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. The override excludes messages identified as coming from the YouTube API. SSN removes expired messages when the database opens and daily while running.","Signs you out here immediately and asks the platform to revoke access. Google may require a new sign-in on other devices. For Twitch and Kick, use the links above to unlink the app.":"ออกจากระบบบนอุปกรณ์นี้ทันทีและขอให้แพลตฟอร์มเพิกถอนสิทธิ์ Google อาจขอให้คุณลงชื่อเข้าใช้อีกครั้งบนอุปกรณ์อื่น หากต้องการยกเลิกการเชื่อมโยงแอปกับ Twitch หรือ Kick ให้ใช้ลิงก์ด้านบน","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"โลโก้ Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja สัญญาอนุญาต GPLv3.0","Support":"การสนับสนุน","Supported Sites":"เว็บไซต์ที่รองรับ","Switch theme":"เปลี่ยนธีม","To clear history for all sources, open \"Chat history & storage\", click \"local message database\" and choose \"Delete All History\". This also resets first-time chatter and last activity records. Delete exported files separately.":"หากต้องการล้างประวัติของทุกแหล่ง ให้เปิด \"ประวัติแชตและการจัดเก็บ\" คลิก \"local message database\" แล้วเลือก \"Delete All History\" การดำเนินการนี้จะรีเซ็ตบันทึกผู้ที่แชตครั้งแรกและกิจกรรมล่าสุดด้วย ให้ลบไฟล์ที่ส่งออกแยกต่างหาก","Under \"Other Connections\", select \"Disconnect\" next to the app and confirm. To remove only the privacy sign-in, choose":"Under \"Other Connections\", select \"Disconnect\" next to the app and confirm. To remove only the privacy sign-in, choose","Uninstalling Social Stream Ninja (SSN) can leave account permissions in place. Use the links below to remove them without reinstalling SSN.":"การถอนการติดตั้ง Social Stream Ninja (SSN) อาจยังคงสิทธิ์เข้าถึงบัญชีไว้ ใช้ลิงก์ด้านล่างเพื่อเพิกถอนสิทธิ์ได้โดยไม่ต้องติดตั้ง SSN อีกครั้ง","Use the Facebook profile that approved access, including for Instagram. In \"Business integrations\", select \"Remove\" and confirm.":"ใช้โปรไฟล์ Facebook ที่ให้สิทธิ์ รวมถึงกรณีที่ให้สิทธิ์สำหรับ Instagram ด้วย ในส่วน \"การผสานรวมทางธุรกิจ\" เลือก \"ลบออก\" แล้วยืนยัน","What happens to saved chat?":"เกิดอะไรขึ้นกับแชตที่บันทึกไว้","YouTube sign-out button in Lite":"ปุ่มออกจากระบบ YouTube ใน Lite"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/disconnect.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/disconnect.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/disconnect.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/disconnect.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/disconnect.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/disconnect.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/disconnect.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/disconnect.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/disconnect.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/disconnect.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/disconnect.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/disconnect.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/disconnect.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/disconnect.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/disconnect.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/disconnect.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/disconnect.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/disconnect.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/disconnect.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="เมนูหลัก"><a href="../index.html">หน้าแรก</a><a href="features.html">ฟีเจอร์</a><a href="inspiration.html">ไอเดียสร้างสรรค์</a><a href="download.html">ดาวน์โหลด</a><a href="guides.html">คู่มือ</a><a href="supported-sites.html">เว็บไซต์ที่รองรับ</a><a href="overlay-gallery.html">แกลเลอรีโอเวอร์เลย์</a><a href="support.html">การสนับสนุน</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="ไทย"><span aria-hidden="true">🌐 </span><span lang="th">ไทย</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/disconnect.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/disconnect.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/disconnect.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/disconnect.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/disconnect.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/disconnect.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/disconnect.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/disconnect.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/disconnect.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/disconnect.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/disconnect.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/disconnect.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/disconnect.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/disconnect.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/disconnect.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/disconnect.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="disconnect.html" lang="th" hreflang="th" aria-current="true">ไทย</a><a class="site-language-link" href="../../et/docs/disconnect.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="เปลี่ยนธีม"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="เปิดเมนูนำทาง" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <section class="page-hero">
+        <div class="container">
+            <h1>เพิกถอนสิทธิ์ของ Social Stream Ninja ในการเข้าถึงบัญชีของคุณ</h1>
+            <p>การถอนการติดตั้ง Social Stream Ninja (SSN) อาจยังคงสิทธิ์เข้าถึงบัญชีไว้ ใช้ลิงก์ด้านล่างเพื่อเพิกถอนสิทธิ์ได้โดยไม่ต้องติดตั้ง SSN อีกครั้ง</p>
+        </div>
+    </section>
+    <main class="guide-section">
+        <div class="container">
+            <section class="guide-card" id="accounts">
+                <h2>เลือกแพลตฟอร์ม</h2>
+                <p>เข้าสู่ระบบด้วยบัญชีที่ใช้กับ SSN มองหา Social Stream Ninja หรือชื่อแอปที่คุณอนุญาต หากบอตใช้บัญชีแยก ให้ทำซ้ำในบัญชีนั้นด้วย</p>
+                <dl class="accounts">
+                    <div id="youtube">
+                        <dt><a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer"><img src="../../sources/images/youtube.png" alt="" width="32" height="32"><span translate="no">YouTube / Google</span></a></dt>
+                        <dd>เลือกแอปที่มีสิทธิ์เข้าถึงบัญชี Google ของคุณ เลือก "ดูรายละเอียด" แล้วเลือก "นำสิทธิ์เข้าถึงออก" และยืนยัน</dd>
+                    </div>
+                    <div id="twitch">
+                        <dt><a href="https://www.twitch.tv/settings/connections" target="_blank" rel="noopener noreferrer"><img src="../../sources/images/twitch.png" alt="" width="32" height="32"><span translate="no">Twitch</span></a></dt>
+                        <dd>Under "Other Connections", select "Disconnect" next to the app and confirm. To remove only the privacy sign-in, choose <strong translate="no">Stream Ninja Privacy</strong>.</dd>
+                    </div>
+                    <div id="kick">
+                        <dt><a href="https://kick.com/settings/connections" target="_blank" rel="noopener noreferrer"><img src="../../sources/images/kick.png" alt="" width="32" height="32"><span translate="no">Kick</span></a></dt>
+                        <dd>Find the app in "Connections". Select "Disconnect" and confirm. To remove only the privacy sign-in, choose <strong translate="no">SocialStreamNinjaPrivacy</strong>.</dd>
+                    </div>
+                    <div id="facebook">
+                        <dt><a href="https://www.facebook.com/settings?tab=business_tools" target="_blank" rel="noopener noreferrer"><img src="../../sources/images/facebook.png" alt="" width="32" height="32"><span translate="no">Facebook / Instagram</span></a></dt>
+                        <dd>ใช้โปรไฟล์ Facebook ที่ให้สิทธิ์ รวมถึงกรณีที่ให้สิทธิ์สำหรับ Instagram ด้วย ในส่วน "การผสานรวมทางธุรกิจ" เลือก "ลบออก" แล้วยืนยัน <a href="https://www.facebook.com/settings?tab=applications" target="_blank" rel="noopener noreferrer">หากไม่พบแอป ให้ตรวจสอบในแอปและเว็บไซต์</a></dd>
+                    </div>
+                    <div id="spotify">
+                        <dt><a href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener noreferrer"><img src="../../sources/images/spotify.png" alt="" width="32" height="32"><span translate="no">Spotify</span></a></dt>
+                        <dd>หาแอปที่คุณสร้างไว้สำหรับ SSN แล้วเลือก "ลบสิทธิ์เข้าถึง"</dd>
+                    </div>
+                </dl>
+                <p>รีเฟรชรายการเพื่อตรวจสอบว่าถอนสิทธิ์แล้ว ถ้าคุณเพียงเปิดหน้าแชตหรือป้อนชื่อช่อง อาจไม่มีแอปที่ต้องลบ</p>
+            </section>
+            <section class="guide-card guide-step-layout" id="sign-out">
+                <div class="signout-intro">
+                    <h2>ออกจากระบบบนอุปกรณ์นี้</h2>
+                    <p>หากเพิกถอนสิทธิ์บนแพลตฟอร์มแล้ว คุณไม่จำเป็นต้องออกจากระบบอีกครั้ง SSN อาจยังแสดงบัญชีของคุณจนกว่าจะตรวจสอบสิทธิ์ครั้งถัดไป</p>
+                </div>
+                <div>
+                    <h3 translate="no">YouTube / Twitch / Kick</h3>
+                    <p>เลือก "Sign out" ในหน้าต่าง WebSocket ของ YouTube, Twitch หรือ Kick ใน Lite ให้เปิด Sources สำหรับ YouTube หรือ Twitch ส่วน "Disconnect" จะหยุดรับข้อความแต่ยังคงสถานะการเข้าสู่ระบบไว้</p>
+                    <p>หากการเข้าสู่ระบบใน Lite หมดอายุ ให้เปิด Options แล้วเลือก "Clear saved sign-in"</p>
+                </div>
+                <figure class="guide-shot"><a href="../../docs/images/guides/disconnect-lite.png"><img src="../../docs/images/guides/disconnect-lite.png" width="712" height="360" alt="ปุ่มออกจากระบบ YouTube ใน Lite" loading="lazy"></a></figure>
+                <div>
+                    <h3>ออกจากระบบที่นี่</h3>
+                    <p>ลบข้อมูลการเข้าสู่ระบบที่บันทึกไว้ในเครื่อง แอปยังคงมีสิทธิ์เดิม</p>
+                    <h3>ออกจากระบบและถอนสิทธิ์การเข้าถึง</h3>
+                    <p>ออกจากระบบบนอุปกรณ์นี้ทันทีและขอให้แพลตฟอร์มเพิกถอนสิทธิ์ Google อาจขอให้คุณลงชื่อเข้าใช้อีกครั้งบนอุปกรณ์อื่น หากต้องการยกเลิกการเชื่อมโยงแอปกับ Twitch หรือ Kick ให้ใช้ลิงก์ด้านบน</p>
+                </div>
+                <figure class="guide-shot"><a href="../../docs/images/guides/disconnect-youtube.png"><img src="../../docs/images/guides/disconnect-youtube.png" width="712" height="580" alt="ตัวเลือกการออกจากระบบ YouTube" loading="lazy"></a></figure>
+                <div class="meta-signout">
+                    <h3 translate="no">Facebook / Instagram</h3>
+                    <p>ในหน้าต่าง Facebook ให้เลือก "Sign out" ในหน้าต่าง Instagram ให้เลือก "Clear sign-in" จากนั้นถอนสิทธิ์ผ่านลิงก์ Facebook ด้านบน</p>
+                </div>
+            </section>
+            <section class="guide-card" id="history">
+                <h2>เกิดอะไรขึ้นกับแชตที่บันทึกไว้</h2>
+                <p>Signing out or revoking access doesn't erase local chat history. In the desktop app and extension, messages expire after 30 days unless you override the limit. The override excludes messages identified as coming from the YouTube API. SSN removes expired messages when the database opens and daily while running.</p>
+                <p>หากต้องการล้างประวัติของทุกแหล่ง ให้เปิด "ประวัติแชตและการจัดเก็บ" คลิก "local message database" แล้วเลือก "Delete All History" การดำเนินการนี้จะรีเซ็ตบันทึกผู้ที่แชตครั้งแรกและกิจกรรมล่าสุดด้วย ให้ลบไฟล์ที่ส่งออกแยกต่างหาก</p>
+                <p><a href="chat-history-guide.html#storage">วิธีหยุดบันทึกประวัติแชต</a></p>
+            </section>
+            <section class="guide-card" id="privacy">
+                <h2>สรุปความเป็นส่วนตัว</h2>
+                <p>การลงชื่อเข้าใช้จะไม่อัปโหลดประวัติแชตที่บันทึกไว้ไปยัง SSN บริการออนไลน์และบริการที่เชื่อมต่ออาจได้รับข้อมูลการลงชื่อเข้าใช้หรือข้อความแชตสด SSN ไม่ขายข้อมูลของคุณ</p>
+                <p><a href="../../privacy.html">ดูรายละเอียดล่าสุดได้ในนโยบายความเป็นส่วนตัว</a></p>
+            </section>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2026</span> Social Stream Ninja สัญญาอนุญาต GPLv3.0</p></div></div></footer>
+    <script data-copy-markdown src="../../docs/js/main.js"></script><script>document.getElementById("current-year").textContent = new Date().getFullYear();</script>
+</body>
+</html>

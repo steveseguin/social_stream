@@ -1,0 +1,83 @@
+@import url("../docs/css/chat-demo.css");
+
+.homepage #chat-container { max-width: 520px; }
+.homepage .homepage-stack {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    max-height: 100%;
+    padding: var(--inset, 7px);
+    font-family: inherit;
+    font-size: inherit;
+}
+.homepage .reverse-mode .homepage-stack { top: 0; bottom: auto; }
+.homepage #message-list-wrapper {
+    position: relative;
+    align-self: flex-end;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+.homepage .reverse-mode #message-list-wrapper { align-self: flex-start; padding: 0; }
+.homepage .ssn-demo-sources:empty { display: none; }
+.homepage .ssn-demo-source img { margin: 0; opacity: 1; }
+.homepage .message.ssn-demo-row {
+    margin: 0 0 var(--gap, 8px);
+    padding: var(--padding, .45em .65em .45em .5em);
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: var(--radius, 14px);
+    background: rgba(var(--card-rgb, 14,18,32), var(--card-alpha, .78));
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.homepage .message .ssn-demo-avatar { position: relative; overflow: hidden; }
+.homepage .ssn-demo-avatar img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.homepage .ssn-demo-body { flex: 1; }
+.homepage .ssn-demo-head { flex-wrap: wrap; }
+.homepage .name { color: var(--namecolor, #cfc4ff); font-size: var(--namesize, .9em); }
+.homepage .source-icon { opacity: 1; }
+.homepage .text { margin-top: 0; color: var(--textcolor, #eef0f7); }
+.homepage .donation { margin: 0; padding: 1px 7px; border-radius: 99px; background: #7df0a8; color: #0c2a19; }
+.homepage.light .message { background: rgba(var(--card-rgb, 245,245,251), var(--card-alpha, .85)); }
+.homepage.light .name { color: var(--namecolor, #4a357c); }
+.homepage.light .text { color: var(--textcolor, #181620); }
+
+.homepage #chat-container.align-center { left: 50%; transform: translateX(-50%); }
+.homepage-stack[data-rail="right"] { flex-direction: row-reverse; }
+.homepage-stack[data-rail="top"] { flex-direction: column; }
+.homepage-stack[data-rail="bottom"] { flex-direction: column-reverse; }
+.homepage #chat-container.positioned-rail { -webkit-mask-image: none; mask-image: none; }
+.positioned-rail .ssn-demo-source { max-width: var(--rail-max); max-height: var(--rail-max); flex-shrink: 0; }
+.positioned-rail .ssn-demo-source img { width: 55%; height: 55%; }
+.homepage-feed.overflowing {
+    -webkit-mask-image: linear-gradient(var(--fade-direction), transparent, black min(30%, var(--edge-fade)));
+    mask-image: linear-gradient(var(--fade-direction), transparent, black min(30%, var(--edge-fade)));
+}
+.homepage-stack .homepage-feed {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    min-height: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.reverse-mode .homepage-feed { justify-content: flex-start; }
+.homepage .homepage-feed #message-list-wrapper { flex: none; }
+.homepage-stack[data-rail="top"] .ssn-demo-sources,
+.homepage-stack[data-rail="bottom"] .ssn-demo-sources { flex-direction: row; flex-wrap: wrap; }
+.homepage-stack[data-align="start"] .ssn-demo-sources { justify-content: flex-start; }
+.homepage-stack[data-align="end"] .ssn-demo-sources { justify-content: flex-end; }
+.homepage-stack[data-rail="left"][data-align="end"] .ssn-demo-sources,
+.homepage-stack[data-rail="right"][data-align="end"] .ssn-demo-sources { padding-bottom: var(--gap, 8px); }
+.custom-railsize .ssn-demo-source { width: var(--railsize); height: var(--railsize); }
+.homepage .custom-avatarsize .ssn-demo-avatar {
+    width: var(--avatarsize); height: var(--avatarsize); font-size: calc(var(--avatarsize) * .45);
+}
+.homepage .hide-faces .ssn-demo-avatar, .homepage .hide-row-icons .ssn-demo-head .source-icon { display: none; }
+.homepage .square .ssn-demo-avatar { border-radius: 15%; }
+.homepage .bold .text { font-weight: 700; }
+.homepage .shadow .name, .homepage .shadow .text { text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+.homepage .noborder .message { border: 0; }
+.homepage .still .message, .homepage .still .ssn-demo-source { transition: none; }

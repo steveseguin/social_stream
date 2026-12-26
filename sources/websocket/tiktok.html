@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="TikTok via Euler: a chat source connection page for Social Stream Ninja. Use it with the app or extension to bring chat into your session.">
+    <meta name="robots" content="noindex">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="referrer" content="no-referrer">
+	<title>TikTok via Euler - Social Stream Ninja</title>
+	<link rel="icon" href="../images/tiktok.png">
+	<link rel="stylesheet" href="websocket-responsive.css">
+	<style>
+		:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #171717; color: #eee; }
+		body { max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
+		h1 { display: flex; align-items: center; gap: .65rem; font-size: 1.55rem; }
+		h1 img { width: 2rem; height: 2rem; }
+		p { line-height: 1.5; }
+		form { padding: 1.25rem; background: #222; border: 1px solid #444; border-radius: .5rem; }
+		label, input { display: block; }
+		input { width: 100%; margin: .35rem 0 1rem; padding: .6rem; border: 1px solid #777; border-radius: .3rem; }
+		button { padding: .55rem 1rem; border: 1px solid #888; border-radius: .3rem; cursor: pointer; }
+		a { color: #9bc8ff; }
+	</style>
+</head>
+<body>
+	<h1><img src="../images/tiktok.png" alt="">TikTok via Euler</h1>
+	<p>Connect a live channel to the Social Stream Ninja Chrome extension. Keep this tab open for chat and live counts.</p>
+	<form id="tiktok-euler">
+		<label for="channel">TikTok username</label>
+		<input id="channel" placeholder="@username" required autocomplete="off" spellcheck="false" disabled>
+		<label for="key">Euler API key</label>
+		<input id="key" type="password" required autocomplete="off" disabled>
+		<label><input id="like-reactions" type="checkbox" checked style="display:inline;width:auto;margin:0"> Send like reactions</label>
+		<button id="connect" type="submit" disabled>Connect</button>
+		<button id="disconnect" type="button" hidden>Disconnect</button>
+		<a href="https://www.eulerstream.com/dashboard" target="_blank" rel="noopener noreferrer">Get an Euler key</a>
+	</form>
+	<p id="status" role="status">Enable or update the Social Stream Ninja Chrome extension, then reload this page.</p>
+</body>
+</html>

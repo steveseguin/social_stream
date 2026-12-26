@@ -1,0 +1,34 @@
+{
+  "name": "Play a sound on !hype",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "messageEquals",
+      "x": 96,
+      "y": 42,
+      "config": {
+        "text": "!hype"
+      }
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "playAudioClip",
+      "x": 96,
+      "y": 227,
+      "config": {
+        "audioUrl": "./audio/chime.wav",
+        "volume": 0.35,
+        "audioPlayback": "queue"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "result"
+    }
+  ]
+}

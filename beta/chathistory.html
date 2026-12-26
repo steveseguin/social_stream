@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="./libs/objects.js"></script>
+<script src="./shared/utils/chatHtml.js"></script>
+    <meta charset="UTF-8">
+    <meta name="description" content="Message Browser. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Message Browser</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --field: #fff;
+            --panel: #f6f8fa;
+            --ink: #202933;
+            --muted: #52606e;
+            --line: #d4dce4;
+            --border: #8c99a6;
+            --accent: #0068aa;
+            --good: #167442;
+            --bad: #ae2a21;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --field: #0d1117;
+                --panel: #161b22;
+                --ink: #e0e6ec;
+                --muted: #a7b4c1;
+                --line: #303b48;
+                --border: #63707c;
+                --accent: #73c3ff;
+                --good: #61d587;
+                --bad: #ff938b;
+            }
+        }
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font: 14px/1.4 system-ui, sans-serif;
+            background: var(--field);
+            color: var(--ink);
+        }
+        #search-container {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            max-height: 75vh;
+            overflow: auto;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            padding: 12px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+        #filter-options {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: minmax(108px, .8fr) repeat(2, minmax(132px, 1fr)) auto auto;
+            gap: 10px 14px;
+        }
+        .filter-group { display: grid; min-width: 0; gap: 4px; }
+        .filter-label { font-size: 13px; font-weight: 600; }
+        .filter-checkboxes, .filter-checkboxes label, .dates div, .export-container, .export-container label, #date-filter-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-checkboxes { min-height: 32px; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+        .filter-checkboxes label, button, select { cursor: pointer; }
+        .export-container {
+            grid-column: 1 / -1;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+        }
+        #date-filter-container { display: none; flex-wrap: wrap; }
+        button, select, input:not([type="checkbox"]) {
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 32px;
+            font: 400 13px system-ui, sans-serif;
+            color: inherit;
+            background: var(--field);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 5px 8px;
+        }
+        #search-input { font-size: 15px; min-height: 36px; padding-inline: 10px; }
+        input::placeholder { color: var(--muted); opacity: 1; }
+        input[type="checkbox"] { margin: 0; accent-color: var(--accent); width: 15px; height: 15px; }
+        button { padding-inline: 12px; font-weight: 600; }
+        #export-button { color: var(--field); background: var(--good); border-color: var(--good); }
+        #clear-history { margin-inline-start: auto; color: var(--bad); border-color: transparent; background: transparent; }
+        #clear-history:hover { border-color: currentColor; }
+        #clear-history:disabled { cursor: wait; opacity: .65; }
+        button:hover { border-color: var(--accent); }
+        #export-button:hover { filter: brightness(.9); }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #messages-container { flex: 1; min-height: 0; overflow-y: auto; outline-offset: -2px; }
+        #messages-container > p { color: var(--muted); text-align: center; margin: 32px 16px; }
+        .message {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .message:hover { background: var(--panel); }
+        .message-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .message-header { display: flex; align-items: center; gap: 2px 7px; flex-wrap: wrap; }
+        .user-name { font-weight: 600; unicode-bidi: isolate; }
+        .user-handle, .timestamp { color: var(--muted); font-size: 13px; }
+        .user-handle:empty { display: none; }
+        .timestamp { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .message p { margin: 3px 0 0; }
+        .donation { color: var(--good); font-weight: 600; }
+        .membership { color: var(--accent); font-weight: 600; }
+        img, svg, video { max-width: 20px; max-height: 20px; vertical-align: middle; }
+        .avatar { flex: none; width: 38px; height: 38px; max-width: 38px; max-height: 38px; border-radius: 50%; object-fit: cover; }
+        .source-name { color: var(--muted); background: var(--panel); border: 1px solid var(--line); padding: 0 5px; font-size: 12px; border-radius: 4px; }
+        .type-image { order: -1; width: 16px; height: 16px; object-fit: contain; }
+        .content-image { max-height: 100px; margin-top: 5px; }
+        @media (max-width: 1020px) {
+            #filter-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .dates { grid-column: span 2; }
+            .dates input { flex: 1; }
+        }
+        @media (max-width: 720px) {
+            #search-container, .message { padding: 10px 12px; }
+            #filter-options { gap: 8px; }
+            .dates, .highlights { grid-column: 1 / -1; }
+            .highlights { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+            .export-container { gap: 6px 10px; }
+        }
+        @media (max-width: 510px) {
+            #search-input { font-size: 13px; padding-inline: 6px; }
+            #filter-options { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+            .keyword { grid-column: 1 / -1; }
+            .export-container { display: grid; grid-template-columns: 1fr 1.25fr; }
+            .export-container label { justify-content: space-between; gap: 3px; }
+            #date-filter-container { grid-column: 1 / -1; }
+            #date-filter-container label { flex: 1; min-width: 0; }
+            #export-button { justify-self: start; }
+            .filter-label, .filter-checkboxes { font-size: 12px; }
+            button, select, input:not([type="checkbox"]) { padding-inline: 6px; }
+            .message { gap: 9px; }
+        }
+        @media (max-width: 380px) {
+            .export-container label { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <div id="search-container">
+        <input type="search" id="search-input" aria-label="Search messages" placeholder="Name, ID, text or source">
+        <button id="clear-filters" type="button">Reset Filters</button>
+        <div id="filter-options">
+            <div class="filter-group">
+                <label class="filter-label" for="type-filter">Source:</label>
+                <select id="type-filter">
+                    <option value="">All Sources</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="username-filter">Username:</label>
+                <input type="search" id="username-filter" placeholder="@alex">
+            </div>
+            <div class="filter-group keyword">
+                <label class="filter-label" for="keyword-filter">Keyword:</label>
+                <input type="search" id="keyword-filter" placeholder="Search message text">
+            </div>
+            <div class="filter-group dates">
+                <span class="filter-label">Date Range:</span>
+                <div>
+                    <input type="date" id="message-date-from" aria-label="Messages from date">
+                    <span>to</span>
+                    <input type="date" id="message-date-to" aria-label="Messages through date">
+                </div>
+            </div>
+            <div class="filter-group highlights">
+                <span class="filter-label">Highlights:</span>
+                <div class="filter-checkboxes">
+                    <label><input type="checkbox" id="donation-filter">Donations</label>
+                    <label><input type="checkbox" id="membership-filter">Memberships</label>
+                </div>
+            </div>
+            <div class="export-container">
+                <label class="filter-label" for="export-format">Format:
+                    <select id="export-format">
+                        <option value="json">JSON</option>
+                        <option value="tsv">TSV</option>
+                        <option value="html">HTML</option>
+                    </select>
+                </label>
+                
+                <label class="filter-label" for="export-timeframe">Time Range:
+                    <select id="export-timeframe">
+                        <option value="all">All Time</option>
+                        <option value="day">Last 24 Hours</option>
+                        <option value="week">Last Week</option>
+                        <option value="month">Last Month</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </label>
+                
+                <div id="date-filter-container">
+                    <label class="filter-label" for="date-filter-from">From: <input type="date" id="date-filter-from"></label>
+                    <label class="filter-label" for="date-filter-to">To: <input type="date" id="date-filter-to"></label>
+                </div>
+
+                <button id="export-button">Download</button>
+                <button id="clear-history" type="button">Delete All History</button>
+            </div>
+        </div>
+    </div>
+    <div id="messages-container" role="region" aria-label="Saved messages" tabindex="0"></div>
+    <script src="./shared/utils/chatRetention.js"></script>
+    <script src="./shared/history-actions.js"></script>
+    <script type="text/javascript" src="./chathistory.js?v=8"></script>
+</body>
+</html>

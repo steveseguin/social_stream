@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Dance Floor</title>
+  <defs>
+    <radialGradient id="glass" cx=".32" cy=".24" r=".82"><stop stop-color="#fff"/><stop offset=".3" stop-color="#9bfffc"/><stop offset=".55" stop-color="#9096ff"/><stop offset=".85" stop-color="#ae62de"/><stop offset="1" stop-color="#50338f"/></radialGradient>
+    <clipPath id="orb"><circle cx="256" cy="279" r="168"/></clipPath>
+  </defs>
+  <g stroke="#14182f" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M256 55v110" stroke="#fff" stroke-width="54"/>
+    <path d="M256 54v83" stroke-width="20"/>
+    <path d="M224 138v-38q0-14 13-14h38q13 0 13 14v38" fill="#9cafff"/>
+    <circle cx="256" cy="279" r="177" fill="#fff" stroke="white" stroke-width="18"/>
+    <g transform="rotate(-13 256 279)">
+      <circle cx="256" cy="279" r="168" fill="url(#glass)"/>
+      <g clip-path="url(#orb)" stroke="none">
+        <path fill="#ffffff90" d="M149 149Q174 157 205 161L192 233 137 220ZM193 233L256 238V302L192 299ZM256 163L305 161 319 233 256 238ZM375 220 414 207 424 274 382 285ZM317 298 380 286 361 359 308 371Z"/>
+        <path fill="#ff84df" d="M256 302L319 298 307 373 256 377ZM137 219L193 233 192 299 126 285ZM360 149L305 160 319 233 375 220ZM150 359L206 373Q216 424 254 449Q180 427 150 359Z"/>
+        <path fill="#6853c1" d="M127 285L192 299 205 373 151 359ZM382 286 430 274 416 336 360 359ZM256 377L306 373Q292 434 256 448Z"/>
+        <g fill="none" stroke="#211846" stroke-width="7">
+          <path d="M256 109v340M256 110C169 150 169 399 256 448M256 110C343 150 343 399 256 448M256 110C88 115 80 409 256 448M256 110C424 115 432 409 256 448"/>
+          <path d="M62 115Q256 212 450 115M62 191Q256 285 450 191M62 264Q256 340 450 264M62 316Q256 438 450 316"/>
+        </g>
+      </g>
+      <circle cx="256" cy="279" r="168" fill="none"/>
+    </g>
+    <path d="m155 137 17 48 44 16-44 17-17 48-17-48-44-17 44-16Zm205 141 12 38 36 14-36 13-12 39-13-39-36-13 36-14Z" fill="#fff9c9" stroke-width="8"/>
+    <path d="M351 115h16V58l75-15v66h-16m-60-28 75-15" fill="none" stroke="#fff" stroke-width="25"/>
+    <path d="M367 114V58l75-15v66m-75-28 74-15" fill="none"/>
+    <ellipse cx="351" cy="115" rx="18" ry="15" fill="#ff84c8"/>
+    <ellipse cx="426" cy="109" rx="18" ry="15" fill="#91ffff"/>
+    <path d="M52 422 76 409V347l28 13" stroke="#fff" stroke-width="27" fill="none"/>
+    <path d="M72 337v71c-27-13-49 17-25 28 19 8 33-4 33-26v-42l27 8v-20Z" fill="#ff88ca" stroke-width="8"/>
+    <path d="m81 80 10 23 22 9-22 9-10 24-9-24-23-9 23-9Zm374 110 8 21 20 7-20 8-8 21-8-21-20-8 20-7Z" fill="#ffde5e" stroke-width="8"/>
+  </g>
+</svg>
