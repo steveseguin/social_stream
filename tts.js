@@ -4638,7 +4638,7 @@ TTS.openAITTS = async function(text, options) {
             speed: TTS.openAISettings.speed
         };
 
-        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url)) {
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?(?:[?#].*)?$/i.test(url)) {
             const controller = new AbortController();
             TTS.openAIRequest = controller;
             try {
