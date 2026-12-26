@@ -2,7 +2,7 @@
 
 **Last revised December 25, 2026**
 
-**NinjafyTools Inc.**, based in Ontario, Canada, operates the official Social Stream Ninja (SSN) websites, hosted overlays, APIs, sign-in and lookup services, relays and viewer privacy site. These terms govern your use of those hosted services, including through an app, extension or plugin. "We" and "us" mean NinjafyTools Inc.
+**SKINDEEP.AI INC.**, doing business as **NINJAFY TOOLS** in Ontario, Canada, operates the official Social Stream Ninja (SSN) websites, hosted overlays, APIs, sign-in and lookup services, relays and viewer privacy site. These terms govern your use of those hosted services, including through an app, extension or plugin. "We" and "us" mean SKINDEEP.AI INC.
 
 By using the hosted services, you agree to these terms. If you use them for an organization, you confirm you have authority to agree on its behalf. If you disagree, do not use the hosted services. You can [contact us about your privacy rights](https://socialstream.ninja/privacy.html#contact) without accepting these terms.
 
@@ -41,7 +41,7 @@ To the fullest extent permitted by law, we provide the hosted services "as is" a
 
 ### Limits on liability
 
-The following limits apply to NinjafyTools Inc. and its directors, officers, employees, maintainers, contributors and service providers. Each may rely on these protections. They apply to the fullest extent permitted by law, whether a claim is based in contract, negligence or otherwise.
+The following limits apply to SKINDEEP.AI INC. and its directors, officers, employees, maintainers, contributors and service providers. Each may rely on these protections. They apply to the fullest extent permitted by law, whether a claim is based in contract, negligence or otherwise.
 
 We and the people and providers listed above are not liable for indirect, incidental, special, consequential, exemplary or punitive damages, or for loss of data, revenue, profits or goodwill, even if advised of the possibility. This includes such losses arising from outages, account suspensions, missed or displayed messages, moderation, integrations or failed opt-out updates.
 
@@ -51,11 +51,11 @@ Nothing in these terms excludes liability or limits rights or remedies that cann
 
 ### Indemnification
 
-To the extent permitted by law, you agree to indemnify and hold harmless NinjafyTools Inc. and the people and providers listed under "Limits on liability" against third-party claims, damages and reasonable legal costs to the extent caused by your misuse of the hosted services, breach of these terms, unlawful handling of personal information or infringement of another person's rights. This includes claims about content you display or forward.
+To the extent permitted by law, you agree to indemnify and hold harmless SKINDEEP.AI INC. and the people and providers listed under "Limits on liability" against third-party claims, damages and reasonable legal costs to the extent caused by your misuse of the hosted services, breach of these terms, unlawful handling of personal information or infringement of another person's rights. This includes claims about content you display or forward.
 
 ### Governing law and courts
 
-The laws of Ontario and the federal laws of Canada applicable in Ontario govern these terms, without regard to conflict of law rules. You and NinjafyTools Inc. agree that the courts in **Toronto, Ontario, Canada** have exclusive jurisdiction over disputes arising from these terms or the hosted services, except where mandatory law provides otherwise.
+The laws of Ontario and the federal laws of Canada applicable in Ontario govern these terms, without regard to conflict of law rules. You and SKINDEEP.AI INC. agree that the courts in **Toronto, Ontario, Canada** have exclusive jurisdiction over disputes arising from these terms or the hosted services, except where mandatory law provides otherwise.
 
 The governing law and jurisdiction provisions also apply to claims against our directors, officers, employees, maintainers, contributors and service providers arising from their work on the hosted services. Each may rely on these provisions.
 
@@ -69,4 +69,4 @@ If a provision is unenforceable, the remaining terms continue to apply. A decisi
 
 ### Contact
 
-For questions about these terms, contact Steve Seguin, NinjafyTools Inc., Ontario, Canada, at [steve@seguin.email](mailto:steve@seguin.email).
+For questions about these terms, contact Steve Seguin, SKINDEEP.AI INC., Ontario, Canada, at [steve@seguin.email](mailto:steve@seguin.email).

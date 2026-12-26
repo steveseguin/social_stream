@@ -91,7 +91,7 @@ Support should not ask users to change that unless debugging a known auth-servic
 
 Status recorded on 2026-08-02:
 
-- Business verification for Skindeep.Ai Inc. is approved.
+- Business verification is approved.
 - `public_profile` advanced access is granted.
 - `pages_show_list` is in an active App Review submission.
 - `pages_read_engagement` has not been requested for advanced access.
