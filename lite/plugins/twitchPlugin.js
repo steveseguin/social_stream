@@ -1,6 +1,6 @@
 import { BasePlugin } from './basePlugin.js';
 import { storage } from '../utils/storage.js';
-import { randomSessionId, safeHtml, htmlToText, getChatPreviewText } from '../utils/helpers.js';
+import { randomSessionId, safeHtml, htmlToText, getChatPreviewText, checkLiteViewer, liteCaptureCopy } from '../utils/helpers.js';
 import { loadScriptSequential } from '../../shared/utils/scriptLoader.js';
 import { renderTwitchNativeEmotes } from '../../shared/utils/twitchEmotes.js';
 import {
@@ -481,13 +481,6 @@ export class TwitchPlugin extends BasePlugin {
     }
     const tags = payload.raw?.tags || {};
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
-    this.debugLog('Received Twitch chat message', {
-      channel,
-      messageType: payload.event,
-      tags,
-      message: payload.rawMessage,
-      self: payload.isSelf
-    });
     await this.publishWithDecorations(payload, {
       channel,
       overrides: { userId: tags?.['room-id'] || tags?.roomId },
@@ -517,34 +510,18 @@ export class TwitchPlugin extends BasePlugin {
     switch (payload.event) {
       case 'new_subscriber':
       case 'resub':
-        this.debugLog('Received Twitch subscription', {
-          channel,
-          event: payload.event,
-          user: payload.chatname,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           note: payload.event === 'resub' ? 'Twitch resubscription' : 'New Twitch subscription'
         });
         break;
       case 'subscription_gift':
-        this.debugLog('Received Twitch gifted sub', {
-          channel,
-          recipient: payload.raw?.recipient,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           note: payload.chatname === 'Anonymous' ? 'Anonymous gifted sub' : 'Twitch gifted sub'
         });
         break;
       case 'cheer':
-        this.debugLog('Received Twitch cheer', {
-          channel,
-          bits: payload.bits,
-          userstate
-        });
         await this.publishWithDecorations(payload, {
           ...baseOptions,
           silent: false,
@@ -563,12 +540,6 @@ export class TwitchPlugin extends BasePlugin {
     }
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
     const note = payload.event === 'raid' ? 'Incoming raid' : 'New host';
-    this.debugLog('Received Twitch raid/host', {
-      channel,
-      event: payload.event,
-      viewers: payload.viewers,
-      chatname: payload.chatname
-    });
     await this.publishWithDecorations(payload, {
       channel,
       silent: false,
@@ -590,11 +561,10 @@ export class TwitchPlugin extends BasePlugin {
     this.debugLog('Twitch clear chat event', payload);
   }
 
-  handleChatWhisper(payload) {
-    if (!payload) {
-      return;
-    }
-    this.debugLog('Twitch whisper event', payload);
+  async handleChatWhisper(payload) {
+    if (!this.debug || !payload) return;
+    const decision = await checkLiteViewer(payload, 'twitch', payload);
+    if (!decision?.matched && !decision?.parentMatched) this.debugLog('Twitch whisper event', payload);
   }
 
   handleChatError(error) {
@@ -609,6 +579,11 @@ export class TwitchPlugin extends BasePlugin {
     if (!payload) {
       return;
     }
+
+    // Lite bypasses background.js. Check the sender before creating a preview or debug entry.
+    const check = checkLiteViewer(payload, 'twitch');
+    const privacy = check && await check;
+    if (privacy?.matched) return;
 
     if (typeof rawMessage === 'string' && rawMessage.length) {
       payload.previewText = rawMessage;
@@ -673,6 +648,8 @@ export class TwitchPlugin extends BasePlugin {
       }
     }
 
+    payload = liteCaptureCopy(payload, privacy);
+    if (!payload) return;
     const options = { silent };
     if (note) {
       options.note = note;

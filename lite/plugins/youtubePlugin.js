@@ -209,6 +209,14 @@ export class YoutubePlugin extends BasePlugin {
     authButton.className = 'btn';
     authButton.textContent = 'Sign in';
     authButton.setAttribute('aria-label', 'Sign in to YouTube');
+    const notice = document.createElement('div');
+    notice.className = 'source-card__subtext';
+    notice.id = 'youtube-sign-in-terms';
+    notice.innerHTML = 'By signing in, you agree to our <a href="https://socialstream.ninja/TOS.html" target="_blank" rel="noopener noreferrer">Terms</a>, ' +
+      '<a href="https://socialstream.ninja/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and ' +
+      '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube&#39;s Terms</a>.';
+    authButton.setAttribute('aria-describedby', notice.id);
+    this.signInNotice = notice;
     authButton.addEventListener('click', () => this.handleConnect());
 
     const signOut = document.createElement('button');
@@ -228,7 +236,7 @@ export class YoutubePlugin extends BasePlugin {
     actions.appendChild(authButton);
     statusWrap.append(statusLabel, streamLabel, signOut);
 
-    container.append(statusWrap);
+    container.append(statusWrap, notice);
     this.clientIdInput = null;
     this.chatIdInput = null;
     this.statusLabel = statusLabel;
@@ -385,6 +393,7 @@ export class YoutubePlugin extends BasePlugin {
 
     if (this.authButton) {
       this.authButton.hidden = signedIn;
+      this.signInNotice.hidden = signedIn;
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {

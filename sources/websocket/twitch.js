@@ -4171,9 +4171,11 @@ async function ensureChatClientInstance() {
 		const systemMsg = parsedMessage.tags['system-msg'] || '';
 		const normalizedPayload = parsedMessage.__normalizedPayload || null;
 		const useTranslatedNoticeText = !!(normalizedPayload && settings.translation);
-		// Resub notices can carry the viewer's own text in the source preview.
-		const userId = msgId === 'resub' && (parsedMessage.tags['user-id'] || normalizedPayload?.userId);
-		const login = msgId === 'resub' && (parsedMessage.tags.login || parsedMessage.tags.username || normalizedPayload?.username);
+		// IRC fallback notices identify the subscriber or gifter, not the gift recipient.
+		// Keep the same identity for the preview, host checks and saved history.
+		const namedSubscription = ['sub', 'resub', 'subgift', 'submysterygift', 'new_subscriber', 'subscription_gift'].includes(msgId);
+		const userId = namedSubscription && (parsedMessage.tags['user-id'] || normalizedPayload?.userId);
+		const login = namedSubscription && (parsedMessage.tags.login || parsedMessage.tags.username || normalizedPayload?.username);
 		const check = globalThis.SSNChatRetention?.check({ type: 'twitch', userid: userId, username: login || displayName });
 		if (check && (await check)?.matched) return;
 		
@@ -4183,6 +4185,8 @@ async function ensureChatClientInstance() {
 			// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 			textonly: settings.textonlymode || false
 		};
+		if (userId) eventData.userid = userId;
+		if (login) eventData.username = normalizeTwitchLogin(login);
 		
 		switch(msgId) {
 			case 'raid':
@@ -4209,10 +4213,6 @@ async function ensureChatClientInstance() {
 				eventData.chatmessage = useTranslatedNoticeText ? subscriptionMessage : (systemMsg || subscriptionMessage);
 				eventData.event = msgId === 'sub' ? 'new_subscriber' : 'resub';
 				eventData.membership = getSubscriberLabel();
-				if (msgId === 'resub') {
-					if (userId) eventData.userid = userId;
-					if (login) eventData.username = normalizeTwitchLogin(login);
-				}
 				if (parsedMessage.trailing) {
 					eventData.chatmessage += " - " + parsedMessage.trailing;
 				}

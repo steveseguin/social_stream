@@ -365,6 +365,10 @@
                 }
 
                 var value = cursor.value || {};
+            if (SSNChatRetention.isYouTubeApiExpired(value)) {
+                cursor.continue();
+                return;
+            }
                 var text = htmlToText(value.chatmessage || value.message || "");
                 if (text) {
                     // Keep the IndexedDB cursor moving while checking both targets and context.

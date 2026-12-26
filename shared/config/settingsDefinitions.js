@@ -1748,7 +1748,7 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "unlimitedDB": {
     type: "boolean",
     category: "custom_injection",
-    description: "Override's the database 30-day storage limits"
+    description: "Keep local history beyond 30 days. YouTube API messages still expire after 30 days."
   },
   "updateinterval": {
     type: "number",

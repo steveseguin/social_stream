@@ -217,25 +217,22 @@
 		if (!chatObserverTarget.isConnected){ attachObserver(); return; }
 		const changed = new Set();
 		const removed = new Set();
-		let appended = false;
-		let trimmed = false;
 		// S.V.E.R turns live announcements on after rendering its initial snapshot.
 		const history = chatObserverTarget.getAttribute("aria-live") === "off";
 		records.forEach(function(record){
 			if (record.target === chatObserverTarget){
-				// S.V.E.R trims back to 100 rows within 80px of the bottom.
+				// S.V.E.R trims the oldest rows near the bottom. A separate removal
+				// in the same render can still be a moderation action.
 				const log = chatObserverTarget;
-				if (record.removedNodes.length && record.nextSibling === log.firstElementChild &&
-					log.childElementCount === 100 && log.scrollHeight - log.scrollTop - log.clientHeight < 80){
-					trimmed = true;
+				if (record.removedNodes.length && !record.addedNodes.length){
+					const trimmed = !record.previousSibling && log.childElementCount === 100 &&
+						log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+					if (!trimmed) record.removedNodes.forEach(function(node){
+						if (node.nodeType === 1 && node.matches("li")){ removed.add(node); }
+					});
 				}
-				record.removedNodes.forEach(function(node){
-					if (node.nodeType === 1 && node.matches("li")){ removed.add(node); }
-				});
 				record.addedNodes.forEach(function(node){
-					if (node.nodeType !== 1){ return; }
-					if (node.matches("li:not(.muted)")){ appended = true; }
-					if (node.matches("li")){ changed.add(node); }
+					if (node.nodeType === 1 && node.matches("li")){ changed.add(node); }
 				});
 			} else {
 				const el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -243,7 +240,7 @@
 			}
 		});
 		// Skip timed overlays, snapshots, replacements and scrollback trimming.
-		if (isExtensionOn && !history && !appended && !trimmed && removed.size &&
+		if (isExtensionOn && !history && removed.size &&
 			chatObserverTarget.matches("section.chat.panel ol.chat-messages[role=log]")){
 			removed.forEach(function(row){
 				const receipt = receipts.get(row);

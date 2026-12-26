@@ -274,6 +274,7 @@ function isHistorySettingEnabled(value) {
 }
 
 function isHistoryMessageExpired(message, now = Date.now()) {
+    if (window.SSNChatRetention?.isYouTubeApiExpired(message, now)) return true;
     if (!message || unlimitedDBEnabled) return false;
 
     if (message.expiresAt !== undefined && message.expiresAt !== null && message.expiresAt !== '') {

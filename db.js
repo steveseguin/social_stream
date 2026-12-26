@@ -61,8 +61,9 @@ function getStoredMessageExpiration(message, daysToKeep = 30) {
     return timestamp + (daysToKeep * MS_PER_DAY);
 }
 
-function isStoredMessageExpired(message, now, daysToKeep = 30) {
-    if (isUnlimitedDBEnabled()) return false;
+function isStoredMessageExpired(message, now, daysToKeep = 30, unlimited = isUnlimitedDBEnabled()) {
+    if (globalThis.SSNChatRetention?.isYouTubeApiExpired(message, now)) return true;
+    if (unlimited) return false;
     const expiration = getStoredMessageExpiration(message, daysToKeep);
     return expiration !== null && expiration <= now;
 }
@@ -376,6 +377,10 @@ class MessageStoreDB {
 				const timestamp = Number(existing.timestamp);
 				const expiration = getStoredMessageExpiration(existing, this.daysToKeep);
 				merged = {...existing, ...updatedResponse, id: idx};
+				// A later edit must not clear the original source or restart its lifetime.
+				if (globalThis.SSNChatRetention?.isYouTubeApiMessage(existing)) {
+					merged.meta = { ...merged.meta, youtubeApi: true };
+				}
 				if (Number.isFinite(timestamp)) merged.timestamp = timestamp;
 				if (expiration !== null) merged.expiresAt = expiration;
 
@@ -409,7 +414,8 @@ class MessageStoreDB {
         this.syncRetentionCacheMode();
         if (this.cache.recent.length >= limit &&
             (now - this.cache.lastUpdate) < this.cacheDuration) {
-            return this.cache.recent.slice(0, limit);
+            const recent = this.cache.recent.slice(0, limit);
+            if (!recent.some(row => globalThis.SSNChatRetention?.isYouTubeApiExpired(row, now))) return recent;
         }
 
         const db = await this.ensureDB();
@@ -647,11 +653,6 @@ class MessageStoreDB {
             return 0;
         }
 
-        if (unlimitedMode) {
-            console.log('Unlimited DB mode enabled, skipping cleanup');
-            return 0;
-        }
-
         const db = await this.ensureDB();
         const now = Date.now();
 
@@ -661,10 +662,13 @@ class MessageStoreDB {
             const index = store.index('timestamp');
             let deleted = 0;
 
-            index.openCursor().onsuccess = event => {
+            // With the override on, only old YouTube API rows can expire. Respect
+            // the stored setting even before the rest of the host has initialized.
+            const range = unlimitedMode ? IDBKeyRange.upperBound(now - 30 * MS_PER_DAY) : null;
+            index.openCursor(range).onsuccess = event => {
                 const cursor = event.target.result;
                 if (!cursor) return;
-                if (this.isMessageExpired(cursor.value, now)) {
+                if (isStoredMessageExpired(cursor.value, now, this.daysToKeep, unlimitedMode || isUnlimitedDBEnabled())) {
                     store.delete(cursor.primaryKey);
                     deleted++;
                 }

@@ -202,18 +202,14 @@
 	function onMutations(records){
 		if (!chatObserverTarget.isConnected || location.pathname !== channel){ attachObserver(); return; }
 		const changed = new Set();
-		const removed = new Set();
-		let appended = false;
+		let hasRemovals = false;
 		// On connect and reconnect Zylfr adds its welcome and history in one render.
 		let history = false;
 		records.forEach(function(record){
 			if (record.target === chatObserverTarget){
-				record.removedNodes.forEach(function(node){
-					if (node.nodeType === 1 && node.matches(".msg[data-mid]")){ removed.add(node.dataset.mid); }
-				});
+				if (record.removedNodes.length){ hasRemovals = true; }
 				record.addedNodes.forEach(function(node){
 					if (node.nodeType !== 1){ return; }
-					appended = true;
 					if (node.matches(".msg.system") && node.textContent.indexOf("Welcome to the chat") === 0){ history = true; }
 					if (node.matches(".msg")){ changed.add(node); }
 				});
@@ -222,12 +218,26 @@
 				if (el){ changed.add(el.closest(".msg")); }
 			}
 		});
-		// Appending rows also evicts old chat. A deletion removes a row
-		// without appending its replacement or a fresh history batch.
-		if (isExtensionOn && !history && !appended && removed.size){
-			chatObserverTarget.querySelectorAll(".msg[data-mid]").forEach(function(row){
-				removed.delete(row.dataset.mid);
-			});
+		if (isExtensionOn && !history && hasRemovals){
+			const remaining = chatObserverTarget.querySelectorAll(".msg");
+			const removed = new Set();
+			// Zylfr evicts the oldest row after appending its 201st message.
+			// Walk backwards so a later deletion in this batch can't disguise that trim.
+			let count = remaining.length;
+			for (let i = records.length - 1; i >= 0; i--){
+				const record = records[i];
+				if (record.target !== chatObserverTarget){ continue; }
+				const trimmed = count === 200 && !record.previousSibling?.matches?.(".msg");
+				record.removedNodes.forEach(function(node){
+					if (node.nodeType !== 1 || !node.matches(".msg")){ return; }
+					if (!trimmed && node.dataset.mid){ removed.add(node.dataset.mid); }
+					count++;
+				});
+				record.addedNodes.forEach(function(node){
+					if (node.nodeType === 1 && node.matches(".msg")){ count--; }
+				});
+			}
+			remaining.forEach(function(row){ removed.delete(row.dataset.mid); });
 			removed.forEach(function(id){
 				if (!seen.get(id)){ return; }
 				seen.set(id, false);

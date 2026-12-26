@@ -136,17 +136,17 @@
     <h3>What the privacy site saves</h3>
     <ul>
         <li><strong>Verification.</strong> We request read-only access to verify your Twitch login or Kick profile. We use the account ID and username, then discard the sign-in tokens and any email address or profile picture Kick sends. The site does not receive your platform password or store your chat.</li>
-        <li><strong>Session.</strong> A temporary cookie connects your browser to a sign-in session. Each step expires after five minutes. We keep your username in memory while you choose. Saving or cancelling ends that session. A separate confirmation page can show the platform and action for five minutes without your account details.</li>
+        <li><strong>Session.</strong> A temporary cookie links your browser to a sign-in session. We keep your username in memory while you choose. The session ends when you save or cancel, or expires after a few minutes.</li>
         <li><strong>Active choice.</strong> Our database and recovery copy keep the platform and account ID hash while you are opted out. They keep a username hash only while username matching is enabled. We use these records to apply your choice and let you update it.</li>
         <li><strong>Removal.</strong> Sign in again and choose "Opt back in" to remove your entry from the active database, recovery copy and current list. Copies already downloaded may persist.</li>
-        <li><strong>Backups.</strong> Our scheduled backups of the privacy service normally expire after seven days. Deleted backups may remain recoverable for another three days.</li>
+        <li><strong>Backups.</strong> Removed entries may remain recoverable in backups for about ten days.</li>
     </ul>
     <p>Removing sign-in access is optional. To revoke it, disconnect only "Stream Ninja Privacy" on <a href="docs/disconnect.html#twitch">Twitch</a> or "SocialStreamNinjaPrivacy" on <a href="docs/disconnect.html#kick">Kick</a>. Disconnecting does not remove your entry from the list.</p>
 
     <h2 id="retention">10. Retention, deletion and user control</h2>
     <p>Because much of Social Stream Ninja operates locally, retention usually depends on the user's device and configuration.</p>
     <ul>
-        <li>Locally stored chat messages expire after 30 days by default. Expired messages are removed during periodic cleanup while the software is running. Streamers can change or disable automatic expiry. They remain responsible for any shorter limits required by law or the platform.</li>
+        <li>Locally stored chat messages expire after 30 days by default. Overriding this limit does not extend storage for messages identified as coming from the YouTube API. Expired messages are removed during periodic cleanup while the software is running. Streamers remain responsible for any shorter limits required by law or the platform.</li>
         <li>Users can manually delete saved chat history using "Delete All History" in the local message database. Exported files must be deleted separately.</li>
         <li>Local settings, saved logins, caches and backups may remain on the device after uninstalling the software to support future reinstalls.</li>
         <li>Signing out, uninstalling the software and revoking third-party account permissions are separate actions. See <a href="docs/disconnect.html">how to revoke account access</a> for instructions.</li>

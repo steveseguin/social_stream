@@ -159,10 +159,10 @@
 			if (!byText.has(key)){ byText.set(key, []); }
 			byText.get(key).push(m.id);
 		});
-		// The main stream retains only its last 100 messages. A growing
-		// window can lose older IDs without the broadcaster deleting them.
+		// Only a full 100-row window can evict messages from the front.
+		// Below that limit a deletion and an arrival can leave the count unchanged.
 		if (snapshot && snapshot.stream === detail.streamId && isExtensionOn &&
-			!detail.opponentStreamId && detail.messages.length < 100 && ids.size < snapshot.ids.size){
+			!detail.opponentStreamId && detail.messages.length < 100){
 			// A poll can repaint once per deletion before the DOM observer runs.
 			snapshot.ids.forEach(function(id){
 				if (ids.has(id) || !seen.get(id)){ return; }

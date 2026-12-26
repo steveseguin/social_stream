@@ -3,6 +3,7 @@
 (function () {
 	"use strict";
 	const storageKey = "ssn.chatRetention.v1";
+	const maxCachedHashes = 4096;
 	const hashes = new Map();
 	let current;
 	let syncEnabled = false;
@@ -222,11 +223,15 @@
 		if (!key) return "";
 		// Share an in-flight lookup across a burst from the same viewer.
 		// Cache the hash in memory only. Caching the opt-out decision would miss list updates.
-		if (!hashes.has(key)) hashes.set(key, digest(key).catch(() => {
-			hashes.delete(key);
+		if (hashes.has(key)) return hashes.get(key);
+		// Long-running hosts see many one-time viewers. Evict only cached lookups, never list entries.
+		if (hashes.size >= maxCachedHashes) hashes.delete(hashes.keys().next().value);
+		const pending = digest(key).catch(() => {
+			if (hashes.get(key) === pending) hashes.delete(key);
 			return "";
-		}));
-		return hashes.get(key);
+		});
+		hashes.set(key, pending);
+		return pending;
 	}
 
 	function check(row, capture = false) {
@@ -323,6 +328,19 @@
 		return copy;
 	}
 
+	// Older API chat can carry the API word filter connection. A native message
+	// ID alone is also used by Standard capture and must never trigger deletion.
+	function isYouTubeApiMessage(row) {
+		if (row?.type !== "youtube" && row?.type !== "youtubeshorts") return false;
+		return row.meta?.youtubeApi === true || !!row.meta?.youtubeWordFilterConnection;
+	}
+
+	function isYouTubeApiExpired(row, now = Date.now()) {
+		if (!isYouTubeApiMessage(row)) return false;
+		const timestamp = Number(row.timestamp);
+		return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now - 30 * 86400000;
+	}
+
 	async function filterRows(rows) {
 		// A remote Dock can receive storage instructions without a local list.
 		if (!current?.twitch && !current?.kick && !rows.some(row => row?.meta?.chatStorage)) return rows;
@@ -336,7 +354,7 @@
 	}
 
 	window.SSNChatRetention = {
-		install, check, captureCopy, storedCopy, filterRows,
+		install, check, captureCopy, storedCopy, filterRows, isYouTubeApiMessage, isYouTubeApiExpired,
 		onListChange(callback) {
 			onChange = callback;
 			if (current) onChange(); // Sources can stay open across a host reload.
