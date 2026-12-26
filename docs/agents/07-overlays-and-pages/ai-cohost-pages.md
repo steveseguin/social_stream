@@ -1,6 +1,6 @@
 # AI And Cohost Pages
 
-Status: heavy extraction pass from `cohost.html`, `cohost-overlay.html`, `aioverlay.html`, `aiprompt.html`, `message-ai-export.html`, `background.js`, `ai.js`, `shared/aiPrompt/overlayStore.js`, and `docs/ai-cohost-guide.html` on 2026-06-24, plus focused `aiprompt.html` browser-smoke evidence.
+Status: heavy extraction pass from `cohost.html`, `cohost-overlay.html`, `aioverlay.html`, `aiprompt.html`, `background.js`, `ai.js`, `shared/aiPrompt/overlayStore.js`, and `docs/ai-cohost-guide.html` on 2026-06-24, plus focused `aiprompt.html` browser-smoke evidence.
 
 Use this page when a user asks which AI page to open, why the cohost overlay is blank, why generated AI overlays are not loading, how `aiprompt.html` and `aioverlay.html` relate, or why AI requests time out.
 
@@ -10,7 +10,6 @@ Use this page when a user asks which AI page to open, why the cohost overlay is 
 - `cohost-overlay.html`
 - `aioverlay.html`
 - `aiprompt.html`
-- `message-ai-export.html`
 - `background.js`
 - `ai.js`
 - `shared/aiPrompt/overlayStore.js`
@@ -43,7 +42,6 @@ What it does not support: live LLM provider calls, real extension background/ser
 | `cohost-overlay.html` | Stage/avatar/speech-bubble output for cohost and AI overlay commands. | Yes. This is the normal OBS stage overlay. | Yes for session bridge/server mode, unless testing direct `postMessage`. | No for direct `say`/`emote`; yes upstream when AI generates text. |
 | `aiprompt.html` | AI-assisted custom overlay builder/editor. Builds, previews, saves, syncs, and asks the configured private chatbot to generate HTML. | No; builder/editor. | Optional for local editing; required for AI requests and extension sync. | Yes for AI generation. |
 | `aioverlay.html` | Runtime page that loads a saved/generated AI overlay and forwards live SSN payloads to it. | Yes. This is the OBS page for generated overlays. | Yes for live data and extension sync; can load local saved overlay without session. | No at runtime unless the generated overlay itself calls AI. |
-| `message-ai-export.html` | AI/export helper page by filename; not a primary live overlay route in current agent docs. | No normal route yet. | Source-check before recipes. | Depends on workflow; source-check before support answers. |
 
 ## First Choice Routing
 
@@ -404,7 +402,6 @@ Open the popup-generated `cohost.html?session=YOUR_SESSION` link. Live Chat defa
 ## Remaining Extraction Targets
 
 - Trace dock right-click cohost menu detection and exact commands sent to `cohost-overlay.html`.
-- Source-check `message-ai-export.html` before adding recipes.
 - Add exact setting-key docs for `aiOverlayFromChatBot`, `aiOverlayLabel`, `aiOverlayTts`, and cohost-related tool settings if they are generated outside `settingsDefinitions.js`.
 - Validate local browser model setup with current worker files and hosted asset paths.
 - Add a rendered/OBS verification pass for `cohost-overlay.html`, `aiprompt.html`, and `aioverlay.html`.

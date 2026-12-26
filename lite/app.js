@@ -1981,6 +1981,9 @@ function updateSourceCount() {
 }
 
 function handleSourceStatus({ kind = 'debug', plugin, state }) {
+  if (state === 'connected' && (plugin === 'kick' || plugin === 'twitch')) {
+    globalThis.SSNChatRetention?.refreshIfDue?.();
+  }
   updateSourceCount();
   addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() });
 }

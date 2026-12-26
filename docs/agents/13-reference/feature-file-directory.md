@@ -66,8 +66,8 @@ Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, 
 
 The popup builds session links. Use the history browser to find or export messages, replay to play them back, and Recover to recover settings from a saved link.
 
-- **Pages** `popup.html`, `background.html`, `chathistory.html`, `message-ai-export.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
-- **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `message-ai-export.js`, `recover.js`, `replaymessages.js`.
+- **Pages** `popup.html`, `background.html`, `chathistory.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
+- **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `recover.js`, `replaymessages.js`.
 - **Guides** [Settings](../../settings.html), [Sessions passwords relay modes](../../sessions-passwords-relay-modes.html), [Chat history](../../chat-history-guide.html).
 - **Popup section keys** `global`.
 

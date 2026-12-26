@@ -88,7 +88,6 @@ This matrix focuses on pages users may open as overlays, tools, controllers, out
 | `cohost-overlay.html` | heavy | `ai-cohost-pages.md`, `page-capability-matrix.md`, public cohost guide | AI cohost playout overlay | Trace dock right-click command senders, OBS audio behavior, and label detection. |
 | `aioverlay.html` | heavy | `ai-cohost-pages.md`, `02-resource-manifest.md` | Runtime page for saved/generated AI overlays | Validate generated overlay handlers, extension sync, and server/bridge modes. |
 | `aiprompt.html` | heavy | `ai-cohost-pages.md`, `02-resource-manifest.md` | AI prompt overlay builder/editor | Validate AI provider bridge, patch rules, screenshots, export/import, and save/sync workflows. |
-| `message-ai-export.html` | quick | `ai-cohost-pages.md`, `02-resource-manifest.md` | AI/message export page by filename; not yet a primary live overlay route | Source-check privacy, file output, and current workflow before recipes. |
 | `tts.html` | heavy | `tts.md`, `features-and-capabilities.md` | TTS setup/test or output page by filename | Trace provider support, browser audio, OBS capture, and free/cloud boundaries. |
 
 ## Game Pages

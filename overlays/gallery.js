@@ -177,12 +177,14 @@
 	rankFeatured();
 
 	function twitchPinata(card) {
-		return card.def.id === "pinataparty" && (state.input === "events" || (!state.input && /\btwitch\b/i.test(state.q)));
+		if (card.def.id !== "pinataparty") return false;
+		if (state.input) return state.input === "events";
+		return /\btwitch\b/i.test(state.q) && /\bpi[nñ]ata\b/i.test(state.q) && !/\bdonations?\b/i.test(state.q);
 	}
 	function query(card) {
 		var preset = card.query || (card.query = SSO.presetQuery(card.def, card.preset));
 		if (twitchPinata(card)) return preset + "&playon=pinata";
-		if (card.def.id === "pinataparty" && state.input === "hosted") return preset + "&playon=manual";
+		if (card.def.id === "pinataparty" && (state.input === "hosted" || state.input === "none")) return preset + "&playon=manual";
 		return preset;
 	}
 	// A background and its break-screen treatment share a design. Keep alternate
@@ -406,7 +408,7 @@
 		var list = cards.filter(function (c) {
 			return (!c.def.directOnly || c.preset.gallery || state.type === c.def.id) &&
 				(!state.input || c.input === state.input || (state.input === "hosted" && c.hosted) ||
-					(c.def.id === "pinataparty" && state.input === "events") ||
+					(c.def.id === "pinataparty" && (state.input === "events" || state.input === "none")) ||
 					(c.petEvents && /^(donations|events|chat)$/.test(state.input))) &&
 				(state.cat === "all" || c.def.category === state.cat) &&
 				(!state.type || c.def.id === state.type) &&
@@ -835,18 +837,21 @@
 				donation: "Donation alerts", bits: "Bits", follow: "Follows", subscription: "Subscriptions",
 				giftsub: "Gift subs", raid: "Raids", hype: "Hype Train", like: "Likes", share: "Shares", firstchat: "First chat"
 			};
+			var manualPinata = card.def.id === "pinataparty" && state.input === "none";
 			if (card.def.heartGame) {
 				var input = card.preset.values.count || card.def.defaultCount;
 				var activityLabels = { follows: "Follows", subs: "Subscriptions", reactions: "Reactions" };
 				badge(card.def.namedLikes ? "Named likes" : activityLabels[input] || "Likes & hearts");
 			} else if (twitchPinata(card)) {
 				badge("Twitch Piñata", "Keep popout chat open in Twitch Standard mode");
+			} else if (manualPinata) {
+				badge("Manual / OBS", "Can play when OBS shows the source");
 			} else if (card.def.id === "pinataparty") {
-				badge(labels[state.input] || "Donations or Twitch Piñata");
+				badge(labels[state.input] || (/\bdonations?\b/i.test(state.q) ? labels.donations : "Donations or Twitch Piñata"));
 			} else if (card.petEvents && labels[state.input]) badge(labels[state.input]);
 			else if (alerts[card.trigger]) badge(alerts[card.trigger], "Enter your SSN session ID in the editor for live alerts");
 			else if (labels[card.input]) badge(labels[card.input]);
-			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0 && !twitchPinata(card)) {
+			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0 && !twitchPinata(card) && !manualPinata) {
 				var onShow = card.def.fields.some(function (f) { return f.key === "onshow"; });
 				badge("OBS", onShow ? "Can play when OBS shows the source" : "Uses OBS browser source events");
 			}

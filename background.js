@@ -6444,6 +6444,7 @@ function sendChatOptOuts(tab) {
 	if (!type) return;
 	const chatOptOuts = SSNChatRetention.snapshot(type);
 	Promise.resolve(chrome.tabs.sendMessage(tab.id, { chatOptOuts })).catch(() => {}); // Tab closed or no capture script.
+	return true;
 }
 
 globalThis.SSNChatRetention?.onListChange?.(() => {
@@ -6515,7 +6516,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		const senderTabUrl = senderTab && typeof senderTab.url === "string" ? senderTab.url : "";
 
 		if (request.cmd === "getChatOptOuts") {
-			sendChatOptOuts(senderTab);
+			if (sendChatOptOuts(senderTab)) SSNChatRetention.refreshIfDue?.();
 			sendResponse({});
 			return response;
 		}
@@ -6647,27 +6648,6 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
             } catch (error) {
                 sendResponse({ success: false, error: error.message || String(error) });
             }
-		} else if (request.cmd && request.cmd === "classifyMessageForExport") {
-			try {
-				const llmResponse = await callLLMAPI(String(request.prompt || ""), null, null, null, null, null, { settings: request.settingsOverride || null });
-				sendResponse({ success: true, response: llmResponse });
-			} catch (error) {
-				let payload;
-				if (typeof LLMServiceError !== "undefined" && error instanceof LLMServiceError) {
-					payload = {
-						provider: error.provider,
-						status: error.status,
-						code: error.code,
-						message: error.message,
-						hint: error.hint || null
-					};
-				} else {
-					payload = {
-						message: error?.message || "Unexpected error"
-					};
-				}
-				sendResponse({ success: false, error: payload });
-			}
 		} else if (request.cmd && request.cmd === "saveSetting") {
 			if (request.setting === LEGACY_AI_CHATBOT_SETTING_KEY) {
 				request.setting = AI_CHATBOT_SETTING_KEY;

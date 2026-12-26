@@ -98,6 +98,7 @@
 		if (event.key === storageKey) refresh();
 	});
 
+	let refreshIfDue;
 	function startSync() {
 		// Pin the publisher and its verification key here. Never take either from chat, settings or a URL parameter.
 		const feedURL = "https://privacy.socialstream.ninja/exclusions.json";
@@ -107,7 +108,8 @@
 
 		const day = 24 * 60 * 60 * 1000;
 		const retry = 15 * 60 * 1000;
-		let lastSuccess = 0;
+		const checkKey = storageKey + ".checked";
+		let nextCheck = 0;
 		let timer;
 		let pending = false;
 
@@ -165,41 +167,58 @@
 			return JSON.parse(payload);
 		}
 
+		async function update() {
+			// Another open host may have refreshed the same list. A timestamp
+			// without its matching local snapshot must never delay a first fetch.
+			refresh();
+			if (current) {
+				try {
+					const checked = JSON.parse(localStorage.getItem(checkKey));
+					const age = Date.now() - checked?.time;
+					if (checked?.version === current.version && age >= 0 && age < day && restoreIfMissing()) {
+						return day - age;
+					}
+				} catch (_) {}
+			}
+			const controller = new AbortController();
+			const timeout = setTimeout(() => controller.abort(), 15000);
+			try {
+				const list = await download(controller.signal);
+				// Unchanged content is valid. A different list needs a new version.
+				if (!install(list) && !(current && list?.version === current.version &&
+					JSON.stringify(list) === current.json && restoreIfMissing())) throw new Error("List rejected");
+				try {
+					localStorage.setItem(checkKey, JSON.stringify({ version: current.version, time: Date.now() }));
+				} catch (_) {} // The list itself was saved even if the timestamp could not be.
+				return day;
+			} finally {
+				clearTimeout(timeout);
+				controller.abort();
+			}
+		}
+
 		async function sync() {
 			if (pending) return;
 			pending = true;
 			clearTimeout(timer);
-			const controller = new AbortController();
-			const timeout = setTimeout(() => controller.abort(), 15000);
 			let delay = retry;
 			try {
 				// Same-window clears fire no storage event. Repair even when offline.
 				await repairCache();
-				const list = await download(controller.signal);
-				// Two background windows may finish out of order. Recheck the saved
-				// version inside the lock before replacing the last good copy.
-				const apply = () => {
-					if (install(list)) return true;
-					// An unchanged download is fine. Different content needs a new version.
-					return current && list?.version === current.version && JSON.stringify(list) === current.json && restoreIfMissing();
-				};
-				const accepted = await withLock(apply);
-				if (!accepted) throw new Error("List rejected");
-				lastSuccess = Date.now();
-				delay = day;
+				delay = await withLock(update);
 			} catch (_) {
 				console.warn("[Chat retention] Could not update the opt-out list. Will retry.");
 			} finally {
-				clearTimeout(timeout);
-				controller.abort();
+				nextCheck = Date.now() + delay;
 				pending = false;
 				timer = setTimeout(sync, delay);
 			}
 		}
 
-		window.addEventListener("online", () => {
-			if (!lastSuccess || Date.now() - lastSuccess >= day) sync();
-		});
+		// A background timer may be late after sleep. Never wait for a download
+		// to start a source, and never put a network request on the message path.
+		refreshIfDue = () => { if (Date.now() >= nextCheck) sync(); };
+		window.addEventListener("online", sync);
 		sync();
 	}
 	// Only the host polls. History, exports and the Dock follow storage updates.
@@ -354,7 +373,7 @@
 	}
 
 	window.SSNChatRetention = {
-		install, check, captureCopy, storedCopy, filterRows, isYouTubeApiMessage, isYouTubeApiExpired,
+		install, check, captureCopy, storedCopy, filterRows, isYouTubeApiMessage, isYouTubeApiExpired, refreshIfDue,
 		onListChange(callback) {
 			onChange = callback;
 			if (current) onChange(); // Sources can stay open across a host reload.

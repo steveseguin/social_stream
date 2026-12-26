@@ -62,40 +62,34 @@
     <h2>2. Information SSN may process</h2>
     <p>What SSN processes depends on the features you enable.</p>
     <ul>
-        <li><strong>Authentication information</strong>: OAuth access tokens, refresh tokens, API keys, client IDs, client secrets, channel or room credentials, session tokens, passwords, and similar authorization data entered by the user or granted by a connected service.</li>
-        <li><strong>Personal communications</strong>: Chat messages, replies, chat commands, moderation actions, membership messages, donation messages, support messages, and other user-submitted communications received from connected platforms.</li>
-        <li><strong>Web history and page context</strong>: Supported page URLs, tab information, channel names, usernames, video IDs, room IDs, stream identifiers, and related page context needed to connect to or monitor a source.</li>
-        <li><strong>Website content</strong>: Chat DOM content, message content, event content, stream metadata, viewer counts, badges, emotes, profile images, and other content available on supported pages or APIs.</li>
-        <li><strong>Personally identifiable information and profile data</strong>: Usernames, display names, avatars, account or channel IDs, badges, name colors, membership status, follower/subscriber labels, and similar profile metadata.</li>
-        <li><strong>Configuration and local app data</strong>: Settings, connected sources, custom commands, blocklists, allowlists, local caches, file-handle information, and other data needed to keep the software working on your device.</li>
-        <li><strong>Optional media and file data</strong>: If you enable optional capture, export, ticker, logging, or file features, the software may process selected local files, exported files, tab/media capture data, or user-created backups.</li>
+        <li><strong>Sign-in credentials</strong> include passwords, API keys and access tokens.</li>
+        <li><strong>Chat and viewer information</strong> includes chat and donation messages, moderation actions, usernames, account IDs and avatars.</li>
+        <li><strong>Page and stream information</strong> includes supported page URLs, tab details and content from pages or APIs, such as channel IDs, viewer counts and live events.</li>
+        <li><strong>Settings, files and media</strong> include connected sources, blocklists and cached data. Optional features may process selected files, audio or video captured from tabs, exports and backups.</li>
     </ul>
 
     <h2>3. How SSN uses information</h2>
     <p>SSN uses this information for the features you enable.</p>
     <ul>
-        <li>Connect to supported chat, event, and stream sources.</li>
-        <li>Display chat messages and other stream activity.</li>
-        <li>Perform moderation, filtering, automation, relay, bot, TTS, AI, translation, or export features that the user enables.</li>
-        <li>Authenticate with third-party platforms and maintain source sessions.</li>
-        <li>Cache lookups and maintain local app state so the software continues working between sessions.</li>
-        <li>Send data to destinations explicitly configured by the user, such as webhooks, local files, local websocket endpoints, third-party bots, or other services.</li>
+        <li>Connect to chat and stream sources and keep you signed in.</li>
+        <li>Display chat and stream activity. Save chat history, settings and lookup results on your device.</li>
+        <li>Filter and moderate chat, automate actions and run AI, translation and text-to-speech features.</li>
+        <li>Export data to files or forward it to destinations you configure.</li>
     </ul>
 
     <h2 id="local-history">4. Local chat history and device storage</h2>
-    <p>Social Stream Ninja stores a significant amount of working data locally on the user's device. Depending on the surface in use, this may include browser storage, localStorage, sessionStorage, IndexedDB, extension storage, Electron app storage, and optional files chosen by the user.</p>
-    <p>This local data may include settings, connected source details, cached channel or profile lookups, and authentication/session data needed for enabled features.</p>
-    <p>The browser extension and standalone desktop app save captured chat messages and associated user information locally by default. The software may use locally stored information to provide the features and functionality you enable. Users can disable this storage under "Chat history &amp; storage" by selecting "Disable the local message database". See <a href="#retention">how to delete saved messages</a>.</p>
-    <p>The standalone desktop app may also keep local recovery backups of settings and source storage on the device. Those local backups may include OAuth tokens or other session state so the app can restore a previous working session after restart or failure.</p>
-    <p>The Stream Deck plugin stores its Social Stream Ninja session ID and connection preferences in Stream Deck's local plugin settings. Removing the plugin or clearing its settings removes that plugin configuration from Stream Deck.</p>
+    <p>SSN may store settings, connected source details, cached information and sign-in credentials locally on your device, including in browser or application storage and files you select.</p>
+    <p>The browser extension and desktop app save captured chat messages and associated user information locally by default. Saved chat history supports features such as moderation, reviewing past messages, recognizing returning viewers and awarding loyalty points. Users can disable chat history and delete previously saved messages.</p>
+    <p>The desktop app may keep local recovery backups containing settings, sign-in credentials and session information.</p>
+    <p>The Stream Deck plugin stores your SSN session ID, optional password and connection preferences locally in Stream Deck's settings.</p>
 
     <h2>5. When data may leave your device</h2>
     <p>Data can leave your device when you use a connected feature or hosted service. We may also disclose information as required by law or as permitted by law to investigate abuse or protect the service and its users.</p>
     <ul>
         <li><strong>Connected platforms and APIs</strong>: When you connect YouTube, Twitch, Kick, Facebook, Discord, or other supported services, the software sends requests to those platforms and may receive or transmit chat, event, profile, and auth-related data.</li>
-        <li><strong>Hosted services.</strong> Our sign-in helpers handle authorization requests. Our Twitch and Kick channel lookup services use a 24-hour cache for public channel names and IDs. The chat opt-out does not block these lookups. Relays may carry chat messages, account identifiers and event details. Apps that support viewer opt-outs download the list for local matching. They do not send each viewer's identity to the privacy site for a match.</li>
+        <li><strong>Hosted services.</strong> Our sign-in helpers handle authorization requests. Our Twitch and Kick lookup services cache public channel names and IDs for up to 24 hours to speed up subsequent lookups and reduce repeated requests. The chat opt-out does not block these lookups. Relays may carry chat messages, account identifiers and event details. Apps that support viewer opt-outs download the list for local matching. They do not send each viewer's identity to the privacy site for a match.</li>
         <li><strong>Stream Deck controls.</strong> The Stream Deck plugin sends the configured session ID and requested commands to the selected WebSocket or HTTP endpoint. With HTTP fallback, commands may appear in the request URL.</li>
-        <li><strong>User-configured destinations</strong>: If you enable webhooks, relays, bots, AI providers, TTS providers, streamer tools, websocket servers, or other integrations, the software may forward message content, usernames, avatars, event payloads, and related metadata to those destinations.</li>
+        <li><strong>User-configured destinations.</strong> If you enable webhooks, relays, bots, AI or TTS providers, streamer tools, WebSocket servers or other integrations, SSN may forward live or stored messages, conversation context, usernames, avatars, event data and related metadata to those destinations.</li>
         <li><strong>Peer or transport services</strong>: If you use VDO.Ninja, WebRTC, TURN relays, hidden iframe bridges, or websocket-based transports, data may pass through those systems. Optional websocket transport may not be end-to-end encrypted.</li>
     </ul>
 
@@ -113,12 +107,7 @@
     </ul>
 
     <h2>7. Desktop app error reporting</h2>
-    <p>The standalone desktop app includes an optional error-reporting feature that is disabled unless the user enables it.</p>
-    <ul>
-        <li>If enabled, the desktop app may send error messages, stack traces, app version, a random install ID, context, and sanitized settings to the developer's error-reporting endpoint.</li>
-        <li>At the time of writing, the desktop app's in-app disclosure states that OAuth tokens, session data, and backup credentials are excluded from those reports.</li>
-        <li>At the time of writing, the desktop app's in-app disclosure states that these reports are sent through a Cloudflare Worker endpoint and retained for 30 days. Users should review the current in-app disclosure before enabling this feature.</li>
-    </ul>
+    <p>Desktop error reporting is disabled by default. When enabled, the app may send us an initial diagnostic snapshot, automatic error reports and manually submitted issue reports to help diagnose problems. Reports may include error messages, stack traces, app version, a random installation ID, sanitized settings, connection diagnostics and metadata about recent AI requests. Reports are retained for 30 days.</p>
 
     <h2>8. Third-party services and integrations</h2>
     <p>Social Stream Ninja can interact with a wide range of third-party platforms and user-selected services. Their privacy policies, terms, security controls, and retention practices are separate from this policy and may differ materially.</p>
@@ -129,19 +118,19 @@
     <p><strong>Opting out creates a public match.</strong> We publish a coded version (hash) of your account ID in a downloadable list so apps can check messages on the streamer's device. If you enable username matching, we also include a hash of your username. The list groups codes by platform. Anyone who knows or guesses an included ID or username can check for a match. The codes are not anonymous.</p>
 
     <h3>What changes for your messages</h3>
-    <p>The software a streamer uses must support opt-outs, receive your choice and recognize your account. We cannot guarantee that every message will be filtered. You can still chat on Twitch or Kick.</p>
-    <p>SSN uses your account ID when available. For chats that only provide a name, select "Also match my username". A changed or reassigned name can lead to a missed or incorrect match. Sign in again to update or remove a username match.</p>
+    <p>The software a streamer uses must support opt-outs, receive your choice and recognize your account. We cannot guarantee that every message will be filtered.</p>
+    <p>Choose "Account ID only" for greater privacy. Some messages have no account ID. Choose "Account ID and username" to match those messages by username too. SSN uses the ID whenever available. Changes can take time to reach each app, so a renamed or reassigned account may be missed or matched incorrectly.</p>
     <p><strong>Opting out does not erase existing copies or prevent moderation.</strong> Contact the streamer about messages stored on their devices. For information held by SKINDEEP.AI INC., <a href="#contact">contact us</a>.</p>
 
     <h3>What the privacy site saves</h3>
     <ul>
         <li><strong>Verification.</strong> We request read-only access to verify your Twitch login or Kick profile. We use the account ID and username, then discard the sign-in tokens and any email address or profile picture Kick sends. The site does not receive your platform password or store your chat.</li>
-        <li><strong>Session.</strong> A temporary cookie links your browser to a sign-in session. We keep your username in memory while you choose. The session ends when you save or cancel, or expires after a few minutes.</li>
-        <li><strong>Active choice.</strong> Our database and recovery copy keep the platform and account ID hash while you are opted out. They keep a username hash only while username matching is enabled. We use these records to apply your choice and let you update it.</li>
-        <li><strong>Removal.</strong> Sign in again and choose "Opt back in" to remove your entry from the active database, recovery copy and current list. Copies already downloaded may persist.</li>
+        <li><strong>Session.</strong> A temporary cookie links your browser to a sign-in session. We temporarily process your ID and username during sign-in. The session ends when you save or cancel, or expires after a few minutes.</li>
+        <li><strong>Active choice.</strong> We retain the platform and account ID hash while your opt-out is active. Username matching adds a username hash that we update at sign-in. Choosing "Account ID and username" also lets us keep an encrypted account ID to check your public username daily and update its hash. If you enabled username matching earlier, sign in and confirm this choice to enable daily checks.</li>
+        <li><strong>Removal.</strong> Switch to "Account ID only" to stop username checks and remove the username hash and encrypted ID. Choose "Remove my opt-out" to remove your entry from our active records and current list. Copies already downloaded may persist.</li>
         <li><strong>Backups.</strong> Removed entries may remain recoverable in backups for about ten days.</li>
     </ul>
-    <p>Removing sign-in access is optional. To revoke it, disconnect only "Stream Ninja Privacy" on <a href="docs/disconnect.html#twitch">Twitch</a> or "SocialStreamNinjaPrivacy" on <a href="docs/disconnect.html#kick">Kick</a>. Disconnecting does not remove your entry from the list.</p>
+    <p>Removing sign-in access is optional. To revoke it, disconnect only "Stream Ninja Privacy" on <a href="docs/disconnect.html#twitch">Twitch</a> or "SocialStreamNinjaPrivacy" on <a href="docs/disconnect.html#kick">Kick</a>. Disconnecting does not remove your opt-out or stop public username checks.</p>
 
     <h2 id="retention">10. Retention, deletion and user control</h2>
     <p>Because much of Social Stream Ninja operates locally, retention usually depends on the user's device and configuration.</p>

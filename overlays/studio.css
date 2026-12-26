@@ -172,6 +172,11 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 	.ed { flex-direction: column; height: auto; }
 	.ed-side { width: auto; border-right: 0; border-bottom: 1px solid var(--border); max-height: none; }
 	.ed-main { order: -1; }
+	.pinata-trigger { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+	.pinata-trigger .fld { display: flex; align-items: center; margin: 0; }
+	.pinata-trigger .fld label { margin: 0 10px 0 0; white-space: nowrap; }
+	.pinata-trigger select { min-width: 0; }
+	.pinata-trigger #playback { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
 	.stage { height: 320px; min-height: 320px; flex: none; }
 	.ed-tools .grp { max-width: 100%; }
 	.toolbar .search { width: 100%; }

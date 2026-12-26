@@ -140,7 +140,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (own === String(field.default == null ? "" : field.default)) { return true; }
 		return def.presets.some(function (preset) { return preset.values && field.key in preset.values && String(preset.values[field.key]) === own; });
 	}
-	def.presets.forEach(function (p) {
+	if (pinataParty && def.presets.length < 2) {
+		$("presets").parentNode.hidden = true;
+	} else def.presets.forEach(function (p) {
 		var b = document.createElement("button");
 		b.type = "button";
 		b.className = "chip";
@@ -395,7 +397,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	// what is in the box. sessionFilling: the page is writing to the box itself. sessionNews: run when SSN has news.
 	var sessionFilled = "", sessionOwn = false, sessionFilling = false, sessionNews = null;
 	// liveLink is the working overlay link; shownLink is what the link box shows in its place.
-	var liveLink = "", shownLink = "";
+	var liveLink = "", shownLink = "", copyTarget = "";
 	function hideSession(link) {
 		return ssnSession ? link.replace(/([?&](?:session|password)=)[^&#]*/g, "$1********") : link;
 	}
@@ -425,6 +427,16 @@ document.addEventListener("DOMContentLoaded", function () {
 	// Older standalone bookmarks have custom settings but no explicit trigger.
 	if (pinataParty && !params.has("playon") && !cfg.session && def.fields.some(function (f) { return params.has(f.key); })) {
 		cfg.playon = "manual";
+	}
+	// Donation samples and the text shown directly in OBS are separate drafts.
+	var pinataText;
+	if (pinataParty) {
+		var defaults = SSO.readConfig(def, "");
+		pinataText = { donation: { name: defaults.name, amount: defaults.amount }, manual: { name: "", amount: "" } };
+		if (cfg.playon === "manual") {
+			cfg.name = params.get("name") || "";
+			cfg.amount = params.get("amount") || "";
+		}
 	}
 	document.addEventListener("ssn-session-offer", function () { if (sessionNews) { sessionNews(); } });
 	function knownSession() {
@@ -742,6 +754,13 @@ document.addEventListener("DOMContentLoaded", function () {
 						var previous = SSO.petEvents.rules(cfg);
 						cfg.wakerules = JSON.stringify(previous.length ? previous : [{ event: cfg.session.trim() ? "donations" : "obsSceneChanged" }]);
 					}
+					if (pinataParty && field.key === "playon") {
+						if (cfg.playon !== "pinata") pinataText[cfg.playon] = { name: cfg.name, amount: cfg.amount };
+						if (sel.value !== "pinata") {
+							$("f-name").value = cfg.name = pinataText[sel.value].name;
+							$("f-amount").value = cfg.amount = pinataText[sel.value].amount;
+						}
+					}
 					cfg[field.key] = sel.value;
 					if (def.petActions && /^(wake|animal|animal2|pet)$/.test(field.key)) petRulesEditor($("form").querySelector('[data-key="wakerules"]'));
 					update();
@@ -1028,8 +1047,26 @@ document.addEventListener("DOMContentLoaded", function () {
 		refreshVisibility();
 		if (visible({group:"Microphone"})) setupMic(cfg);
 	}
+	// On phones the preview and Copy come before the settings. Move the same
+	// selector and status above them so a saved session can't hide the choice.
+	function positionPinataTrigger() {
+		var bar = document.querySelector(".pinata-trigger");
+		if (narrow()) {
+			if (bar) return;
+			bar = document.createElement("div");
+			bar.className = "pinata-trigger";
+			document.querySelector(".ed-main").prepend(bar);
+			bar.appendChild($("f-playon").parentNode);
+			bar.appendChild($("playback"));
+		} else if (bar) {
+			$("f-session").parentNode.before($("f-playon").parentNode);
+			$("form").before($("playback"));
+			bar.remove();
+		}
+	}
 	function refreshVisibility() {
 		if (pinataParty) {
+			positionPinataTrigger();
 			var preview = cfg.playon === "donation";
 			$("form").querySelector('label[for="f-name"]').textContent = preview ? "Preview donor" : "Donor";
 			$("form").querySelector('label[for="f-amount"]').textContent = preview ? "Preview amount" : "Amount";
@@ -1220,9 +1257,17 @@ document.addEventListener("DOMContentLoaded", function () {
 			}
 			displayQuery = query.split("&").filter(function (part) { return petLink.has(part.split("=")[0]); }).join("&");
 		}
-		if (typeof def.alertTrigger === "function" && !(pinataParty && trigger === "donation")) {
+		if (pinataParty && trigger === "donation") {
+			displayQuery = query.replace(/&(?:name|amount)=[^&]*/g, "");
+		} else if (typeof def.alertTrigger === "function") {
 			var display = new URLSearchParams(query);
-			if (pinataParty && !trigger) display.delete("playon");
+			if (pinataParty && !trigger) {
+				// Even text that matches a preview default was typed deliberately in Manual.
+				display.set("name", cfg.name);
+				display.set("amount", cfg.amount);
+				query = display.toString();
+				display.delete("playon");
+			}
 			if (trigger === "pinata") {
 				def.fields.forEach(function (field) { if (!visible(field)) display.delete(field.key); });
 			}
@@ -1238,15 +1283,28 @@ document.addEventListener("DOMContentLoaded", function () {
 		if ($("copyAudio")) $("copyAudio").style.display = cfg.ssnmusic || cfg.ssnambience ? "" : "none";
 		var liveAlert = trigger && (cfg.session || "").trim();
 		var needsSession = pinataParty && trigger && !liveAlert;
-		var link = needsSession ? "" : viewerBase + "?" + displayQuery;
+		var donation = liveAlert && SSO.isDonationTrigger(trigger);
+		var invalidAmount = "";
+		if (donation && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+			invalidAmount = "mindonation";
+		} else if (donation && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+			invalidAmount = "maxdonation";
+		}
+		if (pinataParty) {
+			copyTarget = needsSession ? "session" : invalidAmount;
+			if (copyTarget && liveLink) $("toast").classList.remove("on");
+			$("f-mindonation").setAttribute("aria-invalid", invalidAmount === "mindonation");
+			$("f-maxdonation").setAttribute("aria-invalid", invalidAmount === "maxdonation");
+		}
+		var link = copyTarget ? "" : viewerBase + "?" + displayQuery;
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
 		if (link) $("open").href = link;
 		else $("open").removeAttribute("href");
 		if (pinataParty) {
 			$("desc").textContent = def.description + (trigger === "pinata" ? " Keep popout chat open in Twitch Standard mode." : "");
-			$("url").style.display = $("open").style.display = needsSession ? "none" : "";
-			$("copy").textContent = needsSession ? "Enter session ID" : "Copy link";
+			$("url").style.display = $("open").style.display = copyTarget ? "none" : "";
+			$("copy").textContent = needsSession ? "Enter session ID" : invalidAmount ? "Fix amount" : "Copy link";
 		}
 		if (downloadButton) {
 			downloadButton.hidden = !canDownload(settings);
@@ -1258,12 +1316,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		var alertHint = "", summary = "";
 		var eventName = alertEvents[trigger] || "live events";
 		if (liveAlert) {
-			var donation = SSO.isDonationTrigger(trigger);
 			// Amount settings that no donation can meet would leave the alert silent with nothing to show why.
-			if (donation && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+			if (invalidAmount === "mindonation") {
 				summary = "No donations match an exact amount of $0.";
 				alertHint = " <b>Enter an amount above $0</b> for an exact match.";
-			} else if (donation && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+			} else if (invalidAmount === "maxdonation") {
 				summary = "No donations match this range.";
 				alertHint = " <b>Raise the limit</b> above the minimum or set it to 0 for no limit.";
 			} else {
@@ -1300,6 +1357,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." + alertHint;
 		if (needsSession) $("hint").innerHTML = "For playback without a session, choose <b>Manual / OBS</b> under <b>Play on</b>.";
+		if (pinataParty && invalidAmount) $("hint").innerHTML = alertHint;
 		if (def.petActions) petPreview();
 		if (shownLink !== liveLink) {
 			var hidden = document.createElement("span");
@@ -1470,7 +1528,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 	}
 	$("copy").addEventListener("click", function () {
-		if (!liveLink && pinataParty) { $("f-session").focus(); return; }
+		if (copyTarget) { $("f-" + copyTarget).focus(); return; }
 		copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source.");
 	});
 	// Selecting the link by hand and copying it gives the working link too, not the one with the session hidden.
@@ -1917,6 +1975,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	window.addEventListener("resize", function () {
 		clearTimeout(rt);
 		rt = setTimeout(function () {
+			if (pinataParty && narrow() !== !!document.querySelector(".pinata-trigger")) refreshVisibility();
 			// Crossing the phone width swaps the channel art preview between the board and the single row.
 			if (still && strip !== wantStrip()) { update(true); } else { fit(); }
 		}, 100);
