@@ -2329,7 +2329,7 @@ async function createOpenAIRealtimeClientSecret(request = {}) {
 			...(includeReasoning ? { reasoning: { effort: reasoningEffort } } : {}),
 			audio: {
 				input: {
-					transcription: { model: "gpt-4o-mini-transcribe" },
+					transcription: { model: "gpt-transcribe" },
 					turn_detection: {
 						type: "semantic_vad",
 						eagerness: vadEagerness,
