@@ -26,6 +26,10 @@ jobs:
       with:
         node-version: '20'
 
+    - name: Test gallery speech mode settings (mock only)
+      timeout-minutes: 1
+      run: node --test tests/chat-overlay-speech.test.cjs
+
     - name: Install dependencies
       run: npm install htmlhint
 
