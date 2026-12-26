@@ -7754,7 +7754,7 @@
 						...(includeReasoning ? { reasoning: { effort: reasoningEffort } } : {}),
 						audio: {
 							input: {
-								...(!performanceOnly ? { transcription: { model: "gpt-4o-mini-transcribe" } } : {}),
+								...(!performanceOnly ? { transcription: { model: "gpt-transcribe" } } : {}),
 								turn_detection: {
 									type: "semantic_vad",
 									eagerness: getOpenAIRealtimeVadEagerness(),
