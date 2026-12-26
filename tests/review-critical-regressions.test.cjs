@@ -300,7 +300,7 @@ test('Current Twitch EventSub producer delivers both bits fields and thresholds 
     const source = read('sources/websocket/twitch.js');
     const helpersStart = source.indexOf('function getEventSubMessageText(');
     const helpersEnd = source.indexOf('function buildPowerUpMeta(', helpersStart);
-    const pushStart = source.indexOf('function pushMessage(data)');
+    const pushStart = source.indexOf('function pushMessage(');
     const pushEnd = source.indexOf('chrome.runtime.sendMessage(chrome.runtime.id, { "getSettings"', pushStart);
     assert.ok(helpersStart >= 0 && helpersEnd > helpersStart && pushStart >= 0 && pushEnd > pushStart);
     const delivered = [];
@@ -313,8 +313,10 @@ test('Current Twitch EventSub producer delivers both bits fields and thresholds 
     vm.runInContext(source.slice(pushStart, pushEnd) + source.slice(helpersStart, helpersEnd), context);
     const node = { id: 'fixture', triggerType: 'eventCheer', config: { minBits: 100 } };
     for (const bits of [1, 100]) {
+        const before = delivered.length;
         context.forwardEventSubCheer({ user_id: 'fixture', user_name: 'Fixture', user_login: 'fixture',
             bits, message: { text: 'Fixture cheer' } });
+        assert.equal(delivered.length, before + 1, 'Each cheer should be forwarded once');
         const payload = delivered[delivered.length - 1];
         assert.equal(payload.event, 'cheer');
         assert.equal(payload.bits, bits);

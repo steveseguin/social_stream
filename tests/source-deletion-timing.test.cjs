@@ -58,12 +58,13 @@ for (const mode of ['Old', 'New']) {
       getKickDeleteChatname: () => 'Viewer', getKickTrackedMessageId: () => null,
       rememberKickTrackedMessageId() {}, getKickMessageText: () => 'Original message',
       escapeHtml: value => value, normalizeKickChatname: value => value,
-      rememberKickProcessedMessage(id) { c.processedMessages.add(id); },
+      maxTrackedMessages: 100,
       collectKickBadges: () => ({ chatbadges: [], member: false, mod: false }),
       getKickAvatarImage() { lookupStarted = true; return avatar.promise; },
       looksLikeKickRewardMessage: () => false
     });
-    install(c, source, ['processMessage' + mode, 'deleteThis', 'isDeletedKickMessage', 'clearKickProcessingState']);
+    install(c, source, ['processMessage' + mode, 'deleteThis', 'isDeletedKickMessage', 'clearKickProcessingState',
+      'rememberKickProcessedMessage']);
     const target = row();
     const pending = c['processMessage' + mode](target);
     assert.equal(lookupStarted, true);
@@ -142,7 +143,8 @@ test('Kick websocket cancels matching pending messages without blocking later ch
   const source = read('sources/websocket/kick.js'), packets = [], errors = [], preview = [], echoes = [];
   const avatar = deferred();
   const c = vm.createContext({
-    console: fixtureConsole(errors), settings: {}, window: {}, state: {}, pendingKickMessages: new Set(),
+    console: fixtureConsole(errors), settings: {}, window: {}, state: { bridge: {} }, pendingKickMessages: new Set(),
+    kickAutoBan: null, normalizeChannel: value => value.trim().toLowerCase(),
     gatherProfileState: sender => ({ profile: { displayName: sender && sender.username || '' }, ids: {} }),
     pickDisplayName: values => values.find(Boolean) || '', collectBadgesFromSources: () => [],
     formatBadgesForDisplay: () => [], pickImage: () => '', queueAvatarLookup: () => avatar.promise,
@@ -157,7 +159,8 @@ test('Kick websocket cancels matching pending messages without blocking later ch
     sendRuntimeMessageFireAndForget: packet => { packets.push(packet); return true; },
     createBridgeMeta: () => ({}), bridgeEventMatchesCurrentChannel: () => true
   });
-  install(c, source, ['pickFirstString', 'extractMessageContent', 'extractFragmentText', 'forwardChatMessage',
+  install(c, source, ['isSettingEnabled', 'resolveProfileIdentifiers', 'pickFirstString',
+    'extractMessageContent', 'extractFragmentText', 'forwardChatMessage',
     'forwardDeletedMessage', 'pushDeleteMessage', 'processBridgeEvent']);
   function add(id, username = 'Viewer') {
     return c.forwardChatMessage({ id, content: id, sender: { username } });
@@ -196,6 +199,7 @@ function youtubeFixture(retry) {
     pendingYouTubeMessages: new Set(), cancelledYouTubeMessages: new WeakSet(),
     isPageVisible: false, currentStream: null, videoId: null, currentSourceName: '', currentSourceImage: '',
     liveChatConnectionGeneration: 1, liveChatId: 'fixture-chat', youtubeAutoBan: null,
+    waitingForChatAfter503: false, lastPollingTime: 0,
     youtubeRecommendedInterval: 5000, lastSuccessfulPollTime: 0, initialBacklogProcessing: false,
     lastMessageTime: null, lastMessageTimeIds: new Set(), nextPageToken: null, LIVE_CHAT_MAX_RESULTS: 500,
     consecutiveMaxMessages: 0, consecutiveEmptyPolls: 0, slowerPollingMode: false, quickPollCount: 0,
@@ -312,6 +316,7 @@ test('A delete during giveaway storage suppresses only the matching capture', as
   const start = source.indexOf('const pendingModeratedCaptures');
   const end = source.indexOf('async function handleRuntimeMessage(', start);
   assert(start >= 0 && end > start);
+  install(host, source, ['chatterHistoryActive']);
   vm.runInContext(source.slice(start, end), host);
   const chat = id => ({ type: 'twitch', id, chatname: 'Viewer', chatmessage: 'same text', textonly: true });
   const pending = [host.processIncomingMessage(chat('removed')), host.processIncomingMessage(chat('kept'))];

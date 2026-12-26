@@ -13,13 +13,18 @@ const sources = ['kick', 'twitch', 'youtube', 'rumble', 'facebook', 'joystick', 
 
 async function checkYouTubeStreaming() {
     const html = fs.readFileSync(path.join(root, 'sources/websocket/youtube.html'), 'utf8');
+    const connectionStart = html.indexOf('function getLiveChatConnection(');
+    const connectionEnd = html.indexOf('async function handleLiveChatStreamPayload(', connectionStart);
     const start = html.indexOf('async function readLiveChatStream(');
     const end = html.indexOf('async function startLiveChatStream(', start);
+    assert(connectionStart >= 0 && connectionEnd > connectionStart && start >= 0 && end > start);
     for (const mode of ['empty', 'error', 'stale']) {
         const attributes = {};
         const controller = { signal: { aborted: false } };
         const context = vm.createContext({
-            TextDecoder,
+            TextDecoder, clearTimeout,
+            liveChatConnectionGeneration: 1, liveChatId: 'fixture-chat', currentStream: null, videoId: null,
+            liveChatStreamRetryAt: 0, getYouTubeQuotaKey: () => '', checkYouTubeQuota() {}, rememberDailyQuotaError() {},
             document: { getElementById: () => ({ setAttribute: (key, value) => { attributes[key] = value; } }) },
             buildLiveChatStreamUrl: () => 'local-fixture',
             fetch: async () => ({ ok: mode !== 'error', body: { getReader: () => ({ read: async () => ({ done: true }) }) } }),
@@ -28,7 +33,7 @@ async function checkYouTubeStreaming() {
             liveChatStreamStopping: true, liveChatStreamActive: true, liveChatStreamReadBuffer: '',
             processLiveChatStreamBuffer: async () => {}
         });
-        vm.runInContext(html.slice(start, end), context);
+        vm.runInContext(html.slice(connectionStart, connectionEnd) + html.slice(start, end), context);
         await context.readLiveChatStream(controller, 'fixture-token');
         assert.equal(attributes['data-connected'], mode === 'empty' ? 'true' : undefined,
             `YouTube ${mode}: only a successful current stream opens chat, even without messages`);
