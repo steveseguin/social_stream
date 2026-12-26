@@ -17,6 +17,7 @@
     <meta name="robots" content="noindex">
 <script src="shared/overlay-control-transport.js?v=2"></script>
 <script src="./shared/versus.js"></script>
+<script src="shared/session-stats.js"></script>
   <script type="text/javascript" src="./js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4300,6 +4301,7 @@
                 meta.totalGifted
             ]);
             if (direct) return Math.max(1, Math.round(direct));
+            if (window.SSNSessionStats?.isTwitchSingleGift?.(data)) return 1;
 
             let text = [
                 data.hasDonation,

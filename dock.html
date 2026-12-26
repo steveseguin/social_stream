@@ -5204,10 +5204,8 @@
 
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
-			let hideBlockedUsers = true;
-			let dockBlockEpoch = "";
-			let dockBlockRevision = 0;
-			const dockBlockSnapshots = new Map();
+			let hideBlockedUsers = true; // Legacy hosts without an epoch.
+			const dockBlockStates = new Map();
 			const blockedAccountIds = new Map();
 			const blockedNames = new Map();
 
@@ -6097,7 +6095,7 @@
 				socketserverExtension.onopen = function () {
 					conConExtension = 1;
 					socketserverExtension.send(JSON.stringify({ join: roomID.split(",")[0], out: 3, in: 4 }));
-					if (server2 && dockBlockEpoch) {
+					if (server2 && dockBlockStates.size) {
 						socketserverExtension.send(JSON.stringify({ ssnControlRequest: { target: "dockBlocks" } }));
 					}
 					console.log("output channel: 3, input channel: 4");
@@ -9756,25 +9754,25 @@
 						return true;
 					} else if (data.action === "syncDockBlocks" && typeof data.epoch === "string" &&
 						typeof data.enabled === "boolean" && Number.isSafeInteger(data.through) && Array.isArray(data.active)) {
-						const prior = dockBlockSnapshots.get(data.epoch);
-						if (prior && prior.through > data.through) return true;
-						const active = new Set(data.active);
-						// A Dock can listen to several rooms. Keep their block IDs independent.
-						dockBlockSnapshots.set(data.epoch, { through: data.through, active });
-						if (dockBlockSnapshots.size > 32) dockBlockSnapshots.delete(dockBlockSnapshots.keys().next().value);
-						if (data.epoch === dockBlockEpoch && data.through >= dockBlockRevision) {
-							hideBlockedUsers = data.enabled;
-							dockBlockRevision = data.through;
+						const state = getDockBlockState(data.epoch);
+						if (state.through > data.through) return true;
+						state.through = data.through;
+						state.active = new Set(data.active);
+						if (data.through >= state.revision) {
+							state.enabled = data.enabled;
+							state.revision = data.through;
 						}
-						filterDockBlocks(entry => entry.epoch !== data.epoch || entry.blockId > data.through || active.has(entry.blockId));
+						filterDockBlocks(entry => entry.epoch !== data.epoch || entry.blockId > data.through || state.active.has(entry.blockId));
 						return true;
 					} else if (data.action === "hideBlockedUsers" && typeof data.value === "boolean") {
-						// A second copy can arrive late over the other Dock transport.
-						if (data.epoch && data.epoch === dockBlockEpoch && Number.isSafeInteger(data.through) &&
-							data.through < dockBlockRevision) return true;
-						hideBlockedUsers = data.value;
-						dockBlockEpoch = data.epoch || "";
-						dockBlockRevision = data.through || 0;
+						if (typeof data.epoch === "string" && data.epoch && Number.isSafeInteger(data.through)) {
+							const state = getDockBlockState(data.epoch);
+							if (data.through < state.revision) return true;
+							state.enabled = data.value;
+							state.revision = data.through;
+						} else {
+							hideBlockedUsers = data.value;
+						}
 						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
@@ -10936,12 +10934,25 @@
 				}
 			}
 
+			// Each host has its own block IDs. A toggle can arrive before the snapshot
+			// that tells us which older blocks are still active.
+			function getDockBlockState(epoch) {
+				let state = dockBlockStates.get(epoch);
+				if (!state) {
+					state = { enabled: true, revision: 0, through: 0, active: new Set() };
+					dockBlockStates.set(epoch, state);
+					if (dockBlockStates.size > 32) dockBlockStates.delete(dockBlockStates.keys().next().value);
+				}
+				return state;
+			}
+
 			function applyDockBlock(user, localOnly = false) {
 				if (!user || (user.type && typeof user.type !== "string")) return;
 				const type = normalizeSourceControlType(user.type || "*");
 				// Reject stale copies before they can delete chat posted after an unblock.
-				const snapshot = !localOnly && user.epoch && dockBlockSnapshots.get(user.epoch);
-				if (snapshot && user.blockId <= snapshot.through && !snapshot.active.has(user.blockId)) return;
+				const epoch = !localOnly && user.blockId && user.epoch;
+				const state = epoch && getDockBlockState(epoch);
+				if (state && user.blockId <= state.through && !state.active.has(user.blockId)) return;
 				const userid = user.userid && type !== "*" ? String(user.userid) : "";
 				const name = (user.type && user.chatname) || user.username;
 				if (!userid && !name) return;
@@ -10952,28 +10963,28 @@
 				const key = userid || name;
 				if (!blocks.has(key)) blocks.set(key, []);
 				const entries = blocks.get(key);
-				let saved = entries.find(entry => entry.type === type && entry.username === username);
+				let saved = entries.find(entry => entry.type === type && entry.username === username &&
+					(!epoch || !entry.epoch || entry.epoch === epoch));
+				if (state && saved && saved.blockId > user.blockId) return;
 				if (!saved) {
 					saved = { type, username };
 					entries.push(saved);
 				}
-				if (!localOnly && user.epoch && user.blockId) {
-					if (dockBlockEpoch !== user.epoch) {
-						dockBlockEpoch = user.epoch;
-						dockBlockRevision = 0;
-					}
-					saved.epoch = user.epoch;
+				if (state) {
+					saved.epoch = epoch;
 					saved.blockId = user.blockId;
 					// A row with userId or authorChannelId was initially blocked by
 					// display name. Link that fallback to the same saved block.
 					if (userid && blockedNames.has(name)) {
 						for (const entry of blockedNames.get(name)) {
-							if (entry.type === type && entry.username === username) {
-								entry.epoch = user.epoch;
+							if (entry.type === type && entry.username === username && (!entry.epoch || entry.epoch === epoch)) {
+								entry.epoch = epoch;
 								entry.blockId = user.blockId;
 							}
 						}
 					}
+					// Keep the block for a later re-enable, but leave newer chat alone.
+					if (!state.enabled && user.blockId <= state.revision) return;
 				}
 
 				const sources = type === "youtube" ? ["youtube", "youtubeshorts"] : [type];
@@ -10989,7 +11000,7 @@
 				const type = normalizeSourceControlType(user.type);
 				const keep = Array.isArray(user.keep) ? user.keep.map(source => normalizeSourceControlType(String(source))) : [];
 				filterDockBlocks(entry => entry.username !== user.username ||
-					(user.epoch && user.epoch === entry.epoch && entry.blockId > user.through) ||
+					(user.epoch && entry.epoch && (user.epoch !== entry.epoch || entry.blockId > user.through)) ||
 					(type === "*" ? keep.includes(entry.type) : entry.type !== type));
 			}
 
@@ -11007,8 +11018,11 @@
 				if (!entries) return false;
 				const source = normalizeSourceControlType(type);
 				// View-only, helper and disconnected blocks are local to this Dock.
-				return entries.some(entry => (hideBlockedUsers || entry.username === null) &&
-					(entry.type === "*" || entry.type === source));
+				return entries.some(entry => {
+					if (entry.type !== "*" && entry.type !== source) return false;
+					if (entry.username === null) return true;
+					return entry.epoch ? dockBlockStates.get(entry.epoch)?.enabled !== false : hideBlockedUsers;
+				});
 			}
 
 			function blockUser(element) {

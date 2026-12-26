@@ -105,6 +105,25 @@
 			else if (/end(ing)?\b|\bsign[- ]off\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
 		}
+		// Search tags also cover related designs like snow, autumn leaves and fireworks.
+		// Only artwork or text tied to the holiday moves down after it ends.
+		function holiday() {
+			if (tags.indexOf("fireplace") >= 0) return "";
+			if (tags.indexOf("christmas") >= 0) {
+				if (id === "winterstrip") return values.scene === "field" ? "" : "christmas";
+				if (id === "xmasframe") return values.style === "ice" ? "" : "christmas";
+				if (id === "xmasfall") return values.kind === "stars" ? "" : "christmas";
+				if (/\bChristmas\b/i.test(name) || has("sleighflyby nutcrackerdrum northpoleparcel givingtree gingerbreadlane", id) ||
+					has("northpole gingerbread townsquare", engine) || values.kind === "xmas-classic" ||
+					/^(Festive frame|Festive red and green|Pine garland|Holiday parade|Holiday frame|Holiday lights)$/.test(name)) return "christmas";
+			}
+			if (tags.indexOf("newyear") >= 0 && (has("midnight midnightspire penguintoast", id) ||
+				(/\bnew year\b/i.test(name) && !/\blunar\b/i.test(name)))) return "newyear";
+			if (tags.indexOf("halloween") >= 0 && (/\bHalloween\b/i.test(name) || values.scene === "halloween" ||
+				values.season === "halloween" || engine === "isle3d-halloween" || values.scene === "pumpkin" ||
+				values.kind === "haunt-classic" || name === "Spooky season")) return "halloween";
+			return "";
+		}
 		function backgroundMotion() {
 			if (id === "listening" && has("gym feed sketch novel workshop sleeper fireside", value("scene"))) return "full";
 			if (id === "photo") {
@@ -188,7 +207,7 @@
 					styles.map(function (v) { return v[1]; }).join(" "), uses.map(function (k) { return collections[k]; }).join(" ")].join(" ")) };
 			return details;
 		}
-		var info = { uses: uses, group: group, family: family, engine: engine, mode: mode, describe: describe };
+		var info = { uses: uses, group: group, family: family, engine: engine, mode: mode, holiday: holiday(), describe: describe };
 		return info;
 	}
 	var pictures = Object.create(null);

@@ -21,15 +21,30 @@
 	};
 	var state = { input: "", cat: "all", type: "", tags: [], q: "", sort: "mix", page: 1 };
 	var galleryFilters = "";
-	var quickTags = {
-		all: ["retro", "cyber", "gaming", "cozy", "christmas", "newyear", "fireplace", "string lights", "countdown", "fireworks", "winter", "pixel-art", "cinematic"],
-		backgrounds: ["cozy", "fireplace", "christmas", "winter", "snow", "rain", "city", "night", "nature", "ocean", "space", "pixel-art", "cinematic", "gaming"],
-		photos: ["fireplace", "christmas", "cozy", "snow", "rain", "night", "studio", "office", "city", "nature", "gaming", "fantasy", "music", "sports"],
-		breaks: ["countdown", "christmas", "newyear", "fireplace", "cozy", "retro", "gaming", "winter", "city", "night", "nature", "space"],
-		frames: ["string lights", "christmas", "newyear", "cozy", "gaming", "cyber", "winter", "snow", "retro", "cute", "elegant", "simple"],
-		widgets: ["countdown", "newyear", "time zones", "christmas", "retro", "gaming", "simple", "pro", "cozy", "clockwork"],
-		alerts: ["fireworks", "newyear", "ball drop", "countdown", "christmas", "celebrate", "follow", "donation", "gaming", "cute", "retro"]
+	// Use the visitor's local date once so the order stays steady while paging.
+	var now = new Date(), month = now.getMonth() + 1, day = month * 100 + now.getDate();
+	var season = month === 12 || month < 3 ? "winter" : month < 6 ? "spring" : month < 9 ? "summer" : "autumn";
+	var holidays = {
+		halloween: month === 10,
+		christmas: day >= 1115 && day <= 1225,
+		newyear: day >= 1215 || day <= 101
 	};
+	var holidayTags = { "christmas tree": "christmas", "ball drop": "newyear", "time zones": "newyear" };
+	var seasonalTags = Object.keys(holidays).filter(function (tag) { return holidays[tag]; });
+	seasonalTags.push(season);
+	if (season === "winter") seasonalTags.push("fireplace");
+	var quickTags = {
+		all: ["retro", "cyber", "gaming", "cozy", "fireplace", "string lights", "countdown", "fireworks", "pixel-art", "cinematic"],
+		backgrounds: ["cozy", "fireplace", "snow", "rain", "city", "night", "nature", "ocean", "space", "pixel-art", "cinematic", "gaming"],
+		photos: ["fireplace", "cozy", "snow", "rain", "night", "studio", "office", "city", "nature", "gaming", "fantasy", "music", "sports"],
+		breaks: ["countdown", "fireplace", "cozy", "retro", "gaming", "city", "night", "nature", "space"],
+		frames: ["string lights", "cozy", "gaming", "cyber", "snow", "retro", "cute", "elegant", "simple"],
+		widgets: ["countdown", "time zones", "retro", "gaming", "simple", "pro", "cozy", "clockwork"],
+		alerts: ["fireworks", "ball drop", "countdown", "celebrate", "follow", "donation", "gaming", "cute", "retro"]
+	};
+	Object.keys(quickTags).forEach(function (key) {
+		quickTags[key] = seasonalTags.concat(quickTags[key].filter(function (tag) { return seasonalTags.indexOf(tag) < 0; }));
+	});
 	var tagLabels = Object.create(null);
 	SSO.VIBES.forEach(function (style) { tagLabels[style[0]] = style[1]; });
 	tagLabels.cyber = "Neon / cyber";
@@ -175,6 +190,36 @@
 		}
 	}
 	rankFeatured();
+
+	function seasonalMix(list, seasonalOnly) {
+		// Delay holiday-specific designs by two four-column pages, even when a collection pins one.
+		list.forEach(function (card, index) {
+			var holiday = card.info.holiday;
+			var current = holiday ? holidays[holiday] : card.tags.indexOf(season) >= 0;
+			card.browseOrder = index;
+			if (seasonalOnly && !current) card.browseOrder += list.length;
+			if (holiday && !current) card.browseOrder += 32;
+		});
+		list.sort(function (a, b) { return a.browseOrder - b.browseOrder; });
+
+		// Move up to two matching presets into the first eight cards before pagination.
+		function pick(slot, key) {
+			var index = list.findIndex(function (card) { return card.def.id + "/" + card.preset.name === key; });
+			if (index > slot) list.splice(slot, 0, list.splice(index, 1)[0]);
+		}
+		if (holidays.christmas) pick(3, "winterstrip/Christmas town");
+		else if (holidays.newyear) {
+			if (state.collection === "shops") pick(0, "midnightatlas/Midnight Atlas");
+			else if (state.collection === "alerts") pick(1, "midnightspire/Midnight ball drop");
+			else if (state.collection === "breaks") pick(3, "screen/New Year's Eve countdown");
+			else if (state.collection === "frames") pick(3, "corners/New Year champagne lights");
+			else pick(3, "midnight/Crystal ball drop");
+		} else if (holidays.halloween) pick(3, "backdrop/Halloween night");
+		if (season === "winter") pick(state.collection === "backgrounds" ? 3 : 7, "fireplace/Cozy fireplace");
+		else if (season === "spring") pick(7, "seasonfx/Cherry blossom corners");
+		else if (season === "summer") pick(7, "pixelscenes/Morning at the swimming dock");
+		else pick(7, "habitats/Old forest in golden autumn");
+	}
 
 	function twitchPinata(card) {
 		if (card.def.id !== "pinataparty") return false;
@@ -329,7 +374,9 @@
 	function fitTags() {
 		var focused = document.activeElement, chosen = moreTags.value;
 		tagButtons.forEach(function (button) {
-			button.hidden = button.disabled;
+			// Keep off-season holidays in More tags until selected.
+			var tag = button.dataset.tag, holiday = holidayTags[tag] || tag;
+			button.hidden = button.disabled || (holidays[holiday] === false && state.tags.indexOf(holiday) < 0 && state.tags.indexOf(tag) < 0);
 		});
 		var space = tagBox.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tagBox).columnGap) || 0;
 		// Measure before hiding any chips. Keep active filters reachable first, then fill the row with available tags.
@@ -464,6 +511,9 @@
 			}
 			return a.order - b.order;
 		});
+		if (state.sort === "mix" && !sets && !q && !state.type && state.tags.every(function (tag) {
+			return ["winter", "spring", "summer", "autumn", "cozy", "snow"].indexOf(tag) >= 0;
+		})) seasonalMix(list, !state.tags.length && flags.indexOf("seasonal") >= 0);
 		return list;
 	}
 
