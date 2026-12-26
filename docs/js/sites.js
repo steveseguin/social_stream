@@ -1248,8 +1248,8 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'popout',
 			instructions: `
 				<ul>
-					<li>URL: https://beamstream.gg/*/chat</li>
-					<li>Open https://beamstream.gg/USERNAME/chat (*note the /chat added at the end)</li>
+					<li>Open the chat popout on Beamstream.</li>
+					<li>In the desktop app, paste the popout URL into the Beamstream source. The channel address can differ from the display name.</li>
 				</ul>
 			`
 		},

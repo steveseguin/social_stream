@@ -4,7 +4,7 @@
   "antislave": {"name": "AntiSlave", "kind": "popout", "example": "https://antislave.com/popout/USERNAME/chat"},
   "arenasocial": {"name": "Arena Social", "kind": "username", "example": "https://arena.social/live/USERNAME"},
   "bandlab": {"name": "BandLab", "kind": "stream", "example": "https://www.bandlab.com/..."},
-  "beamstream": {"name": "Beamstream", "kind": "username", "example": "https://beamstream.gg/USERNAME/chat"},
+  "beamstream": {"name": "Beamstream", "kind": "username", "example": "https://beamstream.gg/CHANNEL/chat", "hint": "Copy the chat popout URL from Beamstream. The channel address can differ from the display name."},
   "bigo": {"name": "BIGO Live", "kind": "username"},
   "bilibili": {"name": "Bilibili", "aliases": "Bstation bilibili.com bilibili.tv", "kind": "roomId"},
   "bitchute": {"name": "Bitchute", "kind": "stream", "example": "https://www.bitchute.com/video/..."},
