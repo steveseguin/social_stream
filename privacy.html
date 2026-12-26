@@ -87,7 +87,7 @@
     <p>Data can leave your device when you use a connected feature or hosted service. We may also disclose information as required by law or as permitted by law to investigate abuse or protect the service and its users.</p>
     <ul>
         <li><strong>Connected platforms and APIs</strong>: When you connect YouTube, Twitch, Kick, Facebook, Discord, or other supported services, the software sends requests to those platforms and may receive or transmit chat, event, profile, and auth-related data.</li>
-        <li><strong>Hosted services.</strong> Our sign-in helpers handle authorization requests. Our Twitch and Kick lookup services cache public channel names and IDs for up to 24 hours to speed up subsequent lookups and reduce repeated requests. The chat opt-out does not block these lookups. Relays may carry chat messages, account identifiers and event details. Apps that support viewer opt-outs download the list for local matching. They do not send each viewer's identity to the privacy site for a match.</li>
+        <li><strong>Hosted services.</strong> Our sign-in helpers handle authorization requests. Our Twitch and Kick lookup services cache public channel names and IDs for up to 24 hours to speed up subsequent lookups and reduce repeated requests. The chat opt-out does not block these lookups. Relays may carry chat messages, account identifiers and event details. Apps that support viewer opt-outs download the list for local matching.</li>
         <li><strong>Stream Deck controls.</strong> The Stream Deck plugin sends the configured session ID and requested commands to the selected WebSocket or HTTP endpoint. With HTTP fallback, commands may appear in the request URL.</li>
         <li><strong>User-configured destinations.</strong> If you enable webhooks, relays, bots, AI or TTS providers, streamer tools, WebSocket servers or other integrations, SSN may forward live or stored messages, conversation context, usernames, avatars, event data and related metadata to those destinations.</li>
         <li><strong>Peer or transport services</strong>: If you use VDO.Ninja, WebRTC, TURN relays, hidden iframe bridges, or websocket-based transports, data may pass through those systems. Optional websocket transport may not be end-to-end encrypted.</li>
@@ -115,29 +115,26 @@
 
     <h2 id="viewer-privacy">9. Twitch and Kick viewer privacy</h2>
     <p>To request or change a chat opt-out, email <a href="mailto:steve@seguin.email">steve@seguin.email</a> for a verification link. Sign in with Twitch or Kick, then choose whether supported SSN apps can display or save your new messages.</p>
-    <p><strong>Opting out creates a public match.</strong> We publish a coded version (hash) of your account ID in a downloadable list so apps can check messages on the streamer's device. If you enable username matching, we also include a hash of your username. The list groups codes by platform. Anyone who knows or guesses an included ID or username can check for a match. The codes are not anonymous.</p>
+    <p><strong>Opting out creates a public match.</strong> We publish a coded version (hash) of your account ID in a downloadable list so apps can check messages on the streamer's device. If you enable username matching, we also include a hash of your username. Anyone who knows or guesses an included ID or username can check for a match. The codes are not anonymous.</p>
 
     <h3>What changes for your messages</h3>
-    <p>The software a streamer uses must support opt-outs, receive your choice and recognize your account. We cannot guarantee that every message will be filtered.</p>
-    <p>Choose "Account ID only" for greater privacy. Some messages have no account ID. Choose "Account ID and username" to match those messages by username too. SSN uses the ID whenever available. Changes can take time to reach each app, so a renamed or reassigned account may be missed or matched incorrectly.</p>
+    <p>Supported apps must receive your choice and recognize your account. "Account ID only" offers greater privacy but cannot match messages without an ID. "Account ID and username" also matches by username when an ID is unavailable. Delayed updates and changed or reassigned usernames may cause missed or incorrect matches. We cannot guarantee that every message will be filtered.</p>
     <p><strong>Opting out does not erase existing copies or prevent moderation.</strong> Contact the streamer about messages stored on their devices. For information held by SKINDEEP.AI INC., <a href="#contact">contact us</a>.</p>
 
     <h3>What the privacy site saves</h3>
     <ul>
-        <li><strong>Verification.</strong> We request read-only access to verify your Twitch login or Kick profile. We use the account ID and username, then discard the sign-in tokens and any email address or profile picture Kick sends. The site does not receive your platform password or store your chat.</li>
-        <li><strong>Session.</strong> A temporary cookie links your browser to a sign-in session. We temporarily process your ID and username during sign-in. The session ends when you save or cancel, or expires after a few minutes.</li>
-        <li><strong>Active choice.</strong> We retain the platform and account ID hash while your opt-out is active. Username matching adds a username hash that we update at sign-in. Choosing "Account ID and username" also lets us keep an encrypted account ID to check your public username daily and update its hash. If you enabled username matching earlier, sign in and confirm this choice to enable daily checks.</li>
-        <li><strong>Removal.</strong> Switch to "Account ID only" to stop username checks and remove the username hash and encrypted ID. Choose "Remove my opt-out" to remove your entry from our active records and current list. Copies already downloaded may persist.</li>
-        <li><strong>Backups.</strong> Removed entries may remain recoverable in backups for about ten days.</li>
+        <li><strong>Verification.</strong> We use read-only access to verify your Twitch or Kick account ID and username. We discard sign-in tokens and any email address or profile picture Kick sends. A temporary cookie maintains your session until you save, cancel or the session expires after a few minutes.</li>
+        <li><strong>Active choice.</strong> We retain the platform and account ID hash while your opt-out is active. Username matching adds a username hash that we update at sign-in. Choosing "Account ID and username" also lets us keep an encrypted account ID to check your public username daily and update its hash.</li>
+        <li><strong>Removal.</strong> Switch to "Account ID only" to stop username checks and remove the username hash and encrypted ID. Choose "Remove my opt-out" to remove your entry from our active records and current list. Removed entries may remain in our backups for about ten days. Previously downloaded copies may persist.</li>
     </ul>
-    <p>Removing sign-in access is optional. To revoke it, disconnect only "Stream Ninja Privacy" on <a href="docs/disconnect.html#twitch">Twitch</a> or "SocialStreamNinjaPrivacy" on <a href="docs/disconnect.html#kick">Kick</a>. Disconnecting does not remove your opt-out or stop public username checks.</p>
+    <p>You can revoke the privacy app's sign-in access on <a href="docs/disconnect.html#twitch">Twitch</a> or <a href="docs/disconnect.html#kick">Kick</a>. This does not remove your opt-out or stop enabled username checks.</p>
 
     <h2 id="retention">10. Retention, deletion and user control</h2>
     <p>Because much of Social Stream Ninja operates locally, retention usually depends on the user's device and configuration.</p>
     <ul>
         <li>Locally stored chat messages expire after 30 days by default. Overriding this limit does not extend storage for messages identified as coming from the YouTube API. Expired messages are removed during periodic cleanup while the software is running. Streamers remain responsible for any shorter limits required by law or the platform.</li>
-        <li>Users can manually delete saved chat history using "Delete All History" in the local message database. Exported files must be deleted separately.</li>
-        <li>Local settings, saved logins, caches and backups may remain on the device after uninstalling the software to support future reinstalls.</li>
+        <li>Users can delete saved chat history. Exported files and private notes must be deleted separately.</li>
+        <li>Local settings, saved logins, caches and backups may remain on the device after uninstalling the software.</li>
         <li>Signing out, uninstalling the software and revoking third-party account permissions are separate actions. See <a href="docs/disconnect.html">how to revoke account access</a> for instructions.</li>
         <li>User-configured third-party destinations may keep copies of forwarded data under their own policies.</li>
         <li>We keep technical records as needed to run and protect our services, troubleshoot problems and meet legal obligations. See <a href="#viewer-privacy">viewer privacy</a> for opt-out records and backups. Independent providers have their own retention policies.</li>
