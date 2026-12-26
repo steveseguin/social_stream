@@ -144,6 +144,39 @@
 				position: relative;
 			}
 
+			#ttsMic {
+				padding: 0;
+				line-height: 1;
+				cursor: pointer;
+				filter: grayscale(1);
+			}
+			#ttsMic[data-state="1"] {
+				filter: none;
+				box-shadow: 0 0 0 2px #51dba3;
+			}
+			#ttsMicPanel {
+				position: absolute;
+				bottom: 100%;
+				right: 6px;
+				box-sizing: border-box;
+				max-width: min(340px, calc(100vw - 12px));
+				background: rgba(20, 20, 20, .96);
+				border-radius: 6px;
+				color: white;
+				padding: 8px;
+				font: 14px/1.4 Arial, sans-serif;
+				-webkit-app-region: no-drag;
+			}
+			#ttsMicPanel button, #ttsMicPanel select {
+				color: white;
+				background: #333;
+				border: 1px solid #888;
+				padding: 4px;
+				cursor: pointer;
+				font: inherit;
+			}
+			#ttsMicPanel > button { display: block; margin-top: 6px; }
+
 			.volume-container {
 				  position: relative;
 				  display: inline-block;
@@ -3798,6 +3831,15 @@
 			var tainted = false;
 
 			var urlParams = new URLSearchParams(window.location.search);
+			if (urlParams.has("ttsduck")) {
+				document.addEventListener("DOMContentLoaded", function () {
+					if (!window.TTS || TTS.disableTTS || TTS.neuroSyncEnabled || !TTS.dockAudioButton() ||
+						urlParams.has("hidemenu") || urlParams.has("nomenu") || urlParams.has("chatonly")) return;
+					var ducking = document.createElement("script");
+					ducking.src = "shared/tts/ducking.js";
+					document.head.appendChild(ducking);
+				});
+			}
 			var dockIcons = urlParams.has("sourceicons") && window.SSNSourceIcons ? SSNSourceIcons.read(urlParams.get("sourceicons")) : null;
 
 			function renderPlatformIcon(type, onAvatar) {

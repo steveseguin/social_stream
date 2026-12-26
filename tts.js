@@ -146,11 +146,16 @@ TTS.normalizeVolume = function(value) {
     return Math.max(0, Math.min(1, parsed));
 };
 
+// Keep the Dock's temporary reduction separate from the user's volume and speech queue.
+TTS.playbackVolume = function() {
+    const volume = TTS.normalizeVolume(TTS.volume);
+    return TTS.duckGain === undefined ? volume : volume * TTS.duckGain;
+};
+
 TTS.applyVolume = function(audio) {
-    if (TTS.neuralClient) TTS.neuralClient.setVolume(TTS.normalizeVolume(TTS.volume));
-    if (audio) {
-        audio.volume = TTS.normalizeVolume(TTS.volume);
-    }
+    const volume = TTS.playbackVolume();
+    if (TTS.neuralClient) TTS.neuralClient.setVolume(volume);
+    if (audio) audio.volume = volume;
 };
 
 TTS.normalizeSpeakOptions = function(options) {
@@ -2776,7 +2781,7 @@ TTS.neuralRequest = function(text, provider, options) {
         mac: TTS.isMacBrowserKokoro(), stream: stream, playbackOnly: stream,
         savePhrases: !!TTS.savePhrases, playbackRate: TTS.chatRate || 1,
         learnPhrases: !!TTS.learnPhrases, intro: !!options?.speechIntro,
-        silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
+        silent: !!TTS.neuroSyncEnabled, volume: TTS.playbackVolume()
     };
     if (provider === "kokoro" && TTS.kokoroCpuWorker) request.device = "wasm";
     if (provider === 'supertonic') {

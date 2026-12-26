@@ -3649,6 +3649,27 @@ details.wrapper[open] > .collapsible-text {
 									<span data-translate="system-tts-volume">🔉 Volume of speech</span>
 									<input type="number" style="max-width: calc(6ch + 34px);" step="0.01" max="1" min="0" value="1.0" size="5" data-numbersetting="volume" />
 								</div>
+								<div class="popup-toggle-row" title="Lower the volume of this Dock's speech while you talk. Messages keep playing." data-keywords="tts audio ducking microphone mic talking speak noise gate">
+									<label class="switch"><input id="ttsDuck" type="checkbox" data-param1="ttsduck" aria-controls="ttsDuckControls"><span class="slider round"></span></label>
+									<label for="ttsDuck" data-translate="tts-duck">Lower TTS when speaking</label>
+								</div>
+								<div id="ttsDuckControls" class="popup-range-field" hidden>
+									<label for="ttsDuckMic" data-translate="tts-duck-microphone">Microphone</label>
+									<select id="ttsDuckMic" class="popup-reviewed-control" data-optionparam1="ttsduckmic" title="Start the microphone in the Dock, or use File &gt; Overlay microphone in SSApp.">
+										<option value="" data-translate="tts-duck-device">This device</option>
+										<option value="app" data-translate="tts-duck-app">SSApp microphone</option>
+									</select>
+									<label for="ttsDuckVolume" data-translate="tts-duck-volume" title="Percentage of normal speech volume while you talk. Set to 0% to silence speech.">Ducked volume</label>
+									<input type="range" id="ttsDuckVolume" min="0" max="100" value="40" data-numbersetting="ttsduck" data-range-display="ttsDuckPercent" data-range-suffix="%">
+									<output id="ttsDuckPercent" class="range-value" for="ttsDuckVolume">40%</output>
+									<label for="ttsDuckSensitivity" data-translate="tts-duck-sensitivity">Mic sensitivity</label>
+									<select id="ttsDuckSensitivity" class="popup-reviewed-control" data-optionparam1="ttsducksensitivity" title="Choose Low for a noisy room or High for a quiet voice.">
+										<option value="low" data-translate="tts-duck-low">Low</option>
+										<option value="" selected data-translate="tts-duck-normal">Normal</option>
+										<option value="high" data-translate="tts-duck-high">High</option>
+									</select>
+									<a class="popup-guide-link" href="https://socialstream.ninja/docs/tts-setup-guide.html#ducking" target="_blank" rel="noopener" data-translate="tts-duck-guide">Mic setup</a>
+								</div>
 							</div>
 						</div>
 

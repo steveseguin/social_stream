@@ -1765,6 +1765,21 @@ const SETTINGS_DEFINITIONS = Object.freeze({
     category: "assign_roles_classes_to_certain_users",
     description: "Note: VIP name(s) to help identify them. The list of names should be comma separated. This is like the previous list of names, except with its own flag/options"
   },
+  "ttsduck": {
+    type: "number",
+    category: "more_tts_options",
+    description: "Lower TTS when speaking to a percentage of normal volume"
+  },
+  "ttsduckmic": {
+    type: "select",
+    category: "more_tts_options",
+    description: "Microphone source for TTS ducking"
+  },
+  "ttsducksensitivity": {
+    type: "select",
+    category: "more_tts_options",
+    description: "Mic sensitivity for TTS ducking"
+  },
   "volume": {
     type: "number",
     category: "more_tts_options",

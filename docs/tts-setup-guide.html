@@ -63,6 +63,7 @@
         <div class="container">
             <nav class="guide-jump-links" aria-label="On this page">
                 <a href="#setup">Set it up</a>
+                <a href="#ducking">Lower TTS while talking</a>
                 <a href="#obs-voices">Play it in OBS</a>
                 <a href="#voice-samples">Hear the voices</a>
                 <a href="#voice-chooser">Pick a provider</a>
@@ -97,6 +98,17 @@
                     </figure>
                 </div>
                 <div class="guide-note"><strong>First time?</strong> Piper downloads its voice on first use. Give it a moment.</div>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="ducking">Lower TTS while you talk</h2>
+                <p>In the Dock's <strong>More TTS options</strong>, turn on <strong>Lower TTS when speaking</strong>. Choose a microphone source and open the updated Dock link with its toolbar visible.</p>
+                <ul>
+                    <li><strong>This device</strong> &ndash; Click the microphone beside the Dock's speaker, select <strong>Start microphone</strong> and allow access. Choose your mic if you have several. Select <strong>Stop microphone</strong> to stop listening.</li>
+                    <li><strong>SSApp microphone</strong> &ndash; Open <strong>File &gt; Overlay microphone</strong> in SSApp and select <strong>Start sharing</strong>. Use a Dock on socialstream.ninja or beta.socialstream.ninja on the same computer. Allow local network access if prompted. Only sound levels are shared.</li>
+                </ul>
+                <p>Messages keep playing. <strong>Ducked volume</strong> is a percentage of your normal volume. At 60% volume, the default 40% lowers speech to 24%. Set it to 0% for silence while you talk. Choose <strong>Low</strong> sensitivity for a noisy room or <strong>High</strong> for a quiet voice.</p>
+                <p>For browser System TTS, switch to Piper or eSpeak. Windows System TTS works in SSApp. In OBS, use a Compressor filter with your microphone as the sidechain source.</p>
             </div>
 
             <div class="guide-card">

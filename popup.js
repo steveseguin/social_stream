@@ -1422,6 +1422,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 
 	checkboxes.forEach(function(element) {
 		var nextChecked = getImportedParamCheckboxState(params, element.dataset[paramType], allParamValues);
+		if (element.id === "ttsDuck") document.getElementById("ttsDuckControls").hidden = !nextChecked;
 		if (nextChecked) {
 			loadedControlCount++;
 		}
@@ -9128,6 +9129,11 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     if (targetId === 'reactions') syncReactionStylePreview();
 
     syncDuplicateParamCheckboxes(ele, paramType, paramValue);
+    if (ele.id === "ttsDuck") {
+        const controls = document.getElementById("ttsDuckControls");
+        controls.hidden = !ele.checked;
+        controls.querySelectorAll("select").forEach(select => handleOptionParam(select, "dock", "optionparam1", false));
+    }
 
     if (ele.checked) {
         // Remove any existing instance of this parameter based on the key part
@@ -9573,7 +9579,8 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     // Check if this option should be active based on its related checkbox
     // Extract the number from paramType (e.g., "10" from "optionparam10")
     const paramNum = paramType.match(/\d+$/) ? paramType.match(/\d+$/)[0] : '';
-    const preEleSelector = `[data-param${paramNum}='${paramValue}']`;
+    const preEleSelector = ele.id === "ttsDuckMic" || ele.id === "ttsDuckSensitivity"
+        ? "#ttsDuck" : `[data-param${paramNum}='${paramValue}']`;
     const preEle = document.querySelector(preEleSelector);
     let refreshVoice = false;
     
