@@ -69,7 +69,7 @@ The popup builds session links. Use the history browser to find or export messag
 - **Pages** `popup.html`, `background.html`, `chathistory.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
 - **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `recover.js`, `replaymessages.js`.
 - **Guides** [Settings](../../settings.html), [Sessions passwords relay modes](../../sessions-passwords-relay-modes.html), [Chat history](../../chat-history-guide.html).
-- **Popup section** `global` includes **Profiles** (`libs/profiles.js`), **Session Options**, **Export, import and reset** and **Save chat and stats to files**. See [Backups and recovery](../../safe-updates-backups.html).
+- **Popup section** `global` includes **Profiles** (`libs/profiles.js`), **Session options**, **Export, import and reset** and **Save chat and stats to files**. See [Backups and recovery](../../safe-updates-backups.html).
 
 ### Design, combine, import or generate overlays
 
