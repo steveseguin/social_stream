@@ -253,11 +253,11 @@
 		return pending;
 	}
 
-	function check(row, capture = false) {
+	function check(row, capture = false, exportList) {
 		const type = row && row.type;
 		if (type !== "twitch" && type !== "kick") return null;
 		if (ready) return ready.then(() => check(row, capture));
-		const received = current?.[type];
+		const received = (exportList || current)?.[type];
 		// A platform's first exclusion can arrive while its message is queued. Capture
 		// the original account key before aliases, even when that platform's set is empty.
 		if (!received && !(capture && (current || syncEnabled))) return null;
@@ -273,7 +273,7 @@
 		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
 		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
 			// Check the original identity against both lists while a message is in flight.
-			const excluded = id => !!id && !!(received?.has(id) || current?.[type]?.has(id));
+			const excluded = id => !!id && !!(received?.has(id) || (!exportList && current?.[type]?.has(id)));
 			return {
 				get matched() { return excluded(key); },
 				get parentMatched() { return excluded(parentHash); },
@@ -369,19 +369,39 @@
 		return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now - lifetime;
 	}
 
-	async function filterRows(rows) {
+	async function filterRows(rows, exportList) {
 		// A remote Dock can receive storage instructions without a local list.
-		if (!current?.twitch && !current?.kick && !rows.some(row => row?.meta?.chatStorage)) return rows;
+		const list = exportList || current;
+		if (!list?.twitch && !list?.kick && !rows.some(row => row?.meta?.chatStorage)) return rows;
 		const kept = [];
 		for (const row of rows) {
-			const pending = check(row);
+			const pending = check(row, false, exportList);
 			const copy = storedCopy(row, pending ? await pending : null);
 			if (copy) kept.push(copy);
 		}
 		return kept;
 	}
 
+	// Desktop history can be in a separate storage partition. Keep the host's
+	// snapshot local to this download, without changing any window's saved rules.
+	async function startExport(readHost) {
+		const snapshot = await readHost(false);
+		const list = snapshot?.version === 0 ? null : parseList(snapshot);
+		if (!list && snapshot?.version !== 0) throw new Error("Reopen Chat History to check viewer preferences.");
+		const version = current?.version;
+		return {
+			filterRows: rows => filterRows(rows, list),
+			async verify() {
+				if (await readHost(true) !== snapshot.version || (!list && current?.version !== version)) {
+					throw new Error("Chat logging preferences changed. Restart the export.");
+				}
+			}
+		};
+	}
+
 	window.SSNChatRetention = {
+		startExport,
+		exportSnapshot() { return host && (current ? JSON.parse(current.json) : { version: 0 }); },
 		install, check, captureCopy, storedCopy, filterRows, isYouTubeApiMessage, isYouTubeApiExpired, refreshIfDue,
 		isYouTubeSubscriberAlert, youtubeSubscriberMs,
 		onListChange(callback) {
