@@ -2462,6 +2462,12 @@ function updateSourceTypeList(type) {
         .filter(t => t);
     
     list.textContent = '';
+    if (type === 'ttssources' && !sources.length) {
+        const all = document.createElement('span');
+        all.dataset.translate = 'all-sources';
+        all.textContent = getTranslation('all-sources', 'All sources');
+        list.appendChild(all);
+    }
     sources.forEach(source => {
         const row = document.createElement('div');
         row.className = 'username-tag';
@@ -2880,10 +2886,15 @@ function setupSourceSelectTags(inputId) {
     `;
 
     container.parentNode.classList.add('isolate');
+    // Search the label, selected sources and picker together unless the row has other settings.
+    if (container.parentNode.childElementCount === 1 && !container.parentNode.matches('.options_group')) {
+        container.parentNode.dataset.searchRow = 'source-picker';
+    }
     container.parentNode.insertBefore(listContainer, container.nextSibling);
     container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 
     const select = document.getElementById(`new${inputId}Type`);
+    if (inputId === 'ttssources') select.setAttribute('aria-describedby', listContainer.id);
     container.classList.add("tag-input-container");
     const label = container.querySelector("label");
     if (label) label.htmlFor = select.id;
@@ -15468,7 +15479,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			return explicitLabel;
 		}
 		// A platform search matches the picker row, whose only visible text is the Add button.
-		if (element.matches('.add-source-container, .add-username-container')) {
+		if (element.matches('.add-source-container, .add-username-container, [data-search-row="source-picker"]')) {
 			var picker = element.querySelector('select[data-lazy-source-select]');
 			if (picker) element = picker.labels[0] || document.getElementById(picker.getAttribute('aria-labelledby')) || element;
 		}
@@ -15498,9 +15509,22 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		return label.length > 180 ? label.slice(0, 177) + '...' : label;
 	}
 
-	function getPopupSearchResultSection(wrapper) {
+	function getPopupSearchResultSection(wrapper, element) {
 		var label = wrapper ? wrapper.querySelector('.collapsible-label') : null;
-		return label ? String(label.textContent || '').replace(/\s+/g, ' ').trim() : '';
+		if (!label || label === element) return '';
+		var section = label.textContent.replace(/\s+/g, ' ').trim();
+		var effect = element.closest('#multi-alert-effect-list > details');
+		if (effect) {
+			var name = effect.querySelector('summary > span');
+			if (name) section += ' · ' + name.textContent.trim();
+		}
+		var tab = element.closest('.tab-content[data-tab]');
+		if (tab) {
+			var heading = tab.closest('.tab-container').parentElement.previousElementSibling;
+			while (heading && heading.tagName !== 'H3') heading = heading.previousElementSibling;
+			if (heading) section += ' · ' + heading.textContent.trim() + ' ' + tab.dataset.tab;
+		}
+		return section;
 	}
 
 	function getPopupSearchTargetKeys(element) {
@@ -15609,10 +15633,16 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			button.className = 'popup-search-result';
 			button.setAttribute('role', 'listitem');
 			button.setAttribute('data-search-targets', getPopupSearchTargetKeys(record.element));
-			button.textContent = getPopupSearchResultLabel(record.element);
-			var sectionText = getPopupSearchResultSection(record.wrapper);
 			var panelSection = getPopupPanelSection(record.element);
-			if (panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
+			var isPanel = panelSection && panelSection.heading && panelSection.heading.parentElement === record.element;
+			button.textContent = isPanel ? getPopupPanelSectionLabel(panelSection) : getPopupSearchResultLabel(record.element);
+			var threshold = record.element.closest('.donationColorThreshold');
+			if (threshold) {
+				var thresholds = threshold.parentElement.querySelectorAll('.donationColorThreshold');
+				button.textContent += ' ' + (Array.prototype.indexOf.call(thresholds, threshold) + 1);
+			}
+			var sectionText = getPopupSearchResultSection(record.wrapper, record.element);
+			if (!isPanel && panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
 				sectionText = getPopupPanelSectionLabel(panelSection) + (sectionText ? ' · ' + sectionText : '');
 			}
 			if (panelSection && record.element.id !== 'manageViewerTriggers' && !isPopupPanelSectionShown(panelSection)) {
@@ -15848,6 +15878,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		var filtered = [];
 		var seen = new Set();
 		function addRow(row) {
+			row = row.closest('[data-search-row="source-picker"], [data-search-row="tv-overlay"]') || row;
 			if (!row.classList || row.classList.contains('options_group') || row.classList.contains('options') || /^(script|style|template|br)$/i.test(row.tagName || '')) {
 				return;
 			}
@@ -16055,13 +16086,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			var wrapper = wrapperRecord.element;
 			var rows = wrapperRecord.rows;
 			var sectionMatches = popupSearchTextMatches(wrapperRecord.sectionText, terms);
+			var label = sectionMatches && wrapper.querySelector('.collapsible-label');
 			rows.forEach(function(rowRecord) {
-				if (popupSearchRecordMatches(rowRecord, terms)) {
-					addResult(rowRecord.element, wrapper);
-				}
+				if (!popupSearchRecordMatches(rowRecord, terms)) return;
+				var row = rowRecord.element;
+				// Some sections repeat the menu heading above the first control.
+				if (label && row.matches('h3') && !row.querySelector('a, button, input, select, textarea') &&
+					row.textContent.replace(/\s/g, '') === label.textContent.replace(/\s/g, '')) return;
+				addResult(row, wrapper);
 			});
 			if (sectionMatches) {
-				addResult(wrapper.querySelector('.collapsible-label') || wrapper, wrapper);
+				addResult(label || wrapper, wrapper);
 			}
 		});
 

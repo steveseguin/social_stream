@@ -291,7 +291,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `cycle` | Guests can use !cycle to change the scene in OBS* | dock / param1 / dock |
 | `danger` | Danger at s / Danger at | timer / numbersetting26, param26 / timer |
 | `darkmode` | Dark mode - Black page background / Dark mode / Dark mode variant / Dark mode (night island) | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock • emoteswall / param3 / emoteswall • games / param20 / games • hypemeter / param4 / hypemeter • waitlist / param5 / waitlist |
-| `debug` | Debug mode (console logs on)) / Debug mode (console logs) | dock / param1 / dock • multialerts / param25 / multialerts • overlay / param2 / overlay |
+| `debug` | Debug mode (console logs) | dock / param1 / dock • multialerts / param25 / multialerts • overlay / param2 / overlay |
 | `deepseekApiKey` | DeepSeek API Key | ai / textsetting |
 | `deepseekmodel` | DeepSeek Model to use | ai / textsetting |
 | `defaultavatar` | Default avatar image URL | global / textsetting |
@@ -1035,7 +1035,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `sourceicons` | Customize source icons | dock / textparam1 / dock |
 | `sourceids` | Only allow channel/source match(es) | multialerts / textparam25 / multialerts |
 | `sources` | Only allow platform(s) / youtube,twitch,tiktok,etc | eventsdashboard / textparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
-| `speech` | Text-to-speech all incoming messages / Enable text-to-speech | dock / param1 / dock • overlay / param2 / overlay |
+| `speech` | Read incoming messages aloud / Read featured messages aloud | dock / param1 / dock • overlay / param2 / overlay |
 | `speechifykey` | Speechify API Key | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
 | `speechifylang` |  | ai / optionparam10, param10 / chatbot • dock / optionparam1, param1 / dock |
 | `speechifymodel` | Model | ai / optionparam10, param10 / chatbot • dock / optionparam1, param1 / dock • flowactions / optionparam18, param18 / flowactions |
@@ -1153,7 +1153,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttscatchup` | Catch up | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttschatlimit` | Chat queue | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsclicked` | Enable text-to-speech for clicked messages only | overlay / param2 / overlay |
-| `ttscommand` | Any message containing will be read out / Any message containing | dock / param1, textparam1 / dock |
+| `ttscommand` | Read text after | dock / param1, textparam1 / dock |
 | `ttscommandmembersonly` | Only members can use the TTS command | dock / param1 / dock |
 | `ttsdiagnostics` | Show diagnostics | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttsdonos` | Only donations can have messages read out / Enable text-to-speech for donations only | dock / param1 / dock • overlay / param2 / overlay |
@@ -1171,7 +1171,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssavephrases` | Save greetings | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
-| `ttssources` | TTS sources | dock / textparam1 / dock |
+| `ttssources` | Only read messages from (empty allows all sources) | dock / textparam1 / dock |
 | `tvoverlay` | Send chat to TvOverlay | global / setting |
 | `tvoverlayaddress` | TvOverlay IP address and port | global / textsetting |
 | `twichadannounce` | Announce when an ad plays/stops in Twitch | global / setting |

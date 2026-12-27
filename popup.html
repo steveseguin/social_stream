@@ -2968,7 +2968,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-mechanics-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-mechanics-options"><span data-translate="message---mechanics">💬 Message - ⚙️ Mechanics</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-mechanics-options" data-keywords="message mechanics"><span data-translate="mechanics">⚙️ Mechanics</span></label>
                     <div class="collapsible-text">
                         <div class="options">
 							<div class="options_group streaming_chat">
@@ -2977,7 +2977,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-param1="debug" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span>🐞 Debug mode (console logs on))</span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🐞</span><span data-translate="popup-debug-mode-console-logs">Debug mode (console logs)</span></span>
                                 </div>
 								<div data-keywords="auto hide timeout duration timer expire disappear">
                                     <label class="switch">
@@ -3412,24 +3412,22 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="dock">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-chat-message-tts-options" />
-					<label class="collapsible-label" for="wrapper-chat-message-tts-options">
-						<span data-translate="message---tts">💬 Message - 🗣️ Text to Speech</span>
+					<label class="collapsible-label" for="wrapper-chat-message-tts-options" data-keywords="message text to speech tts">
+						<span data-translate="message---tts">🗣️ Text to Speech</span>
 					</label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group streaming_chat">
 								<!-- Main TTS Toggle -->
-								<h4><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="enable-tts-dock">Enable Text to Speech in the Dock</span></h4>
-								<div title="Tip: You can use &amp;myname=name1,name2 to list names to exclude from TTS." data-keywords="text to speech tts audio reader narration voiceover announcements">
+								<div title="Tip: You can use &amp;myname=name1,name2 to list names to exclude from TTS." data-keywords="enable text to speech tts dock all incoming messages audio reader narration voiceover announcements">
 									<label class="switch">
 										<input type="checkbox" data-param1="speech" />
 										<span class="slider round"></span>
 									</label>
-									<span data-translate="text-to-speech-incoming-messages">🚦🗣️ Text-to-speech all incoming messages</span>
+									<span data-translate="text-to-speech-incoming-messages">🗣️ Read incoming messages aloud</span>
 								</div>
+								<p class="popup-guide-link"><a class="popup-launch-link" target="_blank" rel="noopener" href="https://socialstream.ninja/docs/tts" data-translate="popup-tts-guide" data-keywords="tts help guide">TTS guide</a></p>
 							</div>
-
-							<i><a class="lightblue" target="_blank" href="https://socialstream.ninja/docs/tts">Check out the TTS help guide here!</a></i>
 
 							<!-- Global TTS Behavior Options -->
 							<div class="options_group tts-behavior-options">
@@ -3450,20 +3448,16 @@ details.wrapper[open] > .collapsible-text {
 									<span data-translate="read-out-urls">🗣️ Read out URLs rather than saying "link". </span>
 								</div>
 								<!-- Command Controls -->
-								<div title="Only what is written AFTER the !say command is read out. It's read out regardless of whether tts is turned on elsewhere or not." data-keywords="tts command trigger say keyword macro custom phrase chat control">
+								<div title="Read the text after the command. For commands only, turn off automatic reading of incoming messages." data-keywords="tts command trigger say keyword macro custom phrase chat control any message containing read out">
 									<label class="switch">
 										<input type="checkbox" data-param1="ttscommand" />
 										<span class="slider round"></span>
 									</label>
-									<span data-translate="ttscommand">🗣️ Any message containing
+									<span data-translate="ttscommand">🗣️ Read text after
 										<input type="text" id="ttscommandcustom" class="textInput instant" autocomplete="off"
 											placeholder="!say" data-translate="placeholder-tts-command" data-textparam1="ttscommand" value="!say"
-											title="You need to include the ! if you want it" style="width:36px" /> will be read out
+											title="Include ! if it is part of the command." style="width:36px" />
 									</span>
-									<br>
-									<i>Please note, you will want to disable the top "Text-to-speech all incoming messages" option if wanting to use this option</i>
-									<br><br>
-
 								</div>
 
 								<div title="Only 'member' marked users will have messages read out when using the TTS chat command." data-keywords="tts members only perk supporter restricted access vip">
@@ -3485,11 +3479,11 @@ details.wrapper[open] > .collapsible-text {
 									</label>
 									<span data-translate="do-not-read-out-reflections">🚫➿ Do not read out reflections (your replies)</span>
 								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;" title="Only allow TTS from specific sources">
-                                    <input type="text" id="ttssources" class="textInput instant" autocomplete="off" data-textparam1="ttssources" />
-                                    <label for="newttssourcesType"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">TTS sources</span></label>
-                                </div>
+								<div data-keywords="tts sources platforms text to speech" title="Leave empty to hear all sources. Messages from unselected sources still appear in chat.">
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="ttssources" class="textInput instant" autocomplete="off" data-textparam1="ttssources" />
+										<label for="newttssourcesType"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">Only read messages from</span></label>
+									</div>
 								</div>
 							</div>
 							<div class="options_group tts-behavior-options">
@@ -4407,7 +4401,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-visibility-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-visibility-options"><span data-translate="message---visibility">💬 Message - 👁️ Visibility</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-visibility-options" data-keywords="message visibility"><span data-translate="visibility">👁️ Visibility</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
@@ -4865,7 +4859,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-styling-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-styling-options"><span data-translate="message---styling">💬 Message - 🎨 Styling</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-styling-options" data-keywords="message styling"><span data-translate="styling">🎨 Styling</span></label>
                     <div class="collapsible-text">
 						<div class="options">
 							<div class="options_group streaming_chat">
@@ -4876,13 +4870,12 @@ details.wrapper[open] > .collapsible-text {
 									</label>
 									<span data-translate="inline-name-and-message-keep-normal-spacing">↔️ Inline name and message (keep normal spacing)</span>
 								</div>
-								<div title="Puts the name and the message on the same line (dense IRC/Twitch-style), instead of the name on its own line above the message. This is for very short messages — longer messages will keep flowing on that single line. For a dedicated dense layout, use one of the 'Compact' overlay styles in the style dropdown instead. NOTE: this is the same as adding &compact to the dock URL.">
+								<div data-keywords="dense single-line layout short messages spacing compact theme" title="Puts the name and the message on the same line (dense IRC/Twitch-style), instead of the name on its own line above the message. This is for very short messages — longer messages will keep flowing on that single line. For a dedicated dense layout, use one of the 'Compact' overlay styles in the style dropdown instead. NOTE: this is the same as adding &compact to the dock URL.">
                                     <label class="switch">
                                         <input type="checkbox" data-param1="compact" />
                                         <span class="slider round"></span>
                                     </label>
                                     <span data-translate="compact-mode-no-space-between-name-and-message">◻️ Compact mode (name &amp; message on one line) </span>
-                                    <small style="display:block; opacity:0.75; margin-left:3em;" data-translate="compact-mode-hint">Dense single-line layout for short messages — not just spacing. For a full dense theme, pick a "Compact" style above.</small>
                                 </div>
 								<div>
                                     <label class="switch">
@@ -5204,7 +5197,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-shading-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-shading-options"><span data-translate="background-shading">💬 Message - 🖌️ Background Shading</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-shading-options" data-keywords="message background shading"><span data-translate="background-shading">🖌️ Background shading</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
@@ -5374,7 +5367,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-effects-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-effects-options"><span data-translate="message---effects">💬 Message - ✨ Effects</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-effects-options" data-keywords="message effects"><span data-translate="effects">✨ Effects</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
@@ -5587,7 +5580,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-chat-message-export-options" />
-                    <label class="collapsible-label" for="wrapper-chat-message-export-options"><span data-translate="message---export">💬 Message - 📄 Export</span></label>
+                    <label class="collapsible-label" for="wrapper-chat-message-export-options" data-keywords="message export"><span data-translate="message---export">📄 Export</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
@@ -6105,7 +6098,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-param2="debug" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span>🐞 Debug mode (console logs on))</span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🐞</span><span data-translate="popup-debug-mode-console-logs">Debug mode (console logs)</span></span>
                                 </div>
                                 <div title="Note: You must first interact with the dock-page for any audio to be audible.">
                                     <label class="switch">
@@ -6200,24 +6193,22 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="overlay">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-featured-tts-options" />
-					<label class="collapsible-label" for="wrapper-featured-tts-options">
-						<span data-translate="message---tts">💬 Message - 🗣️ Text to Speech</span>
+					<label class="collapsible-label" for="wrapper-featured-tts-options" data-keywords="message text to speech tts">
+						<span data-translate="message---tts">🗣️ Text to Speech</span>
 					</label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group single_message">
                                 <!-- Main TTS Toggle -->
-                                <h4><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="enable-tts-featured">Enable Text to Speech in Featured Chat</span></h4>
-                                <div>
+                                <div data-keywords="enable text to speech tts featured chat">
                                     <label class="switch">
                                         <input type="checkbox" data-param2="speech" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="enable-text-to-speech">🗣️ Enable text-to-speech </span>
+                                    <span data-translate="enable-text-to-speech">🗣️ Read featured messages aloud</span>
                                 </div>
+                                <p class="popup-guide-link"><a class="popup-launch-link" target="_blank" rel="noopener" href="https://socialstream.ninja/docs/tts" data-translate="popup-tts-guide" data-keywords="tts help guide">TTS guide</a></p>
                             </div>
-
-                            <i><a class="lightblue" target="_blank" href="https://socialstream.ninja/docs/tts">Check out the TTS help guide here!</a></i>
 
                             <!-- Global TTS Behavior Options -->
                             <div class="options_group tts-behavior-options">
@@ -8198,14 +8189,13 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								<div>
+								<div title="Choose an alert sound. Listen plays a preview on this device." data-keywords="enable audio local preview">
 									<label class="switch">
 										<input type="checkbox" data-param25="beep" />
 										<span class="slider round"></span>
 									</label>
 									<span><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="popup-play-alert-sound">Play alert sound</span></span>
 								</div>
-                                <p data-translate="popup-choose-a-sound-to-enable-audio-listen-previews-it-locally">Choose a sound to enable audio. Listen previews it locally.</p>
 								<div>
 									<label class="switch">
 										<input type="checkbox" data-param25="beepvolume" />
@@ -9328,7 +9318,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<p class="popup-guide-link"><a href="https://socialstream.ninja/streamerbot.html" target="_blank" class="lightblue">Streamer.bot setup and Action ID guide</a></p>
 								<hr>
-								<div data-keywords="tv overlay android tv google tv television" title="Send public chat to the IP address and port shown in TvOverlay on your TV.">
+								<div data-search-row="tv-overlay" data-keywords="tv overlay android tv google tv television" title="Send public chat to the IP address and port shown in TvOverlay on your TV.">
 									<label class="switch">
 										<input type="checkbox" data-setting="tvoverlay" aria-label="Send chat to TvOverlay" />
 										<span class="slider round"></span>
@@ -13274,7 +13264,6 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group meta ai-tool-card" data-link-container>
-								<h3 style="margin:0;">🚂 Hype Train Top Bar</h3>
 								<div class="link ai-tool-link" title="Open the dedicated Hype Train top bar overlay.">
 									<div id="hypetrain" data-raw="" class="streaming_chat"><a href="" id="hypetrainlink"></a></div>
 								</div>
