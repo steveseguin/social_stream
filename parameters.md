@@ -232,6 +232,9 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 |-----------|---------|-------------|
 | `speech` or `tts` | language code | Enables TTS with specified language (e.g., "en-US") |
 | `volume` | 0.0-1.0 | Sets TTS volume |
+| `ttsduck` | 0-100 | Lower Dock speech to this percentage of normal volume while talking. Omit to disable. [Mic setup](docs/tts-setup-guide.html#ducking) |
+| `ttsduckmic` | `app` | Use the SSApp microphone for ducking. Omit to start a microphone in the Dock. |
+| `ttsducksensitivity` | `low`, `high` | Use low sensitivity for background noise or high for soft voices. Omit for normal sensitivity. |
 | `rate` | number | Sets TTS speaking rate |
 | `pitch` | number | Sets TTS pitch |
 | `voice` | string | Specifies TTS voice to use |

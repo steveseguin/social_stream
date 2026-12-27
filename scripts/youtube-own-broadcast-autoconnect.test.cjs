@@ -63,6 +63,8 @@ function createContext(instanceId) {
 	const context = {
 		console,
 		localStorage: sharedStorage,
+		youtubeEditor: null,
+		liveChatConnectionGeneration: 0,
 		isYouTubeAuthOnlyMode() {
 			return authOnlyMode;
 		},
@@ -108,6 +110,26 @@ function createContext(instanceId) {
 }
 
 const context = createContext("monitor-a");
+
+// A saved session must stay idle until the user agrees, even when it needs renewal.
+{
+	const localStorage = new MemoryStorage();
+	let renewals = 0;
+	const session = vm.createContext({ localStorage, refreshToken() { renewals++; } });
+	vm.runInContext(extractBetween("function hasYouTubeAgreement", "function setStoredToken"), session);
+	localStorage.setItem("youtubeOAuthToken", "fixture");
+	localStorage.setItem("youtubeRefreshToken", "renewal");
+	localStorage.setItem("youtubeOAuthExpiry", Date.now() + 60000);
+	assert.strictEqual(session.getStoredToken(), null);
+	localStorage.setItem("youtubeOAuthExpiry", 0);
+	assert.strictEqual(session.getStoredToken(), null);
+	assert.strictEqual(renewals, 0);
+	localStorage.setItem("youtubePolicyAccepted", "1");
+	assert.strictEqual(session.getStoredToken(), null);
+	assert.strictEqual(renewals, 1);
+	localStorage.setItem("youtubeOAuthExpiry", Date.now() + 60000);
+	assert.strictEqual(session.getStoredToken(), "fixture");
+}
 
 function assertTarget(actual, expected) {
 	assert.strictEqual(actual.type, expected.type);

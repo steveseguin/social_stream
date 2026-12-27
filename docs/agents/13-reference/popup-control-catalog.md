@@ -990,6 +990,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `server2additivedelivery` | Experimental/temporary: also send API-routed chat to normal dock/overlay connections | global / setting |
 | `server3` | Dock sends its commands to Extension via server &server3 | global / both |
 | `session` | Your unique session ID is below. | global / special |
+| Synced session prompt | Unlock, Recover from OBS link, Start a separate session | Chrome Web Store only / [Session options](../../sessions-passwords-relay-modes.html#read-section-2) |
+| `useSyncedSession` | Use synced session | Session Options / Chrome Web Store only, while using a device session |
 | `seventv` | Add 7TV emotes (global+) | global / setting |
 | `sharestreamid` | Allow certain sites access to your session ID | global / setting |
 | `shortlink` | Shorten long links ... | dock / param1 / dock • overlay / param2 / overlay |
@@ -1155,6 +1157,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttscommandmembersonly` | Only members can use the TTS command | dock / param1 / dock |
 | `ttsdiagnostics` | Show diagnostics | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttsdonos` | Only donations can have messages read out / Enable text-to-speech for donations only | dock / param1 / dock • overlay / param2 / overlay |
+| `ttsduck` | Lower TTS when speaking / Ducked volume | dock / param1, numbersetting / dock |
+| `ttsduckmic` | Microphone | dock / optionparam1 / dock |
+| `ttsducksensitivity` | Mic sensitivity | dock / optionparam1 / dock |
 | `ttsexpressive` | Reactions | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttshost` | Generate in SSApp | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttskey` | Google API Key | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |

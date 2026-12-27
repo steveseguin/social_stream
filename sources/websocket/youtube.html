@@ -14,7 +14,7 @@
     <meta content="utf-8" http-equiv="encoding" />
     <title>Social Stream Ninja - YouTube</title>
     <link rel="icon" href="../images/youtube.png" type="image/png">
-    <link rel="stylesheet" type="text/css" href="youtube.css?v=20261115-details" /> 
+    <link rel="stylesheet" type="text/css" href="youtube.css?v=20261226-policy" />
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-review">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
@@ -34,7 +34,9 @@
                     <p class="landing-subtitle">Connect to YouTube Live Chat</p>
                     
             <div class="auth-section">
-                <a id="auth-link" class="auth-button">Sign in with YouTube</a>
+                <button type="button" id="auth-link" class="auth-button" aria-describedby="youtube-sign-in-terms">Sign in with YouTube</button>
+                <div class="youtube-policy" id="youtube-sign-in-terms"><span id="youtube-agreement-action">By signing in</span>, you agree to our <a href="https://socialstream.ninja/TOS" target="_blank" rel="noopener noreferrer">Terms</a>, <a id="youtube-privacy-link" href="https://socialstream.ninja/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube's Terms</a>.</div>
+                <button type="button" id="youtube-saved-signout" class="hidden">Sign out</button>
                 <div id="custom-cred-indicator" class="custom-cred-indicator hidden">Custom YouTube project active</div>
                 <div id="yt-access-selector" class="auth-method-selector">
                     <label class="auth-method-label">YouTube access</label>
@@ -136,6 +138,7 @@
 							</div>
 						</div>
 					</div>
+					<div class="youtube-policy"><a href="https://socialstream.ninja/TOS" target="_blank" rel="noopener noreferrer">Terms</a> &middot; <a href="https://socialstream.ninja/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> &middot; <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube's Terms</a></div>
 				</div>
 
                 <div id="youtube-private-stream-warning" class="quota-warning youtube-private-warning hidden" role="status">
@@ -339,14 +342,6 @@
         </div>
     </div>
 
-    <div class="policy-footer hidden">
-        <a href="https://socialstream.ninja/TOS" target="_blank">Terms of Service</a>
-        |
-        <a href="https://socialstream.ninja/privacy" target="_blank">Privacy Policy</a>
-        |
-        <a href="https://www.youtube.com/t/terms" target="_blank">YouTube's Terms of Service</a>
-    </div>
-    
 <script>
 
 (function() {
@@ -3451,7 +3446,12 @@ function enableBackgroundKeepAlive() {
 			});
 		}).join('');
 	}
+	function hasYouTubeAgreement() {
+		return localStorage.getItem('youtubePolicyAccepted') === '1';
+	}
+
 	function getStoredToken() {
+		if (!hasYouTubeAgreement()) return null;
 		const storedToken = localStorage.getItem('youtubeOAuthToken');
 		const tokenExpiry = localStorage.getItem('youtubeOAuthExpiry');
 		const storedRefreshToken = localStorage.getItem('youtubeRefreshToken');
@@ -3665,8 +3665,6 @@ function enableBackgroundKeepAlive() {
         const authElement = document.querySelector('.auth');
         if (authElement) authElement.classList.remove("hidden");
         document.querySelectorAll('.socket').forEach(ele=>ele.classList.add('hidden'));
-        const policyFooter = document.querySelector('.policy-footer');
-        if (policyFooter) policyFooter.classList.remove('hidden');
         const signedInCreds = document.getElementById('credentials-container-signedin');
         if (signedInCreds) signedInCreds.classList.add('hidden');
         const quotaBanner = document.getElementById('quota-warning');
@@ -3680,8 +3678,6 @@ function enableBackgroundKeepAlive() {
         const authElement = document.querySelector('.auth');
         document.querySelectorAll('.socket').forEach(ele=>ele.classList.remove('hidden'));
         if (authElement) authElement.classList.add("hidden");
-        const policyFooter = document.querySelector('.policy-footer');
-        if (policyFooter) policyFooter.classList.add('hidden');
         const quotaBanner = document.getElementById('quota-warning');
         if (quotaBanner) quotaBanner.classList.add('hidden');
         syncSignedInCredentialsVisibility();
@@ -5628,6 +5624,7 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 	async function refreshToken() {
+		if (!hasYouTubeAgreement()) return false;
 		if (tokenRefreshPromise) {
 			return tokenRefreshPromise;
 		}
@@ -5877,6 +5874,7 @@ function enableBackgroundKeepAlive() {
 		await exchangeCodeForTokens(code, state, redirectURI, urlParams.get('scope'));
 	}
 	async function startExternalAuthFlow() {
+		if (!hasYouTubeAgreement()) return showAuthButton();
 		const bridge = getYouTubeOAuthBridge();
 		const startOAuthFn = bridge && typeof bridge.startYouTubeOAuth === 'function'
 			? bridge.startYouTubeOAuth
@@ -5952,6 +5950,7 @@ function enableBackgroundKeepAlive() {
 			saveChannelLookupCache(cache);
 		}
         clearStoredToken();
+        setYouTubeResumePrompt(false);
         hideLookForYouTubeStreamsButton();
         username = "";
         channel = '';
@@ -9035,14 +9034,31 @@ function enableBackgroundKeepAlive() {
 		}
 
 		const authLink = document.getElementById('auth-link');
+		const toolbar = document.querySelector('.ss-compact-toolbar');
+		const privacyLink = document.getElementById('youtube-privacy-link');
+		if (toolbar && privacyLink) {
+			const policy = privacyLink.cloneNode(true);
+			policy.removeAttribute('id');
+			policy.className = 'youtube-compact-policy';
+			toolbar.insertBefore(policy, toolbar.querySelector('button'));
+		}
+		const savedSignOut = document.getElementById('youtube-saved-signout');
+		savedSignOut.addEventListener('click', requestYouTubeSignOut);
+		registerCleanup(() => savedSignOut.removeEventListener('click', requestYouTubeSignOut));
 		if (authLink) {
 			const authHandler = function(e) {
 				e.preventDefault();
+				if (document.querySelector('.auth').classList.contains('resume-youtube')) {
+					localStorage.setItem('youtubePolicyAccepted', '1');
+					resumeYouTubeSession();
+					return;
+				}
 				const credentials = getCustomDesktopCredentials();
 				if (isDesktopYouTubeContext() && credentials.hasPartial) {
 					alert('Use all 3 YouTube fields together: OAuth Client ID, OAuth Client Secret, and API Key. Or clear them.');
 					return;
 				}
+				localStorage.setItem('youtubePolicyAccepted', '1');
 				if (usingCustomDesktopAuth()) {
 					startExternalAuthFlow();
 					return;
@@ -9136,11 +9152,47 @@ function enableBackgroundKeepAlive() {
 			videoInput.addEventListener('keypress', videoHandler);
 			registerCleanup(() => videoInput.removeEventListener('keypress', videoHandler));
 		}
+		// A saved login or a redirect can arrive without a click on this page.
+		if (!urlParams.has('code')) setupSettingsListener();
+		const callback = urlParams.has('code') || hashParams.has('access_token');
+		const saved = !!localStorage.getItem('youtubeRefreshToken') ||
+			(!!localStorage.getItem('youtubeOAuthToken') && Number(localStorage.getItem('youtubeOAuthExpiry')) > Date.now());
+		if (!hasYouTubeAgreement() && (callback || saved)) {
+			showAuthButton();
+			setYouTubeResumePrompt(true, saved && !callback);
+			window.addEventListener('storage', onYouTubeAgreement);
+			registerCleanup(() => window.removeEventListener('storage', onYouTubeAgreement));
+		} else {
+			resumeYouTubeSession();
+		}
+
+		function onYouTubeAgreement(event) {
+			if (event.key === 'youtubePolicyAccepted' && hasYouTubeAgreement() &&
+				document.querySelector('.auth').classList.contains('resume-youtube')) resumeYouTubeSession();
+		}
+
+		loadEmojiData().catch(error => {
+		  console.error('Failed to load emoji data:', error);
+		});
+
+		// Add cleanup on page unload
+		window.addEventListener('beforeunload', cleanupResources);
+		registerCleanup(() => window.removeEventListener('beforeunload', cleanupResources));
+	}
+
+	function setYouTubeResumePrompt(resume, allowSignOut = false) {
+		document.querySelector('.auth').classList.toggle('resume-youtube', resume);
+		document.getElementById('auth-link').textContent = resume ? 'Agree and continue' : 'Sign in with YouTube';
+		document.getElementById('youtube-agreement-action').textContent = resume ? 'By continuing' : 'By signing in';
+		document.getElementById('youtube-saved-signout').classList.toggle('hidden', !allowSignOut);
+	}
+
+	function resumeYouTubeSession() {
+		setYouTubeResumePrompt(false);
 		if (urlParams.has('code')) {
 			handleAuthCallback();
 			return;
 		}
-		setupSettingsListener();
 		const storedToken = getStoredToken();
 		if (storedToken) {
 			showSocketInterface();
@@ -9153,23 +9205,15 @@ function enableBackgroundKeepAlive() {
 			updateHeaderInfo(username || 'Saved sign-in', 'Refreshing YouTube connection');
 		} else {
 			showAuthButton();
-			if (shouldAutoStartYouTubeAuth() && !youtubeAuthAutoStartAttempted) {
+			if (hasYouTubeAgreement() && shouldAutoStartYouTubeAuth() && !youtubeAuthAutoStartAttempted) {
 				youtubeAuthAutoStartAttempted = true;
 				setTimeout(() => {
 					startExternalAuthFlow();
 				}, 0);
 			}
 		}
-		
-		loadEmojiData().catch(error => {
-		  console.error('Failed to load emoji data:', error);
-		});
-		
-		// Add cleanup on page unload
-		window.addEventListener('beforeunload', cleanupResources);
-		registerCleanup(() => window.removeEventListener('beforeunload', cleanupResources));
 	}
-	
+
 	function setupSettingsListener() {
 		const settingsHandler = function(e) {
 			if (e.detail) {

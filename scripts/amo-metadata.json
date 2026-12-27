@@ -1,6 +1,6 @@
 {
   "summary": {
-    "en-US": "Capture and consolidate live chat from supported streaming and social platforms."
+    "en-US": "Follow live chat from YouTube, Twitch, Kick and other sites in one dock. Show the full chat in OBS or click a message to feature it on stream."
   },
   "categories": {
     "firefox": ["social-communication"]
@@ -9,7 +9,7 @@
     "en-US": "https://socialstream.ninja/"
   },
   "privacy_policy": {
-    "en-US": "Social Stream Ninja processes and may transmit authentication information, live chat and other personal communications, visible website content, usernames, display names, avatars, and related profile data to provide chat capture, relay, overlays, and integrations configured by the user. Data may be sent to connected platforms, Social Stream Ninja helper services, VDO.Ninja or WebRTC transport services, and destinations explicitly configured by the user. Social Stream Ninja does not sell user data, and most settings and working data are stored locally. The full privacy policy is available at https://socialstream.ninja/privacy.html."
+    "en-US": "[Social Stream Ninja Privacy Policy](https://socialstream.ninja/privacy.html)"
   },
   "version": {
     "license": "GPL-3.0-only"

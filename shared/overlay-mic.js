@@ -12,7 +12,7 @@
 	var games = "rhythmpulse colorsymphony creaturechoir dancingparade chatcrowd pixelpals bitbunch botsquad monstermob moonwalkers petparade pixelheroes frontrow encore christmasmouse cranberryturkey chatcampfire aquarium kiteparade emojirain seismograph quakecity chatvolcano".split(" ");
 
 	// SSApp sends a level and 24 spectrum bars, never a microphone stream.
-	function followApp(receive) {
+	function followApp(receive, offline) {
 		var socket, retry, stopped = false;
 		function connect() {
 			if (stopped || socket) return;
@@ -27,6 +27,7 @@
 				socket.onclose = function () {
 					socket = null;
 					if (!stopped) retry = setTimeout(connect,2500);
+					if (!stopped && offline) offline();
 				};
 			} catch (e) { socket = null; }
 		}
@@ -60,7 +61,7 @@
 		return above >= 3 && mid > high + 8 && mid >= low - 12;
 	}
 
-	function start(c, update, inline) {
+	function start(c, update, inline, onLevel) {
 		var source = c.ssninput, share = source === "share", obs = source === "obs";
 		var app = source === "app", voiceSince = 0;
 		var obsMic = !inline && window.obsstudio && (!source || source === "mic");
@@ -72,7 +73,7 @@
 		var current = null, raf, last = 0, lastPeak = -Infinity, quietSince = 0, armed = true;
 		var panel = document.createElement("div"), button = document.createElement("button");
 		var timer, password, picker = document.createElement("select");
-		var label = inline ? "Test input" : obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
+		var label = inline && !onLevel ? "Test input" : obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
 		panel.style.cssText = "position:fixed;left:6px;bottom:6px;max-width:calc(100% - 12px);z-index:2147483647;opacity:0;pointer-events:none;display:flex;align-items:center;gap:4px";
 		button.type = "button"; button.textContent = label;
 		button.style.cssText = picker.style.cssText = "min-width:0;max-width:100%;padding:5px 8px;border:1px solid #fff9;border-radius:5px;background:#14131d;color:white;font:600 13px system-ui;cursor:pointer;pointer-events:inherit";
@@ -145,6 +146,10 @@
 				input.password = "";
 				if (input.startTimer) clearTimeout(input.startTimer);
 				if (input.disconnect) input.disconnect();
+				if (input.processor) {
+					input.processor.onaudioprocess = null;
+					input.processor.disconnect();
+				}
 				if (input.stream) input.stream.getTracks().forEach(function (track) { track.stop(); });
 				if (input.context) input.context.close().catch(function () {});
 				if (input.client) input.client.disconnect().catch(function () {});
@@ -333,7 +338,7 @@
 				var track = stream.getAudioTracks()[0];
 				if (!track || track.readyState === "ended") { stop("Include audio and retry"); return; }
 				track.onended = function () { if (current === input) stop(); };
-				// Only the editor test has a deadline, and only after the user grants capture.
+				// Inline controls time out only after the user grants capture.
 				if (inline) {
 					input.startTimer = setTimeout(function () {
 						if (current === input) stop("Audio did not start. Retry");
@@ -344,6 +349,26 @@
 				if (input.startTimer) {
 					clearTimeout(input.startTimer);
 					input.startTimer = null;
+				}
+				// The Dock needs levels even when a background tab stops painting frames.
+				// Follow the desktop captions audio callback. Leave the output silent.
+				if (onLevel) {
+					input.source = input.context.createMediaStreamSource(stream);
+					var processor = input.processor = input.context.createScriptProcessor(2048, 1, 1);
+					processor.onaudioprocess = function (event) {
+						if (current !== input) return;
+						var samples = event.inputBuffer.getChannelData(0), sum = 0;
+						for (var i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+						event.outputBuffer.getChannelData(0).fill(0);
+						onLevel(Math.sqrt(sum / samples.length));
+					};
+					input.source.connect(processor);
+					processor.connect(input.context.destination);
+					state.live = true;
+					button.textContent = "Stop microphone";
+					listMicrophones(input,device,track);
+					update(state, false);
+					return;
 				}
 				var node = input.node = input.context.createAnalyser();
 				node.fftSize = 2048; node.smoothingTimeConstant = .35;
@@ -379,6 +404,7 @@
 		};
 		function leave() { stop(); clearTimeout(timer); hide(); }
 		if (inline) {
+			if (onLevel) window.addEventListener("pagehide", function () { stop(); });
 			state.configure = function (config) { c = config; };
 			state.dispose = function () { stop(); panel.remove(); };
 			return state;

@@ -1748,7 +1748,7 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "unlimitedDB": {
     type: "boolean",
     category: "custom_injection",
-    description: "Keep local history beyond 30 days. YouTube API messages still expire after 30 days."
+    description: "Keep local history beyond 30 days. YouTube subscriber alerts expire after 7 days and other YouTube API messages after 30 days."
   },
   "updateinterval": {
     type: "number",
@@ -1764,6 +1764,21 @@ const SETTINGS_DEFINITIONS = Object.freeze({
     type: "text",
     category: "assign_roles_classes_to_certain_users",
     description: "Note: VIP name(s) to help identify them. The list of names should be comma separated. This is like the previous list of names, except with its own flag/options"
+  },
+  "ttsduck": {
+    type: "number",
+    category: "more_tts_options",
+    description: "Lower TTS when speaking to a percentage of normal volume"
+  },
+  "ttsduckmic": {
+    type: "select",
+    category: "more_tts_options",
+    description: "Microphone source for TTS ducking"
+  },
+  "ttsducksensitivity": {
+    type: "select",
+    category: "more_tts_options",
+    description: "Mic sensitivity for TTS ducking"
   },
   "volume": {
     type: "number",

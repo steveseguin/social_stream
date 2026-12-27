@@ -2229,6 +2229,10 @@ function initExtensionBridge() {
                     sendResponse('kick');
                     return false;
                 }
+                if (request === 'getKickReplyChannel') {
+                    sendResponse(getKickReplyChannel());
+                    return false;
+                }
                 if (request === 'focusChat') {
                     const target = els.chatMessage;
                     if (target) {
@@ -2269,6 +2273,12 @@ function initExtensionBridge() {
                             sendKickCaption(request);
                             sendResponse(true);
                             return false;
+                        }
+                        if (request.messageOrigin === 'host' && request.kickReplyChannelId !== undefined) {
+                            sendChatMessage(request.message, request.kickReplyChannelId)
+                                .then(result => sendResponse(result?.data?.is_sent === true))
+                                .catch(() => sendResponse(false));
+                            return true;
                         }
                         sendChatFromExtension(request.message)
                             .then(result => sendResponse(Boolean(result)))
@@ -4853,8 +4863,12 @@ async function ensureToken() {
     return state.tokens.access_token;
 }
 
-async function apiFetch(path, options = {}, retry = true, requiredToken = null) {
+async function apiFetch(path, options = {}, retry = true, requiredToken = null, pickerChannelId) {
     const token = await ensureToken();
+    // A picker send can outlast a channel change while waiting for a token or retrying.
+    if (pickerChannelId !== undefined && getKickReplyChannel()?.id !== pickerChannelId) {
+        throw new Error('Kick channel changed. Select the channel again.');
+    }
     if (requiredToken && (token !== requiredToken || token !== state.tokens?.access_token)) {
         throw new Error('Sign-in changed. Reload the stream details first.');
     }
@@ -4889,7 +4903,7 @@ async function apiFetch(path, options = {}, retry = true, requiredToken = null) 
         if (!state.tokens?.access_token) {
             throw new Error('Not authenticated.');
         }
-        return apiFetch(path, options, false);
+        return apiFetch(path, options, false, null, pickerChannelId);
     }
     if (res.status === 401) {
         clearKickAuthState('Kick session is no longer valid. Please sign in again.');
@@ -9585,10 +9599,26 @@ async function sendKickCaption(request) {
     notifyApp({ type: 'toBackground', data: { kickCaptionResult: result } });
 }
 
-async function sendChatMessage(caption) {
+function getKickChatSendType() {
+    return normalizeKickChatType(els.chatType ? els.chatType.value : state.chat.type || 'user');
+}
+
+function getKickReplyChannel() {
+    // Bot posts omit broadcaster_user_id and use the signed-in channel.
+    if (getKickChatSendType() === 'bot') {
+        const account = getAuthenticatedKickChannelIdentity();
+        return account.userId ? { id: 'bot:' + account.userId, channel: account.slug || 'Bot' } : null;
+    }
+    const channel = normalizeChannel(state.channelSlug);
+    const id = normalizeKickNumericId(state.channelId);
+    if (!id || !channel || (state.lastResolvedSlug && state.lastResolvedSlug !== channel)) return null;
+    return { id: String(id), channel };
+}
+
+async function sendChatMessage(text, pickerChannelId) {
     if (!els.chatMessage) return;
-    const isCaption = typeof caption === 'string';
-    const content = (isCaption ? caption : els.chatMessage.value).trim();
+    const supplied = typeof text === 'string';
+    const content = (supplied ? text : els.chatMessage.value).trim();
     if (!content) {
         setChatStatus('Enter a message first.', 'warning');
         return;
@@ -9596,19 +9626,23 @@ async function sendChatMessage(caption) {
     if (state.chat.sending) {
         return;
     }
-    const messageType = normalizeKickChatType(els.chatType ? els.chatType.value : state.chat.type || 'user');
+    if (pickerChannelId !== undefined && getKickReplyChannel()?.id !== pickerChannelId) return;
+    const messageType = getKickChatSendType();
     state.chat.type = messageType;
     persistConfig();
     try {
         updateChatSendingState(true);
         setChatStatus('Sending message…');
-        const response = await sendChatPayload(content, messageType, false);
-        if (isCaption && response?.data?.is_sent !== true) {
-            setChatStatus('Kick did not confirm the caption was sent.', 'warning');
+        const response = await sendChatPayload(content, messageType, false, pickerChannelId);
+        if (supplied && response?.data?.is_sent !== true) {
+            const status = pickerChannelId !== undefined
+                ? 'Kick did not confirm the message was sent.'
+                : 'Kick did not confirm the caption was sent.';
+            setChatStatus(status, 'warning');
             return response;
         }
         queuePendingKickChatEcho(content, messageType, response);
-        if (!isCaption) els.chatMessage.value = '';
+        if (!supplied) els.chatMessage.value = '';
         setChatStatus('Message submitted. Waiting for live chat confirmation...', 'info');
         log('[CHAT] Outbound message submitted; waiting for live chat confirmation.');
         return response;
@@ -9631,13 +9665,16 @@ async function sendChatMessage(caption) {
     }
 }
 
-async function sendChatPayload(content, messageType, isRetry) {
+async function sendChatPayload(content, messageType, isRetry, pickerChannelId) {
     const payload = { content };
     if (messageType === 'user') {
         const channelId = isRetry
             ? await resolveChannelId(true)
             : await resolveChannelId();
         payload.broadcaster_user_id = Number(channelId);
+        if (pickerChannelId !== undefined && String(payload.broadcaster_user_id) !== pickerChannelId) {
+            throw new Error('Kick channel changed. Select the channel again.');
+        }
         payload.type = 'user';
     } else {
         payload.type = 'bot';
@@ -9646,11 +9683,11 @@ async function sendChatPayload(content, messageType, isRetry) {
         return await apiFetch('/public/v1/chat', {
             method: 'POST',
             body: JSON.stringify(payload)
-        });
+        }, true, null, pickerChannelId);
     } catch (err) {
         if (!isRetry && getKickApiErrorStatus(err) === 400) {
             log('Chat send got 400 — retrying with fresh channel resolution.', 'warning');
-            return sendChatPayload(content, messageType, true);
+            return sendChatPayload(content, messageType, true, pickerChannelId);
         }
         throw err;
     }

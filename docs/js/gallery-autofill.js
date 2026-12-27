@@ -109,13 +109,25 @@
   if (typeof chrome !== 'undefined' && chrome && chrome.runtime && chrome.runtime.id && chrome.storage && chrome.storage.sync) {
     // The extension knows the session as soon as the page starts, and hears when it changes in the popup.
     var saved = {};
-    chrome.storage.sync.get(['streamID', 'password'], function (values) {
-      if (!chrome.runtime.lastError && values) saved = values;
+    var store = chrome.runtime.id === 'cppibjhfemifednoimlblfcmjgfhfjeg';
+    function receive(values) {
+      if (chrome.runtime.lastError || !values) return;
+      saved = values;
       share(saved);
       announce(!!saved.streamID);
       whenDrawn(function () { give(saved); });
-    });
+    }
+    function readActiveSession() {
+      chrome.runtime.sendMessage({ type: 'storeGallerySession' }, receive);
+    }
+    if (store) readActiveSession();
+    else chrome.storage.sync.get(['streamID', 'password'], receive);
     chrome.storage.onChanged.addListener(function (changes, area) {
+      if (store) {
+        if ((area === 'local' && changes.ssnDeviceSession) ||
+            (area === 'sync' && (changes.streamID || changes.password || changes.ssnPassword))) readActiveSession();
+        return;
+      }
       if (area !== 'sync' || (!changes.streamID && !changes.password)) return;
       if (changes.streamID) saved.streamID = changes.streamID.newValue;
       if (changes.password) saved.password = changes.password.newValue;

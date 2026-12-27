@@ -1670,6 +1670,27 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Sets TTS volume"
           },
           {
+            "key": "ttsduck",
+            "displayName": "Lower TTS when speaking",
+            "aliases": ["ttsduck"],
+            "values": "0-100",
+            "description": "Dock speech volume while talking as a percentage of normal volume. Omit to disable."
+          },
+          {
+            "key": "ttsduckmic",
+            "displayName": "Microphone",
+            "aliases": ["ttsduckmic"],
+            "values": "app",
+            "description": "Use microphone levels shared by SSApp for ducking. Omit to use this device."
+          },
+          {
+            "key": "ttsducksensitivity",
+            "displayName": "Mic sensitivity",
+            "aliases": ["ttsducksensitivity"],
+            "values": "low, high",
+            "description": "Sensitivity for Dock TTS ducking. Omit for normal sensitivity."
+          },
+          {
             "key": "rate",
             "displayName": "rate",
             "aliases": [

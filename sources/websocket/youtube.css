@@ -1040,45 +1040,41 @@ body.hide-metrics .stats-container {
     min-width: 0;
 }
 
-.policy-footer {
-	position: fixed;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	background: white;
-	border-top: 1px solid #e0e0e0;
-	padding: 15px;
-	text-align: center;
+.youtube-policy {
 	font-size: 13px;
-	z-index: 100;
+	line-height: 1.5;
 }
-
-.policy-footer a {
-	color: #1a73e8;
-	text-decoration: none;
-	margin: 0 10px;
-}
-
-.policy-footer a:hover {
+.youtube-policy a, #youtube-saved-signout {
+	color: #155bb5;
 	text-decoration: underline;
 }
-
-body:has(.auth:not(.hidden)) {
-	padding-bottom: 60px; /* Make room for fixed footer only during sign-in */
+.youtube-compact-policy {
+	color: inherit;
+	font-size: 12px;
+}
+.ss-setup-open .youtube-compact-policy {
+	display: none;
+}
+.auth-section .youtube-policy {
+	margin-top: -8px;
+}
+.channel-header .youtube-policy {
+	margin-top: 8px;
+}
+#youtube-saved-signout {
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+}
+.resume-youtube .auth-method-selector,
+.resume-youtube .credentials-details,
+.resume-youtube .landing-description {
+	display: none;
 }
 
 @media (max-width: 768px) {
 	.landing-container {
 		margin: 10px;
-	}
-	.policy-footer {
-		font-size: 12px;
-		padding: 12px 10px;
-	}
-	.policy-footer a {
-		margin: 0 5px;
-		display: inline-block;
-		line-height: 1.5;
 	}
 	/* Stack layout on mobile when socket is visible */
 	body:has(.socket:not(.hidden)) {
@@ -1248,11 +1244,7 @@ body:has(.auth:not(.hidden)) {
     .status-copy {
         color: #aaaaaa;
     }
-    .policy-footer {
-        background: #212121;
-        border-top-color: #404040;
-    }
-    .policy-footer a {
+    .youtube-policy a, #youtube-saved-signout {
         color: #8ab4f8;
     }
     .poll-spinner {
