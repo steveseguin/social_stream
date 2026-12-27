@@ -224,13 +224,15 @@
 	// Only the host polls. History, exports and the Dock follow storage updates.
 	if (host) startSync();
 
-	function identity(type, id, login) {
-		// Older saved rows may use userid for an @name. Only a platform account ID outranks the login.
+	function identity(type, id) {
+		// Older saved rows can contain an @name in userid. Match only platform account IDs.
 		const raw = typeof id === "string" || Number.isSafeInteger(id) ? String(id).trim() : "";
-		// Never retry a valid ID against the login. A different account may now own that name.
-		if (/^[1-9][0-9]*$/.test(raw)) return type + "|id|" + raw;
-		const handle = String(login || (raw.startsWith("@") ? raw : "")).trim().toLowerCase().replace(/^@+/, "");
-		return handle ? type + "|login|" + handle : "";
+		return /^[1-9][0-9]*$/.test(raw) ? type + "|id|" + raw : "";
+	}
+
+	// A named message without an ID still follows the usual history settings.
+	function hasName(id, name) {
+		return !!String(name || (typeof id === "string" && id.trim().startsWith("@") ? id : "")).trim().replace(/^@+/, "");
 	}
 
 	async function digest(key) {
@@ -267,10 +269,12 @@
 			row = { userid: row.meta.userId, username: row.meta.username };
 		}
 		if (!(row.userid || row.username || row.chatname || row.chatmessage || row.message)) return null;
-		const author = identity(type, row.userid, row.username || row.chatname);
+		const author = identity(type, row.userid);
+		const named = !author && hasName(row.userid, row.username || row.chatname);
 		const parent = row.meta?.reply;
 		const quoted = !!(row.initial || row.reply || parent);
-		const parentKey = quoted && identity(type, parent?.userId, parent?.username || parent?.author);
+		const parentKey = quoted && identity(type, parent?.userId);
+		const parentNamed = quoted && !parentKey && hasName(parent?.userId, parent?.username || parent?.author);
 		return Promise.all([hash(author), hash(parentKey)]).then(([key, parentHash]) => {
 			// Check the original identity against both lists while a message is in flight.
 			const excluded = id => !!id && !!(received?.has(id) || (!exportList && current?.[type]?.has(id)));
@@ -281,8 +285,8 @@
 				// Only those unresolved rows need a storage hint for a remote Dock.
 				get unverified() {
 					if (!received && !current?.[type]) return "";
-					if (!key) return "skip";
-					return quoted && !parentHash ? "reply-only" : "";
+					if (!key && !named) return "skip";
+					return quoted && !parentHash && !parentNamed ? "reply-only" : "";
 				}
 			};
 		});
