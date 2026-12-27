@@ -300,14 +300,39 @@ var ChatOverlayEditor = (function () {
         return changes;
     }
 
-    function openGameplay(link) {
+    function syncClickThrough(input, path) {
+        if (!input || typeof window.ssappGameplayClickThrough !== "function") return;
+        input.closest("[data-gameplay-option]").hidden = !path;
+        if (input.dataset.preset === path) return;
+        if (input.dataset.preset === undefined) {
+            // The preset can also be changed in the other SSApp window.
+            window.addEventListener("ssapp-gameplay-changed", function () { refresh(); });
+            input.addEventListener("change", function () { refresh(input.checked); });
+        }
+        input.dataset.preset = path;
+        input.checked = false;
+        refresh();
+
+        function refresh(enabled) {
+            var preset = input.dataset.preset;
+            if (!preset) return;
+            var checked = input.checked;
+            window.ssappGameplayClickThrough(preset, enabled).catch(function () {
+                return false;
+            }).then(function (saved) {
+                if (input.dataset.preset === preset && input.checked === checked) input.checked = saved;
+            });
+        }
+    }
+
+    function openGameplay(link, clickThrough) {
         var url = new URL(link);
         url.searchParams.set("transparent", "");
-        window.open(url.href, "_blank", "ssngamechat=1");
+        window.open(url.href, "_blank", clickThrough ? "ssngamechat=1,ssnclickthrough=1" : "ssngamechat=1");
     }
 
     return { normalizeChatOptions: normalizeChatOptions, setArtwork: setArtwork, marginsDisabled: marginsDisabled,
         generatesNames: generatesNames, normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
         pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground, needsTransparentWindow: needsTransparentWindow,
-        popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
+        popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, syncClickThrough: syncClickThrough, openGameplay: openGameplay };
 })();

@@ -5075,7 +5075,9 @@ function syncChatPresetTools(path, configId) {
   preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
   var preset = document.getElementById("overlay-preset-select").selectedOptions[0];
   preview.setAttribute("aria-label", preset ? preview.title + " " + preset.textContent : preview.title);
-  document.getElementById("chat-gameplay").hidden = !(supported && ssapp && urlParams.has("gamechat"));
+  var gameplay = supported && ssapp && urlParams.has("gamechat");
+  document.getElementById("chat-gameplay").hidden = !gameplay;
+  if (ChatOverlayEditor.syncClickThrough) ChatOverlayEditor.syncClickThrough(document.getElementById("chat-click-through"), gameplay ? path : "");
 
   var group = document.getElementById("chat-background-settings");
   group.hidden = !supported;
@@ -5127,7 +5129,8 @@ function openChatPresetEditor() {
 
 function openChatOverGameplay() {
   if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
-  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
+  var clickThrough = document.getElementById("chat-click-through");
+  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw, clickThrough && clickThrough.checked);
 }
 
 function classicGeneratesNames(mode) {
@@ -10547,13 +10550,15 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
     const input = document.getElementById(inputId);
     if (!input || !window.SSNSoundLibrary || document.getElementById(inputId + '-library')) return;
     const container = document.createElement('div');
-    container.style.width = input.closest('.ssn-alert-setup') ? '100%' : '95%';
+    container.className = 'ssn-sound-host';
     const custom = document.createElement('details');
     custom.className = 'ssn-sound-custom';
     const summary = document.createElement('summary');
     summary.textContent = '📎 Custom sound URL / upload';
     custom.appendChild(summary);
     const inputRow = input.parentElement;
+    const inputLabel = inputRow.querySelector('label');
+    if (inputLabel) inputLabel.htmlFor = inputId;
     inputRow.insertAdjacentElement('beforebegin', container);
     inputRow.insertAdjacentElement('beforebegin', custom);
     custom.appendChild(inputRow);
@@ -10574,10 +10579,28 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
             'multi-alert-bitssound': 'Bits / cheer sound',
             'multi-alert-raidsound': 'Raid sound',
             'multi-alert-auctionsound': 'Auction win sound',
-            'multi-alert-hypesound': 'Hype train sound'
+            'multi-alert-hypesound': 'Hype train sound',
+            'multi-alert-purchasesound': 'Purchase sound',
+            'multi-alert-raidonlysound': 'Incoming raid sound',
+            'multi-alert-newsubsound': 'New subscriber sound',
+            'multi-alert-resubsound': 'Returning member sound',
+            'multi-alert-giftsubsound': 'Gifted subscription sound',
+            'multi-alert-superchatsound': 'Super Chat sound',
+            'multi-alert-superstickersound': 'Super Sticker sound',
+            'multi-alert-paidgiftsound': 'Paid gift sound'
         })[inputId] || '🔊 Sound (optional)',
         getValue: () => input.value,
         setValue: value => setMultiAlertSound(input, value),
+        getChoices: () => SSNAlertPacks.soundChoices(input.value),
+        setChoices: urls => {
+            const value = SSNAlertPacks.encodeChoices(urls);
+            if (value) setMultiAlertSound(input, value);
+        },
+        getPreview: () => SSNAlertPacks.pickSound(input.value),
+        getSelectedLabel: () => {
+            const count = SSNAlertPacks.soundChoices(input.value).length;
+            return count ? 'Random set (' + count + ')' : '';
+        },
         getVolume: multiAlertSoundVolume
     });
     if (alertType && typeof alertType !== 'string') alertType.addEventListener('change', picker.sync);
@@ -10713,6 +10736,7 @@ function buildOverlayPreviewPayload(previewKey, descriptor) {
     }
 
     if (previewKey === 'multialerts') {
+        if (descriptor && descriptor.countRule) return { category: descriptor.category, overrides: descriptor.overrides };
         return descriptor;
     }
 
@@ -10804,6 +10828,36 @@ function setupAlertEffectRows() {
     };
 }
 
+const alertCountUnits = { raidonly: 'viewers', giftsub: 'gifted subs', paidgift: 'gifts', resub: 'months' };
+
+function validAlertLimits(type, min, max) {
+    if (min === null && max === null) return true;
+    if (min !== null && max !== null && min > max) return false;
+    if (alertCountUnits[type]) return [min, max].every(n => n === null || (Number.isSafeInteger(n) && n > 0));
+    return isAmountAlertEffect(type) && [min, max].every(n => n === null || (Number.isFinite(n) && n >= 0));
+}
+
+function syncAlertLimitLabels(row, type) {
+    const unit = alertCountUnits[type] || '';
+    if ((row.dataset.countUnit || '') === unit) return;
+    row.dataset.countUnit = unit;
+    const limits = row.querySelector('.ssn-effect-advanced');
+    const icon = { raidonly: '👥', giftsub: '🎁', paidgift: '🎁', resub: '📅' }[type];
+    const title = limits.querySelector('summary');
+    if (!title.dataset.original) title.dataset.original = title.textContent;
+    title.textContent = unit ? 'Limits (' + unit + ')' : title.dataset.original;
+    ['min', 'max'].forEach(key => {
+        const input = document.getElementById(row.id + '-' + key);
+        const field = limits.querySelector('label[for="' + input.id + '"]');
+        field.querySelector('.popup-control-icon').textContent = icon || '💵';
+        const label = field.querySelector('span:last-child');
+        if (!label.dataset.original) label.dataset.original = label.textContent;
+        label.textContent = unit ? (key === 'min' ? 'Minimum ' : 'Maximum ') + unit : label.dataset.original;
+        input.inputMode = unit ? 'numeric' : 'decimal';
+        if (key === 'min') input.placeholder = unit ? 'Any count' : 'Any amount';
+    });
+}
+
 function isAmountAlertEffect(category) {
     return category === 'donation' || category === 'bits' || category === 'cheers-kicks';
 }
@@ -10840,7 +10894,7 @@ function attachAlertEffectControls(index) {
 	});
 	document.getElementById(prefix + '-preset').addEventListener('click', function() {
 		const values = { type: 'donation', min: '100', max: '100', state: '' };
-		if (!document.getElementById(prefix + '-sound').value.trim()) values.sound = './audio/alerts/voice-thank-you.wav';
+		if (!document.getElementById(prefix + '-sound').value.trim()) values.sound = './audio/catalog/voice-en-friendly-thanks-donation.mp3';
 		Object.keys(values).forEach(function(key) {
 			const input = document.getElementById(prefix + '-' + key);
 			input.value = values[key];
@@ -10858,11 +10912,8 @@ function attachAlertEffectControls(index) {
 		const maxText = document.getElementById(prefix + '-max').value.trim();
 		const min = minText ? Number(minText) : null;
 		const max = maxText ? Number(maxText) : null;
-		if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
-			(max !== null && (!Number.isFinite(max) || max < 0)) ||
-			(min !== null && max !== null && min > max) ||
-			((min !== null || max !== null) && !isAmountAlertEffect(category))) {
-			alert('Use a valid amount range for donations/bits, or leave both amount fields blank for other events.');
+		if (!validAlertLimits(category, min, max)) {
+			alert(alertCountUnits[category] ? 'Use positive whole numbers in order, or leave the limits blank.' : 'Use a valid USD range for donations or bits. Leave limits blank for other events.');
 			return;
 		}
 		const amount = min !== null ? min : max;
@@ -10894,6 +10945,7 @@ function syncAlertEffectSummaries() {
         const value = key => document.getElementById(prefix + '-' + key).value.trim();
         const media = value('media'), sound = value('sound');
         const parts = [];
+        syncAlertLimitLabels(row, value('type'));
         const paused = value('state') === 'false';
         document.getElementById(prefix + '-enabled').checked = !paused;
         const configured = !!(media || sound);
@@ -10905,13 +10957,16 @@ function syncAlertEffectSummaries() {
             parts.push(type.options[type.selectedIndex].textContent);
             const min = value('min'), max = value('max');
             if (min || max) {
-                if (!isAmountAlertEffect(type.value) || (min && (!Number.isFinite(Number(min)) || Number(min) < 0)) || (max && (!Number.isFinite(Number(max)) || Number(max) < 0)) || (min && max && Number(min) > Number(max))) parts.push('Check amount limits');
+                const unit = alertCountUnits[type.value];
+                if (!validAlertLimits(type.value, min ? Number(min) : null, max ? Number(max) : null)) parts.push('Check limits');
+                else if (unit) parts.push((min && max ? min === max ? min : min + '-' + max : min ? min + '+' : 'up to ' + max) + ' ' + unit);
                 else parts.push(min && max && Number(min) === Number(max) ? 'exactly $' + Number(min) + ' USD' : (min && max ? '$' + Number(min) + '–$' + Number(max) + ' USD' : min ? '$' + Number(min) + '+ USD' : 'up to $' + Number(max) + ' USD'));
             }
             if (media) parts.push('Media');
             if (sound) {
                 const entry = window.SSNSoundLibrary && window.SSNSoundLibrary.sounds.find(item => item.url === sound);
-                parts.push(entry ? entry.name : 'Custom sound');
+                const count = SSNAlertPacks.soundChoices(sound).length;
+                parts.push(count ? 'Random set (' + count + ')' : entry ? entry.name : 'Custom sound');
             } else parts.push('Default sound');
         }
         summary.textContent = parts.join(' · ');
@@ -11116,6 +11171,30 @@ function formatCustomEventTranslation(settingKey, fallback, values = {}) {
 }
 
 function buildMultiAlertPreviewDescriptor(category, amount) {
+    if (alertCountUnits[category]) {
+        const count = amount || (category === 'raidonly' ? 42 : 5);
+        const base = category === 'raidonly' ? 'raid' : category === 'paidgift' ? 'donation' : 'subscription';
+        const descriptor = buildMultiAlertPreviewDescriptor(base);
+        descriptor.countRule = { category, count };
+        const sample = descriptor.overrides;
+        if (category === 'raidonly') {
+            sample.meta = { viewers: count };
+            sample.chatmessage = 'Raiding with ' + count + ' viewers!';
+        } else if (category === 'paidgift') {
+            sample.event = 'gift';
+            sample.meta = { repeatCount: count };
+            sample.title = 'Rose';
+            sample.hasDonation = 'Rose x' + count;
+            delete sample.donoValue;
+            sample.chatmessage = 'Sent a gift';
+        } else {
+            sample.event = category === 'resub' ? 'resub' : 'subscription_gift';
+            sample.meta = category === 'resub' ? { cumulativeMonths: count } : { total: count };
+            sample.subtitle = count + ' ' + alertCountUnits[category];
+            sample.chatmessage = sample.subtitle;
+        }
+        return descriptor;
+    }
     const platformKey = getMultiAlertPreviewPlatformKey();
     const profile = MULTI_ALERT_PREVIEW_PLATFORMS[platformKey] || MULTI_ALERT_PREVIEW_PLATFORMS.tiktok;
     const commonOverrides = {
@@ -15144,7 +15223,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		previewPlatformSelect.addEventListener('change', function() {
 			var state = overlayPreviewState.multialerts;
 			if (state?.pending && state.pending.category) {
-				sendOverlayPreview('multialerts', buildMultiAlertPreviewDescriptor(state.pending.category, state.pending.overrides?.donoValue));
+				const rule = state.pending.countRule;
+				sendOverlayPreview('multialerts', rule
+					? buildMultiAlertPreviewDescriptor(rule.category, rule.count)
+					: buildMultiAlertPreviewDescriptor(state.pending.category, state.pending.overrides?.donoValue));
 			}
 		});
 	}
@@ -17244,7 +17326,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	});
 
 	//botReplyAll
-	var iii = document.querySelectorAll("input[type='checkbox']");
+	var iii = document.querySelectorAll("input[type='checkbox']:not(#chat-click-through)");
 	for (var i=0;i<iii.length;i++){
 		iii[i].onchange = updateSettings;
 	}
@@ -18174,7 +18256,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		{ btnId: 'uploadBitsSoundBtn', inputId: 'multi-alert-bitssound', alertType: 'bits' },
 		{ btnId: 'uploadRaidSoundBtn', inputId: 'multi-alert-raidsound', alertType: 'raid' },
 		{ btnId: 'uploadAuctionSoundBtn', inputId: 'multi-alert-auctionsound', alertType: 'auction' },
-		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound', alertType: 'hype' }
+		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound', alertType: 'hype' },
+		{ btnId: 'uploadPurchaseSoundBtn', inputId: 'multi-alert-purchasesound', alertType: 'purchase' },
+		{ btnId: 'uploadRaidonlySoundBtn', inputId: 'multi-alert-raidonlysound', alertType: 'raidonly' },
+		{ btnId: 'uploadNewsubSoundBtn', inputId: 'multi-alert-newsubsound', alertType: 'newsub' },
+		{ btnId: 'uploadResubSoundBtn', inputId: 'multi-alert-resubsound', alertType: 'resub' },
+		{ btnId: 'uploadGiftsubSoundBtn', inputId: 'multi-alert-giftsubsound', alertType: 'giftsub' },
+		{ btnId: 'uploadSuperchatSoundBtn', inputId: 'multi-alert-superchatsound', alertType: 'superchat' },
+		{ btnId: 'uploadSuperstickerSoundBtn', inputId: 'multi-alert-superstickersound', alertType: 'supersticker' },
+		{ btnId: 'uploadPaidgiftSoundBtn', inputId: 'multi-alert-paidgiftsound', alertType: 'paidgift' }
 	];
 	alertSoundUploads.forEach(({ btnId, inputId, alertType }) => {
 		attachMultiAlertSoundLibrary(inputId, alertType);

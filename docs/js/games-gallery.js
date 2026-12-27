@@ -93,10 +93,23 @@
             listen.type='button';listen.setAttribute('aria-label',siteText('Preview')+' '+siteText(name));listen.setAttribute('aria-pressed','false');
             listen.onclick=function(){
                 var config={};config[volume.name]=Number(volume.value);
+                if(adaptive && adaptive.checked && !adaptive.disabled)config.ssnmusictrack='bit-rush-countdown';
                 SSNSound.listen(listen,sound,kind,config);
             };
             settings.appendChild(volume);settings.appendChild(listen);options.appendChild(settings);
             controls.push(enable,volume);
+            if (game.id==='trivia' && kind==='music') {
+                var adaptive=el('input'),label=el('label');
+                adaptive.name='ssnadaptive';adaptive.type='checkbox';adaptive.disabled=true;
+                label.className='adaptive-option';
+                label.title=siteText('Enable Music to change tracks for questions, the final five seconds and the podium.');
+                label.appendChild(el('span','Adaptive music'));label.appendChild(adaptive);options.appendChild(label);
+                enable.addEventListener('input',function(){
+                    adaptive.disabled=!enable.checked;
+                    label.classList.toggle('enabled',enable.checked);
+                });
+                controls.push(adaptive);
+            }
         });
         if(mic) SSNMic.controls(options,controls,game.id==='christmasmouse'||game.id==='cranberryturkey');
         options.oninput=function(){

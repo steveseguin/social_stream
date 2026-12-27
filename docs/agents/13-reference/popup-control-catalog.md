@@ -23,7 +23,7 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
-Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Browse editable presets** lists alternatives when the selected preset has no editor. **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
+Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Browse editable presets** lists alternatives when the selected preset has no editor. **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay). Enable **Open click-through** to send mouse clicks to the game until you switch back to the overlay window. This leaves copied links unchanged.
 
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
@@ -197,6 +197,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
+| `chat-click-through` | Open click-through | chatoverlaytemplate / SSApp only / saved per preset |
 | `chatcolors` | Name colors (Compact Classic and Ultra) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatgptApiKey` | OpenAI API Key | ai / textsetting |
 | `chatgptmodel` | ChatGPT Model to use | ai / textsetting |
@@ -417,6 +418,15 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `followertts` | Only confirmed followers | dock / param1 / dock |
 | `followpoints` | Follow/subscribe points: | tipjar / optionparam12 / tipjar |
 | `followsound` | Follow sound | multialerts / textparam25 / multialerts |
+| `giftsubsound` | Gifted subscription sound | multialerts / textparam25 / multialerts |
+| `newsubsound` | New subscriber sound | multialerts / textparam25 / multialerts |
+| `paidgiftsound` | Paid gift sound | multialerts / textparam25 / multialerts |
+| `purchasesound` | Purchase sound | multialerts / textparam25 / multialerts |
+| `raidonlysound` | Incoming raid sound | multialerts / textparam25 / multialerts |
+| `resubsound` | Returning member sound | multialerts / textparam25 / multialerts |
+| `superchatsound` | Super Chat sound | multialerts / textparam25 / multialerts |
+| `superstickersound` | Super Sticker sound | multialerts / textparam25 / multialerts |
+| `waitforsound` | Read after sound | multialerts / param25 / multialerts |
 | `purchasestyle` | Purchase preset (Test Alert Overlay includes Purchase) | multialerts / optionparam25 / multialerts |
 | `followstyle` | Follow preset (Use Follow preset for all copies it to every alert type) | multialerts / optionparam25 / multialerts |
 | `font` | Font family / Font size / Font size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |

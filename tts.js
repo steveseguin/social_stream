@@ -2317,7 +2317,7 @@ TTS.toggle = function() {
  * @param {Object} data - Message data with properties like id, chatname, hasDonation, etc.
  * @param {boolean} allow - Whether to allow speech even if speech is disabled
  */
-TTS.speechMeta = function(data, allow = false) {
+TTS.speechMeta = function(data, allow = false, giftClipFinished) {
     //console.log("TTS.speechMeta called with data:", data, "Allow:", allow);
     if (TTS.paused) return;
     
@@ -2474,10 +2474,14 @@ TTS.speechMeta = function(data, allow = false) {
         var pending = { count: giftSpeechCount, timer: null };
         // Explicitly ongoing streaks wait for completion; legacy payloads use the quiet timer.
         if (!(meta.streakable === true && meta.repeatEnd === false)) {
-            pending.timer = setTimeout(function() {
+            var finishGift = function(ready) {
                 if (TTS.pendingTikTokGiftSpeech.get(giftSpeechKey) !== pending) return;
                 TTS.pendingTikTokGiftSpeech.delete(giftSpeechKey);
-                TTS.speechMeta(settledData, allow);
+                if (ready) TTS.speechMeta(settledData, allow);
+            };
+            pending.timer = setTimeout(function() {
+                if (giftClipFinished) giftClipFinished.then(finishGift);
+                else finishGift(true);
             }, quietMs);
         } else {
             // Abandon interrupted streaks without announcing a partial total.

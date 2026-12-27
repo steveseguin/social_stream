@@ -341,7 +341,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await popupPage.goto(`http://${HOST}:${PORT}/popup.html`, { waitUntil: 'domcontentloaded' });
     await popupPage.waitForFunction(() => {
       const link = document.getElementById('multialertslink');
-      return !!(link && link.href && link.href.indexOf('multi-alerts.html?session=testsession') !== -1);
+      return !!(link && link.parentElement.raw && link.parentElement.raw.indexOf('multi-alerts.html?session=testsession') !== -1);
     });
 
     for (const param of ['hidetitle', 'hidemessage', 'hideprogress']) {
@@ -955,7 +955,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await setCheckboxValue(popupPage, '#multi-alert-effect1-enabled', true);
     await clickElement(popupPage, '#multi-alert-effect2-preset');
     assert(await popupPage.inputValue('#multi-alert-effect2-min') === '100' && await popupPage.inputValue('#multi-alert-effect2-max') === '100', 'Preset must set exact USD limits.');
-    assert(await popupPage.inputValue('#multi-alert-effect2-sound') === './audio/alerts/voice-thank-you.wav', 'Preset should supply a starter sound.');
+    assert(await popupPage.inputValue('#multi-alert-effect2-sound') === './audio/catalog/voice-en-friendly-thanks-donation.mp3', 'Preset should supply a starter sound.');
     await setCheckboxValue(popupPage, '#multi-alert-effect2-enabled', false);
     assert((await popupPage.textContent('#multi-alert-effect2-summary')).includes('Paused'), 'Collapsed summary should show paused state.');
     await clickElement(popupPage, '#multi-alert-effect2-clear-sound');
@@ -1022,6 +1022,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await clickElement(popupPage, '#multi-alert-add');
     await clickElement(popupPage, '#multi-alert-add');
     for (const sound of ['custombeep', 'likesound', 'followsound', 'subsound', 'donosound', 'bitssound', 'raidsound', 'auctionsound', 'hypesound',
+      'raidonlysound', 'newsubsound', 'resubsound', 'giftsubsound', 'purchasesound', 'superchatsound', 'superstickersound', 'paidgiftsound',
       'effect1-sound', 'effect2-sound', 'effect3-sound', 'effect4-sound', 'effect5-sound']) {
       assert(await popupPage.locator('#multi-alert-' + sound + '-library').count() === 1, 'Missing or duplicated sound picker for ' + sound);
     }
@@ -1030,6 +1031,8 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
       const ctx = new AudioContext();
       try {
         const choices = Array.from(document.querySelector('#multi-alert-effect1-sound-library').options).filter(option => option.value);
+        const quickPicks = SSNSoundLibrary.sounds.slice(0, 17);
+        if (quickPicks.some(sound => !choices.some(option => option.value === sound.url))) throw new Error('Missing quick pick');
         return await Promise.all(choices.map(async option => {
           const response = await fetch(option.value);
           if (!response.ok) throw new Error('Missing packaged sound: ' + option.value);
@@ -1040,7 +1043,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
         }));
       } finally { await ctx.close(); }
     });
-    assert(decodedSounds.length === 17 && decodedSounds.every(sound => sound.duration > 0 && sound.peak > 0), 'Every effect and voice clip must decode to non-silent audio.');
+    assert(decodedSounds.length >= 17 && decodedSounds.every(sound => sound.duration > 0 && sound.peak > 0), 'Every effect and voice clip must decode to non-silent audio.');
     await popupPage.evaluate(() => {
       window.__auditionEvents = [];
       const original = HTMLMediaElement.prototype.play;
@@ -1056,7 +1059,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await setControlValue(popupPage, '#multi-alert-effect1-sound', 'http://', ['input', 'change']);
     await clickElement(popupPage, '#multi-alert-effect1-sound-listen');
     assert(await popupPage.locator('#multi-alert-effect1-sound-listen').evaluate(button => button.parentElement.textContent.includes('Enter a valid sound URL.')), 'Invalid audition URL should show a useful message.');
-    console.log('Seventeen packaged sounds decoded; built-in selection and real Listen playback passed.');
+    console.log(decodedSounds.length + ' packaged sounds decoded; built-in selection and real Listen playback passed.');
 
     const server2PreviewUrl = `http://${HOST}:${PORT}/multi-alerts.html?session=testsession&server2&preview`;
     await loadOverlay(overlayPage, server2PreviewUrl);

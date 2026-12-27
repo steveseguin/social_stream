@@ -271,6 +271,8 @@ const CATEGORY_OPT_IN_PARAMS = {
   [ALERT_CATEGORIES.HYPE]: 'hypetrain'
 };
 
+const countRoles = ['raidonly', 'resub', 'giftsub', 'paidgift'];
+
 const CATEGORY_SOUND_PARAMS = {
   [ALERT_CATEGORIES.LIKE]: 'likesound',
   [ALERT_CATEGORIES.FOLLOW]: 'followsound',
@@ -280,7 +282,14 @@ const CATEGORY_SOUND_PARAMS = {
   [ALERT_CATEGORIES.BITS]: 'bitssound',
   [ALERT_CATEGORIES.RAID]: 'raidsound',
   [ALERT_CATEGORIES.AUCTION]: 'auctionsound',
-  [ALERT_CATEGORIES.HYPE]: 'hypesound'
+  [ALERT_CATEGORIES.HYPE]: 'hypesound',
+  raidonly: 'raidonlysound',
+  newsub: 'newsubsound',
+  resub: 'resubsound',
+  giftsub: 'giftsubsound',
+  superchat: 'superchatsound',
+  supersticker: 'superstickersound',
+  paidgift: 'paidgiftsound'
 };
 
 const CATEGORY_ACCENT_PARAMS = {
@@ -364,6 +373,7 @@ const state = {
   currentAlertNode: null,
   alertSequence: 0,
   soundSequence: 0,
+  finishSound: null,
   showTimer: null,
   cleanupTimer: null,
   watchdogTimer: null,
@@ -1813,6 +1823,7 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
     cashValue,
     packEvent,
     effectSound: effect ? effect.sound : '',
+    giftMilestone: effect && effect.category === 'paidgift' && effect.min > 1 && effect.sound ? effect : null,
     screenEffect,
     subtitle,
     bodyText,
@@ -2019,6 +2030,17 @@ function isValueAlertCategory(category) {
 }
 
 // These are overlay settings, never fields added to the incoming event payload.
+function alertEffectCount(role, payload) {
+  const meta = payload.meta || {};
+  if (role === 'raidonly') return pickViewerCount(payload);
+  if (role === 'resub') return Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
+  if (role === 'giftsub') {
+    const count = /^youtube(shorts)?$/.test(payload.type) && /^(\d+)\s/.exec(normalizeText(payload.subtitle));
+    return Math.max(pickGiftCount(payload), Number(meta.total) || Number(meta.totalGifted) || (count && Number(count[1])) || 0);
+  }
+  return Math.max(pickGiftCount(payload), Number(meta.tiktokGiftCount) || 0);
+}
+
 function readAlertEffects() {
   const effects = [];
   const indexes = new Set();
@@ -2033,7 +2055,8 @@ function readAlertEffects() {
     const sound = normalizeText(urlParams.get(prefix + 'sound'));
     if (!media && !sound) continue;
     const category = normalizeText(urlParams.get(prefix + 'type')) || 'donation';
-    if (category !== 'cheers-kicks' && !Object.values(ALERT_CATEGORIES).includes(category)) continue;
+    const count = countRoles.includes(category);
+    if (!count && category !== 'cheers-kicks' && !Object.values(ALERT_CATEGORIES).includes(category)) continue;
     const minText = normalizeText(urlParams.get(prefix + 'min'));
     const maxText = normalizeText(urlParams.get(prefix + 'max'));
     const min = minText ? Number(minText) : null;
@@ -2041,8 +2064,9 @@ function readAlertEffects() {
     if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
         (max !== null && (!Number.isFinite(max) || max < 0)) ||
         (min !== null && max !== null && min > max)) continue;
-    // Bounds only make sense on donation and cheer categories.
-    if ((min !== null || max !== null) && !isValueAlertCategory(category) && category !== 'cheers-kicks') continue;
+    if (count) {
+      if ([min, max].some(n => n !== null && (!Number.isSafeInteger(n) || n < 1))) continue;
+    } else if ((min !== null || max !== null) && !isValueAlertCategory(category) && category !== 'cheers-kicks') continue;
     effects.push({ category, min, max, media, sound });
   }
   return effects;
@@ -2052,6 +2076,13 @@ function matchAlertEffect(category, payload, amount, sourceKey) {
   const value = pickCashValue(payload, amount, sourceKey);
   const cents = Math.round(value * 100);
   return settings.alertEffects.find(effect => {
+    if (countRoles.includes(effect.category)) {
+      if (alertSoundRole(category, pickEventKey(payload)) !== effect.category) return false;
+      if (effect.min === null && effect.max === null) return true;
+      const count = alertEffectCount(effect.category, payload);
+      return Number.isSafeInteger(count) && count > 0 &&
+        (effect.min === null || count >= effect.min) && (effect.max === null || count <= effect.max);
+    }
     if (effect.category === 'cheers-kicks') {
       const kickGift = sourceKey === 'kick' && payload.event === 'gift';
       if (category !== ALERT_CATEGORIES.BITS && !kickGift) return false;
@@ -2143,6 +2174,7 @@ function readSettings() {
     minShowTime: Math.max(1500, parseNumberParam('minshowtime', 3000)),
     minDonationValue: getMinimumDonationValue(),
     beep: urlParams.has('beep'),
+    waitForSound: urlParams.has('waitforsound'),
     beepVolume: Math.max(0, Math.min(1, parseNumberParam('beepvolume', 35) / 100)),
     customBeep: normalizeText(urlParams.get('custombeep')),
     alertPack: window.SSNAlertPacks && SSNAlertPacks.parse(urlParams.get('alertpack')),
@@ -2585,9 +2617,17 @@ function playModelSound(model, card, previousStreakCard) {
   }
   // A streak update replaces its card. Reuse the original sound and hand the
   // latest count to TTS after that sound starts, including when it is still loading.
-  const audio = previousStreakCard ? previousStreakCard.giftAudio :
-    { started: playAlertSound(model), token: state.soundSequence };
-  if (!audio) return;
+  const prior = previousStreakCard && previousStreakCard.giftAudio;
+  if (previousStreakCard && !prior) return;
+  // A growing streak can cross a configured gift threshold after its first card.
+  // Play each milestone sound once and keep updating the pending gift total.
+  const milestone = model.giftMilestone;
+  const crossed = prior && milestone && !prior.milestones.has(milestone);
+  const audio = prior && !crossed ? prior : {
+    started: playAlertSound(model), token: state.soundSequence,
+    milestones: prior ? prior.milestones : new Set()
+  };
+  if (milestone) audio.milestones.add(milestone);
   // Start the sticker motion with its cue. A slow or blocked audio device must
   // never hold up the alert, and a growing gift streak should update immediately.
   if (model.packEvent && !previousStreakCard && settings.beep && SSNAlertPacks.sound(model.packEvent)) {
@@ -2597,7 +2637,14 @@ function playModelSound(model, card, previousStreakCard) {
     audio.started.then(() => { clearTimeout(timer); release(); });
   }
   if (pickTikTokGiftStreakId(model.payload)) card.giftAudio = audio;
-  audio.started.then(function () {
+  const finished = audio.started.then(result => result && result.finished);
+  if (audio.milestones.size && card.giftAudio && model.payload.event === 'gift' &&
+      typeof TTS !== 'undefined' && TTS.speech) {
+    // Replace any pending partial count immediately, even while this clip loads.
+    TTS.speechMeta(model.payload, false, finished.then(() => state.soundSequence === audio.token && !state.muted));
+    return;
+  }
+  finished.then(function () {
     if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
         typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
   });
@@ -3242,6 +3289,7 @@ function clearActiveGeneratedSound(oscillator = null, gain = null) {
 
 function stopActiveAlertSound() {
   state.soundSequence += 1;
+  if (state.finishSound) state.finishSound();
   if (elements.audio) {
     try {
       elements.audio.pause();
@@ -3376,6 +3424,47 @@ function noteBlockedAudio(error) {
   }
 }
 
+// A category can include other events, e.g. hosts and redirects share the raid style.
+function alertSoundRole(category, event) {
+  if (category === ALERT_CATEGORIES.RAID && event === 'raid') return 'raidonly';
+  if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+    if (['new_subscriber', 'new-subscriber', 'subscription'].includes(event)) return 'newsub';
+    if (['resub', 'membermilestone', 'membership_milestone', 'member_milestone'].includes(event)) return 'resub';
+    if (['subscription_gift', 'subgift', 'giftpurchase', 'gift_membership', 'membership_gift', 'community_gift'].includes(event)) return 'giftsub';
+  }
+  if (category === ALERT_CATEGORIES.DONATION) {
+    if (event === 'superchat' || event === 'supersticker') return event;
+    if (['gift', 'gift_sent', 'live_gift', 'tiktok_gift', 'jeweldonation'].includes(event)) return 'paidgift';
+  }
+  return '';
+}
+
+const lastAlertSounds = new Map();
+function chooseAlertSound(value) {
+  if (!value || !value.startsWith('ssnset:')) return value;
+  const selected = SSNAlertPacks.pickSound(value, lastAlertSounds.get(value));
+  lastAlertSounds.set(value, selected);
+  return selected;
+}
+
+// Keep animation tied to playback start. Only the narration waits for the clip.
+function waitForAlertAudio(audio) {
+  return new Promise(resolve => {
+    if (audio.ended || audio.paused) { resolve(); return; }
+    function finish() {
+      clearTimeout(timeout);
+      audio.removeEventListener('ended', finish);
+      audio.removeEventListener('error', finish);
+      state.finishSound = null;
+      resolve();
+    }
+    const timeout = setTimeout(finish, Number.isFinite(audio.duration) ? audio.duration * 1000 + 3000 : 30000);
+    state.finishSound = finish;
+    audio.addEventListener('ended', finish);
+    audio.addEventListener('error', finish);
+  });
+}
+
 async function playAlertSound(model) {
   if (!settings.beep) {
     return;
@@ -3385,7 +3474,8 @@ async function playAlertSound(model) {
 
   const categorySound = model.category && settings.categorySounds[model.category];
   const soundToken = state.soundSequence;
-  const override = model.effectSound || categorySound || settings.customBeep;
+  const specificSound = settings.categorySounds[alertSoundRole(model.category, model.eventKey)];
+  const override = chooseAlertSound(model.effectSound || specificSound || categorySound || settings.customBeep);
   const clip = !override && model.packEvent && SSNAlertPacks.sound(model.packEvent);
   if (!override && model.packEvent && !clip) return;
   const customSrc = override || (clip && clip.url);
@@ -3412,7 +3502,11 @@ async function playAlertSound(model) {
       await primeAudioPipeline();
       if (state.soundSequence !== soundToken) return;
       await elements.audio.play();
+      if (state.soundSequence !== soundToken) return;
       state.lastAudioTime = Date.now();
+      if (settings.waitForSound || /^\.\/audio\/stream\/(?:voice|mix)-/.test(customSrc)) {
+        return { finished: waitForAlertAudio(elements.audio) };
+      }
       return;
     } catch (error) {
       if (state.soundSequence !== soundToken) return;

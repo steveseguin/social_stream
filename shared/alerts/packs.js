@@ -291,5 +291,26 @@
         return block;
     }
 
-    root.SSNAlertPacks = { packs: packs, roles: roles, media: media, customImage: customImage, sound: sound, clips: clips, parse: parse, encode: encode, match: match, art: art, sticker: sticker };
+    // Keep random sets in the same URL field as a single sound. Only built-in
+    // relative audio paths may be combined. Custom URLs stay single values.
+    function soundChoices(value) {
+        if (typeof value !== 'string' || value.indexOf('ssnset:') !== 0) return [];
+        var paths = value.slice(7).split(',');
+        if (paths.length < 2 || paths.length > 20 || new Set(paths).size !== paths.length) return [];
+        if (!paths.every(function (path) { return /^(?:[\w-]+\/)*[\w-]+\.(?:wav|mp3|ogg)$/i.test(path); })) return [];
+        return paths.map(function (path) { return './audio/' + path; });
+    }
+
+    function encodeChoices(urls) {
+        if (!urls.every(function (url) { return url.indexOf('./audio/') === 0; })) return '';
+        var value = 'ssnset:' + urls.map(function (url) { return url.slice(8); }).join(',');
+        return soundChoices(value).length ? value : '';
+    }
+
+    function pickSound(value, previous) {
+        var available = soundChoices(value).filter(function (url) { return url !== previous; });
+        return available.length ? available[Math.floor(Math.random() * available.length)] : value;
+    }
+
+    root.SSNAlertPacks = { packs: packs, soundChoices: soundChoices, encodeChoices: encodeChoices, pickSound: pickSound, roles: roles, media: media, customImage: customImage, sound: sound, clips: clips, parse: parse, encode: encode, match: match, art: art, sticker: sticker };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -4728,6 +4728,11 @@ class EventFlowSystem {
                     if (this.audioClipCooldowns.size > 1000) this.audioClipCooldowns.delete(this.audioClipCooldowns.keys().next().value);
                 }
 				if (selectedAudio || (config.sourceType === 'local' && config.localAssetId)) {
+                    if (config.audioEntrance) {
+                        if (!config.targetNodeId || !message || message.event || message.delete || !String(message.chatmessage || '').trim()) break;
+                        const result = await this.rememberUserInMemory(config.targetNodeId, message, flow);
+                        if (!result.added) break;
+                    }
 					const actionPayload = {
 						actionType: 'play_audio',
 						audioUrl: config.sourceType === 'local' && config.localAssetId ? '' :

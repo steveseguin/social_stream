@@ -5896,6 +5896,10 @@ details.wrapper[open] > .collapsible-text {
                     <button class="rounded_area" type="button" id="chat-customize" data-translate="chat-customize">Customize</button>
                     <button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
                     <button class="rounded_area" type="button" id="chat-gameplay" hidden title="Drag a name to move the window. Right-click a message for click-through." data-translate="chat-open-game">Open over gameplay</button>
+                    <span class="popup-toggle-row" data-gameplay-option hidden title="Let clicks pass through this preset to the game. Switch back to the overlay window to use the mouse again.">
+                        <label class="switch"><input type="checkbox" id="chat-click-through"><span class="slider round"></span></label>
+                        <label for="chat-click-through" data-translate="chat-click-through">Open click-through</label>
+                    </span>
                 </span>
                 <div id="chatoverlaytemplate" data-raw="" class="streaming_chat"></div>
             </div>
@@ -8198,33 +8202,40 @@ details.wrapper[open] > .collapsible-text {
 					<label class="collapsible-label" for="wrapper-multi-alert-sound-options"><span data-translate="popup-sound-timing">🔊 Sound & Timing</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div class="options_group">
+							<div class="options_group ssn-alert-audio">
 								<div title="Choose an alert sound. Listen plays a preview on this device." data-keywords="enable audio local preview">
 									<label class="switch">
-										<input type="checkbox" data-param25="beep" />
+										<input type="checkbox" data-param25="beep" aria-label="Play alert sound" />
 										<span class="slider round"></span>
 									</label>
 									<span><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="popup-play-alert-sound">Play alert sound</span></span>
 								</div>
-								<div>
+								<div title="Wait for any alert clip to finish before reading the message. New voice packs already wait.">
 									<label class="switch">
-										<input type="checkbox" data-param25="beepvolume" />
+										<input type="checkbox" data-param25="waitforsound" aria-label="Read after sound" />
 										<span class="slider round"></span>
 									</label>
-									<span>
+									<span><span class="popup-control-icon" aria-hidden="true">🗣️</span>Read after sound</span>
+								</div>
+								<div>
+									<label class="switch">
+										<input type="checkbox" data-param25="beepvolume" aria-label="Sound volume" />
+										<span class="slider round"></span>
+									</label>
+									<span class="ssn-alert-volume">
 										<span data-translate="popup-sound-volume">🔉 Sound volume</span>
-										<input type="range" min="0" max="100" step="5" value="35" style="width: 150px;" data-numbersetting25="beepvolume" data-range-display="multi-alert-beep-display" data-range-suffix="%" />
+										<input type="range" min="0" max="100" step="5" value="35" aria-label="Sound volume" data-numbersetting25="beepvolume" data-range-display="multi-alert-beep-display" data-range-suffix="%" />
 										<span class="range-value" id="multi-alert-beep-display">35%</span>
 									</span>
 								</div>
-								<div class="textInputContainer textInputWithUpload" style="width: 95%;">
+								<div class="textInputContainer textInputWithUpload">
 									<input type="text" class="textInput instant" autocomplete="off" placeholder="https://example.com/alert.wav" data-textparam25="custombeep" id="multi-alert-custombeep" />
 									<label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="popup-custom-sound-url-all-alerts">Custom sound URL (all alerts)</span></label>
 									<button type="button" id="uploadMultiAlertSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
 								</div>
-								<details style="width: 95%; margin-top: 4px;">
-									<summary style="cursor: pointer; font-size: 0.95em; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="popup-per-type-custom-sounds-override-above">Per-type custom sounds (override above)</span></summary>
-									<div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
+								<details class="ssn-sound-events">
+									<summary><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="popup-per-type-custom-sounds-override-above">Per-type custom sounds (override above)</span></summary>
+									<div class="ssn-sound-list">
 										<button type="button" id="multi-alert-sound-themes" class="overlayButton" data-keywords="alert sounds theme pack audio" data-translate="popup-choose-sound-theme">Choose a sound theme</button>
 										<span id="multi-alert-theme-status" class="ssn-sound-status" role="status"></span>
 										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
@@ -8267,6 +8278,49 @@ details.wrapper[open] > .collapsible-text {
 											<label><span data-translate="popup-hype-train-sound">❤️ Hype train sound</span></label>
 											<button type="button" id="uploadHypeSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
 										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Purchase sound URL" data-textparam25="purchasesound" id="multi-alert-purchasesound" />
+											<label for="multi-alert-purchasesound">Purchase sound</label>
+											<button type="button" id="uploadPurchaseSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<details class="ssn-effect-advanced">
+											<summary><span class="popup-control-icon" aria-hidden="true">🎯</span>Specific events</summary>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Incoming raid sound URL" data-textparam25="raidonlysound" id="multi-alert-raidonlysound" />
+											<label for="multi-alert-raidonlysound">Incoming raid sound</label>
+											<button type="button" id="uploadRaidonlySoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="New subscriber sound URL" data-textparam25="newsubsound" id="multi-alert-newsubsound" />
+											<label for="multi-alert-newsubsound">New subscriber sound</label>
+											<button type="button" id="uploadNewsubSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Returning member sound URL" data-textparam25="resubsound" id="multi-alert-resubsound" />
+											<label for="multi-alert-resubsound">Returning member sound</label>
+											<button type="button" id="uploadResubSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Gifted subscription sound URL" data-textparam25="giftsubsound" id="multi-alert-giftsubsound" />
+											<label for="multi-alert-giftsubsound">Gifted subscription sound</label>
+											<button type="button" id="uploadGiftsubSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Super Chat sound URL" data-textparam25="superchatsound" id="multi-alert-superchatsound" />
+											<label for="multi-alert-superchatsound">Super Chat sound</label>
+											<button type="button" id="uploadSuperchatSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Super Sticker sound URL" data-textparam25="superstickersound" id="multi-alert-superstickersound" />
+											<label for="multi-alert-superstickersound">Super Sticker sound</label>
+											<button type="button" id="uploadSuperstickerSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
+											<input type="text" class="textInput instant" autocomplete="off" placeholder="Paid gift sound URL" data-textparam25="paidgiftsound" id="multi-alert-paidgiftsound" />
+											<label for="multi-alert-paidgiftsound">Paid gift sound</label>
+											<button type="button" id="uploadPaidgiftSoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+										</div>
+										</details>
 									</div>
 								</details>
 								<div>
@@ -8327,6 +8381,10 @@ details.wrapper[open] > .collapsible-text {
                                             <option value="bits" data-translate="popup-bits-cheer">Bits / cheer</option>
                                             <option value="cheers-kicks" data-translate="popup-cheers-kicks">Cheers / KICKs</option>
                                             <option value="raid" data-translate="popup-raid-host">Raid / host</option>
+                                            <option value="raidonly">Raid by viewers</option>
+                                            <option value="giftsub">Gifted subscriptions by count</option>
+                                            <option value="paidgift">Paid gifts by count</option>
+                                            <option value="resub">Renewal by months</option>
                                             <option value="auction" data-translate="popup-auction-win">Auction win</option>
                                             <option value="hype" data-translate="popup-hype-train">Hype train</option>
                                         </select>
@@ -19631,18 +19689,18 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/packs.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=settings1">
+        <link rel="stylesheet" href="popup-ui.css?v=settings2">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=14"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=15"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
         <script src="shared/utils/storeSession.js"></script>
         <script src="shared/utils/linkPrivacy.js?v=privacy4"></script>
-        <script type="text/javascript" src="popup.js?v=settings1"></script>
+        <script type="text/javascript" src="popup.js?v=settings2"></script>
         <script src="shared/config/source-icons.js?v=2"></script>
         <script src="shared/config/name-colors.js"></script>
         <script src="shared/config/name-color-picker.js"></script>

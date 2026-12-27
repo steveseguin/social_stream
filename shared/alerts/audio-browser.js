@@ -5,8 +5,23 @@
     var embedded = !!token && parent !== window;
     var themes = window.SSNAudioThemes || {};
     var themePicker = embedded && params.has('alertThemes');
-    var events = { follow: 'Follow', subscription: 'Subscription', donation: 'Donation', bits: 'Bits / cheer', raid: 'Raid', auction: 'Auction win', hype: 'Hype train', like: 'Like' };
+    var events = { follow: 'Follow', subscription: 'Subscription', donation: 'Donation', bits: 'Bits / cheer', raid: 'Raid', auction: 'Auction win', hype: 'Hype train', like: 'Like', purchase: 'Purchase', raidonly: 'Incoming raid', newsub: 'New subscriber', resub: 'Returning member', giftsub: 'Gifted subscription', superchat: 'Super Chat', supersticker: 'Super Sticker', paidgift: 'Paid gift' };
     var multiple = embedded && params.get('multiple') === '1';
+    if (embedded && !themePicker) {
+        document.body.classList.add('embedded');
+        document.querySelector('h1').textContent = 'Choose a sound';
+    }
+    var filterToggle = document.getElementById('filter-toggle');
+    function paintFilters() {
+        var open = filterToggle.getAttribute('aria-expanded') === 'true';
+        var count = ['event', 'language', 'style', 'duration'].filter(value).length;
+        filterToggle.textContent = (open ? 'Fewer filters' : 'More filters') + (count ? ' (' + count + ')' : '');
+    }
+    filterToggle.addEventListener('click', function () {
+        var open = filterToggle.getAttribute('aria-expanded') !== 'true';
+        filterToggle.setAttribute('aria-expanded', String(open));
+        paintFilters();
+    });
     var choices = [];
     var sounds = window.SSNAudioCatalog || [];
     var tracks = !embedded && window.SSNSound && window.SSNSound.soundtracks || [];
@@ -40,7 +55,7 @@
     var limit = 36, active = null, activeId = '', serial = 0;
     var fields = ['search', 'collection', 'category', 'event', 'language', 'style', 'duration'];
     var languages = { en: 'English', es: 'Español', 'pt-BR': 'Português (Brasil)' };
-    var styles = { friendly: 'Friendly', upbeat: 'Upbeat', playful: 'Playful' };
+    var styles = { friendly: 'Friendly', upbeat: 'Upbeat', playful: 'Playful', broadcast: 'Broadcast', cozy: 'Cozy', arcade: 'Arcade', sarcastic: 'Sarcastic', british: 'British' };
     var volume = document.getElementById('preview-volume');
     var theme = params.get('theme');
     if (theme === 'light' || (!theme && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.add('light');
@@ -65,8 +80,12 @@
         }
         return art;
     }
+    function soundLabel(sound) {
+        var label = sound.text || sound.name;
+        return sound.language && sound.group !== 'Speech' ? label + ' (' + sound.group + ')' : label;
+    }
     function listenButton(sound) {
-        var name = sound.text || sound.name;
+        var name = soundLabel(sound);
         var listen = button('Listen', 'Preview ' + name, function () { preview(sound); });
         listen.setAttribute('data-preview', sound.id);
         listen.setAttribute('data-name', name);
@@ -84,6 +103,7 @@
             el.closest('.sound-card').classList.toggle('is-playing', playing);
         });
         document.getElementById('stop').disabled = !active;
+        document.body.classList.toggle('previewing', !!active);
         if (themePicker) paintThemeActions();
     }
     function clock(seconds) { return Math.floor(seconds / 60) + ':' + ('0' + Math.floor(seconds % 60)).slice(-2); }
@@ -115,7 +135,7 @@
         var current = serial;
         var player = new Audio(new URL(window.SSNHostedSoundPackURL(sound.url), location.href).href);
         active = player; activeId = sound.id; player.volume = Number(volume.value) / 100;
-        document.getElementById('playing').textContent = sound.text || sound.name;
+        document.getElementById('playing').textContent = soundLabel(sound);
         status('Loading preview…'); paintPlayback();
         player.onended = function () {
             if (current !== serial) return;
@@ -251,6 +271,7 @@
         };
     }
     function render() {
+        paintFilters();
         var matches = window.SSNAudioSearch(value('search'));
         var collection = value('collection'), category = value('category'), language = value('language'), style = value('style'), event = value('event'), duration = Number(value('duration'));
         var dj = collection === 'dj-mixes';
@@ -262,6 +283,10 @@
                 if (previewList) stop();
                 playlistPanel.hidden = true;
                 playlistButton.setAttribute('aria-expanded','false');
+            }
+            if (!active) {
+                document.getElementById('playing').textContent = 'Listen before you choose';
+                status('Only you hear this preview.');
             }
             document.body.classList.toggle('browsing-music', music);
             document.body.classList.toggle('browsing-mixes', dj);
@@ -302,17 +327,28 @@
             filtered.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); });
         }
         if (!collection) filtered.sort(function (a, b) { return Number(isRecommended(b)) - Number(isRecommended(a)); });
+        if (collection === 'new') filtered.sort(function (a, b) {
+            return Number(b.url.indexOf('./audio/stream/') === 0) - Number(a.url.indexOf('./audio/stream/') === 0);
+        });
         if (collection === 'recent') filtered.sort(function (a, b) { return recent.indexOf(a.id) - recent.indexOf(b.id); });
         var grid = document.getElementById('sounds'); grid.textContent = '';
         filtered.slice(0, limit).forEach(function (sound) {
-            var card = make('article', '', 'sound-card'); card.classList.toggle('is-selected', selected === sound.url);
+            var card = make('article', '', 'sound-card');
+            if (selected === sound.url) { card.classList.add('is-selected'); card.setAttribute('aria-current', 'true'); }
             var top = make('div', '', 'card-top'), art = soundArt(sound);
             var title = make('div'); title.appendChild(make('h2', sound.text || sound.name));
             var durationLabel = sound.loop ? clock(sound.duration) + (sound.bpm ? ' · ' + sound.bpm + ' BPM' : '') : sound.duration ? sound.duration.toFixed(sound.duration < 0.1 ? 2 : 1) + 's' : '';
-            var meta = sound.mix ? [sound.mix.time, sound.mix.use] : [durationLabel, events[roles.get(sound.id)] || languages[sound.language] || sound.category, styles[sound.style]];
+            var delivery = styles[sound.style];
+            if (sound.category === 'Voice + effects') delivery += ' + FX';
+            var meta = sound.mix ? [sound.mix.time, sound.mix.use] : [durationLabel, events[roles.get(sound.id)] || languages[sound.language] || sound.category, delivery];
+            if (selected === sound.url) meta.unshift('Current');
             title.appendChild(make('p', meta.filter(Boolean).join(' · '), 'sound-meta'));
             top.appendChild(art); top.appendChild(title); card.appendChild(top);
-            if (!set) card.appendChild(make('p', sound.language ? sound.name + ' · AI-generated voice' : sound.description, 'sound-description'));
+            if (!set) {
+                var description = sound.description || sound.group;
+                if (sound.language) description = (sound.text === sound.name ? '' : sound.name + ' · ') + 'AI-generated voice';
+                card.appendChild(make('p', description, 'sound-description'));
+            }
             var controls = make('div', '', 'card-actions');
             var listen = listenButton(sound);
             controls.appendChild(listen);
@@ -324,7 +360,7 @@
                 full.setAttribute('aria-label', full.title);
                 controls.appendChild(full);
             } else {
-                controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + (sound.text || sound.name), function () { use(sound); }, 'use-sound'));
+                controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + soundLabel(sound), function () { use(sound); }, 'use-sound'));
             }
             if (sound.loop) {
                 var loopActions = make('div','','loop-actions');
@@ -361,18 +397,21 @@
                 controls.appendChild(download);
             }
             if (multiple) {
-                var add = button(choices.indexOf(sound.id) === -1 ? '+' : '✓', 'Include in random set: ' + (sound.text || sound.name), function () {
+                var add = button(choices.indexOf(sound.id) === -1 ? '+' : '✓', 'Include in random set: ' + soundLabel(sound), function () {
                     var at = choices.indexOf(sound.id);
                     if (at === -1) { if (choices.length >= 20) { status('Choose up to 20 sounds for a random set.'); return; } choices.push(sound.id); } else choices.splice(at, 1);
                     add.textContent = at === -1 ? '✓' : '+'; add.setAttribute('aria-pressed', String(at === -1)); paintChoices();
                 });
+                add.className = 'random-choice';
+                add.title = 'Include in random set';
                 add.setAttribute('aria-pressed', String(choices.indexOf(sound.id) !== -1)); controls.appendChild(add);
             }
-            var fav = button(favorites.indexOf(sound.id) !== -1 ? '★' : '☆', 'Favorite ' + (sound.text || sound.name), function () {
+            var fav = button(favorites.indexOf(sound.id) !== -1 ? '★' : '☆', 'Favorite ' + soundLabel(sound), function () {
                 var at = favorites.indexOf(sound.id); if (at === -1) favorites.push(sound.id); else favorites.splice(at, 1);
                 save('ssn-audio-favorites', favorites); fav.textContent = at === -1 ? '★' : '☆'; fav.setAttribute('aria-pressed', String(at === -1));
                 if (collection === 'favorites') { render(); document.getElementById('collection').focus(); }
             }, 'favorite'); fav.setAttribute('aria-pressed', String(favorites.indexOf(sound.id) !== -1)); controls.appendChild(fav);
+            fav.title = 'Favorite';
             card.appendChild(controls); grid.appendChild(card);
         });
         var count = filtered.length === pool.length ? String(pool.length) : filtered.length + ' of ' + pool.length;
@@ -395,6 +434,12 @@
     }
     function setupThemePicker() {
         var existing = (params.get('alertThemes') || '').split(',');
+        // Don't silently override a custom category with a more specific voice.
+        var parents = { raidonly:'raid', newsub:'subscription', resub:'subscription', giftsub:'subscription',
+            paidgift:'donation', superchat:'donation', supersticker:'donation' };
+        Object.keys(parents).forEach(function (key) {
+            if (existing.indexOf(parents[key]) !== -1 && existing.indexOf(key) === -1) existing.push(key);
+        });
         var checked = new Set(Object.keys(events).filter(function (role) { return role !== 'like' && existing.indexOf(role) === -1; }));
         var select = document.getElementById('sound-theme'), list = document.getElementById('theme-sounds');
         var apply = document.getElementById('apply-theme');
@@ -407,7 +452,7 @@
         function showTheme() {
             stop();
             document.getElementById('playing').textContent = 'Listen before you choose';
-            status('Previews play here, not on your stream.');
+            status('Only you hear this preview.');
             list.textContent = '';
             var set = themes[select.value];
             Object.keys(set).forEach(function (role) {
@@ -417,7 +462,7 @@
                 var title = make('span');
                 var name = existing.indexOf(role) === -1 ? events[role] : 'Replace ' + events[role].toLowerCase();
                 title.appendChild(make('strong', name));
-                title.appendChild(make('span', sound.name, 'sound-meta'));
+                title.appendChild(make('span', sound.text || sound.name, 'sound-meta'));
                 box.addEventListener('change', function () {
                     if (box.checked) checked.add(role); else checked.delete(role);
                     if (active) { stop(); status('Preview stopped.'); }
@@ -518,7 +563,7 @@
         if (sound.group && sound.group !== sound.category) packNames.add(sound.group);
     });
     Array.from(packNames).sort().forEach(function (pack) {
-        var option = make('option', pack);
+        var option = make('option', pack + (themes[pack] ? ' (pack)' : ''));
         option.value = 'pack:' + pack;
         packs.appendChild(option);
     });
