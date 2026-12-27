@@ -5083,11 +5083,23 @@ function rememberKickStreamInfo(valuesSource, options = {}) {
         authIdentity.slug ||
         state.channelSlug
     );
+    const source = pickFirstString([options.source], '');
+    // A partial read may retain the other field only for a known, matching
+    // channel. A selected-channel fallback alone is not proof of identity.
+    const responseSlug = normalizeChannel(extractKickChannelSlug(valuesSource));
+    const authSlug = normalizeChannel(authIdentity.slug);
+    const addressedBySlug = source === 'public-v1-slug' || source === 'stream-info';
+    const knownSlug = addressedBySlug ? normalizeChannel(options.slug) : (responseSlug || authSlug);
+    const canMerge = source !== 'patch' && slug && knownSlug === slug &&
+        (!responseSlug || responseSlug === slug) &&
+        (addressedBySlug || !authSlug || authSlug === slug);
+    const cached = canMerge ? sanitizeKickStreamInfoCache(state.streamInfoCache) : null;
     state.streamInfoCache = sanitizeKickStreamInfoCache({
         slug,
-        ...values,
+        title: values.title || (cached?.slug === slug ? cached.title : ''),
+        category: values.category || (cached?.slug === slug ? cached.category : ''),
         updatedAt: Date.now(),
-        source: pickFirstString([options.source], '')
+        source
     });
     persistConfig();
     return state.streamInfoCache;
