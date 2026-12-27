@@ -36,7 +36,7 @@ if (snapshotMode) {
     window.addEventListener('message', event => {
         if (event.source !== window.parent || !event.data || event.data.type !== 'ssapp-chat-history-snapshot') return;
         const snapshot = event.data.snapshot || {};
-        historyOptions = { notes: event.data.notes, labels: event.data.labels };
+        historyOptions = { notes: event.data.notes, labels: event.data.labels, retention: event.data.retention };
         snapshotMessages = Array.isArray(snapshot.messages) ? snapshot.messages : [];
         unlimitedDBEnabled = snapshot.unlimitedDB === true;
         snapshotMessages.sort(compareMessagesNewestFirst);
@@ -926,6 +926,22 @@ function formatHistoryExportRows(rows, format) {
                             `).join('');
 }
 
+function readHostRetention(versionOnly) {
+    return new Promise((resolve, reject) => {
+        const { port1, port2 } = new MessageChannel();
+        const timeout = setTimeout(() => {
+            port1.close();
+            reject(new Error('Reopen Chat History to check viewer preferences.'));
+        }, 15000);
+        port1.onmessage = event => {
+            clearTimeout(timeout);
+            port1.close();
+            resolve(event.data);
+        };
+        window.parent.postMessage({ type: 'ssapp-chat-history-retention', versionOnly }, '*', [port2]);
+    });
+}
+
 async function exportMessages(format) {
     const { startTimestamp, endTimestamp } = getDateRangeFromTimeframe(exportTimeframe.value);
     const exportFilters = { ...filters, dateFrom: startTimestamp, dateTo: endTimestamp };
@@ -933,7 +949,8 @@ async function exportMessages(format) {
     exportButton.disabled = true;
     exportButton.textContent = 'Exporting...';
     try {
-        const retention = window.SSNChatRetention;
+        const retention = historyOptions.retention
+            ? await window.SSNChatRetention.startExport(readHostRetention) : window.SSNChatRetention;
         if (!retention && localStorage.getItem('ssn.chatRetention.v1')) throw new Error('Chat retention rules are unavailable.');
         const listVersion = retention?.version;
         const batches = snapshotArchive ? matchingArchivePages(snapshotArchive, exportFilters)
@@ -983,6 +1000,7 @@ async function exportMessages(format) {
                     `;
         }
         const blob = new Blob([header, ...parts, footer], { type: 'text/' + format });
+        if (historyOptions.retention) await retention.verify();
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = `chat_export_${new Date().toISOString()}.${format}`;
@@ -990,6 +1008,7 @@ async function exportMessages(format) {
         URL.revokeObjectURL(link.href);
     } catch (error) {
         console.error('Error exporting messages:', error);
+        if (historyOptions.retention) window.alert(error.message || 'Unable to export chat history.');
     } finally {
         exportButton.disabled = false;
         exportButton.textContent = 'Download';

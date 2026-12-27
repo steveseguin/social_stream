@@ -812,7 +812,7 @@
                     <h3>Twitch – Standard DOM Capture</h3>
                     <p class="source-note">Implementation: <code>sources/twitch.js</code></p>
                     <ul class="requirements">
-                        <li>Standard pop-outs put Twitch's message ID in <code>meta.messageId</code> when available. The dock uses it to remove individual messages in both Brief and Detailed mode.</li>
+                        <li>Standard pop-outs include the sender's account ID in <code>userid</code> and Twitch's message ID in <code>meta.messageId</code> when available. The dock uses the message ID to remove individual messages in both Brief and Detailed mode.</li>
                         <li>Keep Twitch chat open. Membership and user notices are captured when Twitch renders them; they are not restricted to broadcaster or moderator accounts. Authentication may be needed for account-specific features.</li>
                         <li>Viewer count requests hit <code>https://api.socialstream.ninja/twitch/viewers</code> every 30 seconds.</li>
                         <li><strong>For follower alerts, raids, and full event support</strong>, enable WebSocket mode in extension settings.</li>
@@ -1428,7 +1428,7 @@
 
                 <article class="platform-card" id="kick-dom">
                     <h3>Kick – Standard DOM Capture</h3>
-                    <p class="source-note">Implementation: <code>sources/kick.js</code>. Chat includes <code>meta.messageId</code> when the page exposes a native message ID.</p>
+                    <p class="source-note">Implementation: <code>sources/kick.js</code>. Popout chat includes the sender's account ID in <code>userid</code> and Kick's message ID in <code>meta.messageId</code> when available.</p>
                     <ul class="requirements">
                         <li>Needs an authenticated session to resolve profile images and subscriber badges.</li>
                         <li>Limited event detection via chat text matching and badges; viewer counts still work when the toggle is enabled.</li>

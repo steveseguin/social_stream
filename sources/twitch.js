@@ -51,7 +51,10 @@
 				if (!props) continue;
 				if (!id && typeof props.isDeleted === "boolean" && props.message) {
 					id = props.message.id;
-					// Pass only the direct parent across the extension's isolated world.
+					var user = props.message.user;
+					if (user && typeof user.userLogin === "string" && user.userID) {
+						row.setAttribute("data-ssn-twitch-sender", JSON.stringify([user.userID, user.userLogin]));
+					}
 					var reply = props.message.reply;
 					if (reply && !reply.parentDeleted) {
 						row.setAttribute("data-ssn-twitch-reply", JSON.stringify([reply.parentMsgId, reply.parentUid, reply.parentUserLogin]));
@@ -584,6 +587,17 @@
 			var id = row.getAttribute("data-ssn-twitch-id");
 			if (id && twitchMessageIdPattern.test(id)) row.ssnTwitchId = id;
 			row.removeAttribute("data-ssn-twitch-id");
+			var sender = row.getAttribute("data-ssn-twitch-sender");
+			if (sender) {
+				row.removeAttribute("data-ssn-twitch-sender");
+				try {
+					var [senderId, login] = JSON.parse(sender);
+					if (row.ssnTwitchId && (typeof senderId === "string" || Number.isSafeInteger(senderId)) &&
+						/^[1-9][0-9]*$/.test(senderId) && typeof login === "string" && login) {
+						row.ssnTwitchSender = { userid: String(senderId), login: login.toLowerCase() };
+					}
+				} catch (e) {}
+			}
 			var raw = row.getAttribute("data-ssn-twitch-reply");
 			if (raw) {
 				row.removeAttribute("data-ssn-twitch-reply");
@@ -1420,10 +1434,12 @@
 		var vip = false;
 		var loginElement = displayNameEle && displayNameEle.closest("[data-a-user]");
 		var login = loginElement ? loginElement.getAttribute("data-a-user") : username;
+		var userid = ele.ssnTwitchSender && ele.ssnTwitchSender.login === (login || username || "").toLowerCase()
+			? ele.ssnTwitchSender.userid : undefined;
 		var bot = TWITCH_BOT_LOGINS.has((login || "").trim().toLowerCase());
 		// Standard capture has no native auto-ban step. Stop before duplicate tracking and PluralMind.
 		const check = globalThis.SSNChatRetention?.check({
-			type: "twitch", username: login || username, meta: { reply: ele.ssnTwitchReply }
+			type: "twitch", userid, username: login || username, meta: { reply: ele.ssnTwitchReply }
 		}, true);
 		const privacy = check && await check;
 		if (privacy?.matched || ele.deleted) return;
@@ -1799,6 +1815,7 @@
 		data.contentimg = contentimg;
 		data.chatname = displayName;
 		data.username = username;
+		if (userid) data.userid = userid;
 		data.chatbadges = chatbadges;
 		data.nameColor = nameColor;
 		data.chatmessage = chatmessage;

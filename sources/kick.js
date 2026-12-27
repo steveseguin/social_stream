@@ -1,13 +1,24 @@
 (async function () {
 	
-	// Kick's message list is visible in the page world. The extension only
-	// requests the reference for a visible reply. SSApp reads the list directly.
+	// Only the page can read Kick's message list. Share the sender and, for a
+	// visible reply, the quoted account. SSApp reads the same fields directly.
 	if (typeof chrome === "undefined" || !chrome.runtime?.id) {
-		document.addEventListener("ssn-kick-read-reply", function (event) {
+		document.addEventListener("ssn-kick-read-row", function (event) {
 			var row = event.target;
 			if (!row.matches?.("#chatroom-messages [data-index]")) return;
-			var parent = getKickRowReply(row);
-			if (parent) row.setAttribute("data-ssn-kick-reply", JSON.stringify(parent));
+			var id = readKickMessageId(row);
+			if (event.detail === "id") {
+				if (id) row.setAttribute("data-ssn-kick-row", id);
+				return;
+			}
+			var message = getKickRowMessage(row, id && "message:" + id);
+			if (!message) return;
+			row.setAttribute("data-ssn-kick-row", JSON.stringify({
+				messageId: id,
+				userid: id && getKickSenderId(message.sender),
+				username: message.sender?.username,
+				reply: event.detail === "reply" ? getKickRowReply(message) : undefined
+			}));
 		});
 		return;
 	}
@@ -949,10 +960,20 @@
 		if (reply.messageId || reply.userId || reply.username) return reply;
 	}
 
-	function getKickRowReply(row, messageId) {
+	function getKickRowMessage(row, messageId) {
 		var message = getKickPopoutList(row)?.messages[row.dataset.index]?.data;
 		// Virtualized rows can be reused while earlier messages are pending.
-		if (message?.type !== "reply" || (messageId && messageId !== "message:" + message.id)) return;
+		if (message && (!messageId || messageId === "message:" + message.id)) return message;
+	}
+
+	function getKickSenderId(sender) {
+		var id = sender?.id;
+		if (Number.isSafeInteger(id) && id > 0) return String(id);
+		if (typeof id === "string" && /^[1-9][0-9]*$/.test(id)) return id;
+	}
+
+	function getKickRowReply(message) {
+		if (message?.type !== "reply") return;
 		var sender = message.metadata?.original_sender;
 		return getKickReplyMeta(message.metadata?.original_message?.id, sender?.id, sender?.username);
 	}
@@ -1116,7 +1137,7 @@
 		return fiberKey && ele[fiberKey];
 	}
 
-	function getKickNativeMessageId(ele) {
+	function readKickMessageId(ele) {
 		if (!ele) return "";
 		try {
 			var fiber = getKickRowFiber(ele);
@@ -1148,6 +1169,21 @@
 			if (rowId) return rowId[1];
 		} catch (e) {}
 		return "";
+	}
+
+	// The extension needs the native ID before deciding whether a replacement
+	// row is new. Ask the page synchronously, without fetching anything.
+	function readKickPageRow(ele, detail) {
+		ele.dispatchEvent(new CustomEvent("ssn-kick-read-row", { bubbles: true, detail: detail }));
+		var value = ele.getAttribute("data-ssn-kick-row");
+		ele.removeAttribute("data-ssn-kick-row");
+		return value;
+	}
+
+	function getKickNativeMessageId(ele) {
+		if (window.ninjafy || !ele?.dataset?.index) return readKickMessageId(ele);
+		var id = readKickPageRow(ele, "id");
+		return id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : "";
 	}
 
 	function getKickMessageKey(ele) {
@@ -1763,31 +1799,37 @@
 	  var replyMessage = "";
 	  
 	  
-	  if (!settings.excludeReplyingTo){
-		  let reply = getKickReplyLabel(ele);
-		  if (reply){
-				var replyMeta;
-				try {
-					if (window.ninjafy) {
-						replyMeta = getKickRowReply(ele, messageId);
-					} else {
-						ele.dispatchEvent(new CustomEvent("ssn-kick-read-reply", { bubbles: true }));
-						var raw = ele.getAttribute("data-ssn-kick-reply");
-						ele.removeAttribute("data-ssn-kick-reply");
-						if (raw) {
-							var parent = JSON.parse(raw);
-							replyMeta = getKickReplyMeta(parent.messageId, parent.userId, parent.username);
-						}
-					}
-				} catch (e) {}
-				replyMessage = reply;
-				originalMessage = chatmessage;
-				// textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
-				if (settings.textonlymode) {
-					chatmessage = reply + ": " + chatmessage;
-				} else {
-					chatmessage = "<i><small>"+reply + ":&nbsp;</small></i> " + chatmessage;
-				}
+	  var reply = !settings.excludeReplyingTo && getKickReplyLabel(ele);
+	  var nativeId = messageId.startsWith("message:") ? messageId.slice(8) : "";
+	  var sender, userid, replyMeta;
+	  if (globalThis.ninjafy) {
+		  var rowMessage = nativeId && getKickRowMessage(ele, messageId);
+		  sender = rowMessage?.sender;
+		  if (reply) replyMeta = getKickRowReply(rowMessage);
+	  } else if (ele.dataset.index !== undefined) {
+		  try {
+			  var raw = readKickPageRow(ele, reply ? "reply" : "sender");
+			  if (raw) {
+				  var info = JSON.parse(raw);
+				  if (nativeId && nativeId === info.messageId) {
+					  sender = { id: info.userid, username: info.username };
+				  }
+				  var parent = info.reply;
+				  if (reply && parent) replyMeta = getKickReplyMeta(parent.messageId, parent.userId, parent.username);
+			  }
+		  } catch (e) {}
+	  }
+	  if (typeof sender?.username === "string" && chatname &&
+		  normalizeKickChatname(escapeHtml(sender.username)).toLowerCase() === chatname.toLowerCase()) {
+		  userid = getKickSenderId(sender);
+	  }
+	  if (reply) {
+		  replyMessage = reply;
+		  originalMessage = chatmessage;
+		  if (settings.textonlymode) {
+			  chatmessage = reply + ": " + chatmessage;
+		  } else {
+			  chatmessage = "<i><small>"+reply + ":&nbsp;</small></i> " + chatmessage;
 		  }
 	  }
 	  
@@ -1798,7 +1840,7 @@
 
 	  // Kick reuses the same row for different viewers. Read the author, body and quote
 	  // together before waiting for the list. A later row owns its own tracking state.
-	  const check = globalThis.SSNChatRetention?.check({ type: "kick", chatname, meta: { reply: replyMeta } }, true);
+	  const check = globalThis.SSNChatRetention?.check({ type: "kick", chatname, userid, meta: { reply: replyMeta } }, true);
 	  const privacy = check && await check;
 	  const sameRow = ele.dataset.ssProcessingKey === messageId;
 	  if (sameRow) clearKickProcessingState(ele);
@@ -1830,6 +1872,7 @@
 		}
 	  data.event = eventName;
 	  data.chatname = chatname;
+	  if (userid) data.userid = userid;
 	  data.chatbadges = chatbadges;
 	  data.nameColor = nameColor;
 	  data.chatmessage = chatmessage;
@@ -1858,8 +1901,8 @@
 		});
 		return;
 	  }
-	  if (messageId.indexOf("message:") === 0) {
-		data.meta = { messageId: messageId.slice(8) };
+	  if (nativeId) {
+		data.meta = { messageId: nativeId };
 	  }
 	  if (replyMeta) {
 		data.meta = data.meta || {};
@@ -2171,6 +2214,8 @@
 			chatimg: cachedUserProfiles.get(name)?.profilePic || "",
 			meta: { messageId: message.id }
 		};
+		var userid = getKickSenderId(message.sender);
+		if (userid) data.userid = userid;
 		if (kickUsername) data.sourceName = kickUsername;
 		if (channelImg) data.sourceImg = channelImg;
 		if (Array.isArray(identity.badges)) {

@@ -91,7 +91,7 @@
 			return name === "title" ? text.trim() : text;
 		}
 
-		function display(name, value, before) {
+		function display(name, value, before, unavailable = false) {
 			const field = input(name);
 			if (!field) return;
 			// Accept formatting only for this save, never for a newer draft.
@@ -107,10 +107,11 @@
 				const note = document.createElement("div");
 				note.setAttribute("role", "status");
 				note.style.cssText = "font:13px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:8px 10px;border-left:3px solid #d49839;background:rgba(209,149,52,.1)";
-				note.textContent = "Saved elsewhere: " + (value || "(empty)");
+				note.textContent = unavailable ? "Current " + name + " unavailable" + (value ? ". Last known: " + value : "") :
+					"Saved elsewhere: " + (value || "(empty)");
 				const actions = document.createElement("div");
 				actions.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
-				["Use saved", "Keep my edit"].forEach(function (label, i) {
+				[unavailable ? "Discard edit" : "Use saved", "Keep my edit"].forEach(function (label, i) {
 					const button = document.createElement("button");
 					button.type = "button";
 					button.textContent = label;
@@ -129,7 +130,7 @@
 			field.dataset.current = value;
 		}
 
-		function loaded(owner, label, fields, video, broadcasts) {
+		function loaded(owner, label, fields, video, broadcasts, unavailable) {
 			// Joystick can read and edit /me/stream even when its separate owner
 			// lookup fails. Keep that baseline local until the lookup succeeds.
 			if (!owner && !(platform === "joystick" && fields)) {
@@ -143,15 +144,18 @@
 			// A missing optional field is unavailable for saving, but its last
 			// displayed value still tells us whether the user has a draft.
 			for (const name of Object.keys(fields)) {
-				display(name, fields[name], displayed[name]);
+				display(name, fields[name], displayed[name], platform === "kick" && unavailable?.includes(name));
 				displayed[name] = fields[name];
 			}
 			const preview = document.getElementById("stream-details-preview");
 			if (preview) preview.textContent = fields.title;
 			const broadcast = broadcasts?.find(item => item.id === video);
 			if (broadcast) broadcast.title = fields.title;
-			const savedAt = current && id === current.id && JSON.stringify(fields) === JSON.stringify(current.fields) ? current.savedAt : Date.now();
-			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, limit: limits[platform], only };
+			const unchanged = current && id === current.id && JSON.stringify(fields) === JSON.stringify(current.fields) &&
+				JSON.stringify(unavailable) === JSON.stringify(current.unavailable);
+			const savedAt = unchanged ? current.savedAt : Date.now();
+			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, unavailable, limit: limits[platform], only };
+			adapter.onLoaded?.(current);
 			return current;
 		}
 
@@ -263,7 +267,7 @@
 					for (const k of Object.keys(fields)) {
 						if (typeof request.fields[k] === "string") fields[k] = request.fields[k];
 					}
-					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts);
+					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts, request.unavailable);
 					current.savedAt = request.savedAt;
 					if (request.afterSave && adapter.afterSyncSave) adapter.afterSyncSave();
 					return { row: current };
