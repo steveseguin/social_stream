@@ -25,16 +25,28 @@
 	const value = (item, k) => item.draft[k] ? item.draft[k].value : item.fields[k];
 	const supports = (item, k) => k in item.fields && !(k === "category" && item.platform === "youtube");
 	const recipients = k => selected().filter(item => supports(item, k) && !item.custom.has(k));
+	const recipientNames = items => Array.from(new Set(items.map(i => names[i.platform]))).join(", ");
+	const unavailable = (item, k) => item.platform === "kick" && (k === "title" || k === "category") &&
+		(!item.fields[k] || item.unavailable?.includes(k));
+
+	// Kick can accept edits even when it doesn't return the current value.
+	function sharedValues(items, k) {
+		const comparable = items.filter(item => item.draft[k] || !unavailable(item, k));
+		return Array.from(new Set(comparable.map(item => value(item, k))));
+	}
 
 	function edit(item, k, text) {
-		if (item.fields[k] === text) delete item.draft[k];
+		// Re-typing a cached value is still an edit until Kick confirms it.
+		const unchanged = item.fields[k] === text && (!text || !unavailable(item, k));
+		if (text == null || unchanged) delete item.draft[k];
 		else item.draft[k] = { base: item.draft[k] ? item.draft[k].base : item.fields[k], value: text };
 		item.error = item.result = feedback = "";
 	}
 	function warning(item) {
 		if (item.uncertain) return "Save unconfirmed. Refresh to check before retrying.";
 		if (!item.online) return "Disconnected. Reconnect to finish editing.";
-		if (conflicts(item).length) return "Review the saved changes.";
+		const changes = conflicts(item);
+		if (changes.length) return changes.some(k => unavailable(item, k)) ? "Review your edits." : "Review the saved changes.";
 		const draft = item.draft;
 		if (draft.title && (!draft.title.value.trim() || draft.title.value.length > item.limit)) return "Use 1 to " + item.limit + " characters for the title.";
 		if (draft.category && !draft.category.value.trim()) return "Choose a category.";
@@ -54,16 +66,17 @@
 	function displayConflicts(item) {
 		const keys = conflicts(item), box = item.get(".review");
 		box.hidden = !keys.length;
-		const signature = JSON.stringify(keys.map(k => [k, item.fields[k]]));
+		const signature = JSON.stringify(keys.map(k => [k, item.fields[k], unavailable(item, k)]));
 		if (box.dataset.last === signature) return;
 		box.dataset.last = signature;
 		box.textContent = "";
 		keys.forEach(k => {
 			const block = document.createElement("div"), heading = document.createElement("b"), text = document.createElement("p");
-			heading.textContent = labels[k] + " changed elsewhere";
-			text.textContent = "Saved: " + (item.fields[k] || "(empty)");
-			block.append(heading, text);
-			["Use saved", "Keep my edit"].forEach((label, i) => {
+			const missing = unavailable(item, k);
+			heading.textContent = missing ? "Current " + k + " unavailable" : labels[k] + " changed elsewhere";
+			text.textContent = (missing ? "Last known: " : "Saved: ") + (item.fields[k] || "(empty)");
+			block.append(heading, missing && !item.fields[k] ? document.createElement("br") : text);
+			[missing ? "Discard edit" : "Use saved", "Keep my edit"].forEach((label, i) => {
 				const button = document.createElement("button");
 				button.textContent = label;
 				button.onclick = () => {
@@ -119,8 +132,8 @@
 		get(".use-shared").onclick = () => {
 			for (const k of item.custom) {
 				const others = supports(item, k) ? recipients(k) : [];
-				const values = new Set(others.map(other => value(other, k)));
-				edit(item, k, values.size === 1 ? value(others[0], k) : item.fields[k]);
+				const values = sharedValues(others, k);
+				edit(item, k, values.length === 1 ? values[0] : null);
 			}
 			item.custom.clear();
 			render();
@@ -138,9 +151,12 @@
 		item.online = true;
 		if (item.uncertain && !confirmed) return;
 		if (item.fields && item.savedAt !== row.savedAt) item.result = "";
-		Object.assign(item, row, { broadcasts: row.broadcasts });
+		Object.assign(item, row, { broadcasts: row.broadcasts, unavailable: row.unavailable });
 		for (const k of Object.keys(item.draft)) {
-			if (item.draft[k].value === row.fields[k]) delete item.draft[k];
+			if (item.draft[k].value !== row.fields[k]) continue;
+			// A partial save may update the cache without confirming the edit.
+			if (unavailable(item, k)) item.draft[k].base = row.fields[k];
+			else delete item.draft[k];
 		}
 		if (confirmed) item.uncertain = false;
 		if (!dirty(item)) item.error = "";
@@ -156,7 +172,11 @@
 		check.disabled = disabled;
 		check.setAttribute("aria-label", "Include " + label);
 		get(".name small").textContent = item.label;
-		get(".current").textContent = (item.draft.title && !narrow.matches ? "Current: " : "") + (item.fields.title || "(untitled)");
+		const { title, category } = item.fields;
+		const missingDetails = item.platform === "kick" && !title && !category;
+		get(".current").textContent = missingDetails ? "Current details unavailable" :
+			unavailable(item, "title") ? (title ? "Last known: " + title : "Title unavailable") :
+			(item.draft.title && !narrow.matches ? "Current: " : "") + (title || "(untitled)");
 		get(".current").title = get(".current").textContent;
 		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
@@ -172,10 +192,17 @@
 			state.classList.toggle("live", !!broadcast?.live);
 		}
 		const pending = !item.selected ? "Not included. Draft kept." : narrow.matches && !item.custom.size ? "" : "Editing " + changed.toLowerCase();
-		summary.textContent = problem || item.result || (changed ? pending : item.video || narrow.matches ? "" : item.fields.category || "Connected");
+		const game = unavailable(item, "category") ? (category ? "Last known: " + category : "Category unavailable") :
+			item.video || narrow.matches ? "" : category || "Connected";
+		summary.textContent = problem || item.result || (changed ? pending : missingDetails ? "" : game);
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
 			input.closest(".field").hidden = !(k in item.fields);
+			if (item.platform === "kick" && (k === "title" || k === "category")) {
+				const label = k === "title" ? "Title" : "Game or category";
+				input.previousElementSibling.textContent = label + (!item.draft[k] && unavailable(item, k) && item.fields[k] ? " (last known)" : "");
+				input.placeholder = unavailable(item, k) ? "Current " + k + " unavailable" : "";
+			}
 			input.disabled = disabled;
 			input.dataset.edited = !!item.draft[k];
 			fill(input, value(item, k) || "");
@@ -202,13 +229,14 @@
 		const targets = selected(), batch = targets.filter(dirty);
 		const hasEdits = all().some(dirty);
 		for (const [k, input] of Object.entries(shared)) {
-			const items = recipients(k), values = new Set(items.map(item => value(item, k)));
+			const items = recipients(k), values = sharedValues(items, k);
 			input.closest(".field").hidden = k !== "title" && !targets.some(item => supports(item, k));
 			input.disabled = working || !items.length;
 			input.dataset.edited = items.some(item => item.draft[k]);
-			input.placeholder = values.size > 1 ? mixed[k] : !items.length ? "No shared targets" : "";
-			input.title = values.size > 1 ? "Leave unchanged to keep each channel's current value." : "";
-			fill(input, values.size === 1 ? value(items[0], k) : "");
+			input.placeholder = values.length > 1 ? mixed[k] : !items.length ? "No shared targets" :
+				!values.length ? "Current " + k + " unavailable" : "";
+			input.title = values.length > 1 ? "Leave unchanged to keep each channel's current value." : "";
+			fill(input, values.length === 1 ? values[0] : "");
 		}
 		const titleTargets = recipients("title");
 		const cap = Math.min(...titleTargets.map(i => i.limit));
@@ -216,8 +244,14 @@
 		const invalidTitle = shared.title.value.length > cap || titleTargets.some(item => item.draft.title && !item.draft.title.value.trim());
 		el("#si-length").classList.toggle("error", invalidTitle);
 		shared.title.setAttribute("aria-invalid", String(invalidTitle));
-		el("#si-games").textContent = Array.from(new Set(recipients("category").map(i => names[i.platform]))).join(", ");
-		el("#si-tagcount").textContent = recipients("tags").some(i => i.platform !== "joystick") ? "Up to 10, comma separated" : "Comma separated";
+		el("#si-games").textContent = recipientNames(recipients("category"));
+		const tagTargets = recipients("tags");
+		el("#si-tagcount").textContent = recipientNames(tagTargets);
+		if (tagTargets.length) {
+			const hint = tagTargets.some(i => i.platform !== "joystick") ? "Up to 10, comma separated" : "Comma separated";
+			shared.tags.title = (shared.tags.title ? shared.tags.title + " " : "") + hint;
+			if (!shared.tags.placeholder) shared.tags.placeholder = hint;
+		}
 		more.hidden = !narrow.matches || (el("#si-tags-field").hidden && el("#si-desc-field").hidden);
 		more.querySelector("span").textContent = targets.some(i => i.draft.tags || i.draft.description) ? "More details · edited" : "More details";
 		el("#si-extra").hidden = narrow.matches && more.getAttribute("aria-expanded") !== "true";
@@ -398,7 +432,7 @@
 		known.hidden = !known.childElementCount;
 	}
 	for (const [k, input] of Object.entries(shared)) input.oninput = () => {
-		for (const item of recipients(k)) edit(item, k, k === "category" && !input.value ? item.fields[k] : input.value);
+		for (const item of recipients(k)) edit(item, k, k === "category" && !input.value ? null : input.value);
 		render();
 	};
 	el("#si-undo").onclick = () => {

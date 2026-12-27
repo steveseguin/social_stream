@@ -3159,7 +3159,7 @@ function bindEvents() {
             setKickStreamDetailsStatus('Loading...');
             refreshKickStreamInfo().then((channel) => {
                 if (channel) {
-                    setKickStreamDetailsStatus('Loaded current details.', 'success');
+                    setKickStreamDetailsStatus('Refreshed.', 'success');
                 } else {
                     setKickStreamDetailsStatus('Sign-in changed. Try again.', 'error');
                 }
@@ -4935,6 +4935,7 @@ function markKickInfoSaved() {
 const kickEditor = window.SSNStreamEditor?.('kick', {
     valid: () => !!kickStreamTagsToken && kickStreamTagsToken === state.tokens?.access_token && !isTokenExpired(),
     refresh: explicit => refreshKickStreamInfo(explicit ? null : kickEditor.snapshot()?.id),
+    onLoaded: updateKickStreamDetailsPreview,
     afterSyncSave: markKickInfoSaved,
     save: changes => updateKickStreamInfoFromInputs(changes, true)
 });
@@ -4963,34 +4964,42 @@ function describeKickStreamDetailsError(err, fromDashboard = false) {
     return message.length > 180 ? message.slice(0, 177) + '...' : message;
 }
 
-// Collapsed-panel summary of what is currently set, taken from the editor fields.
-function updateKickStreamDetailsPreview() {
-    if (!els.streamDetailsPreview) return;
-    const parts = [
-        els.streamTitle ? els.streamTitle.value.trim() : '',
-        els.streamCategory ? els.streamCategory.value.trim() : ''
-    ].filter(Boolean);
-    els.streamDetailsPreview.textContent = parts.join(' ' + String.fromCharCode(183) + ' ');
+function updateKickStreamDetailsPreview({ fields, unavailable = [] } = {}) {
+    const parts = [];
+    for (const [key, label, input] of [['title', 'Title', els.streamTitle], ['category', 'Category', els.streamCategory]]) {
+        if (!input) continue;
+        const value = fields ? fields[key] : input.value.trim();
+        const missing = unavailable.includes(key);
+        const caption = input.labels?.[0];
+        if (caption) {
+            const showLabel = () => {
+                caption.textContent = label + (missing && value && input.value === value ? ' (last known)' : '');
+            };
+            input.oninput = missing && value ? showLabel : null;
+            showLabel();
+        }
+        input.placeholder = missing ? 'Current ' + key + ' unavailable' : key === 'title' ? 'Kick stream title' : 'Kick category name';
+        if (value) parts.push((missing ? 'Last known: ' : '') + value);
+    }
+    if (els.streamDetailsPreview) els.streamDetailsPreview.textContent = parts.join(' · ') || 'Current details unavailable';
 }
 
 function updateKickStreamEditorFields(channel, owner) {
-    const values = resolveKickStreamEditorValues(channel);
+    const { fields, unavailable } = resolveKickStreamEditorValues(channel);
     if (kickEditor && owner) {
-        const fields = { title: values.title || '', category: values.category || '' };
         const tags = channel?.stream?.custom_tags;
         if (Array.isArray(tags)) fields.tags = tags.join(', ');
         if (els.streamTags) els.streamTags.disabled = !Array.isArray(tags);
         kickStreamTagsToken = state.tokens?.access_token;
-        kickEditor.loaded(owner.id, owner.slug, fields);
-        updateKickStreamDetailsPreview();
+        kickEditor.loaded(owner.id, owner.slug, fields, undefined, undefined, unavailable);
         return;
     }
-    kickEditor?.loaded(null, null, values);
+    kickEditor?.loaded(null, null, fields);
     if (els.streamTitle) {
-        els.streamTitle.value = values.title || '';
+        els.streamTitle.value = fields.title;
     }
     if (els.streamCategory) {
-        els.streamCategory.value = values.category || '';
+        els.streamCategory.value = fields.category;
     }
     if (els.streamTags) {
         const tags = channel?.stream?.custom_tags;
@@ -4999,7 +5008,7 @@ function updateKickStreamEditorFields(channel, owner) {
         els.streamTags.disabled = !Array.isArray(tags);
         kickStreamTagsToken = state.tokens?.access_token || null;
     }
-    updateKickStreamDetailsPreview();
+    updateKickStreamDetailsPreview({ fields, unavailable });
 }
 
 function extractKickStreamEditorValues() {
@@ -5094,8 +5103,11 @@ function resolveKickStreamEditorValues(channel) {
     const values = extractKickStreamEditorValues(channel);
     const cached = getKickStreamInfoCacheForSlug(slug);
     return {
-        title: values.title || cached?.title || '',
-        category: values.category || cached?.category || ''
+        fields: {
+            title: values.title || cached?.title || '',
+            category: values.category || cached?.category || ''
+        },
+        unavailable: ['title', 'category'].filter(key => channel.cachedOnly || !values[key])
     };
 }
 
@@ -5326,6 +5338,11 @@ async function ensureAuthenticatedChannelInfo() {
     return null;
 }
 
+function cachedKickChannel(slug) {
+    const cached = getKickStreamInfoCacheForSlug(slug);
+    return cached ? { ...cached, slug: cached.slug || slug, cachedOnly: true } : null;
+}
+
 async function fetchCurrentKickChannelInfo(owner) {
     const authIdentity = getAuthenticatedKickChannelIdentity();
     const preferredSlug = normalizeChannel(authIdentity.slug || state.channelSlug);
@@ -5368,8 +5385,7 @@ async function fetchCurrentKickChannelInfo(owner) {
             });
             return mergeKickChannelInfo(channel, null, state.channelSlug);
         }
-        const cached = getKickStreamInfoCacheForSlug(state.channelSlug);
-        return cached ? mergeKickChannelInfo(null, cached, state.channelSlug) : null;
+        return cachedKickChannel(state.channelSlug);
     }
     if (state.channelId != null) {
         const path = `/public/v1/channels?broadcaster_user_id=${encodeURIComponent(String(state.channelId))}`;
@@ -5383,8 +5399,7 @@ async function fetchCurrentKickChannelInfo(owner) {
             });
             return mergeKickChannelInfo(channel, null, preferredSlug);
         }
-        const cached = getKickStreamInfoCacheForSlug(preferredSlug);
-        return cached ? mergeKickChannelInfo(null, cached, preferredSlug) : null;
+        return cachedKickChannel(preferredSlug);
     }
     const data = await apiFetch('/public/v1/channels');
     const channels = unwrapKickChannelPayload(data);
@@ -5396,8 +5411,7 @@ async function fetchCurrentKickChannelInfo(owner) {
         });
         return mergeKickChannelInfo(channel, null, preferredSlug);
     }
-    const cached = getKickStreamInfoCacheForSlug(preferredSlug);
-    return cached ? mergeKickChannelInfo(null, cached, preferredSlug) : null;
+    return cachedKickChannel(preferredSlug);
 }
 
 async function refreshKickStreamInfo(expectedId) {
@@ -5414,7 +5428,7 @@ async function refreshKickStreamInfo(expectedId) {
         throw new Error('Unable to load current Kick channel information.');
     }
     updateKickStreamEditorFields(channel, owner.id ? owner : null);
-    log('Loaded current Kick stream title/category.', 'info');
+    log('Refreshed Kick stream details.', 'info');
     return channel;
 }
 
