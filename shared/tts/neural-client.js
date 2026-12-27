@@ -133,7 +133,7 @@
     // Stretch by the pitch ratio first, then resample back to the requested duration.
     // A short windowed sinc filters out high frequencies that would alias when pitching up.
     function shiftPitch(samples, rate, semitones) {
-        if (!semitones || samples.length < 64) return samples;
+        if (!Number.isFinite(semitones) || !semitones || Math.abs(semitones) > 12 || samples.length < 64) return samples;
         const ratio = Math.pow(2, semitones / 12);
         const input = stretchSpeech(samples, rate, 1 / ratio, true);
         const output = new Float32Array(samples.length);
@@ -147,7 +147,8 @@
                 const x = k - half + 1 - phase / phases;
                 const angle = Math.PI * x * cutoff;
                 const sinc = angle ? Math.sin(angle) / angle : 1;
-                sum += weights[offset + k] = sinc * (1 + Math.cos(Math.PI * x / half));
+                weights[offset + k] = sinc * (1 + Math.cos(Math.PI * x / half));
+                sum += weights[offset + k];
             }
             for (let k = 0; k < taps; k++) weights[offset + k] /= sum;
         }
@@ -158,6 +159,8 @@
             let value = 0;
             const end = Math.min(taps, input.length - start);
             for (let k = Math.max(0, -start); k < end; k++) value += input[start + k] * weights[offset + k];
+            for (let k = 0; k < -start; k++) value += input[0] * weights[offset + k];
+            for (let k = end; k < taps; k++) value += input[input.length - 1] * weights[offset + k];
             output[i] = Math.max(-1, Math.min(1, value));
         }
         return output;
@@ -667,5 +670,5 @@
         return notice;
     }
 
-    global.SSNNeuralTTS = { Client, shiftBlob, clearPhrases, supertonicAccepted, supertonicNotice };
+    global.SSNNeuralTTS = { Client, shiftPitch, shiftBlob, clearPhrases, supertonicAccepted, supertonicNotice };
 })(window);

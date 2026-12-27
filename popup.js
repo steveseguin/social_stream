@@ -23,6 +23,20 @@ function setupCompactTtsVoices() {
         if (!anchor) return;
         const live = document.getElementById('ttsLive' + suffix);
         if (live) {
+            const pitch = document.createElement('div');
+            pitch.id = 'ttsPitchOption' + suffix;
+            pitch.className = 'popup-range-field popup-range-standalone hidden';
+            pitch.setAttribute('data-search-row', '');
+            pitch.dataset.keywords = 'voice pitch shift semitones octave higher lower';
+            pitch.innerHTML = `
+                <label for="ttsPitch${suffix}" data-translate="tts-pitch-shift">Pitch shift (semitones)</label>
+                <div class="popup-range-track">
+                    <input id="ttsPitch${suffix}" type="range" min="-12" max="12" step="1" value="0"
+                        data-numbersetting${suffix}="ttspitch" data-range-display="ttsPitchValue${suffix}" data-range-format="signed">
+                    <div class="popup-range-labels" aria-hidden="true"><span dir="ltr">-12</span><span class="popup-range-normal">0</span><span dir="ltr">+12</span></div>
+                </div>
+                <output class="range-value" dir="ltr" aria-hidden="true" id="ttsPitchValue${suffix}" for="ttsPitch${suffix}">0</output>`;
+            live.before(pitch);
             const advanced = document.createElement('details');
             advanced.id = 'ttsAdvanced' + suffix;
             const summary = document.createElement('summary');
@@ -127,6 +141,14 @@ async function showSupertonicTerms(suffix) {
     select.after(notice);
 }
 
+function supportsTtsPlaybackOptions(provider) {
+    return !!window.SSNCompactVoices?.[provider] || ['kokoro', 'piper', 'espeak', 'kitten', 'edge'].includes(provider);
+}
+
+function supportsTtsPitchShift(provider) {
+    return provider === 'speechify' || supportsTtsPlaybackOptions(provider);
+}
+
 function showCompactTtsVoices(provider, suffix) {
     const guide = document.querySelector('#ttsProvider' + suffix + 'Help a[href*="local-tts.html"]');
     if (guide) guide.hash = provider === 'supertonic' ? 'supertonic' : 'compare';
@@ -135,7 +157,8 @@ function showCompactTtsVoices(provider, suffix) {
     const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
         (provider === 'piper' && !!window.SSNPiperVoices?.[document.getElementById('piperVoiceSelect' + suffix)?.value]) ||
         (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
-    const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
+    const queue = supportsTtsPlaybackOptions(provider);
+    document.getElementById('ttsPitchOption' + suffix)?.classList.toggle('hidden', !supportsTtsPitchShift(provider));
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
     document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
     document.getElementById('ttsAdvanced' + suffix)?.classList.toggle('hidden', !worker);
@@ -1408,7 +1431,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var allParamValues = checkboxes.map(function(element) {
 		return element.dataset[paramType];
 	});
-	var linkOwnedNumberKeys = {};
+	var linkOwnedNumberKeys = { ttspitch: true };
 	allParamValues.forEach(function(value) {
 		var rawKey = String(value || "").split("=")[0];
 		linkOwnedNumberKeys[normalizeParamKey(rawKey)] = true;
@@ -5427,10 +5450,10 @@ function setupPageLinks(baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttspitch', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
-    'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
+    'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlepitch', 'googlelang',
     'geminikey', 'geminimodel', 'voicegemini', 'geminilang', 'geministyle', 'geminiprompt',
     'fishkey', 'voicefish', 'fishmodel', 'fishspeed', 'fishendpoint',
     'speechifykey', 'speechifyvoice', 'voicespeechify', 'speechifymodel', 'speechifylang', 'speechifyspeed',
@@ -5877,6 +5900,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
     .flatMap(provider => providerParams[provider]);
 	
   if (!(window.ninjafy || window.electronApi)) paramsToRemove.push("ttshost");
+  if (url.includes('ttspitch=') && !supportsTtsPitchShift(selectedProvider)) paramsToRemove.push('ttspitch');
   if (selectedProvider=="system"){
 	  paramsToRemove.push("ttsprovider");
   }
@@ -9417,8 +9441,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
                 handleTTSProviderVisibility(ele.value);
             }
             // A refresh before ttsprovider is in the link removes the selected voice as inactive.
-            refreshVoice = !!window.SSNCompactVoices?.[ele.value] ||
-                ['supertonic', 'piper', 'espeak', 'kokoro', 'kitten', 'edge'].includes(ele.value);
+            refreshVoice = supportsTtsPitchShift(ele.value) || ele.value === 'google' || ele.value === 'supertonic';
             if (!refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
@@ -9465,6 +9488,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     }
     
     if (refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
+    if (refreshVoice && supportsTtsPitchShift(ele.value)) {
+        const pitch = document.getElementById('ttsPitch' + (paramNum === '1' ? '' : paramNum));
+        if (pitch && pitch.value !== '0') updateSettings(pitch, false);
+    }
     if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
         const suffix = paramNum === '1' ? '' : paramNum;
         for (const key of ['Adaptive', 'Expressive']) {
@@ -9936,7 +9963,9 @@ function updateRangeDisplay(ele) {
     }
 
     let formattedValue;
-    if (suffix === '%') {
+    if (ele.dataset.rangeFormat === 'signed') {
+        formattedValue = (rawValue > 0 ? '+' : '') + rawValue;
+    } else if (suffix === '%') {
         formattedValue = `${Math.round(rawValue)}${suffix}`;
     } else {
         formattedValue = rawValue.toFixed(2);
@@ -10045,7 +10074,7 @@ function handleNumberSetting(ele, sync) {
         }
 
         // These standalone controls have no enable checkbox.
-        const isStandaloneNumber = (targetId === 'scoreboard' && settingValue === 'maxusers') ||
+        const isStandaloneNumber = settingValue === 'ttspitch' || (targetId === 'scoreboard' && settingValue === 'maxusers') ||
             (targetId === 'leaderboard' && (settingValue === 'updateinterval' || settingValue === 'rotateinterval'));
         if (isStandaloneNumber || (checkbox && checkbox.checked)) {
             const targetElement = document.getElementById(targetId);
@@ -10055,7 +10084,9 @@ function handleNumberSetting(ele, sync) {
             if (settingValue === 'chromaalpha') {
                 valueForParam = formatChromaValueFromPercent(valueForParam);
             }
-            targetElement.raw = updateURL(`${effectiveKey}=${encodeURIComponent(valueForParam)}`, targetElement.raw);
+            if (settingValue !== 'ttspitch' || valueForParam !== '0') {
+                targetElement.raw = updateURL(`${effectiveKey}=${encodeURIComponent(valueForParam)}`, targetElement.raw);
+            }
         }
         
         if (ele.type === 'range') {
@@ -12949,6 +12980,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             },
 
             lowLatency: !!getParam('ttslowlatency'),
+            pitchShift: supportsTtsPitchShift(provider) ? getNumber('ttspitch', 0) : 0,
             compact: provider === 'supertonic' ? {
                 voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
                 device: getOption('supertonicdevice', 'auto'), stream: true, expressive: !!getParam('ttsexpressive')
@@ -13239,6 +13271,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }
     },
     
+    async shiftPreview(blob, semitones) {
+        if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+        return window.SSNNeuralTTS.shiftBlob(blob, semitones);
+    },
+
     async neuralTTS(text, settings, section = "") {
         const token = {};
         this.neuralTest = token;
@@ -13259,6 +13296,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 // Reuse the same Supertonic worker when previewing panels with different warmup settings.
                 threads: settings.lowLatency || settings.service === 'supertonic' ? 4 : 1
             }, {
+                pitchShift: settings.pitchShift,
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
                 onStart: () => {
                     if (this.neuralTest !== token || firstAudio !== undefined) return;
@@ -13405,9 +13443,12 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const result = await bridge.edgeTts(text, settings.edge);
             if (this.cancelRequested || this.audioFetchToken !== token) return;
             const bytes = Uint8Array.from(atob(result.audio), c => c.charCodeAt(0));
+            let blob = new Blob([bytes], { type: "audio/mpeg" });
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
+            if (this.cancelRequested || this.audioFetchToken !== token) return;
             const audio = document.createElement("audio");
             this.activeAudioElement = audio;
-            this.activeAudioUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+            this.activeAudioUrl = URL.createObjectURL(blob);
             audio.src = this.activeAudioUrl;
             audio.volume = Math.max(0, Math.min(1, settings.volume));
             audio.onended = () => { this.showFeedback("Audio played here. Check OBS playback separately.", "success", section); this.finishedAudio(section); };
@@ -13445,7 +13486,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     }
 					
 					// Create blob from buffer
-					const audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
+					let audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
+                    if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
+                    if (!current()) return;
 					
 					// Play the audio
 					const audioElement = document.createElement("audio");
@@ -13508,7 +13551,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 }
 				if (!audio) throw new Error("Kokoro returned no audio.");
 				
-				const audioBlob = audio.toBlob();
+                let audioBlob = audio.toBlob();
+                if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
+                if (!current()) return;
                 if (this.activeAudioUrl) {
                     try {
                         URL.revokeObjectURL(this.activeAudioUrl);
@@ -13556,12 +13601,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const wav = await this.espeakPreview.speak(text, {
                 voice: fallbackLanguage || settings.espeak.voice,
                 speed: fallbackLanguage ? Math.max(80, Math.min(450, 140 * (Number(settings.system.rate) || 1))) : settings.espeak.speed,
-                pitch: fallbackLanguage ? Math.max(0, Math.min(99, 50 * (Number(settings.system.pitch) || 1))) : 50, amplitude: 100
+                pitch: fallbackLanguage ? Math.max(0, Math.min(99, 50 * settings.system.pitch)) : 50, amplitude: 100
             });
+            if (this.audioFetchToken !== token) return;
+            let blob = new Blob([wav], {type: 'audio/wav'});
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
             if (this.audioFetchToken !== token) return;
             const audio = document.createElement('audio');
             this.activeAudioElement = audio;
-            this.activeAudioUrl = URL.createObjectURL(new Blob([wav], {type: 'audio/wav'}));
+            this.activeAudioUrl = URL.createObjectURL(blob);
             audio.src = this.activeAudioUrl;
             audio.volume = Math.max(0, Math.min(1, Number(settings.volume) || 0));
             audio.onended = () => {
@@ -13633,7 +13681,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (this.localPiperTest !== token) return;
             this.setTestRunning(section, true, "Generating...");
             this.showFeedback('Generating Piper preview...', 'info', section, 0);
-            const blob = await instance.synthesize(text, settings.piper?.speed || 1.0);
+            let blob = await instance.synthesize(text, settings.piper?.speed || 1.0);
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
             if (this.localPiperTest !== token) return;
             const audio = document.createElement('audio');
             this.activeAudioElement = audio;
@@ -13709,12 +13758,13 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (this.audioFetchToken !== token) return;
             
             // Generate speech with selected voice and speed
-            const audioBlob = await window.kittenTtsInstance.generateSpeech(
+            let audioBlob = await window.kittenTtsInstance.generateSpeech(
                 text, 
                 settings.kitten.voice || 'expr-voice-4-f',
                 settings.kitten.speed || 1.0
             );
             
+            if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
             if (this.audioFetchToken !== token) return;
 
             // Play audio
@@ -13763,6 +13813,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 
         if (/-Chirp3-HD-/i.test(voiceName || "")) {
             data.audioConfig.speakingRate = Math.max(0.25, Math.min(2, Number(settings.google.rate) || 1));
+            const pitch = settings.google.pitch;
+            if (Number.isFinite(pitch) && pitch) {
+                const signed = (pitch > 0 ? '+' : '') + pitch;
+                data.input = { ssml: '<speak><prosody pitch="' + signed + 'st">' + escapeHtml(text) + '</prosody></speak>' };
+            }
         } else {
             data.audioConfig.speakingRate = settings.google.rate;
             data.audioConfig.pitch = settings.google.pitch;
@@ -14055,7 +14110,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         const rate = Math.round((speed - 1) * 100);
         const escapedText = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
             .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%">' + escapedText + '</prosody></speak>';
+        const percent = Math.round((Math.pow(2, (settings.pitchShift || 0) / 12) - 1) * 100);
+        const pitch = percent ? ' pitch="' + (percent > 0 ? '+' : '') + percent + '%"' : '';
+        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%"' + pitch + '>' + escapedText + '</prosody></speak>';
         
         const data = {
             input: input,

@@ -474,7 +474,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `googleaudioprofile` | Audio Profile | ai / optionparam10, param10 / chatbot • dock / optionparam1, param1 / dock |
 | `googlefont` | Specify a Google Font name | credits / textparam13 / credits • dock / textparam1 / dock • eventsdashboard / textparam17 / eventsdashboard • hypemeter / textparam4 / hypemeter • overlay / textparam2 / overlay • scoreboard / textparam21 / scoreboard • ticker / textparam6 / ticker • waitlist / textparam5 / waitlist • wordcloud / textparam7 / wordcloud |
 | `googlelang` |  | ai / optionparam10, param10 / chatbot • dock / optionparam1, param1 / dock • flowactions / optionparam18, param18 / flowactions |
-| `googlepitch` | Pitch | ai / numbersetting • ai / param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions |
+| `googlepitch` | Pitch (semitones) | ai / numbersetting10, param10 / chatbot • dock / numbersetting, param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |
 | `googlerate` | Speaking rate | ai / numbersetting • ai / param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions |
 | `groqApiKey` | Groq API Key | ai / textsetting |
 | `groqmodel` | Groq Model to use | ai / textsetting |
@@ -1168,6 +1168,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsnewmembers` | Enable text-to-speech for new members only | overlay / param2 / overlay |
 | `ttsProvider` |  | ai / optionsetting10 / chatbot • dock / optionsetting • flowactions / optionsetting18 / flowactions • overlay / optionsetting2 / overlay |
 | `ttspronounce` | Pronunciation | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
+| `ttspitch` | Pitch shift (semitones) | ai / numbersetting10 / chatbot • dock / numbersetting / dock • flowactions / numbersetting18 / flowactions • overlay / numbersetting2 / overlay |
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssavephrases` | Save greetings | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |

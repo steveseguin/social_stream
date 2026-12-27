@@ -2438,6 +2438,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
           { "key": "nanoedgevoice", "displayName": "nanoedgevoice", "aliases": ["nanoedgevoice"], "values": "voice ID", "description": "Nano Edge Standalone voice, such as af_heart with ttsprovider=nanoedge." },
           { "key": "kalevoice", "displayName": "kalevoice", "aliases": ["kalevoice"], "values": "voice ID", "description": "Kale Nano voice, such as kenzie with ttsprovider=kale." },
           { "key": "ttslowlatency", "displayName": "Low latency", "aliases": ["ttslowlatency"], "values": "flag", "description": "Preload local neural speech and play audio as it becomes available." },
+          { "key": "ttspitch", "displayName": "Pitch shift", "aliases": ["ttspitch"], "values": "-12 to +12", "description": "Shift local voices, Edge Natural and Speechify in semitones. Default is 0. A non-default espeakpitch or edgepitch takes priority for that voice." },
           { "key": "ttscatchup", "displayName": "Catch up", "aliases": ["ttscatchup"], "values": "flag", "description": "Speed up automatic chat by up to 15% while messages wait." },
           { "key": "ttshost", "displayName": "Generate in SSApp", "aliases": ["ttshost"], "values": "flag", "description": "Use the local neural model enabled in the desktop app for this session." },
           { "key": "ttslearnphrases", "displayName": "Learn phrases", "aliases": ["ttslearnphrases"], "values": "flag", "description": "Save short repeated chat audio locally for reuse for up to 7 days." },
@@ -2580,7 +2581,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "googlepitch"
             ],
             "values": "float",
-            "description": "Google TTS pitch adjustment"
+            "description": "Google Cloud pitch in semitones, including Chirp 3 HD. Default is 0."
           },
           {
             "key": "googleaudioprofile",

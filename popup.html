@@ -4032,12 +4032,12 @@ details.wrapper[open] > .collapsible-text {
 							</div>
 							<div>
 								<label class="switch">
-									<input type="checkbox" data-param1="googlepitch" />
+									<input type="checkbox" data-param1="googlepitch" aria-labelledby="googlePitchLabel" />
 									<span class="slider round"></span>
 								</label>
-								<span data-translate="google-pitch">
-									🎵 Pitch
-									<input type="number" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting="googlepitch" />
+								<span data-translate="google-pitch" id="googlePitchLabel">
+									🎵 Pitch (semitones)
+									<input type="number" dir="ltr" aria-labelledby="googlePitchLabel" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting="googlepitch" />
 								</span>
 							</div>
 							<div>
@@ -6516,6 +6516,16 @@ details.wrapper[open] > .collapsible-text {
 							<div class="textInputContainer" style="width: 95%;">
 								<input type="text" id="googleVoiceName2" class="textInput instant" autocomplete="off" placeholder="e.g., en-GB-Standard-A" data-textparam2="voicegoogle" />
 								<label for="googleVoiceName2"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="google-voice-name">Google Voice Name</span></label>
+							</div>
+							<div>
+								<label class="switch">
+									<input type="checkbox" data-param2="googlepitch" aria-labelledby="googlePitchLabel2" />
+									<span class="slider round"></span>
+								</label>
+								<span data-translate="google-pitch" id="googlePitchLabel2">
+									🎵 Pitch (semitones)
+									<input type="number" dir="ltr" aria-labelledby="googlePitchLabel2" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting2="googlepitch" />
+								</span>
 							</div>
 						</div>
 
@@ -11654,12 +11664,12 @@ details.wrapper[open] > .collapsible-text {
 							</div>
 							<div>
 								<label class="switch">
-									<input type="checkbox" data-param10="googlepitch" />
+									<input type="checkbox" data-param10="googlepitch" aria-labelledby="googlePitchLabel10" />
 									<span class="slider round"></span>
 								</label>
-								<span data-translate="google-pitch">
-									🎵 Pitch
-									<input type="number" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting="googlepitch" />
+								<span data-translate="google-pitch" id="googlePitchLabel10">
+									🎵 Pitch (semitones)
+									<input type="number" dir="ltr" aria-labelledby="googlePitchLabel10" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting10="googlepitch" />
 								</span>
 							</div>
 							<div>
@@ -15068,12 +15078,12 @@ details.wrapper[open] > .collapsible-text {
                             </div>
                             <div>
                                 <label class="switch">
-                                    <input type="checkbox" data-param18="googlepitch" />
+                                    <input type="checkbox" data-param18="googlepitch" aria-labelledby="googlePitchLabel18" />
                                     <span class="slider round"></span>
                                 </label>
-                                <span data-translate="google-pitch">
-                                    🎵 Pitch
-                                    <input type="number" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting18="googlepitch" />
+                                <span data-translate="google-pitch" id="googlePitchLabel18">
+                                    🎵 Pitch (semitones)
+                                    <input type="number" dir="ltr" aria-labelledby="googlePitchLabel18" style="max-width: calc(6ch + 34px);" step="0.1" max="20" min="-20" value="0" size="5" data-numbersetting18="googlepitch" />
                                 </span>
                             </div>
                         </div>

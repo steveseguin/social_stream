@@ -288,6 +288,7 @@ body .donationThresholdControls > input[type="number"] { width:90px; }
 
 /* Related sliders sit below their toggle and retain the shared range styling. */
 .popup-range-field { margin:6px 0 8px 40px; }
+.popup-range-field.popup-range-standalone { margin-left:0; }
 .popup-range-field > label, .popup-range-field > small { display:block; margin:4px 0; }
 body .options .popup-range-field input[type="range"] { width:150px; max-width:calc(100% - 64px); margin-left:0; }
 .popup-range-track { display:inline-block; width:260px; max-width:calc(100% - 54px); vertical-align:top; }
