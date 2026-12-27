@@ -188,6 +188,7 @@
 	}
 
 	async function startAuth(options) {
+		if (localStorage.getItem("youtubePolicyAccepted") !== "1") return null;
 		options = options || {};
 		var bridge = getBridge();
 		var accessLevel = normalizeAccessLevel(options.accessLevel || new URLSearchParams(location.search).get("access") || "readonly");
@@ -270,6 +271,7 @@
 		var signIn = getEl("youtube-auth-signin");
 		if (signIn) {
 			signIn.onclick = function () {
+				localStorage.setItem("youtubePolicyAccepted", "1");
 				startAuth().catch(function (error) {
 					console.error("YouTube auth failed:", error);
 					setStatus(error && error.message ? error.message : "YouTube sign-in failed.", "error");

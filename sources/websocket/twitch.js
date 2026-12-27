@@ -1,9 +1,8 @@
-const TWITCH_CORE_EXTENSION_PATH = 'providers/twitch/chatClient.js';
-const TWITCH_CORE_RELATIVE_PATH = '../../providers/twitch/chatClient.js';
-const SCRIPT_LOADER_EXTENSION_PATH = 'shared/utils/scriptLoader.js';
-const SCRIPT_LOADER_RELATIVE_PATH = '../../shared/utils/scriptLoader.js';
-const TWITCH_EMOTE_UTILS_EXTENSION_PATH = 'shared/utils/twitchEmotes.js';
-const TWITCH_EMOTE_UTILS_RELATIVE_PATH = '../../shared/utils/twitchEmotes.js';
+// SSApp provides a placeholder getURL. Browser extensions must use their own
+// package even when the Twitch page is hosted on socialstream.ninja.
+const twitchRuntime = typeof chrome !== 'undefined' && typeof chrome.runtime?.getURL === 'function'
+  ? chrome.runtime : null;
+const usePackagedTwitchAssets = twitchRuntime && !twitchRuntime.getURL('').startsWith('electron-inject:');
 
 let createTwitchChatClient;
 let createTmiClientFactory;
@@ -14,42 +13,22 @@ let renderTwitchNativeEmotes;
 let parseTwitchEmotes;
 let stringifyTwitchEmotes;
 
-async function importWithFallback(extensionPath, relativePath) {
-  if (
-    typeof chrome !== 'undefined' &&
-    chrome?.runtime &&
-    typeof chrome.runtime.getURL === 'function'
-  ) {
-    try {
-      const specifier = chrome.runtime.getURL(extensionPath);
-      return await import(specifier);
-    } catch (error) {
-      console.warn(`Failed to import ${extensionPath} via chrome.runtime.getURL`, error);
-    }
-  }
-  return import(relativePath);
+function importTwitchModule(path) {
+  return import(usePackagedTwitchAssets ? twitchRuntime.getURL(path) : '../../' + path);
 }
 
 const modulesReady = (async () => {
-  const twitchModule = await importWithFallback(
-    TWITCH_CORE_EXTENSION_PATH,
-    TWITCH_CORE_RELATIVE_PATH
-  );
-  const utilsModule = await importWithFallback(
-    SCRIPT_LOADER_EXTENSION_PATH,
-    SCRIPT_LOADER_RELATIVE_PATH
-  );
-  const twitchEmoteModule = await importWithFallback(
-    TWITCH_EMOTE_UTILS_EXTENSION_PATH,
-    TWITCH_EMOTE_UTILS_RELATIVE_PATH
-  );
+  const twitchModule = await importTwitchModule('providers/twitch/chatClient.js');
+  if (!usePackagedTwitchAssets) {
+    ({ loadScriptSequential } = await importTwitchModule('shared/utils/scriptLoader.js'));
+  }
+  const twitchEmoteModule = await importTwitchModule('shared/utils/twitchEmotes.js');
   ({
     createTwitchChatClient,
     createTmiClientFactory,
     TWITCH_CHAT_EVENTS,
     TWITCH_CHAT_STATUS
   } = twitchModule);
-  ({ loadScriptSequential } = utilsModule);
   ({
     renderTwitchNativeEmotes,
     parseTwitchEmotes,
@@ -60,19 +39,6 @@ const modulesReady = (async () => {
 modulesReady.catch((error) => {
   console.error('Failed to load Twitch shared modules', error);
 });
-
-const TMI_MODULE_EXTENSION_PATH = 'shared/vendor/tmi.module.js';
-const TMI_MODULE_RELATIVE_PATH = '../../shared/vendor/tmi.module.js';
-const TMI_SCRIPT_EXTENSION_PATH = 'shared/vendor/tmi.js';
-const TMI_SCRIPT_RELATIVE_PATH = '../../shared/vendor/tmi.js';
-
-function isExtensionRuntime() {
-  return (
-    typeof chrome !== 'undefined' &&
-    !!chrome?.runtime &&
-    typeof chrome.runtime.getURL === 'function'
-  );
-}
 
 function resolveAssetUrl(path) {
   if (!path) {
@@ -110,52 +76,11 @@ function clearGlobalTmi() {
   }
 }
 
-function resolveTmiModuleSpecifiers() {
-  const specifiers = [];
-  if (isExtensionRuntime()) {
-    try {
-      specifiers.push(chrome.runtime.getURL(TMI_MODULE_EXTENSION_PATH));
-    } catch (error) {
-      console.warn('Failed to resolve tmi module via chrome.runtime.getURL', error);
-    }
-  }
-  if (!isExtensionRuntime() || shouldUseDocumentRelativeSharedAssets()) {
-    const resolvedRelative = resolveAssetUrl(TMI_MODULE_RELATIVE_PATH);
-    if (resolvedRelative && resolvedRelative !== TMI_MODULE_RELATIVE_PATH) {
-      specifiers.push(resolvedRelative);
-    }
-    specifiers.push(TMI_MODULE_RELATIVE_PATH);
-  }
-  return Array.from(
-    specifiers.filter(Boolean).reduce((set, entry) => {
-      set.add(entry);
-      return set;
-    }, new Set())
-  );
-}
-
-function resolveTmiScriptSources() {
-  const sources = [];
-  if (isExtensionRuntime()) {
-    try {
-      sources.push(chrome.runtime.getURL(TMI_SCRIPT_EXTENSION_PATH));
-    } catch (error) {
-      console.warn('Failed to resolve tmi.js via chrome.runtime.getURL', error);
-    }
-  }
-  if (!isExtensionRuntime() || shouldUseDocumentRelativeSharedAssets()) {
-    sources.push(TMI_SCRIPT_RELATIVE_PATH);
-    const resolvedRelative = resolveAssetUrl(TMI_SCRIPT_RELATIVE_PATH);
-    if (resolvedRelative && resolvedRelative !== TMI_SCRIPT_RELATIVE_PATH) {
-      sources.push(resolvedRelative);
-    }
-  }
-  return Array.from(
-    sources.filter(Boolean).reduce((set, entry) => {
-      set.add(entry);
-      return set;
-    }, new Set())
-  );
+function resolveTmiSources(path) {
+  if (usePackagedTwitchAssets) return [twitchRuntime.getURL(path)];
+  if (twitchRuntime && !shouldUseDocumentRelativeSharedAssets()) return [];
+  const relative = '../../' + path;
+  return Array.from(new Set([resolveAssetUrl(relative), relative]));
 }
 
 function fallbackStringifyParsedEmotes(parsed) {
@@ -263,8 +188,8 @@ async function tryLoadTmiViaModule() {
   return null;
 }
 
-const TMI_MODULE_SPECIFIERS = resolveTmiModuleSpecifiers();
-const TMI_SCRIPT_SOURCES = resolveTmiScriptSources();
+const TMI_MODULE_SPECIFIERS = resolveTmiSources('shared/vendor/tmi.module.js');
+const TMI_SCRIPT_SOURCES = usePackagedTwitchAssets ? [] : resolveTmiSources('shared/vendor/tmi.js');
 
 let tmiLoaderPromise = null;
 let chatClient = null;
@@ -1803,6 +1728,18 @@ let badges = null;
 					const moduleLibrary = await tryLoadTmiViaModule();
 					if (moduleLibrary?.Client) {
 						return moduleLibrary;
+					}
+					if (usePackagedTwitchAssets) {
+						// A script tag runs in the page, outside the extension's isolated world.
+						return new Promise((resolve, reject) => {
+							twitchRuntime.sendMessage({ type: 'loadTwitchChatLibrary' }, loaded => {
+								if (twitchRuntime.lastError || !loaded || !globalThis.tmi?.Client) {
+									reject(new Error('Unable to load the bundled Twitch chat library.'));
+								} else {
+									resolve(globalThis.tmi);
+								}
+							});
+						});
 					}
 					let lastError = null;
 					for (const source of TMI_SCRIPT_SOURCES) {

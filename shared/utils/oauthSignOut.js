@@ -134,6 +134,12 @@
 			signOut(true);
 			title.textContent = clearSaved ? "Saved sign-in cleared" : "Signed out here";
 			detail.textContent = "Requesting revocation...";
+			// Lite supplies its own session and has no local message database.
+			if (platform === "YouTube" && readSession === youtubeSession) {
+				const historyHelp = document.createElement("p");
+				historyHelp.textContent = 'Saved chat stays on this device. To clear it for all sources, choose "Switch to full mode" if shown, then go to Settings > Chat history & storage > local message database > Delete All History.';
+				close.before(historyHelp);
+			}
 			const sent = await request;
 			if (platform === "YouTube") {
 				detail.textContent = sent ? "Request sent." : "Could not send the request.";

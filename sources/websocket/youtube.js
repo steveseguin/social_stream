@@ -78,7 +78,11 @@
     // 1) Initial sign-in check
     function initialCheck(){
       try {
-        notifyYouTubeSigninRequired();
+        if (document.querySelector('.auth.resume-youtube')) {
+          __ssNotifyApp('signin_required', 'Review the YouTube sign-in terms to continue');
+        } else {
+          notifyYouTubeSigninRequired();
+        }
       } catch(_){}
     }
 

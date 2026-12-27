@@ -102,12 +102,16 @@ window.HistoryActions = (function () {
     // One key per room in the extension's existing local area. The Web Lock
     // serializes a read/modify/write across windows, including deletes.
     async function extensionNotes() {
-        const { streamID } = await chrome.storage.sync.get(['streamID']);
+        async function activeRoom() {
+            const device = globalThis.SSNStoreSession && await SSNStoreSession.getDevice();
+            return device || chrome.storage.sync.get(['streamID']);
+        }
+        const { streamID } = await activeRoom();
         if (!streamID || !navigator.locks) return null;
         const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(streamID));
         const area = 'historyNotes.' + Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
         return request => navigator.locks.request(area, async () => {
-            const current = await chrome.storage.sync.get(['streamID']);
+            const current = await activeRoom();
             if (current.streamID !== streamID) return { closed: true };
             if (request.op === 'check') return { ok: true };
             const notes = (await chrome.storage.local.get([area]))[area] || {};

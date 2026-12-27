@@ -756,7 +756,8 @@ function persistSession({ streamId = null, state = null } = {}) {
 			payload.state = state;
 		}
 		if (Object.keys(payload).length) {
-			chrome.storage.sync.set(payload);
+			if (globalThis.SSNStoreSession?.deviceOnly) SSNStoreSession.persistDevice(payload);
+			else chrome.storage.sync.set(payload);
 			chrome.runtime.lastError;
 		}
 	}
@@ -1705,6 +1706,8 @@ function validateRoomId(roomId) {
 }
 var relaytargets = false;
 var loadedFirst = false;
+let storeSessionLocked = false;
+if (globalThis.SSNStoreSession) SSNStoreSession.watch();
 const SETTINGS_OBJECT_FIELD_PATTERN = /^(?:setting|both|param\d+|textparam\d+|numbersetting\d*|optionparam\d+|textsetting|optionsetting(?:2|10)?|json)$/;
 const SETTINGS_OBJECT_TOGGLE_PATTERN = /^(?:setting|both|param\d+)$/;
 const TEMP_VIEWER_COUNT_TTL = 70 * 60 * 1000;
@@ -1903,7 +1906,7 @@ function loadSettings(item, resave = false) {
 			password = item.password;
 
 			reloadNeeded = true;
-			chrome.storage.sync.set({ password });
+			if (!globalThis.SSNStoreSession) chrome.storage.sync.set({ password });
 			chrome.runtime.lastError;
 		}
 	}
@@ -3979,6 +3982,11 @@ async function resetSettings(item = false) {
 		if (!storedItem) {
 			storedItem = {};
 		}
+		if (globalThis.SSNStoreSession) storedItem.password = password;
+		if (globalThis.SSNStoreSession?.deviceOnly) {
+			storedItem.streamID = streamID;
+			storedItem.state = isExtensionOn;
+		}
 		storedItem.settings = {};
 
 		// Clear the global settings object
@@ -4011,9 +4019,9 @@ async function exportSettings() {
 		if (chrome.runtime.lastError) {
 			throw new Error(chrome.runtime.lastError.message);
 		}
-		if (!("streamID" in item)) item.streamID = streamID;
-		if (!("password" in item)) item.password = password;
-		if (!("state" in item)) item.state = isExtensionOn;
+		if (globalThis.SSNStoreSession?.deviceOnly || !("streamID" in item)) item.streamID = streamID;
+		if (globalThis.SSNStoreSession || !("password" in item)) item.password = password;
+		if (globalThis.SSNStoreSession?.deviceOnly || !("state" in item)) item.state = isExtensionOn;
 		item.settings = settings;
 		const backupName = "social-stream-settings-" + new Date().toISOString().slice(0, 10) + ".data";
 		const opts = isSSAPP ? {
@@ -4115,6 +4123,7 @@ async function importSettings(item = false) {
 		if (isSSAPP) {
 			await new Promise(resolve => chrome.storage.local.set({ settings: imported.settings, allowEmptySettings: true }, resolve));
 		}
+		if (globalThis.SSNStoreSession && "password" in imported) await SSNStoreSession.save(imported.password);
 		loadSettings(imported, true);
 		messagePopup({ settingsImported: true });
 	} catch (e) {
@@ -4339,7 +4348,9 @@ function updateExtensionState(sync = true) {
 		}
 	}
 
-	if (sync) {
+	if (sync && globalThis.SSNStoreSession?.deviceOnly) {
+		SSNStoreSession.persistDevice({ state: isExtensionOn });
+	} else if (sync) {
 		chrome.storage.sync.set({
 			state: isExtensionOn
 		});
@@ -6458,6 +6469,21 @@ globalThis.SSNChatRetention?.onListChange?.(() => {
 });
 
 async function handleRuntimeMessage(request, sender, sendResponseReal) {
+	if (globalThis.SSNStoreSession) {
+		const payload = request?.type === "toBackground" ? request.data : request;
+		if (payload?.cmd === "resumeStoreSession") {
+			if (storeSessionLocked) {
+				backgroundInitializationStarted = false;
+				await initializeBackgroundSettings();
+			}
+			sendResponseReal({ sessionLocked: storeSessionLocked });
+			return;
+		}
+		if (storeSessionLocked) {
+			sendResponseReal({ state: false, sessionLocked: true });
+			return;
+		}
+	}
  if (request && request.cmd === "applyChatPreset") {
     const allowed = !isSSAPP && sender && sender.id === chrome.runtime.id && sender.frameId === 0 &&
         /^https:\/\/(?:beta\.)?socialstream\.ninja\/(?:beta\/)?(?:[a-z-]+\/)?docs\/overlay-gallery\.html(?:[?#]|$)/.test(sender.url);
@@ -6493,6 +6519,10 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 	if (!loadedFirst) {
 		for (var i = 0; i < 100; i++) {
 			await sleep(100);
+			if (storeSessionLocked) {
+				sendResponseReal({ state: false, sessionLocked: true });
+				return;
+			}
 			if (loadedFirst) {
 				break;
 			}
@@ -8255,6 +8285,21 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			updateReplaySpeed(request.sessionId, request.speed);
 			sendResponse({ success: true, state: isExtensionOn });
 		} else if (request.cmd && request.cmd === "sidUpdated") {
+			if (globalThis.SSNStoreSession && "password" in request && request.password !== password) {
+				if (request.streamID && !validateRoomId(request.streamID)) {
+					sendResponse({ error: "Invalid session ID." });
+					return;
+				}
+				try {
+					if (await SSNStoreSession.save(request.password, request.optionsRevision) === false) {
+						sendResponse({ sessionChanged: true });
+						return;
+					}
+				} catch (_) {
+					sendResponse({ error: "Couldn't save the session password." });
+					return;
+				}
+			}
 			const previousRelaySession = streamID;
 			const previousCohostCapabilityScope = String(streamID || "") + "\n" + String(password || "");
 			if (request.streamID) {
@@ -8305,7 +8350,11 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				openAIRealtimeCohostCapabilityPromise = null;
 				openAIRealtimeCohostCapabilityMustRotate = true;
 			}
-			persistSession({ streamId: streamID, state: isExtensionOn });
+			if (globalThis.SSNStoreSession && "optionsRevision" in request) {
+				if (request.streamID) persistSession({ streamId: streamID });
+			} else {
+				persistSession({ streamId: streamID, state: isExtensionOn });
+			}
 			if (previousRelaySession !== streamID) {
 				resetDockBlockState();
 				// Each relay socket joins its room once. Recreate both enabled routes
@@ -8666,6 +8715,8 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 }
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponseReal) {
+	if (globalThis.SSNStoreSession && request?.type === "storeGallerySession") return false;
+	if (request?.type === "loadTwitchChatLibrary") return false; // The extension worker replies.
 	if (request?.cmd === "streamInfo") {
 		const allowed = sender?.id === chrome.runtime.id && sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("stream-info.html");
 		if (!allowed || !window.SSNStreamInfo) return false;
@@ -22634,11 +22685,18 @@ async function initializeBackgroundSettings() {
 	let programmedSettings = await fetchData("settings.json", true);
 	if (programmedSettings && typeof programmedSettings === "object") {
 		log("Loading override settings via settings.json");
+		if (globalThis.SSNStoreSession && "password" in programmedSettings) await SSNStoreSession.save(programmedSettings.password);
 		loadSettings(programmedSettings, true);
 	} else {
 		log("Loading settings from the main file into the background.js");
 		// Load sync items (streamID, password, state) and local items (settings) separately
-		chrome.storage.sync.get(["streamID", "password", "state"], function (syncItem) {
+		let storeItem;
+		if (globalThis.SSNStoreSession) {
+			storeItem = await SSNStoreSession.read().catch(() => ({ sessionLocked: true }));
+			storeSessionLocked = !!storeItem.sessionLocked;
+			if (storeSessionLocked) return;
+		}
+		function restoreSession(syncItem) {
 			chrome.storage.local.get(["settings", "returningBeepHintShown"], function (localItem) {
 				if (localItem.returningBeepHintShown) {
 					returningBeepHintShown = true;
@@ -22657,11 +22715,16 @@ async function initializeBackgroundSettings() {
 				// Check for old migration scenario
 				if (!item.settings) {
 					// Try to get all properties from local storage (old format)
-					chrome.storage.local.get(properties, function (oldItem) {
+					chrome.storage.local.get(properties, async function (oldItem) {
 						if (oldItem?.settings) {
 							alert("upgrading from old storage structure format to new...");
 							// Move sync items to sync storage
-							if (oldItem.streamID || oldItem.password || oldItem.state) {
+							if (globalThis.SSNStoreSession) {
+								if ("password" in syncItem) oldItem.password = syncItem.password;
+								else if (oldItem.password) await SSNStoreSession.save(oldItem.password);
+								if (oldItem.password) await chrome.storage.local.remove("password");
+								if ("streamID" in syncItem) oldItem.streamID = syncItem.streamID;
+							} else if (oldItem.streamID || oldItem.password || oldItem.state) {
 								chrome.storage.sync.set({
 									streamID: oldItem.streamID || undefined,
 									password: oldItem.password || undefined,
@@ -22697,7 +22760,9 @@ async function initializeBackgroundSettings() {
 					initializeFileHandles();
 				}
 			});
-		});
+		}
+		if (storeItem) restoreSession(storeItem);
+		else chrome.storage.sync.get(["streamID", "password", "state"], restoreSession);
 	}
 }
 window.onload = initializeBackgroundSettings;

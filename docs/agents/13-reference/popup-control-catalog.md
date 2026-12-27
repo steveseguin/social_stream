@@ -990,6 +990,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `server2additivedelivery` | Experimental/temporary: also send API-routed chat to normal dock/overlay connections | global / setting |
 | `server3` | Dock sends its commands to Extension via server &server3 | global / both |
 | `session` | Your unique session ID is below. | global / special |
+| Synced session prompt | Unlock, Recover from OBS link, Start a separate session | Chrome Web Store only / [Session options](../../sessions-passwords-relay-modes.html#read-section-2) |
+| `useSyncedSession` | Use synced session | Session Options / Chrome Web Store only, while using a device session |
 | `seventv` | Add 7TV emotes (global+) | global / setting |
 | `sharestreamid` | Allow certain sites access to your session ID | global / setting |
 | `shortlink` | Shorten long links ... | dock / param1 / dock • overlay / param2 / overlay |

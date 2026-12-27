@@ -120,12 +120,21 @@ async function createCurrentDatabase(name, messages) {
   database.close();
 }
 
-async function waitForCondition(check, message) {
-  var deadline = Date.now() + 5000;
-  while (!(await check()) && Date.now() < deadline) {
-    await new Promise(function(resolve) { setTimeout(resolve, 10); });
+async function getStartupCleanup(store) {
+  // Capture the startup timer so each case can run it before changing the settings.
+  var setTimer = window.setTimeout;
+  var cleanup;
+  window.setTimeout = function(callback, delay) {
+    if (delay !== 30000) return setTimer.apply(window, arguments);
+    cleanup = callback;
+  };
+  try {
+    await store.initPromise;
+  } finally {
+    window.setTimeout = setTimer;
   }
-  assertTest(await check(), message);
+  assertTest(typeof cleanup === "function", "Startup cleanup must be scheduled after 30 seconds");
+  return cleanup;
 }
 
 async function databaseExists(name) {
@@ -231,18 +240,19 @@ window.runRetentionTests = async function() {
     setUnlimited(false);
     var startupDefaultStore = new MessageStoreDB({ dbName: startupDefaultDbName, storeName: "messages", daysToKeep: 30 });
     stores.push(startupDefaultStore);
-    await startupDefaultStore.initPromise;
-    await waitForCondition(async function() {
-      return !(await rawGet(startupDefaultStore, startupExpired.id));
-    }, "Default startup cleanup did not remove an expired row");
+    var cleanup = await getStartupCleanup(startupDefaultStore);
+    assertTest(!!(await rawGet(startupDefaultStore, startupExpired.id)), "Cleanup ran before the startup delay");
+    assertTest(!(await startupDefaultStore.getRecentMessages(10)).length, "Expired history was visible before cleanup");
+    await cleanup();
+    assertTest(!(await rawGet(startupDefaultStore, startupExpired.id)), "Default startup cleanup did not remove an expired row");
 
     await createCurrentDatabase(startupUnlimitedDbName, [startupExpired]);
     settings = { unlimitedDB: { setting: false } };
     storedSettings = { unlimitedDB: true };
     var startupUnlimitedStore = new MessageStoreDB({ dbName: startupUnlimitedDbName, storeName: "messages", daysToKeep: 30 });
     stores.push(startupUnlimitedStore);
-    await startupUnlimitedStore.initPromise;
-    await new Promise(function(resolve) { setTimeout(resolve, 50); });
+    cleanup = await getStartupCleanup(startupUnlimitedStore);
+    await cleanup();
     assertTest(!!(await rawGet(startupUnlimitedStore, startupExpired.id)), "Startup cleanup raced settings hydration and deleted Unlimited history");
 
     await createCurrentDatabase(startupUnknownDbName, [startupExpired]);
@@ -251,8 +261,8 @@ window.runRetentionTests = async function() {
     storageReadError = true;
     var startupUnknownStore = new MessageStoreDB({ dbName: startupUnknownDbName, storeName: "messages", daysToKeep: 30 });
     stores.push(startupUnknownStore);
-    await startupUnknownStore.initPromise;
-    await new Promise(function(resolve) { setTimeout(resolve, 50); });
+    cleanup = await getStartupCleanup(startupUnknownStore);
+    await cleanup();
     assertTest(!!(await rawGet(startupUnknownStore, startupExpired.id)), "Cleanup deleted history when the Unlimited setting could not be read");
     storageReadError = false;
 
@@ -367,7 +377,7 @@ async function main() {
 
   const server = http.createServer((request, response) => {
     const asset = new URL(request.url, "http://127.0.0.1").pathname;
-    if (["/libs/objects.js", "/shared/utils/chatHtml.js", "/shared/utils/chatRetention.js", "/shared/history-actions.js"].includes(asset)) {
+    if (["/libs/objects.js", "/shared/utils/chatHtml.js", "/shared/utils/chatRetention.js", "/shared/utils/storeSession.js", "/shared/history-actions.js"].includes(asset)) {
       response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
       response.end(fs.readFileSync(path.join(repoRoot, asset.slice(1)), "utf8"));
       return;

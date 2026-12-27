@@ -6943,6 +6943,10 @@ function hasUsablePopupSettingsResponse(response) {
 }
 
 function hydratePopupFromStartupSettings(response) {
+	if (globalThis.SSNStoreSession && response?.sessionLocked) {
+		SSNStoreSession.promptForPassword();
+		return true;
+	}
 	if (!hasUsablePopupSettingsResponse(response)) {
 		return false;
 	}
@@ -6950,6 +6954,7 @@ function hydratePopupFromStartupSettings(response) {
 		return true;
 	}
 	popupStartupSettingsHydrated = true;
+	if (globalThis.SSNStoreSession) SSNStoreSession.showReconnect(document.getElementById("sessionpassword")?.closest(".beginner-static-advanced-option"));
 	updateSpotifyConnectionStatus(response.settings);
 	update(response, false);
 	return true;
@@ -9915,7 +9920,7 @@ function handleSpecialSettings(ele, sync) {
         } else {
             ele.value = xsx;
             refreshGeneratedConnectionLinks('session', xsx);
-            if (chrome && chrome.storage && chrome.storage.sync && chrome.storage.sync.set) {
+            if (!globalThis.SSNStoreSession && chrome && chrome.storage && chrome.storage.sync && chrome.storage.sync.set) {
                 chrome.storage.sync.set({ streamID: xsx });
             }
             chrome.runtime.sendMessage({
@@ -9930,8 +9935,8 @@ function handleSpecialSettings(ele, sync) {
 			});
         }
     } else if (ele.dataset.special === "password") {
-        refreshGeneratedConnectionLinks('password', ele.value || '');
-        if (chrome && chrome.storage && chrome.storage.sync && chrome.storage.sync.set) {
+        if (!globalThis.SSNStoreSession) refreshGeneratedConnectionLinks('password', ele.value || '');
+        if (!globalThis.SSNStoreSession && chrome && chrome.storage && chrome.storage.sync && chrome.storage.sync.set) {
             chrome.storage.sync.set({ password: ele.value });
         }
         chrome.runtime.sendMessage({
@@ -9939,6 +9944,11 @@ function handleSpecialSettings(ele, sync) {
             target: ele.dataset.target || null,
             password: ele.value || ""
         }, function (response) {
+			if (globalThis.SSNStoreSession && (!response || response.error || response.sessionLocked)) {
+				alert(response?.error || "Couldn't save the session password.");
+				location.reload();
+				return;
+			}
 			log("Password updated");
 			if (response && (response.streamID || response.password || response.cohostCapability)){
 				update(response, false);

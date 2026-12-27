@@ -60,6 +60,7 @@
 		button.secondary {
 			background: #374151;
 		}
+		a { color: #93c5fd; }
 		#youtube-auth-status {
 			min-height: 20px;
 			font-size: 13px;
@@ -79,9 +80,10 @@
 		<p>This page stores the YouTube websocket sign-in session used by Social Stream Ninja.</p>
 		<div id="youtube-auth-status" aria-live="polite"></div>
 		<div class="actions">
-			<button id="youtube-auth-signin" type="button">Sign in with YouTube</button>
+			<button id="youtube-auth-signin" aria-describedby="youtube-sign-in-terms" type="button">Sign in with YouTube</button>
 			<button id="youtube-auth-signout" class="secondary" type="button" hidden>Sign out</button>
 		</div>
+		<p id="youtube-sign-in-terms">By signing in, you agree to our <a href="https://socialstream.ninja/TOS" target="_blank" rel="noopener noreferrer">Terms</a>, <a href="https://socialstream.ninja/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube's Terms</a>.</p>
 	</main>
 	<script src="../../shared/utils/oauthSignOut.js"></script>
 	<script src="youtube_auth.js"></script>

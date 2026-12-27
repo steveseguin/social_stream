@@ -347,17 +347,26 @@
 		return copy;
 	}
 
+	const youtubeSubscriberMs = 7 * 86400000;
+
+	// Single and grouped alerts both carry this source, including older rows without youtubeApi.
+	function isYouTubeSubscriberAlert(row) {
+		return row?.meta?.source === "youtube.myRecentSubscribers" &&
+			(row.type === "youtube" || row.type === "youtubeshorts");
+	}
+
 	// Older API chat can carry the API word filter connection. A native message
 	// ID alone is also used by Standard capture and must never trigger deletion.
 	function isYouTubeApiMessage(row) {
 		if (row?.type !== "youtube" && row?.type !== "youtubeshorts") return false;
-		return row.meta?.youtubeApi === true || !!row.meta?.youtubeWordFilterConnection;
+		return row.meta?.youtubeApi === true || !!row.meta?.youtubeWordFilterConnection || isYouTubeSubscriberAlert(row);
 	}
 
 	function isYouTubeApiExpired(row, now = Date.now()) {
 		if (!isYouTubeApiMessage(row)) return false;
 		const timestamp = Number(row.timestamp);
-		return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now - 30 * 86400000;
+		const lifetime = isYouTubeSubscriberAlert(row) ? youtubeSubscriberMs : 30 * 86400000;
+		return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now - lifetime;
 	}
 
 	async function filterRows(rows) {
@@ -374,6 +383,7 @@
 
 	window.SSNChatRetention = {
 		install, check, captureCopy, storedCopy, filterRows, isYouTubeApiMessage, isYouTubeApiExpired, refreshIfDue,
+		isYouTubeSubscriberAlert, youtubeSubscriberMs,
 		onListChange(callback) {
 			onChange = callback;
 			if (current) onChange(); // Sources can stay open across a host reload.

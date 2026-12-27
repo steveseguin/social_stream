@@ -1748,7 +1748,7 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "unlimitedDB": {
     type: "boolean",
     category: "custom_injection",
-    description: "Keep local history beyond 30 days. YouTube API messages still expire after 30 days."
+    description: "Keep local history beyond 30 days. YouTube subscriber alerts expire after 7 days and other YouTube API messages after 30 days."
   },
   "updateinterval": {
     type: "number",

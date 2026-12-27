@@ -266,10 +266,14 @@ class MessageStoreDB {
         
         const sourceTimestamp = Number(cloned.timestamp);
         const timestamp = preserveTimestamp && Number.isFinite(sourceTimestamp) ? sourceTimestamp : now;
+        let lifetime = this.daysToKeep * MS_PER_DAY;
+        if (globalThis.SSNChatRetention?.isYouTubeSubscriberAlert?.(message)) {
+            lifetime = Math.min(lifetime, SSNChatRetention.youtubeSubscriberMs);
+        }
         const messageData = {
             ...cloned,
             timestamp,
-            expiresAt: timestamp + (this.daysToKeep * MS_PER_DAY)
+            expiresAt: timestamp + lifetime
         };
 
         if (additionalFields) Object.assign(messageData, additionalFields);
@@ -380,6 +384,9 @@ class MessageStoreDB {
 				// A later edit must not clear the original source or restart its lifetime.
 				if (globalThis.SSNChatRetention?.isYouTubeApiMessage(existing)) {
 					merged.meta = { ...merged.meta, youtubeApi: true };
+					if (SSNChatRetention.isYouTubeSubscriberAlert?.(existing)) {
+						merged.meta.source = existing.meta.source;
+					}
 				}
 				if (Number.isFinite(timestamp)) merged.timestamp = timestamp;
 				if (expiration !== null) merged.expiresAt = expiration;
@@ -656,35 +663,58 @@ class MessageStoreDB {
         const db = await this.ensureDB();
         const now = Date.now();
 
-        return new Promise((resolve, reject) => {
-            const tx = this.historyTransaction(db, 'readwrite');
-            const store = tx.objectStore(this.storeName);
-            const index = store.index('timestamp');
-            let deleted = 0;
+        // The storage override still allows YouTube API data to expire.
+        const shortestLifetime = globalThis.SSNChatRetention?.youtubeSubscriberMs || 30 * MS_PER_DAY;
+        const cutoff = now - shortestLifetime;
+        let range = unlimitedMode ? IDBKeyRange.upperBound(cutoff) : null;
+        let resumeId;
+        let deleted = 0;
 
-            // With the override on, only old YouTube API rows can expire. Respect
-            // the stored setting even before the rest of the host has initialized.
-            const range = unlimitedMode ? IDBKeyRange.upperBound(now - 30 * MS_PER_DAY) : null;
-            index.openCursor(range).onsuccess = event => {
-                const cursor = event.target.result;
-                if (!cursor) return;
-                if (isStoredMessageExpired(cursor.value, now, this.daysToKeep, unlimitedMode || isUnlimitedDBEnabled())) {
-                    store.delete(cursor.primaryKey);
-                    deleted++;
-                }
-                cursor.continue();
-            };
+        // Release the write lock between batches so incoming chat can be saved.
+        do {
+            await new Promise((resolve, reject) => {
+                const tx = this.historyTransaction(db, 'readwrite');
+                const store = tx.objectStore(this.storeName);
+                const index = store.index('timestamp');
+                let scanned = 0;
+                let removed = 0;
+                index.openCursor(range).onsuccess = event => {
+                    const cursor = event.target.result;
+                    if (resumeId !== undefined) {
+                        // A burst can span multiple batches at the same timestamp.
+                        const id = resumeId;
+                        resumeId = undefined;
+                        if (cursor && indexedDB.cmp(cursor.key, range.lower) === 0 && indexedDB.cmp(cursor.primaryKey, id) < 0) {
+                            cursor.continuePrimaryKey(cursor.key, id);
+                            return;
+                        }
+                    }
+                    if (!cursor) return;
+                    if (scanned++ === 256) {
+                        range = unlimitedMode ? IDBKeyRange.bound(cursor.key, cutoff) : IDBKeyRange.lowerBound(cursor.key);
+                        resumeId = cursor.primaryKey;
+                        return;
+                    }
+                    if (isStoredMessageExpired(cursor.value, now, this.daysToKeep, unlimitedMode || isUnlimitedDBEnabled())) {
+                        store.delete(cursor.primaryKey);
+                        removed++;
+                    }
+                    cursor.continue();
+                };
 
-            tx.oncomplete = () => {
-                if (deleted) {
-                    this.clearCache();
-                    this.clearExistenceCache();
-                }
-                resolve(deleted);
-            };
-            tx.onerror = () => reject(tx.error || new Error('Failed to clean expired message history'));
-            tx.onabort = () => reject(tx.error || new Error('Message history cleanup was aborted'));
-        });
+                tx.oncomplete = () => {
+                    if (removed) {
+                        deleted += removed;
+                        this.clearCache();
+                        this.clearExistenceCache();
+                    }
+                    resolve();
+                };
+                tx.onerror = () => reject(tx.error || new Error('Failed to clean expired message history'));
+                tx.onabort = () => reject(tx.error || new Error('Message history cleanup was aborted'));
+            });
+        } while (resumeId !== undefined);
+        return deleted;
     }
 
     scheduleCleanup() {
@@ -692,7 +722,8 @@ class MessageStoreDB {
             console.error('Failed to clean expired message history:', error);
         });
 
-        cleanup();
+        // History reads already exclude expired rows. Leave startup free of the cleanup scan.
+        setTimeout(cleanup, 30 * 1000);
         setInterval(cleanup, MS_PER_DAY);
     }
 

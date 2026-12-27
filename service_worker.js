@@ -3,6 +3,8 @@
 // service workers can only stay active a few minutes at a time before being forced closed by the browser
 // local variables will lose their state with each service worker restart, which needs to be considered when updating this code
 
+if (chrome.runtime.id === "cppibjhfemifednoimlblfcmjgfhfjeg") importScripts("shared/utils/storeSession.js");
+
 let backgroundPageTabId = null;
 let backgroundPageTabIdLoaded = false;
 let messageQueue = [];
@@ -64,6 +66,10 @@ function getStorageValue(area, keys) {
 }
 
 async function getStoredExtensionState() {
+  if (globalThis.SSNStoreSession) {
+    const device = await SSNStoreSession.getDevice();
+    if (device) return device.state;
+  }
   const syncItem = await getStorageValue(chrome.storage.sync, ["state"]);
   if (typeof syncItem.state === "boolean") {
     return syncItem.state;
@@ -78,7 +84,10 @@ async function getStoredExtensionState() {
 }
 
 async function getStoredSettingsSnapshot(stateOverride = null) {
-  const syncItem = await getStorageValue(chrome.storage.sync, ["streamID", "password", "state"]);
+  const syncItem = globalThis.SSNStoreSession
+    ? await SSNStoreSession.read().catch(() => ({ sessionLocked: true }))
+    : await getStorageValue(chrome.storage.sync, ["streamID", "password", "state"]);
+  if (syncItem.sessionLocked) return { state: false, sessionLocked: true };
   const localItem = await getStorageValue(chrome.storage.local, ["settings"]);
   const settings = localItem.settings || {};
   const state = typeof stateOverride === "boolean"
@@ -148,7 +157,8 @@ function isBackgroundWriteRequest(message) {
 }
 
 function shouldRouteWhileDisabled(message) {
-  return isEnableRequest(message) || isBackgroundWriteRequest(message);
+  return isEnableRequest(message) || isBackgroundWriteRequest(message) ||
+    (!!globalThis.SSNStoreSession && message?.cmd === "resumeStoreSession");
 }
 
 function isBackgroundBoundMessage(message) {
@@ -221,7 +231,7 @@ async function routeBackgroundBoundMessage(message, sendResponse) {
   const storedState = await getStoredExtensionState();
   if (isSettingsRequest(payload)) {
     const snapshot = await getStoredSettingsSnapshot(storedState);
-    if (snapshot.streamID) {
+    if (snapshot.streamID || snapshot.sessionLocked) {
       sendResponse(snapshot);
       if (storedState !== false) {
         ensureBackgroundPageIsOpen().catch((error) => {
@@ -512,12 +522,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") {
     return false;
   }
+  if (globalThis.SSNStoreSession && message.type === "storeGallerySession") {
+    if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+        !/^https:\/\/(?:beta\.)?socialstream\.ninja\/(?:beta\/)?(?:(?:[a-z-]+\/)?docs\/overlay-gallery|overlays\/editor)\.html(?:[?#]|$)/.test(sender.url || "")) return false;
+    SSNStoreSession.read().then(item => sendResponse(item.sessionLocked ? {} :
+      { streamID: item.streamID, password: item.password || "" }), () => sendResponse({}));
+    return true;
+  }
   const request = message.type === "toBackground" ? message.data : message;
   if (request?.cmd === "monetization" && request.action === "whatnotBuyerBins" &&
       (sender.id !== chrome.runtime.id || sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL("popup.html"))) {
     return false;
   }
 	
+  if (message.type === 'loadTwitchChatLibrary') {
+    // Only the requesting Twitch source may load the bundled classic client.
+    if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 ||
+        !/\/sources\/websocket\/twitch\.html$/i.test(sender.url?.split(/[?#]/)[0] || '')) return false;
+    const target = { tabId: sender.tab.id };
+    if (sender.documentId) target.documentIds = [sender.documentId];
+    chrome.scripting.executeScript({ target, files: ['shared/vendor/tmi.js'] })
+      .then(() => sendResponse(true), () => sendResponse(false));
+    return true;
+  }
   if (message.type === 'injectCustomSource') {
     injectCustomSource(message.source, message.tabId);
   } else if (message.type === 'toBackground') {

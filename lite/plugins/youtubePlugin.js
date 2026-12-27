@@ -5,6 +5,7 @@ import { randomSessionId, safeHtml, htmlToText, getChatPreviewText } from '../ut
 
 
 const TOKEN_KEY = 'youtube.token';
+const AGREEMENT_KEY = 'youtube.policyAccepted';
 const CLIENT_ID_KEY = 'youtube.clientId';
 const CHAT_ID_KEY = 'youtube.chatId';
 const CHAT_ID_SOURCE_KEY = 'youtube.chatIdSource';
@@ -212,12 +213,15 @@ export class YoutubePlugin extends BasePlugin {
     const notice = document.createElement('div');
     notice.className = 'source-card__subtext';
     notice.id = 'youtube-sign-in-terms';
-    notice.innerHTML = 'By signing in, you agree to our <a href="https://socialstream.ninja/TOS.html" target="_blank" rel="noopener noreferrer">Terms</a>, ' +
+    notice.innerHTML = '<span>By signing in, you agree to our </span><a href="https://socialstream.ninja/TOS.html" target="_blank" rel="noopener noreferrer">Terms</a>, ' +
       '<a href="https://socialstream.ninja/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and ' +
       '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube&#39;s Terms</a>.';
     authButton.setAttribute('aria-describedby', notice.id);
     this.signInNotice = notice;
-    authButton.addEventListener('click', () => this.handleConnect());
+    authButton.addEventListener('click', () => {
+      storage.set(AGREEMENT_KEY, true);
+      this.handleConnect();
+    });
 
     const signOut = document.createElement('button');
     signOut.type = 'button';
@@ -355,6 +359,7 @@ export class YoutubePlugin extends BasePlugin {
 
   refreshStatus() {
     const signedIn = this.updateSignOutButton(storage.get(TOKEN_KEY));
+    const needsAgreement = this.canUseToken() && !storage.get(AGREEMENT_KEY);
     if (this.statusLabel) {
       if (signedIn) {
         const channelName = this.channelInfo?.title || 'Your channel';
@@ -392,12 +397,15 @@ export class YoutubePlugin extends BasePlugin {
     }
 
     if (this.authButton) {
-      this.authButton.hidden = signedIn;
-      this.signInNotice.hidden = signedIn;
+      this.authButton.hidden = signedIn && !needsAgreement;
+      this.authButton.textContent = needsAgreement ? 'Agree and continue' : 'Sign in';
+      this.authButton.setAttribute('aria-label', needsAgreement ? 'Agree and continue' : 'Sign in to YouTube');
+      this.signInNotice.firstElementChild.textContent = needsAgreement
+        ? 'By continuing, you agree to our ' : signedIn ? '' : 'By signing in, you agree to our ';
       this.authButton.disabled = this.state === 'connecting';
     }
     if (this.connectBtn) {
-      this.connectBtn.hidden = !signedIn || this.state === 'connected' || this.state === 'connecting';
+      this.connectBtn.hidden = needsAgreement || !signedIn || this.state === 'connected' || this.state === 'connecting';
       this.connectBtn.textContent = this.state === 'waiting' ? 'Check now' : 'Connect';
     }
   }
@@ -609,6 +617,11 @@ export class YoutubePlugin extends BasePlugin {
     if (!this.messenger.getSessionId()) {
       throw new Error('Start a session before connecting YouTube.');
     }
+    if (!storage.get(AGREEMENT_KEY)) {
+      this.setState('idle');
+      this.authButton?.focus();
+      return;
+    }
 
     if (this.canUseToken()) {
       this.setupLiveChat();
@@ -652,6 +665,7 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   async handleOAuthCallback(params) {
+    if (!storage.get(AGREEMENT_KEY)) throw new Error('Select Sign in on the YouTube card to continue.');
     try {
       const selection = JSON.parse(sessionStorage.getItem('ssn-lite-youtube-selection'));
       if (selection && selection.state === params.get('state') && selection.state === storage.get(STATE_KEY)) {
@@ -2199,7 +2213,7 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   shouldAutoConnect() {
-    if (!super.shouldAutoConnect() || !this.canUseToken()) return false;
+    if (!super.shouldAutoConnect() || !storage.get(AGREEMENT_KEY) || !this.canUseToken()) return false;
     // Let the OAuth callback select the account before starting any saved login.
     return !/[?&#]state=youtube(%3A|:)/i.test(window.location.href);
   }
