@@ -316,6 +316,42 @@ body .options button:disabled { opacity:.65; }
 .popup-file-actions { display:flex; flex-wrap:wrap; align-items:center; margin:8px -3px 5px; }
 body .popup-file-actions > button { flex:0 0 auto; max-width:calc(100% - 6px); margin:0 3px 6px; }
 
+/* Settings lists use the same compact actions and spacing as the user lists. */
+.profiles-list:not(:empty) { max-height:300px; overflow-y:auto; margin-top:8px; }
+.profile-item { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 0; }
+.profile-item + .profile-item { border-top:1px solid var(--collapsible-border-color); }
+.profile-info { flex:1 1 9em; min-width:0; overflow-wrap:anywhere; }
+.profile-item[aria-current="true"] .profile-name::before { content:"✓ "; }
+.profile-date { color:var(--text-secondary); font-size:.92em; }
+.profile-item .popup-file-actions { margin:0; }
+body .profile-item .popup-file-actions > button { margin-block:0; }
+[data-panel-section="global"] .file-handle-status {
+    display:block; margin:0; padding:0; min-width:0; border:0; background:none; overflow-wrap:anywhere;
+}
+[data-panel-section="global"] .file-handle-status .status-row { flex-wrap:nowrap; align-items:flex-start; }
+[data-panel-section="global"] .file-handle-status .status-dot { flex:none; margin-top:calc(.7em - 5px); }
+[data-panel-section="global"] .file-handle-status .status-detail { font-size:1em; color:var(--text-secondary); }
+
+/* Keep wrapped inline labels clear of the switch, including translated text. */
+[data-panel-section="global"] .options_group > div:has(> .switch:first-child ~ span):not(.popup-toggle-row, :has(> div)) {
+    padding-inline-start:42px;
+}
+[data-panel-section="global"] .options_group > div:has(> .switch:first-child ~ span):not(.popup-toggle-row, :has(> div)) > .switch {
+    margin-inline-start:-38px;
+}
+
+[data-panel-section="global"] .options-link.rounded_area { display:inline-block; max-width:100%; }
+
+/* Keep each action beside its field, including user-added chat URLs. */
+[data-panel-section="global"] .popup-field-row { max-width:600px; }
+body [data-panel-section="global"] .popup-field-row .textInput { margin:0; }
+body [data-panel-section="global"] .options .popup-field-row > button { margin:8px 0; min-height:32px; }
+[data-panel-section="global"] .popup-field-row > .switch { flex:0 0 30px; margin:0 0 16px; }
+body [data-panel-section="global"] .popup-field-row > .switch + label { margin:0 0 16px; cursor:pointer; }
+body [data-panel-section="global"] .popup-tag-field { width:calc(100% - 48px); margin:0; }
+body .popup-settings-panel #resetSettingsNote { margin:0 0 8px; }
+body.ssapp [data-panel-section="global"] .popup-menu-section > div { padding-bottom:0; }
+
 body .options h4, body .options h5 { color:var(--h3-color); font-size:1em; font-weight:600; margin:12px 0 8px; }
 body .options details > summary, body .popup-settings-panel details > summary {
     color:var(--h3-color); font-size:1em; font-weight:600; line-height:1.4;

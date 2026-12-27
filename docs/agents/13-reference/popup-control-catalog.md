@@ -71,7 +71,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `aligncenter` | Center align chat / Align overlay to the center/middle | dock / param1 / dock • waitlist / param5 / waitlist |
 | `alignright` | Messages align to the right-side / Right align alert box / Align overlay to the right-side / Align right | dock / param1 / dock • hypemeter / param4 / hypemeter • meta / param29 / hypetrain • meta / param24 / meta • multialerts / param25 / multialerts • overlay / param2 / overlay • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `aligntop` | Align comment to top | overlay / param2 / overlay |
-| `allmemberchat` | Only monthly featured messages from a YouTube are marked as a membership | global / setting-old |
+| `allmemberchat` | Only mark YouTube milestones as memberships | global / setting-old |
 | `allowbotlinks` | Allow links from bots | dock / param1 / dock • overlay / param2 / overlay |
 | `allowbottts` | Allow bot messages to be read out | dock / param1 / dock |
 | `allowChatBot` | Enable private chat bot option | ai / setting |
@@ -137,7 +137,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `beepdono` | Beep when there is a new donation | overlay / param2 / overlay |
 | `beepfirsttime` | Dock beep for first-time chatters | dock / param1 / dock |
 | `beeponlymod` | Beep only for moderator messages | dock / param1 / dock |
-| `beepreturning` | Beep for new or returning chatters (8h+ quiet) | global / setting |
+| `beepreturning` | Beep for new or returning chatters | global / setting |
 | `beepvolume` | Beep volume 30% / Beep volume / Sound volume 35% / Sound volume | dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |
 | `bgcolor` | Background color | scoreboard / param21, textparam21 / scoreboard |
 | `bigbubbles` | Extra large bubbles | chatoverlaytemplate / param30 / chatoverlaytemplate |
@@ -146,7 +146,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `bitslabel` | Bits label | meta / textparam24 / meta |
 | `bitssound` | Bits/Cheer sound | multialerts / textparam25 / multialerts |
 | `bitsstyle` | Bits/Cheer preset | multialerts / optionparam25 / multialerts |
-| `blacklist` | Replace common swear words with asterixis | global / setting |
+| `blacklist` | Replace swear words with asterisks | global / setting |
 | `blacklistblockmessages` | Block messages that contain swear words | global / setting |
 | `blacklistname` | Replace common bad words in user names | global / setting |
 | `blacklistusers` | Hide blocked users | global / textsetting |
@@ -154,7 +154,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `blockChannelPointRelays` | Block channel point redemptions from relays | global / setting |
 | `blockedwords` | Contains text or name | dock / param1, textparam1 / dock |
 | `blocklistedwords` | Block listed words | global / setting |
-| `blockpremiumshorts` | Block donos/memberships from Youtube Shorts | global / setting |
+| `blockpremiumshorts` | Block YouTube Shorts donations and memberships | global / setting |
 | `blockrelayaccountroles` | Do not relay through these SSApp account roles | global / textsetting |
 | `blur` | Just blur messages from hidden sources | dock / param1 / dock |
 | `board` | Board name (for separate scenes) | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
@@ -222,7 +222,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `collecttwitchpoints` | Automatically collect Twitch channel points | global / setting |
 | `color` | Use source-provided username colors / Prefer platform name colors over custom name color | dock / param1 / dock • overlay / param2 / overlay |
 | `colorofsource` | Set username color to match the site's branding | global / setting |
-| `colorofsourcebg` | Featured messages have their background color match their source branding color | global / setting |
+| `colorofsourcebg` | Match featured backgrounds to source colors | global / setting |
 | `colorseed` | Seed value used for color assignment | global / numbersetting |
 | `combineall` | Combine all sources into one global count | hypemeter / param4 / hypemeter |
 | `combineyoutube` | Combine YouTube and YouTube Shorts | hypemeter / param4 / hypemeter |
@@ -244,23 +244,23 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `currency` | Show USD conversion for all donations / Currency | chatoverlaytemplate / optionparam30 / chatoverlaytemplate • eventsdashboard / param17 / eventsdashboard |
 | `crowd` | Who can join | games / optionparam20 / walking chat characters |
 | `custom1_url` | Custom URL 1 | global / textsetting |
-| `custom1_url_newwindow` | Open custom URL 1 on new window | global / setting |
+| `custom1_url_newwindow` | Custom URL 1 / New window | global / setting |
 | `custom2_url` | Custom URL 2 | global / textsetting |
-| `custom2_url_newwindow` | Open custom URL 2 on new window | global / setting |
+| `custom2_url_newwindow` | Custom URL 2 / New window | global / setting |
 | `custom3_url` | Custom URL 3 | global / textsetting |
-| `custom3_url_newwindow` | Open custom URL 3 on new window | global / setting |
+| `custom3_url_newwindow` | Custom URL 3 / New window | global / setting |
 | `custom4_url` | Custom URL 4 | global / textsetting |
-| `custom4_url_newwindow` | Open custom URL 4 on new window | global / setting |
+| `custom4_url_newwindow` | Custom URL 4 / New window | global / setting |
 | `custom5_url` | Custom URL 5 | global / textsetting |
-| `custom5_url_newwindow` | Open custom URL 5 on new window | global / setting |
+| `custom5_url_newwindow` | Custom URL 5 / New window | global / setting |
 | `custom6_url` | Custom URL 6 | global / textsetting |
-| `custom6_url_newwindow` | Open custom URL 6 on new window | global / setting |
+| `custom6_url_newwindow` | Custom URL 6 / New window | global / setting |
 | `custom7_url` | Custom URL 7 | global / textsetting |
-| `custom7_url_newwindow` | Open custom URL 7 on new window | global / setting |
+| `custom7_url_newwindow` | Custom URL 7 / New window | global / setting |
 | `custom8_url` | Custom URL 8 | global / textsetting |
-| `custom8_url_newwindow` | Open custom URL 8 on new window | global / setting |
+| `custom8_url_newwindow` | Custom URL 8 / New window | global / setting |
 | `custom9_url` | Custom URL 9 | global / textsetting |
-| `custom9_url_newwindow` | Open custom URL 9 on new window | global / setting |
+| `custom9_url_newwindow` | Custom URL 9 / New window | global / setting |
 | `customAIApiKey` | Optional API Key | ai / textsetting |
 | `customAIEndpoint` | Custom OpenAI-compatible endpoint | ai / textsetting |
 | `customAIModel` | Model to use (server model id, not the .gguf filename) | ai / textsetting |
@@ -273,8 +273,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `customriversideaccount` | Riverside channel name to allow | global / textsetting |
 | `customriversidestate` | Disable Riverside | global / setting |
 | `customsound` | URL for custom sound audio file / Custom timer sound URL | timer / textparam26 / timer • waitlist / textparam5 / waitlist |
-| `customtiktokaccount` | Tiktok channel name to allow | global / textsetting |
-| `customtiktokstate` | Tiktok channel name to allow | global / setting |
+| `customtiktokaccount` | TikTok channel name to allow | global / textsetting |
+| `customtiktokstate` | TikTok channel name to allow | global / setting |
 | `customtriggers` | Accept custom score fields from Event Flow payloads | scoreboard / param21 / scoreboard |
 | `customtwitchaccount` | Twitch channel name to allow | global / textsetting |
 | `customTikTokFollowMessage` | TikTok follow message ({name}) | global / textsetting |
@@ -295,10 +295,10 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `deepseekApiKey` | DeepSeek API Key | ai / textsetting |
 | `deepseekmodel` | DeepSeek Model to use | ai / textsetting |
 | `defaultavatar` | Default avatar image URL | global / textsetting |
-| `delaykick` | Delay Kick to give mods/bots time to delete | global / setting |
+| `delaykick` | Delay Kick chat for moderation | global / setting |
 | `delaytime` | Delay showing messages for ms / Delay showing messages for | dock / numbersetting • dock / param1 / dock |
-| `delaytwitch` | Delay twitch to give mods/bots time to delete | global / setting |
-| `delayyoutube` | Delay Youtube to give mods/bots time to delete | global / setting |
+| `delaytwitch` | Delay Twitch chat for moderation | global / setting |
+| `delayyoutube` | Delay YouTube chat for moderation | global / setting |
 | `deleteonlylast` | Only delete last message if unsure which to 🗑️ | dock / param1 / dock |
 | `demo` | Enable demo mode (auto-messages) / Enable demo mode (auto-spammers) / Enable demo mode (auto-emojis) / Enable demo mode (auto-teams) / Enable demo mode (auto-words) / Enable demo mode (auto-chaos) / Enable demo mode (auto-colors) / Enable demo mode (auto-garden) / Enable demo mode (auto-artists) / Enable demo mode (auto-memories) / Enable demo mode (auto-beats) / Enable demo mode (auto-racers) / Enable demo mode / Enable demo builders / Enable demo painters / Enable demo hunters / Enable demo dancers / Enable demo mode (auto-chickens) | chatoverlaytemplate / param30 / chatoverlaytemplate • games / param20 / games |
 | `denseparticles` | Dense particle mode | chatoverlaytemplate / param30 / chatoverlaytemplate |
@@ -315,13 +315,13 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `disableraids` | Skip raid/host alerts | multialerts / param25 / multialerts |
 | `disableRelayThrottle` | Disable relay message throttling | global / setting |
 | `disablesubs` | Skip subscription/member alerts | multialerts / param25 / multialerts |
-| `disabletiktokpoke` | Disable TikTok keep-alive (prevents focus grab) | global / setting |
+| `disabletiktokpoke` | Disable TikTok keep-alive | global / setting |
 | `disabletimeout` | Keep featured message until cleared | dock / param1 / dock |
 | `disableYoutubeAutoScroll` | Disable YouTube Popout auto-scroll keeper | global / setting |
 | `discord` | Capture Discord chat | global / setting |
-| `discord_channelid` | Discord channel id | global / textsetting |
-| `discord_serverid` | Discord server id | global / textsetting |
-| `discordmemberships` | Treat Discord roles as Memberships | global / setting |
+| `discord_channelid` | Discord channel ID | global / textsetting |
+| `discord_serverid` | Discord server ID | global / textsetting |
+| `discordmemberships` | Treat Discord roles as memberships | global / setting |
 | `display` | Display style | ticker / optionparam6 / ticker |
 | `dissolve` | Stream events fade up and away after 3s | dock / param1 / dock |
 | `donationhighlightcolor` | Donation highlight color | dock / textparam1 / dock |
@@ -362,7 +362,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `enablePointsSystem` | Enable loyalty points system | global / setting |
 | `enableRewardsCommand` | Enable !rewards command | global / setting |
 | `endmessage` | Custom end message | credits / textparam13 / credits |
-| `engagementWindow` | Engagement window (minutes): | global / numbersetting |
+| `engagementWindow` | Engagement window (minutes) | global / numbersetting |
 | `espeakpitch` | Pitch | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `espeakspeed` | Speaking rate / Speech rate | ai / numbersetting10, param10 / chatbot • chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |
 | `espeakvoice` | Voice to use: / Voice | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
@@ -401,7 +401,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `filtereventstoggle` | Hide specific events | global / setting |
 | `filterfeaturedusers` | Allowed featured users (filter only; does not auto-feature) | overlay / textparam2 / overlay |
 | `firstnames` | Use first names only | dock / param1 / dock • overlay / param2 / overlay |
-| `firstsourceonly` | Hide duplicates; show your first reply only [RELAY] | global / setting |
+| `firstsourceonly` | Show only your first reply across chats | global / setting |
 | `firsttimehighlightcolor` | First-time chatter highlight color | dock / textparam1 / dock |
 | `firsttimerbadge` | Mark first-time chatters with a custom badge | global / setting |
 | `firsttimers` | First-time chatter detection | global / setting |
@@ -411,7 +411,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `fishspeed` | Use custom Fish Audio speaking rate / Speaking rate | ai / numbersetting10, param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |
 | `fixed` | Messages overlap on another | dock / param1 / dock |
 | `flat` | Flat cards (solid fills, no blur/glow) | multialerts / param25 / multialerts |
-| `flipYoutube` | Flip the Youtube watch page layout | global / setting |
+| `flipYoutube` | Flip the YouTube watch page layout | global / setting |
 | `floatup` | Emotes float up, rather than bounce around | emoteswall / param3 / emoteswall |
 | `followergoal` | Follower goal (count new followers/subscribers) | tipjar / param12 / tipjar |
 | `followertts` | Only confirmed followers | dock / param1 / dock |
@@ -540,7 +540,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hideoffline` | Hide when no song is active | spotify / param22 / spotify |
 | `hideother` | Hide other / unclassified notices | eventsdashboard / param17 / eventsdashboard |
 | `hidepaid` | Hide tips, Super Chats, Super Stickers and cheers | eventsdashboard / param17 / eventsdashboard |
-| `hidePaidPromotion` | Hide "Paid Promotion" banners in Youtube | global / setting |
+| `hidePaidPromotion` | Hide YouTube "Paid Promotion" banners | global / setting |
 | `hidepaused` | Hide when paused | spotify / param22 / spotify |
 | `hidepercent` | Hide percentage | tipjar / param12 / tipjar |
 | `hideplatform` | Hide platform icons | scoreboard / param21 / scoreboard |
@@ -592,7 +592,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `idle` | Leave after (minutes) | games / optionparam20 / walking chat characters |
 | `identifyQuestions` | Identify questions in chat messages | global / setting |
 | `ignorealternatives` | Filter out 3rd-party relayed messages | global / setting |
-| `ignorepartibacklog` | Ignore existing Parti chat history (capture only new messages) | global / setting |
+| `ignorepartibacklog` | Skip existing Parti messages | global / setting |
 | `includeBotResponses` | Include bot's replies with user's chat history | ai / setting |
 | `includemessage` | Show join message next to each entry | waitlist / param5 / waitlist |
 | `includeprivate` | Include private messages | dock / param1 / dock |
@@ -612,7 +612,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `kalevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `keep` | Keep alerts until replaced (stack only) | multialerts / param25 / multialerts |
 | `kick_username` | Kick | global / textsetting |
-| `kickchatroomscout` | Experimental: Scout Kick chatroom IDs while browsing | global / setting |
+| `kickchatroomscout` | Scout Kick chatroom IDs (experimental) | global / setting |
 | `kittenminivoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenmodel` | Model | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenpicovoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
@@ -656,8 +656,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |
 | `limitcharactersstate` |  | global / setting |
-| `limitedtwitchmemberchat` | Only Twitch subscription/resub notifications are marked as a membership | global / setting |
-| `limitedyoutubememberchat` | Only monthly featured messages from a YouTube are marked as a membership | global / setting |
+| `limitedtwitchmemberchat` | Only mark Twitch sub alerts as memberships | global / setting |
+| `limitedyoutubememberchat` | Only mark YouTube milestones as memberships | global / setting |
 | `lines` | Lines shown | captions / optionparam35 / captionsoverlay |
 | `lineup` | Stream pack | games / game-stream-pack / Game Rotation |
 | `llmsummary` | Include chat summaries to chat bot | ai / setting |
@@ -779,7 +779,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `nospin` | Stop jar rotation | tipjar / param12 / tipjar |
 | `nosubcolor` | Do not color names based on member status | global / setting |
 | `nosubs` | New memberships and subscriptions | tipjar / param12 / tipjar |
-| `notiktokdonations` | Do NOT treat roses/etc as donations on TikTok | global / setting |
+| `notiktokdonations` | Exclude TikTok gifts from donations | global / setting |
 | `notiktoklinks` | Do not post links into TikTok's chat | global / setting |
 | `notime` | Hide timestamp | dock / param1 / dock • eventsdashboard / param17 / eventsdashboard |
 | `notips` | Donations and paid messages | tipjar / param12 / tipjar |
@@ -817,7 +817,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `openaikey` | API Key (optional for local endpoints) | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
 | `openaimodel` |  | ai / optionparam10, param10 / chatbot • dock / optionparam1, param1 / dock • flowactions / optionparam18, param18 / flowactions • overlay / optionparam2, param2 / overlay |
 | `openaispeed` | Speaking rate | ai / numbersetting10, param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |
-| `openchat` | Auto open all chat windows on dock connect or refresh | global / param1 / dock |
+| `openchat` | Open chats when the dock connects or refreshes | global / param1 / dock |
 | `opencodeApiKey` | OpenCode API Key | ai / textsetting |
 | `opencodemodel` | OpenCode Model to use | ai / optionsetting |
 | `openrouterApiKey` | OpenRouter API Key | ai / textsetting |
@@ -853,7 +853,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `paradeevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `passtts` | Next TTS message control via chat !pass | dock / param1 / dock |
 | `passttsmod` | Mod-only TTS message control via !pass | dock / param1 / dock |
-| `password` | Set or change your session password | global / special |
+| `password` | Session password | global / special |
 | `period` | Ranking period | leaderboard / optionparam19 / leaderboard |
 | `persistcredits` | Save credits list in this overlay | credits / param13 / credits |
 | `persistdata` | Persist data between sessions (7 days max) | leaderboard / param19 / leaderboard |
@@ -867,8 +867,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `platformcolors` | Color alerts by platform instead of alert type | multialerts / param25 / multialerts |
 | `platformcounts` | Per-platform viewers | chatoverlaytemplate / param30 / chatoverlaytemplate |
 | `platformlikes` | Per-platform likes | chatoverlaytemplate / param30 / chatoverlaytemplate |
-| `pluralmind` |  | global / setting |
-| `pointsPerEngagement` | Points per engagement: | global / numbersetting |
+| `pluralmind` | Identify PluralMind members on Twitch | global / setting |
+| `pointsPerEngagement` | Points per engagement | global / numbersetting |
 | `pointstext` | Points label | scoreboard / textparam21 / scoreboard |
 | `pollDonationWeighted` | Donation-weighted voting (Dono Poll) | poll / setting / poll |
 | `pollEnabled` | Enable Poll | poll / setting / poll |
@@ -903,7 +903,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `printerPaperWidth` | Paper width (mm) | global / numbersetting |
 | `privateonly` | Show private messages only | dock / param1 / dock |
 | `pronouns` | Add user pronouns (Twitch) via third-party | global / setting |
-| `pronounscombined` | Show combined Twitch pronouns when available (example: She/They) | global / setting |
+| `pronounscombined` | Show combined Twitch pronouns | global / setting |
 | `pumpTheNumbers` | Multiply viewer count by 1.75x | global / setting |
 | `putserver` | Send bot replies to a PUT server | ai / param10, textparam10 / chatbot |
 | `quantity` | Quantity | reactions / optionparam27 / reactions |
@@ -986,10 +986,10 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `sequence` | Hide name/icons if sequential from same user | dock / param1 / dock |
 | `send-tab-to-desktop` | [Send this tab to SSN Desktop](../../chrome-tab-to-desktop.html) | global / Chrome tab button |
 | `server` | Enable Dock to use and publish via API server &server | global / both |
-| `server2` | Send chat messages to API server (for external listeners) &server2 | global / both |
-| `server2additivedelivery` | Experimental/temporary: also send API-routed chat to normal dock/overlay connections | global / setting |
-| `server3` | Dock sends its commands to Extension via server &server3 | global / both |
-| `session` | Your unique session ID is below. | global / special |
+| `server2` | Send chat to the API server &server2 | global / both |
+| `server2additivedelivery` | Also send API chat to docks and overlays (experimental) | global / setting |
+| `server3` | Send dock commands via the API server &server3 | global / both |
+| `session` | Session ID | global / special |
 | Synced session prompt | Unlock, Recover from OBS link, Start a separate session | Chrome Web Store only / [Session options](../../sessions-passwords-relay-modes.html#read-section-2) |
 | `useSyncedSession` | Use synced session | Session Options / Chrome Web Store only, while using a device session |
 | `seventv` | Add 7TV emotes (global+) | global / setting |
@@ -1028,7 +1028,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `skiptwitchgiftbatches` | Skip Twitch gift summaries | tipjar / param12 / tipjar |
 | `slack` | Capture Slack chat | global / setting |
 | `smooth` | Messages smoothly scroll in | dock / param1 / dock |
-| `socketserver` | Enable | global / setting |
+| `socketserver` | Enable remote API control of extension | global / setting |
 | `sound` | Play sound on donation / Play a sound when there a name selected / Play a sound when the timer completes | timer / param26 / timer • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `soundvolume` | Sound volume 30% | waitlist / numbersetting5, param5 / waitlist |
 | `source` | Overlay input | spotify / optionparam22 / spotify |
@@ -1117,7 +1117,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `tabletime` | Seconds per game | games / optionparam20 / Honeycomb Pinball |
 | `teams` | Capture Teams chat | global / setting |
 | `telegram` | Capture Telegram chat | global / setting |
-| `tenor` | Include a GIF when !tenor is used (legacy alias, powered by GIPHY) | global / setting |
+| `tenor` | Include a GIF when !tenor is used | global / setting |
 | `textalign` | Text alignment | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `textcolor` | Text color | credits / param13, textparam13 / credits • eventsdashboard / optionparam17 / eventsdashboard • multialerts / textparam25 / multialerts • scoreboard / param21, textparam21 / scoreboard |
 | `textglow` | Enable text glow halo (pair with "No text outlining" to use glow only) | dock / param1 / dock |
@@ -1251,9 +1251,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `xcapture` | Enable X (Twitter) embedded page features | global / setting |
 | `youtube_username` | YouTube | global / textsetting |
 | `youtubeapikey` | YouTube API key | global / textsetting |
-| `youtubeAudioPicker` | Enable YouTube audio output picker (in-page) | global / setting |
+| `youtubeAudioPicker` | Show YouTube audio output picker | global / setting |
 | `youtubechannelname` | Use YouTube channel names (WebSocket) | overlay / param2 / overlay |
-| `youtubeLargerFont` | Larger font for Youtube Popout chat | global / setting |
+| `youtubeLargerFont` | Larger YouTube popout chat text | global / setting |
 | `ytlevels` | YouTube levels (one per line) | tipjar / textparam12 / tipjar |
 | `ytmember` | YouTube default | tipjar / optionparam12 / tipjar |
 
@@ -1278,7 +1278,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | button | `whatnot-bin-pause`, `whatnot-bin-clear` | Pause or resume tracking, or clear a paused bin list | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
 | form | `whatnot-order-form` | Find orders by show link, Seller Hub order link or order number | monetization / Connected platforms / Whatnot seller orders |
 | link | `whatnot-open-order` | View the selected order in Seller Hub | monetization / Connected platforms / Whatnot seller orders |
-| action | `bigwipe` | Reset all settings | global |
+| action | `bigwipe` | Reset settings | global |
 | action | `clearRag` | Clear all files | ai |
 | action | `cleardock` | Clear All | menu |
 | action | `closepoll` | End Poll | poll |
@@ -1287,7 +1287,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | action | `enableYouTube` | Connect YouTube API | global |
 | action | `excelsave` | Choose location | global |
 | action | `excelsaveStop` | Stop saving | global |
-| action | `export` | Export to disk | global |
+| action | `export` | Export settings | global |
 | action | `fakemeta` | Fake Auction Meta / Fake Commerce Meta / Fake Hype Train / Fake Viewer Meta / Random | meta |
 | action | `fakemsg` | Send Test message | menu |
 | action | `highlightwaitlist` | Highlight top entry | waitlist |

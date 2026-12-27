@@ -1,4 +1,3 @@
- // Add this to popup.js near the PollManager
 const ProfileManager = {
   profiles: [],
   currentProfileId: null,
@@ -12,7 +11,8 @@ const ProfileManager = {
       if (deleteButton) {
         const profileItem = deleteButton.closest('.profile-item');
         const profileId = profileItem.dataset.profileId;
-        if (confirm('Are you sure you want to delete this profile?')) {
+        const name = profileItem.querySelector('.profile-name').textContent;
+        if (confirm(formatPopupTranslation('popup-profile-confirm-delete', 'Delete profile "{name}"?', { name }))) {
           this.profiles = this.profiles.filter(p => p.id !== profileId);
           if (this.currentProfileId === profileId) {
             this.currentProfileId = null;
@@ -47,7 +47,7 @@ const ProfileManager = {
   },
 
   async saveCurrentProfile() {
-    const profileName = await prompt("Enter a name for this profile:", "My Profile");
+    const profileName = await prompt(getTranslation('popup-profile-name', 'Profile name'), getTranslation('popup-profile-default', 'My Profile'));
     if (!profileName) return;
 
     chrome.runtime.sendMessage({cmd: "getSettings"}, (response) => {
@@ -70,7 +70,7 @@ const ProfileManager = {
       this.updateProfilesList();
       this.saveProfilesToStorage();
 
-      alert(`Profile "${profileName}" saved successfully!`);
+      alert(formatPopupTranslation('popup-profile-saved', 'Saved profile "{name}".', { name: profileName }));
     });
 
   },
@@ -79,7 +79,7 @@ const ProfileManager = {
     const profile = this.profiles.find(p => p.id === profileId);
     if (!profile) return;
 
-    if (!confirm(`Load profile "${profile.name}"? This will replace all your current settings.`)) {
+    if (!confirm(formatPopupTranslation('popup-profile-confirm-load', 'Load profile "{name}"? This will replace your current settings.', { name: profile.name }))) {
       return;
     }
 
@@ -108,7 +108,7 @@ const ProfileManager = {
       update(response, false);
     });
     
-    alert(`Profile "${profile.name}" loaded successfully!`);
+    alert(formatPopupTranslation('popup-profile-loaded', 'Loaded profile "{name}".', { name: profile.name }));
     window.location.reload();
 
   },
@@ -123,39 +123,32 @@ const ProfileManager = {
       if (a.id === this.currentProfileId) return -1;
       if (b.id === this.currentProfileId) return 1;
       return b.dateCreated.localeCompare(a.dateCreated);
-    }).forEach(profile => {
+    }).forEach((profile, index) => {
       const isActive = profile.id === this.currentProfileId;
       
       const profileElement = document.createElement('div');
       profileElement.className = 'profile-item';
       profileElement.dataset.profileId = profile.id;
-      profileElement.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px; margin: 8px 0; background: rgba(0,0,0,0.1); border-radius: 4px;';
-      
-      if (isActive) {
-        profileElement.style.background = 'rgba(0,255,0,0.1)';
-        profileElement.style.borderLeft = '3px solid #00cc00';
-      }
-
-      const profileDate = new Date(profile.dateCreated);
-      const dateStr = profileDate.toLocaleDateString();
-
+      profileElement.setAttribute('role', 'group');
+      if (isActive) profileElement.setAttribute('aria-current', 'true');
+      profileElement.setAttribute('aria-labelledby', 'profile-name-' + index);
       profileElement.innerHTML = `
-        <div class="profile-info" style="flex-grow: 1;">
-          <div class="profile-name" style="font-weight: ${isActive ? 'bold' : 'normal'};"></div>
-          <div class="profile-date" style="font-size: 0.8em; opacity: 0.7;">${dateStr}</div>
+        <div class="profile-info">
+          <strong class="profile-name" id="profile-name-${index}"></strong>
+          <div class="profile-date"></div>
         </div>
-        <div class="profile-actions">
-          ${!isActive ? `<button class="activate-profile glowingButton" style="margin-right: 5px;"><span data-translate="load-profiles">Load</span></button>` : ''}
-          <button class="delete-profile glowingButton" style="background: #ff4444;"><span data-translate="delete-profiles">Delete</span></button>
+        <div class="popup-file-actions">
+          ${isActive ? '' : '<button type="button" class="activate-profile" data-translate="load-profiles">Load</button>'}
+          <button type="button" class="delete-profile" data-translate="delete-profiles">Delete</button>
         </div>
       `;
       profileElement.querySelector('.profile-name').textContent = profile.name;
+      profileElement.querySelector('.profile-date').textContent = new Date(profile.dateCreated).toLocaleDateString();
+      profileElement.querySelectorAll('button').forEach(button => {
+        button.textContent = getTranslation(button.dataset.translate, button.textContent);
+      });
       container.appendChild(profileElement);
     });
-    
-    if (this.profiles.length === 0) {
-      container.innerHTML = '<div style="text-align: center; padding: 10px; color: #888;">No profiles saved yet</div>';
-    }
   },
 
   saveProfilesToStorage() {

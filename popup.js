@@ -417,18 +417,13 @@ const HANDLE_STATUS_STATES = {
 	NEEDS_PERMISSION: "needs-permission",
 	ERROR: "error"
 };
-const HANDLE_STATUS_KEYS = ["ticker", "chatLog", "liveStats", "savedNames"];
+const HANDLE_STATUS_KEYS = ["ticker", "chatLog", "liveStats", "excelLog", "savedNames"];
 const HANDLE_STATUS_LABELS = {
 	ticker: ["file-status-ticker-source", "Ticker source"],
 	chatLog: ["file-status-last-message", "Last message file"],
 	liveStats: ["file-status-live-stats", "Live stats file"],
+	excelLog: ["popup-excel-messages", "All chat messages (Excel)"],
 	savedNames: ["file-status-names-log", "Names log"]
-};
-const HANDLE_STATUS_HELP = {
-	ticker: ["file-status-help-ticker", "Select a ticker source file to stream text"],
-	chatLog: ["file-status-help-chat-log", "Choose where the last message should be saved"],
-	liveStats: ["file-status-help-live-stats", "Choose where the current live stats should be saved"],
-	savedNames: ["file-status-help-names-log", "Choose where unique chat names should be stored"]
 };
 const popupHandleStatusState = {};
 HANDLE_STATUS_KEYS.forEach((key) => {
@@ -497,12 +492,12 @@ function getHandleStatusLabel(key, entry) {
 }
 
 function getHandleStatusDetail(key, entry) {
+	if (entry.status === HANDLE_STATUS_STATES.MISSING && key !== "ticker") return "";
 	if (entry.detail) {
 		return entry.detail;
 	}
 	if (entry.status === HANDLE_STATUS_STATES.MISSING) {
-		const help = HANDLE_STATUS_HELP[key];
-		return help ? formatPopupTranslation(help[0], help[1]) : "";
+		return formatPopupTranslation("file-status-help-ticker", "Select a ticker source file to stream text");
 	}
 	if (!entry.persisted && (entry.status === HANDLE_STATUS_STATES.ACTIVE || entry.status === HANDLE_STATUS_STATES.READY)) {
 		return formatPopupTranslation("file-status-reselect-after-reload", "Needs to be selected again after reloading.");
@@ -1852,7 +1847,10 @@ function miniTranslate(ele, ident = false, direct=false) {
 			" (OBS Browser Source is already transparent by default)"
 		);
 	}
-	if (ele === document.body && window.updateMonetizationLanguage) window.updateMonetizationLanguage();
+	if (ele === document.body) {
+		if (window.updateMonetizationLanguage) window.updateMonetizationLanguage();
+		document.dispatchEvent(new Event('popup-translated'));
+	}
 }
 
 if (urlParams.has("ln")) {
@@ -2736,27 +2734,25 @@ function ensureCustomUrlSlot(index) {
     const container = document.getElementById("custom-url-dynamic-container");
     if (!container) return;
 
-    const row = document.createElement("div");
-    row.className = "custom-url-entry";
+    const row = document.createElement("section");
+    row.className = "custom-url-entry popup-field-row";
+    row.setAttribute("data-search-row", "");
     row.dataset.customUrlIndex = String(index);
     row.innerHTML = `
-        <div>
-            <label class="switch">
-                <input type="checkbox" id="custom${index}_url_newwindow" data-setting="custom${index}_url_newwindow" />
-                <span class="slider round"></span>
-            </label>
-            <span> Open custom URL ${index} on new window </span>
+        <div class="textInputContainer">
+            <input type="text" id="custom${index}_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom${index}_url" />
+            <label id="label-custom${index}_url" for="custom${index}_url"><span class="popup-control-icon" aria-hidden="true">🔗</span>Custom URL ${index}</label>
         </div>
-        <div class="textInputContainer" style="width: 95%;">
-            <input type="text" id="custom${index}_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom${index}_url" />
-            <label for="custom${index}_url"><span>Custom URL ${index}</span></label>
-        </div>
-        <center>
-            <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom${index}">
-                <span><span data-translate="open-chat">Open chat</span></span>
-            </button>
-        </center>
+        <label class="switch">
+            <input type="checkbox" id="custom${index}_url_newwindow" data-setting="custom${index}_url_newwindow" aria-labelledby="label-custom${index}_url newwindow${index}" />
+            <span class="slider round"></span>
+        </label>
+        <label for="custom${index}_url_newwindow" id="newwindow${index}" data-translate="popup-new-window">New window</label>
+        <button type="button" data-action="openchat" data-value="custom${index}" aria-labelledby="open-custom${index}_url label-custom${index}_url" id="open-custom${index}_url"><span data-translate="open-chat">Open chat</span></button>
     `;
+    row.querySelectorAll('[data-translate]').forEach(label => {
+        label.textContent = getTranslation(label.dataset.translate, label.textContent);
+    });
     container.appendChild(row);
     attachCustomUrlRowHandlers(row);
 }
@@ -7585,7 +7581,7 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 
 var BEGINNER_ADVANCED_OPTION_HEADINGS = {
 	"wrapper-chat-message-styling-options": ["Text Glow"],
-	"wrapper-global-connections-integrations-options": ["Printer Control"]
+	"wrapper-global-connections-integrations-options": ["Printer control"]
 };
 
 var BEGINNER_ADVANCED_OPTION_HEADING_SECTIONS = {
@@ -14590,7 +14586,8 @@ function reorderGlobalSettingsSections() {
         'wrapper-blocked-users-options',
         'wrapper-privhostbot-options-ext',
         'wrapper-session-options',
-        'wrapper-export-options'
+        'wrapper-export-options',
+        'wrapper-chat-files-options'
     ];
     let insertionPoint = globalAnchor;
     commonSectionIds.forEach((id) => {
@@ -14721,7 +14718,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			return false;
 		});
 	}
-	
+
+	if (!ssapp && navigator.brave && !window.showSaveFilePicker) {
+		document.getElementById('braveFileHelp').hidden = false;
+	}
+
 	// Initialize ProfileManager after DOM is ready
 	ProfileManager.init();
 
@@ -16133,6 +16134,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			applyPopupSearchNow(popupSearchInput.value);
 		}
 	}
+	document.addEventListener('popup-translated', refreshPopupSearchIndex);
 	document.addEventListener('popup-beginner-mode-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-panel-visibility-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-alert-effects-changed', refreshPopupSearchIndex);
@@ -17897,7 +17899,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				
 				PollManager.createNewPoll();
 			} else if (msg.cmd == "bigwipe"){
-				var confirmit = confirm("Are you sure you want to reset all your settings?");
+				var confirmit = confirm(getTranslation("popup-confirm-reset", "Reset settings?") + "\n\n" + document.getElementById("resetSettingsNote").textContent);
 				if (confirmit){
 					chrome.runtime.sendMessage(msg, function (response) { // actions have callbacks? maybe
 						setTimeout(function(){

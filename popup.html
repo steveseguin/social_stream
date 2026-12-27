@@ -2445,25 +2445,6 @@ details.wrapper[open] > .collapsible-text {
 		max-height: 150px; /* Allow more height for source/username lists */
 	}
 
-	body.ssapp .wrapper.ssapp .collapsible-text .options_group {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* Arrange items in a responsive grid */
-		gap: 1em;
-	}
-
-	body.ssapp .wrapper.ssapp .textInputContainer {
-		width: 100%; /* Make input fields take full width of their grid cell */
-	}
-
-	body.ssapp .wrapper.ssapp center {
-		grid-column: 1 / -1; /* Make buttons span full width if needed or style them differently */
-		margin-bottom: 1em;
-	}
-
-	body.ssapp .wrapper.ssapp h3 {
-		 grid-column: 1 / -1; /* Make headers span full width */
-		 margin-bottom: 0.5em;
-	}
 }
 
 /* Keep translated file controls readable in the narrow extension and SSApp panels. */
@@ -8424,14 +8405,12 @@ details.wrapper[open] > .collapsible-text {
             <div class="generic_category_title beginner-basic" data-panel-section="global">
                 <h2>
                     <span data-translate="global-settings-and-tools">🛠️ Global settings and tools </span>
+                    <button type="button" class="rounded_area" id="open-stream-info" data-keywords="stream info title description category tags OBS dock Twitch Kick YouTube">&#9998; <span data-translate="stream-info">Stream Info</span></button>
                 </h2>
 				<small class="beginner-section-note">Global settings affect every overlay and source, including stream events, filters, highlights, and source behavior.</small>
                 <div id="globalsettings" class="global_settings"></div>
             </div>
             <a href="" id="global-settings-and-tools-options" data-panel-section="global"></a>
-			<div class="wrapper beginner-basic" data-panel-section="global" data-keywords="Stream info title description category tags OBS dock Twitch Kick YouTube">
-				<button type="button" class="popup-action-button" id="open-stream-info">&#9998; <span data-translate="stream-info">Stream Info</span></button>
-			</div>
 
 			<div class="wrapper beginner-basic" data-panel-section="global">
 				<div class="collapsible">
@@ -8439,8 +8418,8 @@ details.wrapper[open] > .collapsible-text {
 					<label class="collapsible-label" for="wrapper-custom-translation-options">🌐 <span data-translate="custom-event-translations">Custom event translations</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div class="options_group">
-								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Leave a field blank to use the default wording.</span></small>
+							<div class="options_group popup-settings-panel popup-menu-section">
+								<small class="popup-help-text"><span data-translate="custom-event-translations-description">Leave a field blank to use the default wording.</span></small>
 								<div class="textInputContainer" style="width: 95%;">
 									<input type="text" id="customTikTokFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTikTokFollowMessage" />
 									<label for="customTikTokFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-tiktok-follow-message">TikTok follow message ({name})</span></label>
@@ -8470,7 +8449,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-beta-sdk-options" />
-                    <label class="collapsible-label" for="wrapper-beta-sdk-options">🧪 <span>Experimental Features</span></label>
+                    <label class="collapsible-label" for="wrapper-beta-sdk-options">🧪 <span>Experimental features</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
@@ -8588,7 +8567,6 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<span class="ssapp">
 									<h3 class="ssapp"><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="opt-in-options">Opt-in options</span></h3>
-									<p><span data-translate="these-services-require-you-to-manually-opt-in-for-security-purposes">These services require you to manually opt-in, for security purposes</span></p>
 
 									<div>
 										<label class="switch">
@@ -8670,7 +8648,6 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="opt-out-options">Opt-out options</span></h3>
-                                <p><span data-translate="disable-chat-services-or-filter-by-specific-channels">Disable chat services or filter by specific channels</span></p>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="customtwitchstate" />
@@ -8690,7 +8667,7 @@ details.wrapper[open] > .collapsible-text {
                                     <img class="icon" src="./sources/images/tiktok.png" style="display: inline-block;" />
                                     <div class="textInputContainer" style="display: inline-grid; width: 215px;">
                                         <input type="text" id="customtiktok" class="textInput" autocomplete="off" placeholder="Provide channel name to allow" data-textsetting="customtiktokaccount" />
-                                        <label for="customtiktok"><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="tiktok-channel-name-to-allow">Tiktok channel name to allow</span></label>
+                                        <label for="customtiktok"><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="tiktok-channel-name-to-allow">TikTok channel name to allow</span></label>
                                     </div>
                                 </div>
                                 <div>
@@ -8726,14 +8703,9 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="customriverside"><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="riverside-channel-name-to-allow">Riverside channel name to allow</span></label>
                                     </div>
                                 </div>
-                                <br />
-                                <p>
-                                    <span data-translate="note-these-opt-out-options-dont-disable-sending-messages">*Note: These opt-out options don't disable sending messages </span><i><span data-translate="to">to</span></i>
-                                    <span data-translate="youtube--twitch-just-capture"> Youtube / Twitch; just capture</span>
-                                </p>
+                                <p class="popup-help-text" data-translate="popup-capture-only">You can still send messages to YouTube and Twitch when capture is off.</p>
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="misc-chat-options">Miscellaneous options for sites</span></h3>
-                                <p><span data-translate="misc-chat-options-description">Features, tools, and other odd-ball enhancements</span></p>
                                 <div title="Automatically claim your Twitch channel point bonuses. This does not enable redemption alerts. Works even when SSN capture is inactive.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="collecttwitchpoints" />
@@ -8778,7 +8750,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="youtubeLargerFont" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />🔤 <span data-translate="youtubeLargerFont"> Larger font for Youtube Popout chat</span>
+                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />🔤 <span data-translate="youtubeLargerFont"> Larger YouTube popout chat text</span>
                                 </div>
 
                                 <div title="Turn off the YouTube Popout chat auto-scroll keeper.">
@@ -8810,7 +8782,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="flipYoutube" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" /> <span data-translate="flip-youtube-layout">Flip the Youtube watch page layout</span>
+                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" /> <span data-translate="flip-youtube-layout">Flip the YouTube watch page layout</span>
                                 </div>
 
                                 <div title="Show an in-page audio output picker on YouTube watch pages. The picker only runs when enabled.">
@@ -8818,43 +8790,43 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="youtubeAudioPicker" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />🔊 <span>Enable YouTube audio output picker (in-page)</span>
+                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />🔊 <span>Show YouTube audio output picker</span>
                                 </div>
 
-                                <div title="When enabled, messages already visible when Parti capture starts are ignored; only new messages are captured.">
+                                <div data-keywords="ignore chat history backlog capture only new messages" title="When enabled, messages already visible when Parti capture starts are ignored; only new messages are captured.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="ignorepartibacklog" checked />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/parti.png" style="display: inline-block;" /> <span>Ignore existing Parti chat history (capture only new messages)</span>
+                                    <img class="icon" src="./sources/images/parti.png" style="display: inline-block;" /> <span data-translate="popup-skip-parti">Skip existing Parti messages</span>
                                 </div>
 
-                                <div title="Experimental: on kick.com pages, check bridge lookup first and only fallback to kick.com legacy lookup at a maximum rate of one request per second.">
+                                <div data-keywords="while browsing" title="Experimental: on kick.com pages, check bridge lookup first and only fallback to kick.com legacy lookup at a maximum rate of one request per second.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="kickchatroomscout" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/kick.png" style="display: inline-block;" /> <span>Experimental: Scout Kick chatroom IDs while browsing</span>
+                                    <img class="icon" src="./sources/images/kick.png" style="display: inline-block;" /> <span>Scout Kick chatroom IDs (experimental)</span>
                                 </div>
 
-								 <div title="Hide "Paid Promotion" banners in Youtube">
+								 <div title="Hide &quot;Paid Promotion&quot; banners in YouTube">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="hidePaidPromotion" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" /> <span data-translate="paid-promotion">Hide "Paid Promotion" banners in Youtube</span>
+                                    <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" /> <span data-translate="paid-promotion">Hide YouTube "Paid Promotion" banners</span>
                                 </div>
 
 
 								<div id="custominject" class="hidden custom-inject">
-								  <h3><span class="popup-control-icon" aria-hidden="true">💻</span>Custom Injection</h3>
+								  <h3><span class="popup-control-icon" aria-hidden="true">💻</span>Custom injection</h3>
 
 								  <select id="source-selector" style="max-height:200px">
 									<option value="generic">Generic</option>
 									<!-- Sources added automatically -->
 								  </select>
-								  <button id="inject-button" class="glowingButton"><span>Inject into current page</span></button><br />
-								  <p>Force inject SSN into specific sites if not setup to automatically do so. Useful for self-hosted chat services where you might be hosting it on your own domain</p>
+								  <button id="inject-button" class="popup-secondary-button"><span>Inject into current page</span></button><br />
+								  <p class="popup-help-text">Use this for self-hosted chats or sites where SSN does not start automatically.</p>
 								</div>
                             </div>
                         </div>
@@ -8909,7 +8881,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="beepreturning" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span>🔔👋 Beep for new or returning chatters (8h+ quiet)</span>
+                                    <span>🔔👋 Beep for new or returning chatters</span>
                                 </div>
                                 <div>
                                     <span><a href="https://socialstream.ninja/docs/first-time-chatters.html" target="_blank" class="lightblue">First-time and returning chatters guide</a></span>
@@ -8933,7 +8905,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-global-mechanics-options" />
-                    <label class="collapsible-label" for="wrapper-global-mechanics-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-events-and-capture">Events &amp; Capture</span></span></label>
+                    <label class="collapsible-label" for="wrapper-global-mechanics-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-events-and-capture">Events &amp; capture</span></span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
@@ -8954,12 +8926,12 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div title="Hide matching events from docks and overlays. Enter event names or message text below; reward matches channel point redemptions and watch_streak matches Twitch watch streaks.">
                                     <label class="switch">
-                                        <input type="checkbox" data-setting="filtereventstoggle" />
+                                        <input type="checkbox" aria-labelledby="filtereventsTitle" data-setting="filtereventstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
+                                    <div class="textInputContainer popup-tag-field" title="Match an exact event name or text in an event message.">
                                         <input type="text" id="filterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textsetting="filterevents" data-tag-presets="events" />
-                                        <label for="filterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
+                                        <label id="filtereventsTitle" for="filterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                         <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
                                     </div>
                                 </div>
@@ -9010,7 +8982,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/tiktok.png" style="display: inline-block;" />🌹
-                                    <span data-translate="notiktokdonations"> Do NOT treat roses/etc as donations on TikTok </span>
+                                    <span data-translate="notiktokdonations"> Exclude TikTok gifts from donations </span>
                                 </div>
 								<div title="Disable the TikTok keep-alive poke that can cause window focus grabbing">
                                     <label class="switch">
@@ -9018,7 +8990,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/tiktok.png" style="display: inline-block;" />🚫👆
-                                    <span data-translate="disabletiktokpoke"> Disable TikTok keep-alive (prevents focus grab) </span>
+                                    <span data-translate="disabletiktokpoke"> Disable TikTok keep-alive </span>
                                 </div>
                                 <div title="Block donations/memberships from Youtube Shorts. Requires &shorts added to the Youtube chat pop out also.">
                                     <label class="switch">
@@ -9026,31 +8998,31 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/youtubeshorts.png" style="display: inline-block;" />
-                                    <span data-translate="block-dono-shorts"> Block donos/memberships from Youtube Shorts </span>
+                                    <span data-translate="block-dono-shorts"> Block YouTube Shorts donations and memberships </span>
                                 </div>
-								<div title="Delay capturing messages from Youtube to give time for messages to be deleted if needed; 3 extra seconds of delay">
+								<div data-keywords="mods bots delete" title="Delay capturing messages from Youtube to give time for messages to be deleted if needed; 3 extra seconds of delay">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="delayyoutube" />
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />
-                                    <span data-translate="delay-youtube"> Delay Youtube to give mods/bots time to delete</span>
+                                    <span data-translate="delay-youtube"> Delay YouTube chat for moderation</span>
                                 </div>
-								<div title="Delay capturing messages from Kick to give time for messages to be deleted if needed; 3 extra seconds of delay">
+								<div data-keywords="mods bots delete" title="Delay capturing messages from Kick to give time for messages to be deleted if needed; 3 extra seconds of delay">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="delaykick" />
                                         <span class="slider round"></span>
                                     </label>
                                     <img class="icon" src="./sources/images/kick.png" style="display: inline-block;" />
-                                    <span data-translate="delay-kick"> Delay Kick to give mods/bots time to delete</span>
+                                    <span data-translate="delay-kick"> Delay Kick chat for moderation</span>
                                 </div>
-								<div title="Delay capturing messages from Twitch to give time for messages to be deleted if needed; 3 extra seconds of delay">
+								<div data-keywords="mods bots delete" title="Delay capturing messages from Twitch to give time for messages to be deleted if needed; 3 extra seconds of delay">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="delaytwitch" />
                                         <span class="slider round"></span>
                                     </label>
 									<img class="icon" src="./sources/images/twitch.png" style="display: inline-block;" />
-                                    <span data-translate="delay-twitch"> Delay twitch to give mods/bots time to delete</span>
+                                    <span data-translate="delay-twitch"> Delay Twitch chat for moderation</span>
                                 </div>
 							</div>
 						</div>
@@ -9061,7 +9033,7 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-global-message-processing-options" />
-					<label class="collapsible-label" for="wrapper-global-message-processing-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-message-processing">Message Processing</span></span></label>
+					<label class="collapsible-label" for="wrapper-global-message-processing-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-message-processing">Message processing</span></span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
@@ -9086,12 +9058,12 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="add-ffz-to-chat"> 🌭 Add FFZ emotes (global+) </span>
                                 </div>
-								<div>
+								<div title="Looks up the Twitch user ID or username on PluralMind. Message matching stays local.">
 									<label class="switch">
 										<input type="checkbox" data-setting="pluralmind" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="popup-control-icon" aria-hidden="true">⭐</span> Identify PluralMind members in Twitch chat (looks up Twitch user ID/username; message matching stays local) <a class="options-link rounded_area" href="https://pluralmind.chat/" target="_blank">via third-party</a> </span>
+									<span><span class="popup-control-icon" aria-hidden="true">⭐</span> <span data-translate="popup-identify-pluralmind">Identify PluralMind members on Twitch</span> <a class="options-link rounded_area" href="https://pluralmind.chat/" target="_blank">via third-party</a> </span>
 								</div>
 								<div title="Enable Pronoun support - https://pr.alejo.io/">
                                     <label class="switch">
@@ -9105,22 +9077,22 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="pronounscombined" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="show-combined-twitch-pronouns"> Show combined Twitch pronouns when available (example: She/They) </span></span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="show-combined-twitch-pronouns"> Show combined Twitch pronouns </span></span>
                                 </div>
 								<div title="Treat Discord roles as Memberships">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="discordmemberships" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="discord-memberships"> 🌠<img src="./sources/images/discord.png" class="icon" /> Treat Discord roles as Memberships </span>
+                                    <span data-translate="discord-memberships"> 🌠<img src="./sources/images/discord.png" class="icon" /> Treat Discord roles as memberships </span>
                                 </div>
 
-                                <div title="Mark a message as a memberchat only when its a highlighted membership message">
+                                <div data-keywords="monthly featured messages member chat" title="Mark a message as a memberchat only when its a highlighted membership message">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="limitedyoutubememberchat" data-setting-old="allmemberchat" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img src="./sources/images/youtube.png" class="icon" /><span data-translate="no-all-youtube-member-chat-included"> Only monthly featured messages from a YouTube are marked as a membership </span>
+                                    <img src="./sources/images/youtube.png" class="icon" /> <span data-translate="no-all-youtube-member-chat-included">Only mark YouTube milestones as memberships </span>
                                 </div>
                                 <div title="Twitch WebSocket only. Checks whether a chatter follows this channel using your broadcaster or moderator account. Results are cached briefly.">
                                     <label class="switch">
@@ -9129,12 +9101,12 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span id="twitchcheckfollowers-label" data-translate="twitchcheckfollowers">Check Twitch chatters for follower status</span>
                                 </div>
-                                <div title="Mark a message as memberchat only when it is a Twitch subscription or resubscription notification">
+                                <div data-keywords="subscription resub notifications" title="Mark a message as memberchat only when it is a Twitch subscription or resubscription notification">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="limitedtwitchmemberchat" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <img src="./sources/images/twitch.png" class="icon" /><span data-translate="no-all-twitch-member-chat-included"> Only Twitch subscription/resub notifications are marked as a membership </span>
+                                    <img src="./sources/images/twitch.png" class="icon" /> <span data-translate="no-all-twitch-member-chat-included">Only mark Twitch sub alerts as memberships </span>
                                 </div>
                                 <div>
                                     <label class="switch">
@@ -9159,11 +9131,11 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-global-connections-integrations-options" />
-					<label class="collapsible-label" for="wrapper-global-connections-integrations-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-connections-and-integrations">Connections &amp; Integrations</span></span></label>
+					<label class="collapsible-label" for="wrapper-global-connections-integrations-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-connections-and-integrations">Connections &amp; integrations</span></span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								 <div data-keywords="websockets web sockets" title="Required for inbound Ko-Fi and other webhook alerts. Also allows external apps (Python, Node, StreamDeck, etc.) to control SSN via HTTP/WebSocket API.">
+								 <div data-keywords="websockets web sockets inbound donation webhooks" title="Required for inbound Ko-Fi and other webhook alerts. Also allows external apps (Python, Node, StreamDeck, etc.) to control SSN via HTTP/WebSocket API.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="socketserver" />
                                         <span class="slider round"></span>
@@ -9172,8 +9144,7 @@ details.wrapper[open] > .collapsible-text {
 									<a target="_blank" class="options-link rounded_area" id="remote_control_url" href="https://socialstream.ninja/sampleapi.html">
 										<span data-translate="remote-httpwss-api-control-extension">remote API control of extension</span>
 									</a>
-									<span> (required for inbound donation webhooks)</span>
-									<small style="display:block; margin:6px 0 8px 44px;">
+									<small style="display:block; margin:6px 0 8px;">
 										<a target="_blank" rel="noopener" id="obs_control_dock_url" href="https://socialstream.ninja/obs-control-dock.html">Open OBS control dock</a>
 										&middot; <a target="_blank" rel="noopener" href="https://socialstream.ninja/beta/docs/obs-control-dock-guide.html">setup guide</a>
 									</small>
@@ -9185,37 +9156,37 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="send-featured-chat-via-server-instead-of-p2p">Enable Dock to use and publish via API server</span> <code dir="ltr">&amp;server</code></span>
                                 </div>
-                                <div data-keywords="websockets web sockets" title="IMPORTANT: Enable this to receive chat messages via WebSocket API! Routes chat from Twitch/YouTube/etc. through the API server (channel 4) so external apps can listen. Required for Python/Node chat listeners.">
+                                <div data-keywords="websockets web sockets external listeners" title="IMPORTANT: Enable this to receive chat messages via WebSocket API! Routes chat from Twitch/YouTube/etc. through the API server (channel 4) so external apps can listen. Required for Python/Node chat listeners.">
                                     <label class="switch">
                                         <input type="checkbox" id="server2" data-both="server2" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="send-messages-to-dock-via-server-instead-of-p2p">Send chat messages to API server (for external listeners)</span> <code dir="ltr">&amp;server2</code>
+                                    <span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="send-messages-to-dock-via-server-instead-of-p2p">Send chat to the API server</span> <code dir="ltr">&amp;server2</code>
                                 </div>
                                 <div title="Temporary experimental option: when API chat forwarding is enabled, also keep sending those messages through normal dock/overlay connections. This may duplicate messages on older or mixed server/P2P links.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="server2additivedelivery" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span>Experimental/temporary: also send API-routed chat to normal dock/overlay connections</span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span>Also send API chat to docks and overlays (experimental)</span>
                                 </div>
                                 <div data-keywords="websockets web sockets" title="Allows the Dock page to send commands back to the extension via the API server instead of P2P. Useful if P2P connections are blocked or unreliable.">
                                     <label class="switch" >
                                         <input type="checkbox" id="server3" data-both="server3" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="dock-sends-its-commands-to-extension-via-server">Dock sends its commands to Extension via server</span> <code dir="ltr">&amp;server3</code></span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="dock-sends-its-commands-to-extension-via-server">Send dock commands via the API server</span> <code dir="ltr">&amp;server3</code></span>
                                 </div>
-								<small style="display:block; opacity:0.78; margin:6px 0 10px;">
-									Changing the three Dock/API transport toggles updates generated links only. Reopen active links and replace saved OBS Browser Source URLs after changing them.
-								</small>
-								<div>
-									<h3><span class="popup-control-icon" aria-hidden="true">🖨️</span>Printer Control</h3>
-									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="text" id="printerName" class="textInput" autocomplete="off" data-textsetting="printerName" list="thermalPrinterNames" placeholder="Enter printer name (e.g., 'POS-58')" />
-										<datalist id="thermalPrinterNames"></datalist>
+								<p class="popup-help-text">After changing the Dock or API links, reopen them and update your browser source URLs in OBS.</p>
+								<div class="popup-subsection">
+									<h3><span class="popup-control-icon" aria-hidden="true">🖨️</span>Printer control</h3>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<input type="text" id="printerName" aria-label="Printer name" class="textInput" autocomplete="off" data-textsetting="printerName" list="thermalPrinterNames" placeholder="Enter printer name (e.g., 'POS-58')" />
+											<datalist id="thermalPrinterNames"></datalist>
+										</div>
+										<button type="button" id="refreshThermalPrinters"><span class="popup-control-icon" aria-hidden="true">🖨️</span>Find printers</button>
 									</div>
-									<button type="button" id="refreshThermalPrinters"><span class="popup-control-icon" aria-hidden="true">🖨️</span>Find printers</button>
 									<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:end;">
 										<label><span class="popup-control-icon" aria-hidden="true">🖨️</span>Paper width (mm)<br><input type="number" min="20" max="120" step="0.1" value="58" class="textInput" style="width:90px" data-numbersetting="printerPaperWidth"></label>
 										<label><span class="popup-control-icon" aria-hidden="true">📐</span>Fixed label length<br><input type="number" min="0" max="4000" step="0.1" value="0" class="textInput" style="width:90px" data-numbersetting="printerLabelHeight"></label>
@@ -9326,12 +9297,7 @@ details.wrapper[open] > .collapsible-text {
 										<label for="videostatslabel"><span class="popup-control-icon" aria-hidden="true">✏️</span>Meta label</label>
 									</div>
 								</div>
-								<p>
-									<span>
-										Sends <code>event: "video_stats"</code> as generic meta data. The stats URL/key is not sent to overlays.
-										<br />
-									</span>
-								</p>
+								<p class="popup-help-text">Overlays receive <code>video_stats</code> events without the stats URL or key.</p>
 								<hr>
 
 								<div>
@@ -9350,7 +9316,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="password" data-private-copy id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Enter Streamer.bot Websocket Password" data-textsetting="streamerbotpassword" />
+										<input type="password" data-private-copy id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Optional password" data-textsetting="streamerbotpassword" />
 										<label for="streamerbotpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="streamerbotpassword">Streamer.bot password</span></label>
 									</div>
 								</div>
@@ -9360,12 +9326,7 @@ details.wrapper[open] > .collapsible-text {
 										<label for="streamerbotactionid"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="streamerbot-action-id">Streamer.bot Action ID</span></label>
 									</div>
 								</div>
-								<p>
-									<span>
-										See the <a href="https://socialstream.ninja/streamerbot.html" class="lightblue" target="_blank">setup guide</a> for step-by-step instructions on creating the required Action in Streamer.bot and finding its Action ID. Leave the password blank if you have not set one in Streamer.bot's WebSocket Server settings.
-										<br />
-									</span>
-								</p>
+								<p class="popup-guide-link"><a href="https://socialstream.ninja/streamerbot.html" target="_blank" class="lightblue">Streamer.bot setup and Action ID guide</a></p>
 								<hr>
 								<div data-keywords="tv overlay android tv google tv television" title="Send public chat to the IP address and port shown in TvOverlay on your TV.">
 									<label class="switch">
@@ -9447,11 +9408,10 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-global-points-options" />
-                    <label class="collapsible-label" for="wrapper-global-points-options"><span data-translate="points-system">🏆 Points System</span></label>
+                    <label class="collapsible-label" for="wrapper-global-points-options"><span data-translate="points-system">🏆 Points system</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
-                                <h4><span class="popup-control-icon" aria-hidden="true">⚙️</span>General Settings</h4>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" id="enablePointsSystem" data-setting="enablePointsSystem" />
@@ -9460,14 +9420,15 @@ details.wrapper[open] > .collapsible-text {
                                     <span><span class="popup-control-icon" aria-hidden="true">🪙</span><span data-translate="enable-points-system">Enable loyalty points system</span></span>
                                 </div>
 
-                                <div style="margin-top: 10px;">
-                                    <span data-translate="points-per-engagement">Points per engagement:</span>
-                                    <input type="number" id="pointsPerEngagement" data-numbersetting="pointsPerEngagement" min="1" max="100" value="1" style="width: 60px;" />
-                                </div>
-
-                                <div style="margin-top: 10px;">
-                                    <span data-translate="engagement-window">Engagement window (minutes):</span>
-                                    <input type="number" id="engagementWindow" data-numbersetting="engagementWindow" min="1" max="60" value="15" style="width: 60px;" />
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="number" id="pointsPerEngagement" data-numbersetting="pointsPerEngagement" min="1" max="100" value="1" class="textInput" />
+                                        <label for="pointsPerEngagement" data-translate="points-per-engagement">Points per engagement</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input type="number" id="engagementWindow" data-numbersetting="engagementWindow" min="1" max="60" value="15" class="textInput" />
+                                        <label for="engagementWindow" data-translate="engagement-window">Engagement window (minutes)</label>
+                                    </div>
                                 </div>
 
                                 <h4 style="margin-top: 15px;"><span class="popup-control-icon" aria-hidden="true">💬</span>Commands</h4>
@@ -9495,12 +9456,8 @@ details.wrapper[open] > .collapsible-text {
                                     <span><span class="popup-control-icon" aria-hidden="true">🪙</span><span data-translate="enable-rewards-command">Enable !rewards command</span></span>
                                 </div>
 
-                                <h4 style="margin-top: 15px;"><span class="popup-control-icon" aria-hidden="true">⚙️</span>Management</h4>
-                                <div>
+                                <div class="popup-file-actions">
                                     <button id="manageUserPoints" class="button"><span class="popup-control-icon" aria-hidden="true">🪙</span><span data-translate="manage-user-points">Manage User Points</span></button>
-                                </div>
-
-                                <div style="margin-top: 10px;">
                                     <button id="viewPointsLeaderboard" class="button"><span class="popup-control-icon" aria-hidden="true">🏆</span><span data-translate="view-points-leaderboard">View Leaderboard</span></button>
                                 </div>
 
@@ -9538,20 +9495,15 @@ details.wrapper[open] > .collapsible-text {
                                     <p id="sticker-settings-status" role="status">Enable loyalty points for rewards that cost points.</p>
                                 </details>
 
-                                <h4 style="margin-top: 15px;"><span class="popup-control-icon" aria-hidden="true">↩️</span>Backup & Restore</h4>
-                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                    <button id="exportPointsData" class="button" style="background-color: #1e7e34; color: white;"><span class="popup-control-icon" aria-hidden="true">💾</span>Export Points</button>
-                                    <button id="importPointsData" class="button" style="background-color: #117a8b; color: white;"><span class="popup-control-icon" aria-hidden="true">📤</span>Import Points</button>
+                                <div class="popup-subsection">
+                                    <div class="popup-file-actions">
+                                        <button id="exportPointsData" class="button"><span class="popup-control-icon" aria-hidden="true">💾</span>Export Points</button>
+                                        <button id="importPointsData" class="button"><span class="popup-control-icon" aria-hidden="true">📤</span>Import Points</button>
+                                    </div>
+                                    <input type="file" id="importPointsFile" accept=".json" style="display: none;">
+                                        <button id="resetPoints" class="button"><span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="reset-all-points">Reset All Points</span></button>
                                 </div>
-                                <input type="file" id="importPointsFile" accept=".json" style="display: none;">
-
-                                <div style="margin-top: 10px;">
-                                    <button id="resetPoints" class="button" style="background-color: #c62828; color: white;"><span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="reset-all-points">Reset All Points</span></button>
-                                </div>
-
-                                <div style="margin-top: 15px; padding: 10px; background-color: var(--color-accent-subtle); border-radius: 5px;">
-                                    <small data-translate="points-eventflow-info">💡 Users can spend points through the Event Flow system. Configure custom rewards and actions in the Event Flow editor.</small>
-                                </div>
+                                <p class="popup-help-text" data-translate="points-eventflow-info">💡 Users can spend points through the Event Flow system. Configure custom rewards and actions in the Event Flow editor.</p>
                             </div>
                         </div>
                     </div>
@@ -9570,7 +9522,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" id="autohi" data-setting="autohi" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="auto-reply-to">👋 Auto-reply to "</span><b><span data-translate="hi">hi</span></b><span data-translate="messages"> messages </span>
+                                    <span data-translate="popup-auto-reply-hi">👋 Auto-reply to "<b>hi</b>" messages</span>
                                 </div>
                                 <div data-keywords="cross chat relay">
                                     <label class="switch">
@@ -9699,7 +9651,7 @@ details.wrapper[open] > .collapsible-text {
 
 
 								<div>
-                                    <button class="glowingButton" data-action="tellajoke" style="width: auto;">
+                                    <button class="popup-secondary-button" data-action="tellajoke">
                                         <span data-translate="tell-a-joke-now">Tell a joke now</span>
                                     </button>
                                 </div>
@@ -9728,27 +9680,26 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="mark-host-mentions-trivial">🔦 Mark @host messages as trivial events</span>
                                 </div>
 
-                                <div style="display: inline-block;" title="Default question keywords (?, Q:, question:, how, what, when, where, why, who, which, could, would, should, can, will)">
+                                <div title="Default question keywords (?, Q:, question:, how, what, when, where, why, who, which, could, would, should, can, will)">
                                     <label class="switch">
-                                        <input type="checkbox" data-setting="questionKeywords" />
+                                        <input type="checkbox" aria-labelledby="questionKeywordsTitle" data-setting="questionKeywords" />
                                         <span class="slider round"></span>
                                     </label>
-									<div class="textInputContainer" style="display: inline-grid; width: 200px;">
+									<div class="textInputContainer popup-tag-field">
 										<input type="text" id="questionKeywords" class="textInput" autocomplete="off" placeholder="?,how,what,when,why" data-textsetting="questionKeywords" />
-										<label for="questionKeywords"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="question-keywords">Custom question keywords</span></label>
+										<label id="questionKeywordsTitle" for="questionKeywords"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="question-keywords">Custom question keywords</span></label>
 									</div>
 								</div>
 
 
-								<h3><span class="popup-control-icon" aria-hidden="true">💻</span><span data-translate="custom-javascript">Custom JavaScript</span></h3>
 								<div title="Upload custom JavaScript to extend functionality">
 									<label class="switch">
 										<input type="checkbox" id="customJsEnabled" data-setting="customJsEnabled" />
 										<span class="slider round"></span>
 									</label>
 									<span data-translate="enable-custom-javascript">⚙️ Enable custom JavaScript </span><br>
-									<button id="uploadCustomJsButton" class="glowingButton" style="width: 160px; margin-left: 0px;" title="Upload custom JavaScript file"><span>⬆️ Upload Script</span></button>
-									<button id="deleteCustomJsButton" class="glowingButton" style="width: 160px; margin-left: 0px;" title="Delete uploaded JavaScript file"><span>⛔ Delete</span></button>
+									<button id="uploadCustomJsButton" class="popup-secondary-button" title="Upload custom JavaScript file"><span data-translate="popup-upload-script">⬆️ Upload script</span></button>
+									<button id="deleteCustomJsButton" class="popup-secondary-button" title="Delete uploaded JavaScript file"><span data-translate="popup-delete-script">⛔ Delete script</span></button>
 								</div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">🖼️</span><span>GIFs and stickers (GIPHY)</span></h3>
                                 <div data-keywords="external GIF links sites Klipy Slinky self hosted animated images">
@@ -9774,12 +9725,12 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span><span class="popup-control-icon" aria-hidden="true">🖼️</span><span data-translate="include-a-gif-when"> Include a GIF when </span></span><b><span data-translate="giphy">!giphy</span></b><span data-translate="is-used"> is used </span>
                                 </div>
-                                <div>
+                                <div title="!tenor is a legacy alias for !giphy. Both use GIPHY.">
                                     <label class="switch">
                                         <input type="checkbox" id="tenor" data-setting="tenor" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🖼️</span><span data-translate="include-a-gif-when"> Include a GIF when </span></span><b><span>!tenor</span></b> is used (legacy alias, powered by GIPHY)
+                                    <span><span class="popup-control-icon" aria-hidden="true">🖼️</span><span data-translate="include-a-gif-when"> Include a GIF when </span></span><b><span>!tenor</span></b><span data-translate="is-used"> is used </span>
                                 </div>
                                 <div>
                                     <label class="switch">
@@ -9811,13 +9762,7 @@ details.wrapper[open] > .collapsible-text {
                                 <a href="https://support.giphy.com/hc/en-us/articles/360020283431-Request-A-GIPHY-API-Key" target="_blank">Get a Giphy API key here</a>
                                 <p><small>Tenor API search has retired. Enter a GIPHY API key above; old Tenor keys cannot be used. Existing !tenor commands use GIPHY when their toggle is enabled.</small></p>
 
-                                <br />
                                 <h3><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="trigger-webhook-url-by-a-command">Trigger webhook URL by a !command</span></h3>
-                                <span data-translate="have-custom-chat-commands-poke-a-custom-api-endpoint">
-                                    Have custom chat commands poke a custom API endpoint
-                                </span>
-                                <br />
-                                <br />
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="chatwebhookpost" />
@@ -9837,10 +9782,6 @@ details.wrapper[open] > .collapsible-text {
                                 <br />
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">⏱️</span><span data-translate="send-fixed-messages-at-intervals">Send fixed messages at intervals</span></h3>
-
-								<span data-translate="specify-frequency-and-starting-offset-of-fixed-messages">
-                                    Specify frequency and starting offset of fixed messages
-                                </span>
                                 <div id="timedMessages"></div>
                                 <br />
 								<div title="If less than 10 messages total have come in, skip the automated message interval">
@@ -9851,9 +9792,6 @@ details.wrapper[open] > .collapsible-text {
                                     🦗 <span><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="dynamic-timing">Skip auto-message if chat is too quiet</span></span>
                                 </div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="custom-commands">Auto-responder</span></h3>
-                                <span data-translate="auto-responder">
-                                    Auto-respond to custom chat commands
-                                </span>
 								<div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="botReplyMessageFull" />
@@ -9872,7 +9810,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="enable-midi-hotkeys">🎹 Enable MIDI hotkeys </span>
                                 </div>
                                 <div>
-                                    <button id="midiConfig" class="glowingButton" data-action="loadmidi">
+                                    <button id="midiConfig" class="popup-secondary-button" data-action="loadmidi">
                                         <span><span data-translate="load-config">Load config</span></span>
                                     </button>
                                 </div>
@@ -9926,8 +9864,7 @@ details.wrapper[open] > .collapsible-text {
                         <div class="options">
                             <div class="options_group">
 
-								<h3><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="message-echos">Message doubling / echos / duplicates / relayed</span></h3>
-								<p>If you're using the RELAY ALL function, you might find the following options helpful in controlling for duplicate responses. (I like to call relayed message echos "reflections")</p><br />
+								<h3 data-keywords="message doubling echoes echos relayed reflections"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="message-echos">Replies and duplicates</span></h3>
 
 								<div title="Include messages typed in the dock in the shared overlay feed, even without a connected chat source.">
                                     <label class="switch">
@@ -9943,12 +9880,12 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="hide-all-messages-rplies">💬🚫 Do not capture / show any of your replies</span>
                                 </div>
-                                <div title="Filter out duplicate messages as a result of you replying to multiple chat sites. Only the first reply is captured">
+                                <div data-keywords="hide duplicates relay" title="Filter out duplicate messages as a result of you replying to multiple chat sites. Only the first reply is captured">
                                     <label class="switch">
                                         <input type="checkbox" id="firstsourceonly" data-setting="firstsourceonly" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="filter-out-duplicate-message-echos">💬💬🚫 Hide duplicates; show your first reply only [RELAY]</span>
+                                    <span data-translate="filter-out-duplicate-message-echos">💬💬🚫 Show only your first reply across chats</span>
                                 </div>
 								 <div title="Only show replies from you if they are from the selected source">
                                     <label class="switch">
@@ -10015,14 +9952,14 @@ details.wrapper[open] > .collapsible-text {
                                         <input id="listedwordduration" class="textInput" type="number" min="1" max="1209600" value="600" data-numbersetting="listedwordduration" title="Kick uses whole minutes, up to 7 days.">
                                     </div>
                                 </details>
-                                <div title="Censor common bad words with asterixis. Create badwords.txt to make your own blocklist." data-keywords="bad words swear profanity curse cuss censor filter blacklist blocklist ban">
+                                <div title="Censor common bad words with asterisks. Create badwords.txt to make your own blocklist." data-keywords="bad words badwords swear profanity curse cuss censor filter blacklist blocklist ban">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="blacklist" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="replace-common-swear-words-with-asterixis">🤬🚫 Replace common swear words with asterixis </span>
-									<button id="uploadBadwordsButton" class="glowingButton" style="width: auto; margin-left: 0px;" title="Upload a custom list of bad words; text file only, one word per line."><span>⬆️ Upload Badwords</span></button>
-									<button id="deleteBadwordsButton" class="glowingButton" style="width: 160px; margin-left: 0px;" title="Delete any uploaded bad words list; the default list will be used instead."><span>⛔ Delete</span></button>
+                                    <span data-translate="replace-common-swear-words-with-asterixis">🤬🚫 Replace swear words with asterisks </span><br>
+									<button id="uploadBadwordsButton" class="popup-secondary-button" title="Upload a custom list of bad words; text file only, one word per line."><span data-translate="popup-upload-word-list">⬆️ Upload word list</span></button>
+									<button id="deleteBadwordsButton" class="popup-secondary-button" title="Delete any uploaded bad words list; the default list will be used instead."><span data-translate="popup-delete-word-list">⛔ Delete word list</span></button>
 
                                 </div>
                                 <div title="Block any chat messages that contain words from the bad word list." data-keywords="block bad words profanity filter censor delete remove ban forbid">
@@ -10032,7 +9969,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="block-messages-that-contain-swear-words">🤬🚫 Block messages that contain swear words </span>
                                 </div>
-                                <div title="Censor common bad words with asterixis in usernames" data-keywords="bad words username handle profanity censor replace asterisk blocklist">
+                                <div title="Censor common bad words with asterisks in usernames" data-keywords="bad words username handle profanity censor replace asterisk blocklist">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="blacklistname" />
                                         <span class="slider round"></span>
@@ -10054,7 +9991,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="exclude-replying-to-with-responses">💬🚫 Exclude 'Replying to @user' from replies </span>
                                 </div>
 
-                                <div title="Allow only words in the goodwords.txt file, otherwise they will be turned into asterixis." data-keywords="good words whitelist allowlist approved vocabulary safe list censor bad words opposite of blacklist">
+                                <div title="Allow only words in the goodwords.txt file, otherwise they will be turned into asterisks." data-keywords="good words whitelist allowlist approved vocabulary safe list censor bad words opposite of blacklist">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="goodwordslist" />
                                         <span class="slider round"></span>
@@ -10079,12 +10016,12 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div>
                                     <label class="switch">
-                                        <input type="checkbox" data-setting="filtercommandscustomtoggle" />
+                                        <input type="checkbox" aria-labelledby="filtercommandscustomwordsTitle" data-setting="filtercommandscustomtoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 250px;" title="Block messages that start with any of these words.">
+                                    <div class="textInputContainer popup-tag-field" title="Block messages that start with any of these words.">
                                         <input type="text" id="filtercommandscustomwords" class="textInput" autocomplete="off" data-textsetting="filtercommandscustomwords" />
-                                        <label for="filtercommandscustomwords"><span class="popup-control-icon" aria-hidden="true">▶️</span><span data-translate="custom-filter-list-start-words">Custom filter out list of start words</span></label>
+                                        <label id="filtercommandscustomwordsTitle" for="filtercommandscustomwords"><span class="popup-control-icon" aria-hidden="true">▶️</span><span data-translate="custom-filter-list-start-words">Custom filter out list of start words</span></label>
                                     </div>
                                 </div>
                                 <div title="Just text is captured. No HTML, so no BTTV emotes, etc.">
@@ -10118,7 +10055,7 @@ details.wrapper[open] > .collapsible-text {
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
-								<div><i><a href="#colorizename" class="lightblue">Name colors in the dock won't show without <b>&amp;color</b></a> &middot; <a href="https://socialstream.ninja/docs/name-colors.html" target="_blank" class="lightblue">Name color guide</a></i></div>
+								<p class="popup-guide-link"><a href="#colorizename" class="lightblue">Enable name colors in the dock (&amp;color)</a> &middot; <a href="https://socialstream.ninja/docs/name-colors.html" target="_blank" class="lightblue">Name color guide</a></p>
 
 								<div title="Sets the color for a name to the color of the source's branding. This does not cause a name to be displayed as colorful though- you need to enable that option.">
                                     <label class="switch">
@@ -10133,7 +10070,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="colorofsourcebg" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="colorofsourcebg">🌈 Featured messages have their background color match their source branding color</span>
+                                    <span data-translate="colorofsourcebg">🌈 Match featured backgrounds to source colors</span>
                                 </div>
 
                                 <div title="If a name lacks color data, randomly add one. This does not cause a name to be displayed as colorful though- you need to enable that option.">
@@ -10142,11 +10079,6 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <span data-translate="add-a-random-color-to-uncolored-names">🌈👤 Add a random color to uncolored names </span>
-									<br>
-									<i>
-										<a class="options-link rounded_area" href="#colorizename" title="Jump to the color name option.">Note: This needs to be used in conjunction with <b>&amp;color</b>
-										</a>
-									</i>
                                 </div>
 
                                 <div title="Randomly sets the color for a name. This does not cause a name to be displayed as colorful though- you need to enable that option.">
@@ -10194,10 +10126,10 @@ details.wrapper[open] > .collapsible-text {
                                     <label for="highlightword"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="highlightword">Mark as trivial event if body contains</span></label>
                                 </div>
 
-                                <div class="textInputContainer" style="width: 95%; position: relative;">
+                                <div class="textInputContainer textInputWithUpload" style="width: 95%;">
                                     <input type="text" id="default_avatar" class="textInput" autocomplete="off" placeholder="Default avatar image URL" data-textsetting="defaultavatar" />
                                     <label for="default_avatar"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="default-avatar-image-url">Default avatar image URL</span></label>
-                                    <button type="button" id="uploadDefaultAvatarBtn" style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); padding: 5px 10px; background: var(--upload-button-bg, #667eea); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;"><span class="popup-control-icon" aria-hidden="true">📤</span>Upload</button>
+                                    <button type="button" id="uploadDefaultAvatarBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span>Upload</button>
                                 </div>
                             </div>
                         </div>
@@ -10329,44 +10261,18 @@ details.wrapper[open] > .collapsible-text {
                     <label class="collapsible-label" for="wrapper-quick-open-chats-options"><span data-translate="quick-open-chat-pop-ups">📟 Quick-open chat pop-ups</span></label>
                     <div class="collapsible-text">
                         <div class="options">
-                            <div class="options_group">
-                                <!--
-								<div class="alert alert_danger">
-									This is an example of an important <b>error</b> message.
-								</div>
-							-->
-
-                                <center>
-                                    <button class="glowingButton" style="width: 160px; margin-left: 0px;" data-action="openchat">
-                                        <span><span data-translate="open-chat-pop-ups">Open chat pop-ups</span></span>
-                                    </button>
-                                </center>
-
-                                <br />
-
+                            <div class="options_group popup-menu-section popup-settings-panel">
                                 <div>
+                                    <button type="button" class="popup-secondary-button" data-action="openchat">
+                                        <span data-translate="open-chat-pop-ups">Open chat pop-ups</span>
+                                    </button>
+                                </div>
+                                <div class="popup-toggle-row" title="Open configured chats when the dock connects or refreshes, including in OBS. Start your YouTube stream first.">
                                     <label class="switch">
                                         <input type="checkbox" id="openchatdock" data-param1="openchat" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="auto-open-all-chat-windows-on-dock-connect-or-refresh">💬🗨️ Auto open all chat windows on dock connect or refresh</span><br />
-                                    <p style="text-align: justify; margin-top: 0 !important;">
-                                        <b><span data-translate="usage-examples">Usage examples</span></b><br />
-                                        <i>
-                                            <span data-translate="1-to-open-your-chat-pop-ups-on-start-your-obs-program-if-you-openrefresh-the-streaming-chat-as-an-obs-dock">
-                                                1. To open your chat pop-up(s) on start your OBS program, if you open/refresh the streaming chat as an OBS dock.
-                                            </span>
-                                            <br />
-                                            <b><span data-translate="note">Note</span></b>
-                                            <span data-translate="this-will-not-work-for-youtube-in-this-case-since-you-should-to-be-in-live-for-it-to-get-the-live-chat-link-correctly">
-                                                : This will not work for YouTube in this case, since you should first be live to Youtube to for there to be a chat link.
-                                            </span>
-                                            <br />
-                                            <span data-translate="2-when-you-are-away-from-your-streaming-pc-and-wants-to-open-your-chat-pop-ups-if-you-openrefresh-the-streaming-chat-with-another-pc-or-smartphone">
-                                                2. When you are away from your streaming PC and wants to open your chat pop-up(s), if you open/refresh the streaming chat with another PC or smartphone.
-                                            </span>
-                                        </i>
-                                    </p>
+                                    <label for="openchatdock" data-translate="auto-open-all-chat-windows-on-dock-connect-or-refresh">Open chats when the dock connects or refreshes</label>
                                 </div>
 
                                 <div style="display: none;">
@@ -10385,298 +10291,226 @@ details.wrapper[open] > .collapsible-text {
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">↗️</span><span data-translate="opened-in-new-tab">Opened in new tab</span></h3>
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="instagramlive_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="instagramlive_username" />
-                                    <label for="instagramlive_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="instagram-live">Instagram Live</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="instagramlive_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="instagramlive_username" />
+                                        <label id="label-instagramlive_username" for="instagramlive_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="instagram-live">Instagram Live</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="instagramlive" aria-labelledby="open-instagramlive_username label-instagramlive_username" id="open-instagramlive_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="instagramlive">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="facebook_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="facebook_username" />
-                                    <label for="facebook_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="facebook">Facebook</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="facebook_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="facebook_username" />
+                                        <label id="label-facebook_username" for="facebook_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="facebook">Facebook</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="facebook" aria-labelledby="open-facebook_username label-facebook_username" id="open-facebook_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="facebook">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="kick_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="kick_username" />
-                                    <label for="kick_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="kick">Kick</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="kick_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="kick_username" />
+                                        <label id="label-kick_username" for="kick_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="kick">Kick</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="kick" aria-labelledby="open-kick_username label-kick_username" id="open-kick_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="kick">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
 
                                 <div class="textInputContainer" style="width: 95%;">
                                     <input type="text" id="rumble_username" class="textInput" autocomplete="off" placeholder="Username or channel name" data-textsetting="rumble_username" />
                                     <label for="rumble_username"><span class="popup-control-icon" aria-hidden="true">👤</span>Rumble username / channel</label>
                                 </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="rumble_video_id" class="textInput" autocomplete="off" placeholder="Video URL, popup URL, v-id, or numeric chat ID" data-textsetting="rumble_video_id" />
-                                    <label for="rumble_video_id"><span class="popup-control-icon" aria-hidden="true">🔗</span>Rumble video URL / ID</label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="rumble_video_id" class="textInput" autocomplete="off" placeholder="Video URL, popup URL, v-id, or numeric chat ID" data-textsetting="rumble_video_id" />
+                                        <label id="label-rumble_video_id" for="rumble_video_id"><span class="popup-control-icon" aria-hidden="true">🔗</span>Rumble video URL / ID</label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="rumble" aria-labelledby="open-rumble_video_id label-rumble_video_id" id="open-rumble_video_id"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="rumble">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
+
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="joystick_username" class="textInput" autocomplete="off" placeholder="Channel name (optional)" data-textsetting="joystick_username" />
+                                        <label id="label-joystick_username" for="joystick_username"><span class="popup-control-icon" aria-hidden="true">🔌</span>Joystick Bot WebSocket</label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="joystickws" aria-labelledby="open-joystick_username label-joystick_username" id="open-joystick_username"><span data-translate="open-chat">Open chat</span></button>
+                                </div>
+
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="vpzone_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="vpzone_username" />
+                                        <label id="label-vpzone_username" for="vpzone_username"><span class="popup-control-icon" aria-hidden="true">🔌</span>VPZONE WebSocket</label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="vpzonews" aria-labelledby="open-vpzone_username label-vpzone_username" id="open-vpzone_username"><span data-translate="open-chat">Open chat</span></button>
+                                </div>
 
                                 <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="joystick_username" class="textInput" autocomplete="off" placeholder="Channel name (optional)" data-textsetting="joystick_username" />
-                                    <label for="joystick_username"><span class="popup-control-icon" aria-hidden="true">🔌</span>Joystick Bot WebSocket</label>
+                                    <input type="text" id="discord_serverid" class="textInput" autocomplete="off" placeholder="Server ID" data-textsetting="discord_serverid" />
+                                    <label for="discord_serverid"><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="discord-server-id">Discord server ID</span></label>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="joystickws">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
-
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="vpzone_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="vpzone_username" />
-                                    <label for="vpzone_username"><span class="popup-control-icon" aria-hidden="true">🔌</span>VPZONE WebSocket</label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="discord_channelid" class="textInput" autocomplete="off" placeholder="Channel ID" data-textsetting="discord_channelid" />
+                                        <label id="label-discord_channelid" for="discord_channelid"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="discord-channel-id">Discord channel ID</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="discord" aria-labelledby="open-discord_channelid label-discord_channelid" id="open-discord_channelid"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="vpzonews">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <br />
-
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="discord_serverid" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="discord_serverid" />
-                                    <label for="discord_serverid"><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="discord-server-id">Discord server id</span></label>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="discord_channelid" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="discord_channelid" />
-                                    <label for="discord_channelid"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="discord-channel-id">Discord channel id</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="discord">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">↗️</span><span data-translate="opened-in-new-window">Opened in new window</span></h3>
-                                <center>
-                                    <span class="danger-note">
-                                        <b><span data-translate="note">Note</span></b><span data-translate="do">: Do </span><u><span data-translate="not">NOT</span></u><span data-translate="minimize-them"> minimize them!</span>
-                                    </span>
-                                </center>
+                                <p class="danger-note" data-translate="popup-keep-chats-open">Do not minimize these chat windows.</p>
 
-								<div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="twitch_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="twitch_username" />
-                                    <label for="twitch_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="twitch">Twitch</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="twitch_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="twitch_username" />
+                                        <label id="label-twitch_username" for="twitch_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="twitch">Twitch</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="twitch" aria-labelledby="open-twitch_username label-twitch_username" id="open-twitch_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="twitch">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="youtube_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="youtube_username" />
-                                    <label for="youtube_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="youtube">YouTube</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="youtube_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="youtube_username" />
+                                        <label id="label-youtube_username" for="youtube_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="youtube">YouTube</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="youtube" aria-labelledby="open-youtube_username label-youtube_username" id="open-youtube_username"><span data-translate="open-chat">Open chat</span></button>
+                                    <button type="button" aria-label="Copy YouTube video ID" id="ytcopy" title="Copy YouTube video ID to the clipboard."><span>📎</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="youtube">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                    <button class="glowingButton" style="display: inline-block; width: 16px;" id="ytcopy" title="Copy YouTube video ID to the clipboard."><span>📎</span></button>
-                                </center>
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="tiktok_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="tiktok_username" />
-                                    <label for="tiktok_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="tiktok">TikTok</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="tiktok_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="tiktok_username" />
+                                        <label id="label-tiktok_username" for="tiktok_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="tiktok">TikTok</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="tiktok" aria-labelledby="open-tiktok_username label-tiktok_username" id="open-tiktok_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="tiktok">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
 
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="picarto_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="picarto_username" />
-                                    <label for="picarto_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="picarto">Picarto</span></label>
+                                <div class="popup-field-row">
+                                    <div class="textInputContainer">
+                                        <input type="text" id="picarto_username" class="textInput" autocomplete="off" placeholder="Channel name" data-textsetting="picarto_username" />
+                                        <label id="label-picarto_username" for="picarto_username"><span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="picarto">Picarto</span></label>
+                                    </div>
+                                    <button type="button" data-action="openchat" data-value="picarto" aria-labelledby="open-picarto_username label-picarto_username" id="open-picarto_username"><span data-translate="open-chat">Open chat</span></button>
                                 </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="picarto">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
 
                                 <h3><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="custom">Custom</span></h3>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom1_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom1_url" />
+                                        <label id="label-custom1_url" for="custom1_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-1">Custom URL 1</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom1_url_newwindow" data-setting="custom1_url_newwindow" />
+                                        <input type="checkbox" id="custom1_url_newwindow" data-setting="custom1_url_newwindow" aria-labelledby="label-custom1_url newwindow1" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-1-on-new-window"> Open custom URL 1 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom1_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom1_url" />
-                                    <label for="custom1_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-1">Custom URL 1</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom1">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom1_url_newwindow" id="newwindow1" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom1" aria-labelledby="open-custom1_url label-custom1_url" id="open-custom1_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom2_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom2_url" />
+                                        <label id="label-custom2_url" for="custom2_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-2">Custom URL 2</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom2_url_newwindow" data-setting="custom2_url_newwindow" />
+                                        <input type="checkbox" id="custom2_url_newwindow" data-setting="custom2_url_newwindow" aria-labelledby="label-custom2_url newwindow2" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-2-on-new-window"> Open custom URL 2 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom2_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom2_url" />
-                                    <label for="custom2_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-2">Custom URL 2</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom2">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom2_url_newwindow" id="newwindow2" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom2" aria-labelledby="open-custom2_url label-custom2_url" id="open-custom2_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom3_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom3_url" />
+                                        <label id="label-custom3_url" for="custom3_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-3">Custom URL 3</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom3_url_newwindow" data-setting="custom3_url_newwindow" />
+                                        <input type="checkbox" id="custom3_url_newwindow" data-setting="custom3_url_newwindow" aria-labelledby="label-custom3_url newwindow3" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-3-on-new-window"> Open custom URL 3 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom3_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom3_url" />
-                                    <label for="custom3_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-3">Custom URL 3</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom3">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom3_url_newwindow" id="newwindow3" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom3" aria-labelledby="open-custom3_url label-custom3_url" id="open-custom3_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom4_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom4_url" />
+                                        <label id="label-custom4_url" for="custom4_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-4">Custom URL 4</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom4_url_newwindow" data-setting="custom4_url_newwindow" />
+                                        <input type="checkbox" id="custom4_url_newwindow" data-setting="custom4_url_newwindow" aria-labelledby="label-custom4_url newwindow4" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-4-on-new-window"> Open custom URL 4 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom4_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom4_url" />
-                                    <label for="custom4_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-4">Custom URL 4</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom4">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom4_url_newwindow" id="newwindow4" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom4" aria-labelledby="open-custom4_url label-custom4_url" id="open-custom4_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom5_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom5_url" />
+                                        <label id="label-custom5_url" for="custom5_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-5">Custom URL 5</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom5_url_newwindow" data-setting="custom5_url_newwindow" />
+                                        <input type="checkbox" id="custom5_url_newwindow" data-setting="custom5_url_newwindow" aria-labelledby="label-custom5_url newwindow5" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-5-on-new-window"> Open custom URL 5 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom5_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom5_url" />
-                                    <label for="custom5_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-5">Custom URL 5</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom5">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom5_url_newwindow" id="newwindow5" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom5" aria-labelledby="open-custom5_url label-custom5_url" id="open-custom5_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom6_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom6_url" />
+                                        <label id="label-custom6_url" for="custom6_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-6">Custom URL 6</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom6_url_newwindow" data-setting="custom6_url_newwindow" />
+                                        <input type="checkbox" id="custom6_url_newwindow" data-setting="custom6_url_newwindow" aria-labelledby="label-custom6_url newwindow6" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-6-on-new-window"> Open custom URL 6 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom6_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom6_url" />
-                                    <label for="custom6_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-6">Custom URL 6</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom6">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom6_url_newwindow" id="newwindow6" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom6" aria-labelledby="open-custom6_url label-custom6_url" id="open-custom6_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom7_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom7_url" />
+                                        <label id="label-custom7_url" for="custom7_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-7">Custom URL 7</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom7_url_newwindow" data-setting="custom7_url_newwindow" />
+                                        <input type="checkbox" id="custom7_url_newwindow" data-setting="custom7_url_newwindow" aria-labelledby="label-custom7_url newwindow7" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-7-on-new-window"> Open custom URL 7 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom7_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom7_url" />
-                                    <label for="custom7_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-7">Custom URL 7</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom7">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom7_url_newwindow" id="newwindow7" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom7" aria-labelledby="open-custom7_url label-custom7_url" id="open-custom7_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom8_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom8_url" />
+                                        <label id="label-custom8_url" for="custom8_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-8">Custom URL 8</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom8_url_newwindow" data-setting="custom8_url_newwindow" />
+                                        <input type="checkbox" id="custom8_url_newwindow" data-setting="custom8_url_newwindow" aria-labelledby="label-custom8_url newwindow8" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-8-on-new-window"> Open custom URL 8 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom8_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom8_url" />
-                                    <label for="custom8_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-8">Custom URL 8</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom8">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
+                                    <label for="custom8_url_newwindow" id="newwindow8" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom8" aria-labelledby="open-custom8_url label-custom8_url" id="open-custom8_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
 
-                                <div>
+                                <section class="popup-field-row" data-search-row>
+                                    <div class="textInputContainer">
+                                        <input type="text" id="custom9_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom9_url" />
+                                        <label id="label-custom9_url" for="custom9_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-9">Custom URL 9</span></label>
+                                    </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="custom9_url_newwindow" data-setting="custom9_url_newwindow" />
+                                        <input type="checkbox" id="custom9_url_newwindow" data-setting="custom9_url_newwindow" aria-labelledby="label-custom9_url newwindow9" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="open-custom-url-9-on-new-window"> Open custom URL 9 on new window </span></span>
-                                </div>
-                                <div class="textInputContainer" style="width: 95%;">
-                                    <input type="text" id="custom9_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom9_url" />
-                                    <label for="custom9_url"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="custom-url-9">Custom URL 9</span></label>
-                                </div>
-                                <center>
-                                    <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom9">
-                                        <span><span data-translate="open-chat">Open chat</span></span>
-                                    </button>
-                                </center>
-                                <div id="custom-url-dynamic-container"></div>
-                                <center>
-                                    <button id="addCustomUrl" class="glowingButton" type="button" style="margin-top: 8px; margin-left: 0px;">
-                                        <span>Add custom URL</span>
-                                    </button>
-                                </center>
+                                    <label for="custom9_url_newwindow" id="newwindow9" data-translate="popup-new-window">New window</label>
+                                    <button type="button" data-action="openchat" data-value="custom9" aria-labelledby="open-custom9_url label-custom9_url" id="open-custom9_url"><span data-translate="open-chat">Open chat</span></button>
+                                </section>
+                                <section id="custom-url-dynamic-container"></section>
+                                <button id="addCustomUrl" class="popup-secondary-button" type="button">Add custom URL</button>
                             </div>
                         </div>
                     </div>
@@ -10686,21 +10520,14 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-profiles-options" />
-					<label class="collapsible-label" for="wrapper-profiles-options"><span data-translate="profiles">⚙️ Profiles</span></label>
+					<label class="collapsible-label" for="wrapper-profiles-options"><span data-translate="profiles">👤 Profiles</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div class="options_group">
-								<h3><span class="popup-control-icon" aria-hidden="true">💾</span><span data-translate="save-current-settings-profile">Save current settings as profile</span></h3>
-								<span data-translate="save-all-your-current-settings-as-a-profile">Save all your current settings as a profile for easy switching</span>
-								<div class="grid">
-									<button class="glowingButton" data-action="saveProfile">
-										<span style="font-size: 0.8em;"><span data-translate="save-profile">💾 Save profile</span></span>
-									</button>
-								</div>
-
-								<h3><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="manage-profiles">Manage profiles</span></h3>
-								<span data-translate="switch-between-profiles">Switch between your saved profiles</span>
-								<div id="profilesList" class="profiles-list" style="max-height: 300px; overflow-y: auto; margin-top: 10px;"></div>
+							<div class="options_group popup-settings-panel">
+								<button type="button" data-action="saveProfile" data-keywords="save current settings as profile manage switch profiles" title="Save current settings as a new profile">
+									<span data-translate="save-profile">💾 Save profile</span>
+								</button>
+								<div id="profilesList" class="profiles-list"></div>
 							</div>
 						</div>
 					</div>
@@ -10710,13 +10537,42 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-export-options" />
-                    <label class="collapsible-label" for="wrapper-export-options"><span data-translate="export--import">📄 Export / import</span></label>
+                    <label class="collapsible-label" for="wrapper-export-options"><span data-translate="export--import">📄 Export, import and reset</span></label>
                     <div class="collapsible-text">
                         <div class="options">
-                            <div class="options_group">
-                                <h3><span class="popup-control-icon" aria-hidden="true">💾</span><span data-translate="save-the-last-message-to-a-file">Save the last message to a file</span></h3>
-                                <span data-translate="an-alterative-method-of-saving-the"> An alterative method of saving the </span><b><span data-translate="last">last</span></b><span data-translate="message"> message </span>
+                            <div class="options_group popup-settings-panel popup-menu-section">
                                 <div class="popup-file-actions">
+                                    <button type="button" data-action="export" data-search-row data-keywords="backup save settings to disk">
+                                        <span data-translate="export-to-disk">💾 Export settings</span>
+                                    </button>
+                                    <button type="button" data-action="import" data-search-row data-keywords="restore backup load settings">
+                                        <span data-translate="import-settings">Import settings</span>
+                                    </button>
+                                </div>
+                                <p class="popup-help-text" data-translate="popup-backup-private">Keep backups private. They include your session ID and password.</p>
+                                <a href="recover.html" target="_blank" rel="noopener" data-translate="popup-recover-settings">Recover settings or edit a chat link</a>
+                                <p id="braveFileHelp" class="popup-help-text" hidden>To save files in Brave, enable the File System API at <code>brave://flags/#file-system-access-api</code>.</p>
+                                <section class="popup-subsection" aria-labelledby="resetSettingsButton">
+                                    <p id="resetSettingsNote" data-translate="popup-reset-note">Resetting restores defaults and deletes saved profiles. Your session ID and password stay the same.</p>
+                                    <button id="resetSettingsButton" type="button" data-action="bigwipe" data-keywords="reset all settings defaults delete saved profiles" aria-describedby="resetSettingsNote">
+                                        <span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="reset-settings">Reset settings</span>
+                                    </button>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wrapper beginner-basic" data-panel-section="global">
+                <div class="collapsible">
+                    <input type="checkbox" class="collapsible-input" id="wrapper-chat-files-options" />
+                    <label class="collapsible-label" for="wrapper-chat-files-options" data-keywords="export chat messages names live stats log file"><span class="popup-control-icon" aria-hidden="true">📁</span><span data-translate="popup-chat-files">Save chat and stats to files</span></label>
+                    <div class="collapsible-text">
+                        <div class="options">
+                            <div class="options_group popup-settings-panel popup-menu-section">
+                                <h3 id="chatLogTitle" data-keywords="save last message to a file"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="save-the-last-message-to-a-file">Last chat message</span></h3>
+                                <div class="popup-file-actions" role="group" aria-labelledby="chatLogTitle">
                                     <button class="popup-secondary-button" data-action="singlesave">
                                         <span data-translate="choose-location">💾 Choose location</span>
                                     </button>
@@ -10732,29 +10588,26 @@ details.wrapper[open] > .collapsible-text {
                                     <span class="status-detail"></span>
                                 </div>
 
-								<h3><span data-translate="save-live-stats-snapshot-to-a-file">📊 Save live stats snapshot to a file</span></h3>
-								<span data-translate="continuously-save-current-live-stats-by-platform">Continuously save current viewers, likes, followers, subscribers, title, and live status by platform</span>
-								<div class="popup-file-actions">
-									<button class="popup-secondary-button" data-action="livestatssave">
-										<span data-translate="choose-location">💾 Choose location</span>
-									</button>
-									<button class="popup-secondary-button" data-action="livestatssaveStop">
-										<span data-translate="stop-saving-if-active">Stop saving</span>
-									</button>
-								</div>
-								<div class="file-handle-status" data-handle-status="liveStats" data-status="missing" data-persisted="false" role="status" aria-live="polite">
-									<div class="status-row">
-										<span class="status-dot" aria-hidden="true"></span>
-										<span class="status-label" data-translate="file-status-none">No file selected</span>
-									</div>
-									<span class="status-detail"></span>
-								</div>
+                                <h3 class="popup-subsection" id="liveStatsTitle" data-keywords="save live stats snapshot to a file"><span data-translate="save-live-stats-snapshot-to-a-file">📊 Live stats by platform</span></h3>
+                                <p class="popup-help-text" data-translate="continuously-save-current-live-stats-by-platform">Updates viewers, likes, followers, subscribers, title and live status.</p>
+                                <div class="popup-file-actions" role="group" aria-labelledby="liveStatsTitle">
+                                    <button class="popup-secondary-button" data-action="livestatssave">
+                                        <span data-translate="choose-location">💾 Choose location</span>
+                                    </button>
+                                    <button class="popup-secondary-button" data-action="livestatssaveStop">
+                                        <span data-translate="stop-saving-if-active">Stop saving</span>
+                                    </button>
+                                </div>
+                                <div class="file-handle-status" data-handle-status="liveStats" data-status="missing" data-persisted="false" role="status" aria-live="polite">
+                                    <div class="status-row">
+                                        <span class="status-dot" aria-hidden="true"></span>
+                                        <span class="status-label" data-translate="file-status-none">No file selected</span>
+                                    </div>
+                                    <span class="status-detail"></span>
+                                </div>
 
-                                <h3>
-                                    <span data-translate="save-all-messages-to">Save all messages to 📗 </span><b><span data-translate="excel">Excel</span></b><span data-translate="file"> file</span>
-                                </h3>
-                                <span data-translate="an-alterative-method-of-saving"> An alterative method of saving </span><b><span data-translate="all">all</span></b><span data-translate="messages"> messages </span>
-                                <div class="popup-file-actions">
+                                <h3 class="popup-subsection" id="excelLogTitle" data-keywords="save all messages to Excel file"><span class="popup-control-icon" aria-hidden="true">📗</span><span data-translate="popup-excel-messages">All chat messages (Excel)</span></h3>
+                                <div class="popup-file-actions" role="group" aria-labelledby="excelLogTitle">
                                     <button class="popup-secondary-button" data-action="excelsave">
                                         <span data-translate="choose-location">💾 Choose location</span>
                                     </button>
@@ -10762,19 +10615,23 @@ details.wrapper[open] > .collapsible-text {
                                         <span data-translate="stop-saving-if-active">Stop saving</span>
                                     </button>
                                 </div>
+                                <div class="file-handle-status" data-handle-status="excelLog" data-status="missing" data-persisted="false" role="status" aria-live="polite">
+                                    <div class="status-row">
+                                        <span class="status-dot" aria-hidden="true"></span>
+                                        <span class="status-label" data-translate="file-status-none">No file selected</span>
+                                    </div>
+                                    <span class="status-detail"></span>
+                                </div>
 
-                                <h3><span class="popup-control-icon" aria-hidden="true">💾</span><span data-translate="save-all-names-seen-in-chat-to-a-simple-file">Save all names seen in chat to a simple file</span></h3>
-                                <span data-translate="just-a-unique-list-of-names-seen-in-chat-no-messages">
-                                    Just a unique list of names seen in chat; no messages
-                                </span>
-                                <div class="popup-file-actions">
+                                <h3 class="popup-subsection" id="savedNamesTitle" data-keywords="save all names seen in chat to a file"><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="save-all-names-seen-in-chat-to-a-simple-file">Unique chat names</span></h3>
+                                <div class="popup-file-actions" role="group" aria-labelledby="savedNamesTitle">
                                     <button class="popup-secondary-button" data-action="savenames">
                                         <span data-translate="choose-location">💾 Choose location</span>
                                     </button>
                                     <button class="popup-secondary-button" data-action="savenamesStop">
                                         <span data-translate="stop-saving-if-active">Stop saving</span>
                                     </button>
-									<button class="popup-secondary-button" data-action="savenamesClear">
+                                    <button class="popup-secondary-button" data-action="savenamesClear">
                                         <span data-translate="reset-user-list">Reset list</span>
                                     </button>
                                 </div>
@@ -10785,38 +10642,6 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                     <span class="status-detail"></span>
                                 </div>
-
-                                <h3><span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="reset-all-settings">Reset all settings to defaults</span></h3>
-                                <span>
-                                    Make sure to export your settings first or lose them
-                                </span>
-                                <div class="popup-file-actions">
-                                    <button class="popup-secondary-button" data-action="bigwipe">
-                                        <span data-translate="reset-settings">Reset all settings</span>
-                                    </button>
-                                </div>
-
-                                <h3><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="exportimport-settings">Export/import settings</span></h3>
-                                <span data-translate="backup-and-load-your-extension-settings">
-                                    Backup and load your extension settings.
-                                </span>
-                                <div class="popup-file-actions">
-                                    <button class="popup-secondary-button" data-action="export">
-                                        <span data-translate="export-to-disk">💾 Export to disk</span>
-                                    </button>
-                                    <button class="popup-secondary-button" data-action="import">
-                                        <span data-translate="import-settings">Import settings</span>
-                                    </button>
-                                </div>
-                                <div style="margin-top: 8px; font-size: 0.95em;">
-                                    <a href="recover.html" target="_blank" style="color: var(--link-color); text-decoration: underline;">
-                                        Recover settings or edit a chat link
-                                    </a>
-                                </div>
-                                <br />
-                                <br />
-                                If using Brave, enable the File System API first to allow saving:<br />
-                                `brave://flags/#file-system-access-api`
                             </div>
                         </div>
                     </div>
@@ -10825,25 +10650,19 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper beginner-basic" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-session-options" />
-                    <label class="collapsible-label" for="wrapper-session-options"><span data-translate="session-options">🔑 Session Options</span></label>
+                    <label class="collapsible-label" for="wrapper-session-options"><span data-translate="session-options">🔑 Session options</span></label>
                     <div class="collapsible-text">
                         <div class="options">
-                            <div class="options_group">
+                            <div class="options_group popup-settings-panel popup-menu-section">
                                 <div class="beginner-static-advanced-option">
-                                    <center>
-                                        💀☠️ <span class="danger-note">PLEASE DO NOT CHANGE YOUR SESSION ID</span> 💀☠️<br />
-                                        ...unless you know exactly what you are doing.
-                                    </center>
-                                    <br />
-                                    <div class="textInputContainer" style="width: 95%;" title="Edit to change your session ID value. MUST BE UNIQUE">
-                                        <input type="password" data-private-copy id="sessionid" class="textInput" autocomplete="off" placeholder="Session ID goes here" data-special="session" />
-                                        <label for="sessionid"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-id">Your unique session ID is below.</span></label>
+                                    <p class="popup-help-text" id="sessionLinkNote" data-translate="popup-session-links">If you change either value, update your dock and overlay links in OBS.</p>
+                                    <div class="textInputContainer" style="width: 100%;" title="Edit to change your session ID value. MUST BE UNIQUE">
+                                        <input type="password" data-private-copy id="sessionid" class="textInput" autocomplete="off" aria-describedby="sessionLinkNote" data-special="session" />
+                                        <label for="sessionid"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="session-id-label">Session ID</span></label>
                                     </div>
-                                    <h3><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="set-a-password">Set a password</span></h3>
-
-                                    <div class="textInputContainer" style="width: 95%;" title="Set or change your session password">
-                                        <input type="password" id="sessionpassword" class="textInput" autocomplete="off" placeholder="Session password goes here" data-special="password" />
-                                        <label for="sessionpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-password">Set or change your session password</span></label>
+                                    <div class="textInputContainer" style="width: 100%;" title="Set or change your session password">
+                                        <input type="password" id="sessionpassword" class="textInput" autocomplete="off" aria-describedby="sessionLinkNote" data-special="password" />
+                                        <label for="sessionpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-password">Session password</span></label>
                                     </div>
                                 </div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="link-privacy">Link privacy</span></h3>
@@ -19802,7 +19621,7 @@ details.wrapper[open] > .collapsible-text {
 			</span>
         </div>
 		<script src="shared/utils/documentation.js"></script>
-		<script type="text/javascript" src="./libs/profiles.js?v=privacy2"></script>
+		<script type="text/javascript" src="./libs/profiles.js?v=profiles3"></script>
 		<script type="text/javascript" src="./shared/ai/browserModelCatalog.js"></script>
 		<script type="text/javascript" src="./shared/ai/kokoroAssetCatalog.js"></script>
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
@@ -19813,7 +19632,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/packs.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=chat9">
+        <link rel="stylesheet" href="popup-ui.css?v=settings1">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
@@ -19824,7 +19643,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/tts/compact-voices.js"></script>
         <script src="shared/utils/storeSession.js"></script>
         <script src="shared/utils/linkPrivacy.js?v=privacy4"></script>
-        <script type="text/javascript" src="popup.js?v=history1"></script>
+        <script type="text/javascript" src="popup.js?v=settings1"></script>
         <script src="shared/config/source-icons.js?v=2"></script>
         <script src="shared/config/name-colors.js"></script>
         <script src="shared/config/name-color-picker.js"></script>

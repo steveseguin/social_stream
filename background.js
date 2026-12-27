@@ -419,7 +419,7 @@ const HANDLE_KEYS = {
 	ticker: "tickerFile"
 };
 
-const HANDLE_STATUS_KEYS = ["chatLog", "liveStats", "savedNames", "ticker"];
+const HANDLE_STATUS_KEYS = ["chatLog", "liveStats", "excelLog", "savedNames", "ticker"];
 const HANDLE_STATUS_FIELDS = ["name", "status", "detail", "persisted"];
 const HANDLE_STATUS_STATES = {
 	ACTIVE: "active",
@@ -3911,7 +3911,8 @@ async function writeExcelWorkbook() {
 }
 
 async function overwriteFileExcel(data = false) {
-	if (data == "setup") {
+	const setup = data == "setup";
+	if (setup) {
 		const opts = {
 			types: [
 				{
@@ -3931,6 +3932,7 @@ async function overwriteFileExcel(data = false) {
 			await restorePreviousTabAfterPicker(restoreTarget);
 		}
 		if (!newFileHandleExcel) {
+			await updateHandleStatus("excelLog", createDefaultHandleStatus());
 			workbook = false;
 			worksheet = false;
 			table = [];
@@ -3944,8 +3946,6 @@ async function overwriteFileExcel(data = false) {
 		worksheet = XLSX.utils.aoa_to_sheet(data);
 		workbook.SheetNames.push("SocialStream-" + streamID);
 		workbook.Sheets["SocialStream-" + streamID] = worksheet;
-
-		await writeExcelWorkbook();
 	} else if (newFileHandleExcel && data) {
 		for (var key in data) {
 			if (!table.includes(key)) {
@@ -3969,8 +3969,21 @@ async function overwriteFileExcel(data = false) {
 
 		XLSX.utils.sheet_add_aoa(worksheet, [table], { origin: 0 }); // replace header
 		XLSX.utils.sheet_add_aoa(worksheet, [column], { origin: -1 }); // append new line
+	} else {
+		return;
+	}
 
+	const handle = newFileHandleExcel;
+	try {
 		await writeExcelWorkbook();
+	} catch (error) {
+		if (!setup && handle === newFileHandleExcel) {
+			await updateHandleStatus("excelLog", { name: getFileHandleDisplayName(handle), status: HANDLE_STATUS_STATES.ERROR });
+		}
+		throw error;
+	}
+	if (handle === newFileHandleExcel && (setup || handleStatusState.excelLog.status !== HANDLE_STATUS_STATES.ACTIVE)) {
+		await updateHandleStatus("excelLog", { name: getFileHandleDisplayName(handle), status: HANDLE_STATUS_STATES.ACTIVE });
 	}
 }
 
@@ -7837,6 +7850,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			overwriteFileExcel("setup").catch(error => {
 				if (error && error.name === "AbortError") return;
 				newFileHandleExcel = false;
+				updateHandleStatus("excelLog", { name: null, status: HANDLE_STATUS_STATES.ERROR });
 				console.error("[Excel] Export setup failed:", error);
 				messagePopup({ alert: "Failed to start Excel export: " + (error.message || String(error)) });
 			});
@@ -7984,6 +7998,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		} else if (request.cmd && request.cmd === "excelsaveStop") {
 			sendResponse({ state: isExtensionOn });
 			newFileHandleExcel = false;
+			await updateHandleStatus("excelLog", createDefaultHandleStatus());
 		} else if (request.cmd && request.cmd === "singlesaveStop") {
 			sendResponse({ state: isExtensionOn });
 			newFileHandle = false;
@@ -16658,7 +16673,7 @@ function sendToDisk(data) {
 				if (data.type && data.type == "twitch" && !data.chatimg && data.chatname) {
 					data.chatimg = "https://api.socialstream.ninja/twitch/large?username=" + encodeURIComponent(data.username || data.chatname); // 150x150
 				}
-				overwriteFileExcel(data);
+				overwriteFileExcel(data).catch(error => console.error("[Excel] Export failed:", error));
 			}
 		} catch (e) {}
 	}
