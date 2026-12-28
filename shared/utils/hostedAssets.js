@@ -21,7 +21,8 @@
     }
     root.SSNHostedSoundPackURL = function (path) {
         if (typeof path !== 'string' || !/^\.\/audio\/packs\/[\w-]+\/[\w-]+\.wav$/.test(path)) return path;
-        return root.SSNHostedAssetURL(path, soundPackBase);
+        // The beta site serves audio directly. Its static mirror omits the recordings.
+        return new URL(path, soundPackBase).href;
     };
     if (root.location.origin === beta && script.hasAttribute('data-asset-stylesheet')) {
         // Relative images in this stylesheet resolve against the stylesheet's URL.

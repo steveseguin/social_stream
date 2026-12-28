@@ -38,8 +38,11 @@ select { width:100%; padding:5px 8px; }
 .sound-card.is-playing { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
 .sound-card.is-selected { border-color:var(--accent); border-style:dashed; }
 .card-top { display:flex; gap:12px; align-items:center; }
-.sound-art { flex:none; width:62px; height:62px; border-radius:10px; background-color:#172133; background-image:url('../../media/audio/catalog-art.webp'); background-size:300% 300%; }
-.sound-art.effects { background-image:url('../../media/audio/catalog-effects.webp'); background-size:400% 1200%; }
+.sound-art { flex:none; width:62px; height:62px; border-radius:10px; background-color:#172133; display:grid; }
+/* Keep a note behind the artwork in case the image fails to load. */
+.sound-art::before { content:"♫"; grid-area:1/1; place-self:center; color:#99d9ef; font-size:24px; line-height:1; }
+.sound-art::after { content:""; grid-area:1/1; border-radius:inherit; background-position:inherit; background-image:url('../../media/audio/catalog-art.webp'); background-size:300% 300%; }
+.sound-art.effects::after { background-image:url('../../media/audio/catalog-effects.webp'); background-size:400% 1200%; }
 .sound-card h2 { font-size:15px; line-height:1.35; margin:0 0 5px; overflow-wrap:anywhere; }
 .sound-meta { font-size:12px; color:var(--muted); margin:0; }
 .sound-description { font-size:13px; color:var(--muted); margin:12px 0; flex:1; }
@@ -48,7 +51,7 @@ select { width:100%; padding:5px 8px; }
 .card-actions button, .loop-actions button { padding:6px 8px; }
 .card-actions [data-preview] { min-width:54px; }
 .card-actions button.use-sound { padding-inline:5px; }
-.card-actions .favorite, .card-actions .random-choice, .card-actions .save-track, .loop-actions [data-queue] {
+.card-actions .favorite, .card-actions .random-choice, .card-actions .save-track:not(.mix-download), .loop-actions [data-queue] {
     display:inline-grid; place-items:center; flex:0 0 38px; height:38px; padding:0;
     font:20px/1 "Segoe UI Symbol",system-ui,sans-serif;
 }
@@ -74,7 +77,7 @@ select { width:100%; padding:5px 8px; }
 .playlist-tools select { width:auto; }
 .playlist-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .playlist-actions button { flex:none; }
-.mix-download { display:grid; place-items:center; padding:4px; min-height:38px; text-align:center; }
+.mix-download { display:grid; place-items:center; padding:4px 2px; white-space:nowrap; }
 .browsing-mixes .browser-tools .filters { grid-template-columns:1fr; }
 .browsing-mixes .sound-grid { grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)); }
 .browsing-mixes .sound-card { padding:14px; }
@@ -147,6 +150,7 @@ input[type=range] { max-width:190px; }
     #timeline { max-width:100%; }
 }
 @media(max-width:279px) {
+    .card-actions [data-preview-label] { min-width:0; padding-inline:2px; }
     .board-picker header, .board-picker main, .board-picker .player { padding-inline:10px; }
     .board-picker .filters { grid-template-columns:minmax(0,1fr); }
     .board-picker .sound-card { padding:8px; }
