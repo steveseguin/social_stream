@@ -5395,6 +5395,8 @@ function updateViewerTriggerLinks() {
 	setPopupLaunchLink(manager, url);
 	const globalShortcut = document.getElementById('globalViewerTriggers');
 	if (globalShortcut) setPopupLaunchLink(globalShortcut, url);
+	const soundboard = document.getElementById('openSoundboard');
+	if (soundboard) setPopupLaunchLink(soundboard, buildGeneratedUrl('soundboard.html', params));
 	setPopupLaunchLink(document.getElementById('forwardViewerTriggers'), url);
 	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
 }
@@ -15604,7 +15606,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 	function getPopupSearchResultLabel(element) {
 		if (element && element.dataset.translate === 'popup-reactions-overlay') return element.textContent.trim();
-		if (element && (element.id === 'manageViewerTriggers' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
+		if (element && (element.id === 'manageViewerTriggers' || element.id === 'openSoundboard' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
 		if (!element) {
 			return 'Open matching option';
 		}
@@ -15701,7 +15703,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	function revealPopupSearchResult(record) {
 		var target = record && record.element;
 		var wrapper = record && record.wrapper;
-		if (target && target.id === 'manageViewerTriggers' && target.href) {
+		if (target && (target.id === 'manageViewerTriggers' || target.id === 'openSoundboard') && target.href) {
 			target.click();
 			return;
 		}
@@ -15784,7 +15786,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (!isPanel && panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
 				sectionText = getPopupPanelSectionLabel(panelSection) + (sectionText ? ' · ' + sectionText : '');
 			}
-			if (panelSection && record.element.id !== 'manageViewerTriggers' && !isPopupPanelSectionShown(panelSection)) {
+			if (panelSection && record.element.id !== 'manageViewerTriggers' && record.element.id !== 'openSoundboard' && !isPopupPanelSectionShown(panelSection)) {
 				sectionText += (sectionText ? ' · ' : '') + getTranslation('hidden-section', 'Hidden section');
 			}
 			if (sectionText) {
@@ -16210,6 +16212,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			addResult(reactionsTitle, null);
 		}
 		// The editor can open directly even when the full-mode overlay section is hidden.
+		var board = document.getElementById('openSoundboard');
+		if (board && board.href && popupSearchTextMatches(normalizePopupSearchText(board.textContent + ' ' + board.dataset.keywords), terms)) addResult(board, null);
 		var manager = document.getElementById('manageViewerTriggers');
 		if (manager && manager.href) {
 			var actions = [manager.textContent, manager.dataset.keywords, getTranslation('vt-media', 'Sound or GIF'), getTranslation('vt-reply', 'Chat reply'), getTranslation('vt-forward', 'Forward to bot')];

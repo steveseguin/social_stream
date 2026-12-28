@@ -165,7 +165,7 @@ TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken
 
 Viewer Triggers runs chat commands. Event Flow runs connected triggers and actions. The Windows thermal-label action uses the desktop print service. MIDI Monitor and the API samples help with external controls.
 
-- **Pages** `commands.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
+- **Pages** `commands.html`, `soundboard.html`, `soundboard-viewer.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
 - **Root scripts** `custom_actions.js`.
 - **Guides** [Alerts and chat commands](../../alerts-and-chat-commands.html), [Event Flow recipes](../../event-flow-recipes.html), [Commands](../../commands.html), [Stream Deck and Event Flow](../../streamdeck-event-flow.html), [Mix It Up](../../mix-it-up.html), [Thermal printer](../../thermal-printer-guide.html), [Test message](../../test-message-guide.html).
 - **Popup sections** `global` includes **Manage viewer triggers** under **Commands**. `flowactions` includes **Manage viewer triggers** and **Open Event Flow Editor**.

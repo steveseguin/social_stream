@@ -100,6 +100,18 @@
         var done = pending[String(data.callback.get)];
         if (done) done(data.callback.result);
     }
+    // The soundboard uses the same private Viewer Triggers client. Only connect when its settings open.
+    if (window.SSNSoundboard && window.SSNSoundboard.setupCommands) {
+        window.SSNSoundboard.setupCommands(session, call, function (notify) {
+            if (packaged) { notify(true); return; }
+            if (!session) { notify(false); return; }
+            connection = window.SSNOperatorConnection(params, session, receive, function (ready) {
+                connected = !!ready;
+                notify(connected);
+            });
+        });
+        return;
+    }
     function showHostStatus(answered) {
         $('mode').textContent = answered ? t('captions-connected', 'Connected') : connected ? t('vt-waiting', 'Waiting for SSN') : t('captions-offline', 'Not connected');
         $('mode').className = answered ? '' : 'off';

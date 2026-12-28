@@ -146,6 +146,18 @@ input[type=range] { max-width:190px; }
     .embedded .player button, .browsing-music .player button { flex:1; }
     #timeline { max-width:100%; }
 }
+@media(max-width:279px) {
+    .board-picker header, .board-picker main, .board-picker .player { padding-inline:10px; }
+    .board-picker .filters { grid-template-columns:minmax(0,1fr); }
+    .board-picker .sound-card { padding:8px; }
+    .board-picker .sound-art { width:40px; height:40px; }
+    .board-picker .card-top { gap:8px; }
+}
+@media(max-width:224px) {
+    .board-picker .browser-tools { grid-template-columns:minmax(0,1fr); }
+    .board-picker .card-actions { flex-wrap:wrap; }
+    .board-picker .card-actions .use-sound { order:1; flex-basis:100%; }
+}
 .theme-picker .brand, .theme-picker .browser-tools, .theme-picker .results-bar, .theme-picker #stop { display:none; }
 .theme-picker header, .theme-picker main { width:100%; max-width:620px; margin:0 auto; }
 .theme-picker main { padding-bottom:16px; }

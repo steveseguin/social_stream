@@ -3,6 +3,7 @@
     var params = new URLSearchParams(location.search);
     var token = params.get('picker');
     var embedded = !!token && parent !== window;
+    var board = embedded && params.has('board');
     var themes = window.SSNAudioThemes || {};
     var themePicker = embedded && params.has('alertThemes');
     var events = { follow: 'Follow', subscription: 'Subscription', donation: 'Donation', bits: 'Bits / cheer', raid: 'Raid', auction: 'Auction win', hype: 'Hype train', like: 'Like', purchase: 'Purchase', raidonly: 'Incoming raid', newsub: 'New subscriber', resub: 'Returning member', giftsub: 'Gifted subscription', superchat: 'Super Chat', supersticker: 'Super Sticker', paidgift: 'Paid gift' };
@@ -154,7 +155,7 @@
                 player.ontimeupdate = function () { if (current === serial) showPosition(sound); };
                 showPosition(sound);
             }
-            status('Playing locally. Your stream is unchanged.');
+            status(board ? 'Playing on this device.' : 'Playing locally. Your stream is unchanged.');
         }).catch(function (error) {
             if (error.name === 'NotSupportedError') return failed();
             if (current === serial) { stop(); status('Could not play. Check browser audio permissions.'); }
@@ -360,7 +361,7 @@
                 full.setAttribute('aria-label', full.title);
                 controls.appendChild(full);
             } else {
-                controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + soundLabel(sound), function () { use(sound); }, 'use-sound'));
+                controls.appendChild(button(board ? 'Add to board' : embedded ? 'Use sound' : 'Copy URL', (board ? 'Add to board: ' : embedded ? 'Use ' : 'Copy URL for ') + soundLabel(sound), function () { use(sound); }, 'use-sound'));
             }
             if (sound.loop) {
                 var loopActions = make('div','','loop-actions');
@@ -589,7 +590,8 @@
     if (embedded) document.querySelector('.brand').removeAttribute('href');
     document.addEventListener('keydown', function (event) {
         if (!embedded) return;
-        if (event.key === 'Escape') { stop(); send('ssn-audio-close'); }
+        if (event.key === 'Escape') { stop(); send(board ? 'ssn-stop-board' : 'ssn-audio-close'); }
+        if (board) return;
         if (event.key === 'Tab') {
             var controls = Array.from(document.querySelectorAll('button:not([disabled]),input,select,a[href]')).filter(function (el) { return !el.hidden && el.offsetParent !== null; });
             var first = controls[0], last = controls[controls.length - 1];
@@ -604,6 +606,20 @@
         render();
         paintChoices();
         if (embedded) document.getElementById('search').focus();
+    }
+    if (board) {
+        document.body.classList.add('board-picker');
+        volume.parentElement.hidden = true;
+        document.getElementById('close-browser').textContent = 'Back';
+        status('Previews play on this device.');
+        window.addEventListener('message', function (event) {
+            if (event.source !== parent || event.origin !== location.origin || !event.data || event.data.token !== token) return;
+            if (event.data.type === 'ssn-stop-preview') { stop(); status('Preview stopped.'); }
+            if (event.data.type === 'ssn-preview-volume') {
+                volume.value = event.data.volume;
+                volume.dispatchEvent(new Event('input'));
+            }
+        });
     }
     if (embedded) send('ssn-audio-ready');
 })();

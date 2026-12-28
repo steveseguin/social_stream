@@ -1283,6 +1283,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | link | `game-demo` | Play demo without connecting to chat | Interactive Games |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
+| id | `openSoundboard` | Soundboard | global / Commands |
 | link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |
 | form | `whatnot-bin-start`, `whatnot-bin-manual` | Start a show's private buyer bins and find or assign a buyer's number | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
 | link | `whatnot-bin-tab` | Keep the bin list open in a Chrome tab | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
