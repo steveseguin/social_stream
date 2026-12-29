@@ -4438,8 +4438,6 @@
             if (sub.kind === 'gift_recipient' || !sub.count) return;
             if (sub.kind === 'gift' && urlParams.has('excludesubgifts')) return;
             const meta = getMeta(data);
-            // YouTube's API also reports upgrades as sponsorships.
-            if (source === 'youtube' && sub.kind === 'sub' && meta.isUpgrade === true) sub.kind = 'resub';
             if (sub.kind === 'resub' && !urlParams.has('subrenewals')) return;
 
             // A supplied payment covers the whole purchase. Only multiply a per-sub estimate by the gift count.
@@ -4499,7 +4497,10 @@
                 };
             }
 
-            if (isSubEvent(eventName) || (legacyMembershipEvent && !legacyResubEvent)) {
+            // YouTube reports upgrades as sponsorships. Use the renewal settings for all goals.
+            const subscription = isSubEvent(eventName) || (legacyMembershipEvent && !legacyResubEvent);
+            const youtubeUpgrade = subscription && getMeta(data).isUpgrade === true && normalizeTipJarSourceValue(source) === 'youtube';
+            if (subscription && !youtubeUpgrade) {
                 return {
                     kind: 'sub',
                     donator: name,
@@ -4513,7 +4514,7 @@
                 };
             }
 
-            if (isResubEvent(eventName) || legacyResubEvent) {
+            if (isResubEvent(eventName) || legacyResubEvent || youtubeUpgrade) {
                 return {
                     kind: 'resub',
                     donator: name,

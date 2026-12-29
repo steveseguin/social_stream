@@ -17911,9 +17911,10 @@ async function processIncomingRequest(request, UUID = false) {
 					sendToDestinations({ markUser: dockUserToMark });
 				}
 			}
-		} else if (request.action === "getChatSources") {
+		} else if (request.action === "getChatSources" || (request.action === "getChatShortcuts" && request.dockPicker)) {
 			if (isExtensionOn && chrome.debugger) {
 				const chromePicker = !isSSAPP && location.protocol === "chrome-extension:";
+				const shortcuts = request.action === "getChatShortcuts";
 				const session = streamID;
 				chrome.tabs.query({}, async function (tabs) {
 					chrome.runtime.lastError;
@@ -17962,7 +17963,7 @@ async function processIncomingRequest(request, UUID = false) {
 					}
 
 					if (chromePicker) {
-						const destinations = await Promise.all(tabsList.map(getChromeChatDestination));
+						const destinations = await Promise.all(tabsList.map(tab => getChromeChatDestination(tab, !!request.dockPicker)));
 						if (!isExtensionOn || settings.disablehost || streamID !== session) return;
 						tabsList = destinations.filter(Boolean);
 						const names = new Map();
@@ -17970,6 +17971,20 @@ async function processIncomingRequest(request, UUID = false) {
 						for (const entry of tabsList) {
 							if (names.get(entry.title) > 1) entry.title += " (tab " + entry.id + ")";
 						}
+					}
+
+					if (isSSAPP && request.dockPicker) {
+						tabsList = await Promise.all(tabsList.map(async tab => {
+							// Opening the composer only needs a label and a tab ID. Keep full URLs in the explicit picker.
+							const entry = shortcuts ? { id: tab.id } : tab;
+							try {
+								const type = getWebsocketSourcePlatformFromUrl(tab.url) || getLegacySSAppRelaySourceType(tab) ||
+									await getSourceType(tab.id, 500, false);
+								Object.assign(entry, dockChatLabel(type, new URL(tab.url)));
+							} catch (_) {}
+							return entry;
+						}));
+						if (!isExtensionOn || streamID !== session) return;
 					}
 
 					let ttsTab = {};
@@ -17990,7 +18005,8 @@ async function processIncomingRequest(request, UUID = false) {
 						tabsList.push(botTab);
 					}
 
-					const response = { tabsList: tabsList };
+					const response = shortcuts ? { chatShortcuts: tabsList } : { tabsList };
+					if (typeof request.dockPicker === "string") response.dockPicker = request.dockPicker;
 					if (chromePicker) response.chromeDestinations = true;
 					sendDataP2P(response, UUID);
 				});
@@ -18389,7 +18405,20 @@ async function validateChromePickerTargets(request) {
 }
 
 // Only send a label and routing IDs to the Dock. Tab titles, URLs and favicons can contain private data.
-async function getChromeChatDestination(tab) {
+function dockChatLabel(type, url, channel) {
+	if (typeof type !== "string" || !/^[a-z0-9_-]{1,48}$/i.test(type)) return {};
+	if (!channel) {
+		if (type === "generic") channel = url.hostname.replace(/^www\./, "");
+		else if (type === "twitch" || type === "kick") {
+			channel = url.pathname.match(/^\/(?:popout\/)?([^/]+)\/(?:chat|chatroom)\/?$/)?.[1] || url.searchParams.get("channel");
+		} else if (type === "tiktok" || type === "instagram") {
+			channel = url.pathname.match(/^\/@?([^/]+)\/live(?:\/|$)/)?.[1];
+		} else if (type === "youtube") channel = getYouTubeReplyVideoId(url.href);
+	}
+	return { type, channel: channel && /^[\w.-]{1,100}$/.test(channel) ? channel : "" };
+}
+
+async function getChromeChatDestination(tab, dockPicker = false) {
 	try {
 		if (!Number.isInteger(tab.id) || tab.discarded || (tab.pendingUrl && tab.pendingUrl !== tab.url)) return null;
 		const url = new URL(tab.url);
@@ -18449,7 +18478,9 @@ async function getChromeChatDestination(tab) {
 			picked = { id: tab.id, url: tab.url, type, audienceId, session: streamID, destinationId };
 			chromePickerTabs.set(tab.id, picked);
 		}
-		return { id: tab.id, title, destinationId: picked.destinationId };
+		const entry = { id: tab.id, title, destinationId: picked.destinationId };
+		if (dockPicker) Object.assign(entry, dockChatLabel(type, url, channel));
+		return entry;
 	} catch (e) {
 		return null;
 	}
