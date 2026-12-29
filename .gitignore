@@ -27,6 +27,7 @@ tests/
 !tests/
 tests/*
 !tests/streamspace-source.test.js
+!tests/wordcloud-top-words.test.cjs
 !tests/vaughn-source.test.cjs
 !tests/wtv-prime-sources.test.js
 !tests/dock-reply-color.test.js

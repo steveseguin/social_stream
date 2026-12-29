@@ -249,6 +249,10 @@
 				return baseSize + sizeIncrease;
 			};
 
+			// Drop words that are no longer among the most frequent. Their count stays, so they can return.
+			const visibleWords = new Set(wordEntries.map(([text]) => text));
+			nodes = nodes.filter(node => visibleWords.has(node.text));
+
 			// Update collision detection for existing nodes
 			nodes.forEach(node => {
 				const entry = wordEntries.find(([text]) => text === node.text);
