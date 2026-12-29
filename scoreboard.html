@@ -14,6 +14,7 @@
     <meta name="description" content="Show viewer points on the Social Stream Ninja scoreboard in OBS.">
     <meta name="robots" content="noindex">
 <script src="js/local-server-url.js"></script>
+<script src="./currency.js"></script>
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -420,12 +421,6 @@
 			return safeText(value || "default").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "default";
 		}
 
-		function parseDonationAmount(value) {
-			if (typeof value === "number") return value;
-			var match = safeText(value).replace(/,/g, "").match(/[0-9]+(?:\.[0-9]+)?/);
-			return match ? parseFloat(match[0]) : 0;
-		}
-
 		var urlParams = new URLSearchParams(window.location.search);
 		var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
 		// Transport migration guard: only pages with full server parity may skip the legacy bridge.
@@ -681,7 +676,7 @@
 			if (!data || !data.chatname || !data.type || data.bot === true || data.type === "captions") return;
 			var amount = 0;
 			if (showLocalChatPoints && data.chatmessage) amount += 1;
-			if (showLocalDonationPoints && data.hasDonation) amount += Math.round(parseDonationAmount(data.hasDonation) * 100);
+			if (showLocalDonationPoints && data.hasDonation) amount += Math.round(getDonationValueUSD(data) * 100);
 			if (showCustomScores) {
 				if (isFinite(Number(data.score))) amount += Number(data.score);
 				if (data.meta && isFinite(Number(data.meta.score))) amount += Number(data.meta.score);

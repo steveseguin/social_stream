@@ -133,7 +133,7 @@ Important behavior:
 - Also accepts any payload with `leaderboard` and `reason`.
 - Local scoring is opt-in:
   - `chatpoints` adds 1 point for messages with `chatmessage`.
-  - `donationpoints` adds donation-derived points for `hasDonation`.
+  - `donationpoints` adds 100 points per USD for messages with `hasDonation`. It uses `getDonationValueUSD()` from `currency.js`, so a valid `donoValue` (including zero) wins over the label.
   - `customtriggers` adds numeric `score`, `meta.score`, or `meta.points`.
 - Does not store state in localStorage in this pass; local scores are in memory.
 
