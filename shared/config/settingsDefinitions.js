@@ -254,6 +254,16 @@ const SETTINGS_DEFINITIONS = Object.freeze({
     category: "configure_llm_api",
     description: "Allow explicitly requested co-host OBS scene changes."
   },
+  "localApiObsScenes": {
+    type: "boolean",
+    category: "configure_llm_api",
+    description: "Allow SSN Desktop local API requests for approved OBS scenes."
+  },
+  "localApiObsStreaming": {
+    type: "boolean",
+    category: "configure_llm_api",
+    description: "Allow SSN Desktop publishing clients to start or stop OBS streaming through Flow Actions."
+  },
   "cohostObsScenes": {
     type: "text",
     category: "configure_llm_api",

@@ -119,10 +119,10 @@
                 <p>Talk to an AI on stream. It hears your microphone, sees chat you share, and can answer out loud.</p>
                 <div class="guide-step-layout">
                     <ol class="guide-steps">
-                        <li>Open <code>cohost.html?session=YOUR_SESSION</code>.</li>
+                        <li>Open <code>cohost.html</code> from the SSN popup. Keep the link private.</li>
                         <li>Pick a voice AI, or the AI you set up in the popup.</li>
                         <li>Pick your microphone and <strong>Audio Response</strong>, then press <strong>Start Co-host</strong>.</li>
-                        <li>With OpenAI Realtime, capture the co-host page audio in OBS.</li>
+                        <li>With OpenAI GPT Live or Realtime, capture the co-host page audio in OBS.</li>
                         <li>Add <code>cohost-overlay.html?session=YOUR_SESSION</code> to OBS for the avatar and speech bubble.</li>
                     </ol>
                     <figure class="guide-figure">
@@ -133,12 +133,16 @@
                 <table class="guide-table guide-table-stack">
                     <thead><tr><th>Live Chat setting</th><th>What it does</th></tr></thead>
                     <tbody>
-                        <tr><td data-label="Live Chat setting">Context only - answer when asked</td><td data-label="What it does">Remembers chat, stays quiet until you ask about it. Works with OpenAI Realtime.</td></tr>
+                        <tr><td data-label="Live Chat setting">Context only - answer when asked</td><td data-label="What it does">Remembers chat, stays quiet until you ask about it. Works with OpenAI GPT Live and Realtime.</td></tr>
                         <tr><td data-label="Live Chat setting">Speak replies to questions and mentions</td><td data-label="What it does">Answers those out loud by itself.</td></tr>
                         <tr><td data-label="Live Chat setting">Speak a reply to every message</td><td data-label="What it does">Answers everything out loud.</td></tr>
                     </tbody>
                 </table>
                 <p>None of these post into platform chat. Keep the speech bubble visible so viewers can read along.</p>
+                <details class="guide-extra">
+                    <summary>OpenAI GPT Live</summary>
+                    <p>Select a voice and assistant model. The microphone and any selected video go to OpenAI continuously. Press <strong>Stop Co-host</strong> to end the paid session. See <a href="ai-cohost-guide.html#gpt-live">GPT Live setup</a> and <a href="ai-cohost-guide.html#desktop-tools">optional desktop tools</a>.</p>
+                </details>
                 <details class="guide-extra">
                     <summary>OpenAI Realtime details</summary>
                     <ul>

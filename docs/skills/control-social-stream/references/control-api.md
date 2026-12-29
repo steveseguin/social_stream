@@ -82,6 +82,22 @@ Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Strea
 
 With API 1.10.0 and compatible assets, check `eligible` and review `actions`. Only webhook, text display, clear layer, play or stop audio clips, and delay actions qualify. Use `triggerWorkflow` or `ssapp_trigger_workflow` with the exact `flowId`, `trigger`, `revision` and `confirm: true`. Optional `data` accepts up to 16 fields with letters, digits or underscores in the name and text up to 500 characters, numbers or booleans as values. A remote controller needs that revision in its `workflowRevisions` list. On `WORKFLOW_CHANGED`, inspect the saved flow again. Check the receiver after acceptance or a lost reply. Never automatically repeat an external effect.
 
+### OBS controls
+
+Requires SSApp 0.4.78 or later with API 1.13.0 and MCP 1.12.0. Check capabilities and the client's tool list. Connect Flow Actions to OBS with the same SSN session. In the popup's AI Co-host settings, list exact scene names and turn on **Local API OBS scenes**. Enable **Local API OBS streaming** separately if needed.
+
+| HTTP action | MCP tool | How to use it |
+| --- | --- | --- |
+| `getObsControls` | `ssapp_get_obs_controls` | Read `scenes` and `streaming`. These are permissions. Check OBS for the current scene and broadcast state. |
+| `switchObsScene` | `ssapp_switch_obs_scene` | Supply an approved `sceneName` and `confirm: true`. |
+| `controlObsStream` | `ssapp_control_obs_stream` | Supply `operation` of `start` or `stop` and `confirm: true`. Requires `--ssapp-restream-control` and, for local MCP, `SSAPP_MCP_PUBLISHING=1`. |
+
+Ask the operator before each change. A successful request means Flow Actions received a request. Verify in OBS before repeating it. Use the separate Multistream plan and approval process for saved SSN destinations.
+
+For viewer counts, check the optional `displayedViewers` field in `getLiveControls` (`ssapp_get_live_controls`). Counts follow the host's display settings. A missing platform has no reported count.
+
+[Co-host desktop tools](https://socialstream.ninja/docs/ai-cohost-guide.html#desktop-tools) use the same commands inside SSN Desktop. Grant access before starting a session. The desktop app asks for approval before each Co-host change. External MCP clients have their own permissions.
+
 ### Live show controls
 
 For SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0, inspect the command schemas and the client's tool list. Read `assets.manifestVersion` and `assets.channel` in capabilities. For X Live, use `target: "x"` with a broadcaster `username` and `connectionMode: "websocket"` only if advertised by `platforms.x`. Keep the source inactive during setup and leave sign-in to the operator.

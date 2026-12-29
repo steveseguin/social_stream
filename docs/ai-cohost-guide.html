@@ -103,26 +103,32 @@
 
             <div class="guide-card">
                 <h2 id="voice-setup">Voice co-host in 8 steps</h2>
-                <p>This uses <strong>OpenAI Realtime</strong>, so you'll need an OpenAI API key. Other options are <a href="#other-voice">below</a>.</p>
+                <p>OpenAI GPT Live and Realtime use your OpenAI API key. Other options are <a href="#other-voice">below</a>.</p>
                 <div class="guide-step-layout">
                     <ol class="guide-steps">
                         <li>In the Social Stream Ninja popup, pick <strong>ChatGPT API</strong>, paste your OpenAI project API key, and click <strong>Test selected chat bot</strong>.</li>
                         <li>Open the <code>cohost.html</code> link from the popup. Keep that link private.</li>
-                        <li>Select <strong>OpenAI Realtime</strong>.</li>
-                        <li>Pick the microphone you talk into. Keep <strong>Audio Response</strong> selected.</li>
+                        <li>Choose <strong>OpenAI GPT Live</strong> for live video or <strong>OpenAI Realtime</strong> for snapshots and optional text replies.</li>
+                        <li>Select your microphone. For Realtime, choose <strong>Audio Response</strong> under <strong>Voice and model</strong>.</li>
                         <li>Press <strong>Start Co-host</strong>.</li>
                         <li>Leave <strong>Live Chat</strong> on <strong>Context only</strong>. Ask &ldquo;What is chat saying?&rdquo; any time.</li>
                         <li>In OBS, capture the audio from the co-host page or app. The AI's voice only plays there.</li>
                         <li>Add <code>cohost-overlay.html?session=YOUR_SESSION_ID</code> to OBS as a Browser Source for the avatar and speech bubble.</li>
                     </ol>
                     <figure class="guide-figure">
-                        <img src="images/guides/guide-ai-cohost-controls.png" alt="cohost.html control page showing media devices, AI provider settings, system instructions, and live chat status" class="guide-image">
-                        <figcaption>The co-host page: microphone, AI provider, instructions, and live chat status.</figcaption>
+                        <img src="images/guides/guide-ai-cohost-desktop.png" alt="Co-host setup with the provider, microphone, video source and stream controls" class="guide-image">
+                        <figcaption>Choose your provider and microphone before starting.</figcaption>
                     </figure>
                 </div>
                 <div class="guide-note"><strong>Want its own audio track in OBS?</strong> Pick a virtual cable under <strong>Co-host output</strong>, if your setup supports it. Keep the speech bubble visible too, so viewers who can't hear can still follow along.</div>
-                <div class="guide-note"><strong>Let it see your screen or camera?</strong> Optional. Video starts on <strong>No Video</strong>. If you pick <strong>Screen Share</strong> or a camera, OpenAI gets one picture each time you speak or type to it, not a live video. This can add cost and delay.</div>
-                <div class="warning-note"><strong>Privacy:</strong> your microphone, any screen or camera you pick, and the chat messages you share go to OpenAI. Viewers can't use chat to make the co-host run tools. The co-host link expires after 12 hours, only works for your session, and is removed from the address bar once the page loads.</div>
+                <div class="guide-note"><strong>Let it see your screen or camera?</strong> Leave <strong>No Video</strong> selected for voice only. With a camera or screen selected, GPT Live sends continuous video. Realtime sends one picture per direct spoken or typed request.</div>
+                <div class="warning-note"><strong>Privacy:</strong> your microphone, any screen or camera you pick, and the chat messages you share go to OpenAI. Chat can influence the AI. Review every proposed desktop change. The co-host link expires after 12 hours, only works for your session, and is removed from the address bar once the page loads.</div>
+                <details class="guide-extra">
+                    <summary id="gpt-live">Using GPT Live</summary>
+                    <p>Pick a voice and reply timing before starting. Choose <strong>Wait longer</strong> if you tend to pause while speaking. The assistant model handles harder questions and tools. Start with Luna or select Terra, Sol or Astra. Turn on <strong>Web search</strong> for current information. Searches may cost extra.</p>
+                    <p>To show a window, choose <strong>Screen Share</strong>. Only your microphone supplies audio. Select <strong>No Video</strong> to stop sharing. Look under <strong>Diagnostics</strong> for voice usage.</p>
+                    <p>Muting leaves the session connected. Press <strong>Stop Co-host</strong> when finished. Video and delegated work can cost extra. See <a href="https://developers.openai.com/api/docs/models/gpt-live-1.2">GPT Live pricing</a>.</p>
+                </details>
                 <details class="guide-extra">
                     <summary>More about OpenAI Realtime</summary>
                     <ul>
@@ -148,7 +154,7 @@
                         <tr><td data-label="Live Chat setting">Speak a reply to every message</td><td data-label="What it does">Answers every message out loud.</td></tr>
                     </tbody>
                 </table>
-                <p>None of these post replies into YouTube, Twitch, or Kick chat. <strong>Context only</strong> only feeds chat to the AI with OpenAI Realtime. Other providers watch the chat but don't pass it to the AI.</p>
+                <p>None of these post replies into YouTube, Twitch, or Kick chat. <strong>Context only</strong> shares recent chat with GPT Live and Realtime when you speak or type. Other providers monitor the feed locally in this mode.</p>
             </div>
 
             <div class="guide-card">
@@ -209,15 +215,10 @@
             </div>
 
             <div class="guide-card">
-                <h2 id="stream-controls">Let it control your stream</h2>
-                <p>The co-host can play Spotify, switch OBS scenes, or feature a chat message. All are off by default. OpenAI Realtime supports all three. SSN Configured LLM supports Spotify only. Other providers don't support these yet.</p>
-                <ol class="guide-steps">
-                    <li>In the Social Stream Ninja popup, turn on only the tools you want.</li>
-                    <li>For OBS, type the exact scene names it may switch to, separated by commas. Keep <code>actions.html</code> connected to OBS, or use an OBS Browser Source with Full Permissions.</li>
-                    <li>On <code>cohost.html</code>, open <strong>Co-host Stream Controls</strong> and turn on the same tools.</li>
-                    <li>Ask it out loud, like &ldquo;switch to BRB&rdquo;, &ldquo;feature that last message&rdquo;, or &ldquo;clear the featured chat&rdquo;.</li>
-                </ol>
-                <div class="warning-note"><strong>Only you can trigger tools.</strong> Viewers can't. It runs one tool per request, and can only pick scenes on your list. Featuring a message needs the Dock open. A &ldquo;done&rdquo; reply means the request was sent, not that OBS or the overlay finished it.</div>
+                <h2 id="stream-controls">Co-host Stream Controls</h2>
+                <p id="desktop-tools">In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.</p>
+                <p>OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.</p>
+                <p><a href="cohost-controls.html">Compare providers, set permissions and try example requests</a>.</p>
             </div>
 
             <div class="guide-card">
@@ -231,7 +232,7 @@
                         <tr><td data-label="Problem">Co-host page doesn't see chat</td><td data-label="Try this">Use the same <code>session</code> as the popup. Set Live Chat to anything but Off.</td></tr>
                         <tr><td data-label="Problem">It knows chat but stays quiet</td><td data-label="Try this">That's normal in Context only. Ask it what chat is saying, or <a href="#chat-modes">pick another mode</a>.</td></tr>
                         <tr><td data-label="Problem">Nothing shows in OBS</td><td data-label="Try this">Click <strong>Test overlay</strong> on the co-host page and check the line appears.</td></tr>
-                        <tr><td data-label="Problem">Text shows but no voice (OpenAI)</td><td data-label="Try this">Check <strong>Audio Response</strong>, browser audio permission, and that OBS captures the co-host page audio. Don't use <code>&amp;tts</code> for this.</td></tr>
+                        <tr><td data-label="Problem">Text shows but no voice (OpenAI)</td><td data-label="Try this">For Realtime, select <strong>Audio Response</strong>. Check browser audio permission and capture the co-host page audio in OBS. Don't use <code>&amp;tts</code> for this.</td></tr>
                         <tr><td data-label="Problem">Two voices at once</td><td data-label="Try this">Remove <code>&amp;forcetts</code> from the overlay link.</td></tr>
                         <tr><td data-label="Problem"><strong>Heard</strong> stays empty (Desktop)</td><td data-label="Try this">Check the mic isn't muted, and let the first download finish.</td></tr>
                         <tr><td data-label="Problem"><strong>Heard</strong> stays empty (Chrome)</td><td data-label="Try this">Allow the microphone, check your computer's default mic, check internet, and that Chrome speech recognition is available.</td></tr>

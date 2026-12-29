@@ -341,6 +341,7 @@ class EventFlowEditor {
         this.draggedConnection = null;
         this.dragOffset = { x: 0, y: 0 };
         this.unsavedChanges = false;
+        this.pendingFlowSaves = new WeakMap();
         this.customCodeEditorState = null;
         try {
             this.noFlowHelpDismissed = window.localStorage.getItem('ssn-eventflow-help-dismissed') === '1';
@@ -1584,13 +1585,13 @@ class EventFlowEditor {
         this.toggleFlowHelpBanner(false);
     }
 
-    async generateFlowName() {
-        if (!this.currentFlow || !this.currentFlow.nodes) {
+    async generateFlowName(draft = this.currentFlow) {
+        if (!draft || !draft.nodes) {
             return `Untitled Flow - ${new Date().toLocaleTimeString()}`;
         }
 
-        const firstTrigger = this.currentFlow.nodes.find(node => node.type === 'trigger');
-        let firstActionOrLogic = this.currentFlow.nodes.find(node => node.type === 'action' || node.type === 'logic');
+        const firstTrigger = draft.nodes.find(node => node.type === 'trigger');
+        let firstActionOrLogic = draft.nodes.find(node => node.type === 'action' || node.type === 'logic');
 
         let baseName = "";
         if (firstTrigger) {
@@ -1598,9 +1599,9 @@ class EventFlowEditor {
             if (firstActionOrLogic) {
                  // Try to find an action/logic connected to this trigger
                 const findConnectedNode = (startNodeId) => {
-                    const connection = this.currentFlow.connections.find(c => c.from === startNodeId);
+                    const connection = draft.connections.find(c => c.from === startNodeId);
                     if (connection) {
-                        return this.currentFlow.nodes.find(n => n.id === connection.to && (n.type === 'action' || n.type === 'logic'));
+                        return draft.nodes.find(n => n.id === connection.to && (n.type === 'action' || n.type === 'logic'));
                     }
                     return null;
                 };
@@ -1626,7 +1627,7 @@ class EventFlowEditor {
         let finalName = baseName;
         let counter = 1;
         // Check against current name too if it's an edit of an existing flow but name was cleared
-        while (allFlows.some(flow => flow.name === finalName && (!this.currentFlow.id || flow.id !== this.currentFlow.id))) {
+        while (allFlows.some(flow => flow.name === finalName && (!draft.id || flow.id !== draft.id))) {
             finalName = `${baseName} ${counter}`;
             counter++;
         }
@@ -1739,30 +1740,41 @@ class EventFlowEditor {
         }
 
         try {
-            // Auto-generate name if current name is empty, whitespace, or the default "New Flow"
-            const currentNameTrimmed = this.currentFlow.name ? this.currentFlow.name.trim() : '';
-            const flowNameInput = document.getElementById('flow-name');
-            if (currentNameTrimmed === '' || currentNameTrimmed === 'New Flow' || currentNameTrimmed === 'New Flow*') {
-                this.currentFlow.name = await this.generateFlowName();
-                if (flowNameInput) flowNameInput.value = this.currentFlow.name;
-            } else if (flowNameInput && flowNameInput.value.trim() === '') {
-                this.currentFlow.name = await this.generateFlowName();
-                flowNameInput.value = this.currentFlow.name;
+            // Capture exactly what was on screen at this click, even if another write is pending.
+            const draft = this.currentFlow;
+            const snapshot = JSON.parse(JSON.stringify(draft));
+            const name = snapshot.name;
+            const input = document.getElementById('flow-name');
+            const autoName = ['', 'New Flow', 'New Flow*'].includes((name || '').trim()) || (input && !input.value.trim());
+            const save = async () => {
+                // A previous click on this new draft may have assigned its ID by now.
+                if (!snapshot.id && draft.id) snapshot.id = draft.id;
+                if (autoName) snapshot.name = await this.generateFlowName(snapshot);
+                const saved = await this.eventFlowSystem.saveFlow(snapshot);
+                draft.id = saved.id;
+                if (this.currentFlow !== draft) return;
+
+                draft.order = saved.order;
+                if (draft.name === name) {
+                    draft.name = saved.name;
+                    if (input) input.value = saved.name;
+                }
+                this.originalFlowName = saved.name || '';
+                this.markUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(saved));
+
+                const nodes = saved.nodes || [];
+                if (nodes.some(n => n.type === 'action') && !nodes.some(n => n.type === 'trigger')) {
+                    this.showNotification('This flow has no trigger, so it will never run. Add a trigger node (blue) to start it.', 'warning');
+                }
+            };
+            const pending = this.pendingFlowSaves.get(draft);
+            const write = pending ? pending.then(save, save) : save();
+            this.pendingFlowSaves.set(draft, write);
+            try {
+                await write;
+            } finally {
+                if (this.pendingFlowSaves.get(draft) === write) this.pendingFlowSaves.delete(draft);
             }
-
-            const flowToSave = JSON.parse(JSON.stringify(this.currentFlow));
-            const savedFlow = await this.eventFlowSystem.saveFlow(flowToSave);
-            this.currentFlow.id = savedFlow.id; // Update current flow with ID from DB
-            this.currentFlow.name = savedFlow.name; // Reflect cleaned name from DB (e.g. if system modified it)
-
-            if (flowNameInput) flowNameInput.value = this.currentFlow.name; // Update input field without asterisk AFTER save
-            this.markUnsavedChanges(false); // Reset flag AFTER successful save
-
-            const savedNodes = this.currentFlow.nodes || [];
-            if (savedNodes.some(n => n.type === 'action') && !savedNodes.some(n => n.type === 'trigger')) {
-                this.showNotification('This flow has no trigger, so it will never run. Add a trigger node (blue) to start it.', 'warning');
-            }
-           // alert('Flow saved successfully!');
             try {
                 await this.loadFlowList(); // Refresh list
             } catch (refreshError) {
@@ -1774,7 +1786,7 @@ class EventFlowEditor {
 
             // Re-select the current flow in the list
             document.querySelectorAll('.flow-item').forEach(item => {
-                item.classList.toggle('selected-flow', item.dataset.id === this.currentFlow.id);
+                item.classList.toggle('selected-flow', !!this.currentFlow && item.dataset.id === this.currentFlow.id);
             });
             return true;
         } catch (error) {

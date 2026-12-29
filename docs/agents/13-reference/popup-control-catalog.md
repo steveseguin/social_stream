@@ -219,6 +219,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `cohostFeaturedChatControl` | Featured chat controls | ai / setting |
 | `cohostObsControl` | OBS scene controls | ai / setting |
 | `cohostObsScenes` | Allowed scene names (comma-separated) | ai / textsetting |
+| `localApiObsScenes` | Local API OBS scenes | ai / setting |
+| `localApiObsStreaming` | Local API OBS streaming | ai / setting |
 | `cohostSpotifyControl` | Spotify controls | ai / setting |
 | `collecttwitchpoints` | Automatically collect Twitch channel points | global / setting |
 | `color` | Use source-provided username colors / Prefer platform name colors over custom name color | dock / param1 / dock • overlay / param2 / overlay |

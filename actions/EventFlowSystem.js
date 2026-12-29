@@ -1691,22 +1691,20 @@ class EventFlowSystem {
 
 		const existingFlowIndex = this.flows.findIndex(f => f.id === flowData.id);
 
-		// Assign or ensure 'order' property
-		if (typeof flowData.order !== 'number' || isNaN(flowData.order)) {
-			if (existingFlowIndex !== -1 && typeof this.flows[existingFlowIndex].order === 'number') {
-				flowData.order = this.flows[existingFlowIndex].order; // Preserve existing order if valid
-			} else {
-				// Assign a new order: append to the end of the current list
-				let maxOrder = -1;
-				this.flows.forEach(f => {
-					if (typeof f.order === 'number' && f.order > maxOrder) {
-						maxOrder = f.order;
-					}
-				});
-				flowData.order = (this.flows.length > 0 && maxOrder > -1) ? maxOrder + 1 : 0;
-			}
+		// An editor draft may predate a drag-and-drop reorder.
+		const storedOrder = existingFlowIndex === -1 ? undefined : this.flows[existingFlowIndex].order;
+		if (Number.isFinite(storedOrder)) {
+			flowData.order = storedOrder;
+		} else if (typeof flowData.order !== 'number' || isNaN(flowData.order)) {
+			let maxOrder = -1;
+			this.flows.forEach(f => {
+				if (typeof f.order === 'number' && f.order > maxOrder) {
+					maxOrder = f.order;
+				}
+			});
+			flowData.order = maxOrder + 1;
 		}
-		
+
 		return new Promise((resolve, reject) => {
 			const tx = db.transaction(this.storeName, 'readwrite');
 			const store = tx.objectStore(this.storeName);

@@ -392,6 +392,12 @@ body, html {
         });
     }
 
+    function getNativeMessageId(data) {
+        const meta = data.meta || {};
+        return [meta.messageId, meta.message_id, data.messageId, data.message_id, data.nativeMessageId, data.native_message_id]
+            .find(function (id) { return id !== undefined && id !== null && id !== ""; });
+    }
+
     function getPayloadMessageId(data) {
         if (data.mid !== undefined && data.mid !== null && data.mid !== "") {
             return String(data.mid);
@@ -464,21 +470,27 @@ body, html {
         if (!data.delete || typeof data.delete !== "object") {
             return false;
         }
-        const deleteData = data.delete;
+        const d = data.delete;
+        const room = d.type === "kick" && d.userid && d.meta && d.meta.chatroomId;
+        const nativeId = getNativeMessageId(d);
+        const internalId = d.mid !== undefined && d.mid !== null && d.mid !== "" ? d.mid : d.id;
         return removeMatchingMessages(function(message) {
-            if (deleteData.id !== undefined && deleteData.id !== null && deleteData.id !== "") {
-                const idString = String(deleteData.id);
+            if (d.type && message.dataset.sourceType !== String(d.type)) return false;
+            if (room && message.dataset.chatroomId !== String(room)) return false;
+            if (nativeId !== undefined) {
+                return message.dataset.nativeMessageId === String(nativeId);
+            }
+            if (internalId !== undefined && internalId !== null && internalId !== "") {
+                const idString = String(internalId);
                 return message.dataset.mid === idString || message.id === idString;
             }
-            if (deleteData.chatname && message.dataset.chatname !== String(deleteData.chatname)) {
-                return false;
+            if (d.userid !== undefined && d.userid !== null && d.userid !== "") {
+                if (message.dataset.userid) return message.dataset.userid === String(d.userid);
+                if (!d.chatname) return false;
             }
-            if (deleteData.type && message.dataset.sourceType !== String(deleteData.type)) {
-                return false;
-            }
-            // Without a message ID, match the supplied user or platform. A platform alone intentionally matches all its messages.
-            return !!(deleteData.chatname || deleteData.type);
-        }, onlyLast || deleteData.onlyLast);
+            if (d.chatname) return message.dataset.chatname === String(d.chatname);
+            return !!d.type;
+        }, onlyLast || d.onlyLast);
     }
 
     function removeUserMessages(username, type) {
@@ -674,6 +686,10 @@ body, html {
 		const messageId = getPayloadMessageId(data);
 		messageDiv.id = messageId;
 		messageDiv.dataset.mid = messageId;
+		if (data.type === "kick" && data.meta && data.meta.chatroomId) messageDiv.dataset.chatroomId = String(data.meta.chatroomId);
+		const nativeId = getNativeMessageId(data);
+		if (nativeId !== undefined) messageDiv.dataset.nativeMessageId = String(nativeId);
+		if (data.userid !== undefined && data.userid !== null && data.userid !== "") messageDiv.dataset.userid = String(data.userid);
 		if (data.chatname) {
 			messageDiv.dataset.chatname = data.chatname;
 		}

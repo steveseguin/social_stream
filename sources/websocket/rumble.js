@@ -2082,6 +2082,7 @@
 
     function disconnect(manual) {
         state.pollGeneration += 1;
+        if (state.active) relay({ cmd: 'rumbleViewerDisconnected' });
         state.loading = false;
         clearTimers();
         stopSseLoop();

@@ -1392,6 +1392,7 @@ h2 {
 .cohost-tool-panel h4 {
     margin-bottom: 8px;
 }
+body:not(.ssapp) .cohost-desktop { display: none; }
 .cohost-tool-row {
     display: flex;
     align-items: flex-start;
@@ -10903,7 +10904,14 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div id="chatgptmodel" class="hidden">
 									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" class="textInput" autocomplete="off" placeholder="eg: gpt-5.4-mini" data-textsetting="chatgptmodel" />
+										<input type="text" class="textInput" autocomplete="off" placeholder="eg: gpt-5.4-mini" data-textsetting="chatgptmodel" list="openaiChatModels" />
+										<datalist id="openaiChatModels">
+											<option value="gpt-5.4-mini"></option>
+											<option value="gpt-6-luna">Luna</option>
+											<option value="gpt-6.1-terra">Terra</option>
+											<option value="gpt-6.2-sol">Sol</option>
+											<option value="gpt-6.3-astra">Astra</option>
+										</datalist>
 										<label for="chatgptmodel"><span class="popup-control-icon" aria-hidden="true">🤖</span><span data-translate="chatgptmodel">ChatGPT Model to use</span></label>
 									</div>
 								</div>
@@ -12225,12 +12233,11 @@ details.wrapper[open] > .collapsible-text {
 									</div>
 								</div>
 
-								<p class="ai-tool-copy">The co-host can listen through the microphone you choose and respond by text or audio. Gemini and supported multimodal LLMs can also use a selected screen or webcam; OpenAI Realtime currently uses microphone and live-chat context only.</p>
-								<p class="ai-tool-copy"><strong>Voice input:</strong> OpenAI Realtime uses WebRTC and a short-lived client secret created from the ChatGPT API key configured above; the standard key never enters the co-host page. SSN Desktop can use local Whisper for text-response providers (about a 42 MB first-use download, then offline). Chrome Speech Recognition may be used as a fallback for other providers.</p>
-								<p class="ai-tool-copy">With a session link, it can also receive the SSN live chat feed. OpenAI Realtime defaults to keeping recent chat as silent context until you ask about it; automatic modes speak replies but do not post them into platform chat.</p>
-								<p class="ai-tool-copy">OpenAI Realtime uses the private capability in the popup-generated co-host link; it does not require the separate Private Chat Bot option.</p>
+								<p class="ai-tool-copy">Choose a microphone and use the OpenAI key above for GPT Live or Realtime. Open Co-host from this popup to connect privately.</p>
+								<p class="ai-tool-copy">GPT Live can share continuous camera or screen video. Realtime sends a snapshot with each direct request. Both can use recent chat when you ask.</p>
+								<p class="ai-tool-copy">Gemini and supported multimodal models can also see a camera or screen. Desktop can use local Whisper for speech input.</p>
 								<p class="ai-tool-copy"><a href="https://socialstream.ninja/docs/ai-cohost-guide.html" target="_blank">AI co-host guide</a></p>
-								<p class="ai-tool-copy">OpenAI Realtime can optionally control Spotify, approved OBS scenes, and the featured chat overlay. SSN Configured LLM currently supports Spotify only. Each tool is blocked unless enabled here and armed on the co-host page.</p>
+								<p class="ai-tool-copy">For Realtime, enable the tools you want here and on the Co-host page. Desktop tools use File &gt; Local AI / Automation.</p>
 								<div class="cohost-tool-panel">
 									<h4><span class="popup-control-icon" aria-hidden="true">👤</span>Co-host tool permissions</h4>
 									<div class="cohost-tool-row">
@@ -12254,6 +12261,20 @@ details.wrapper[open] > .collapsible-text {
 											<label class="cohost-tool-note" for="cohostObsScenes"><span class="popup-control-icon" aria-hidden="true">🔎</span>Allowed scene names (comma-separated)</label>
 											<input type="text" id="cohostObsScenes" class="textInput" data-textsetting="cohostObsScenes" placeholder="Intro, Main, BRB" />
 										</div>
+									</div>
+									<div class="cohost-tool-row cohost-desktop" title="Allow local agents to switch only the OBS scenes listed above via Flow Actions.">
+										<label class="switch">
+											<input type="checkbox" id="localApiObsScenes" data-setting="localApiObsScenes" aria-labelledby="localApiObsScenesLabel" />
+											<span class="slider round"></span>
+										</label>
+										<span class="cohost-tool-title" id="localApiObsScenesLabel">Local API OBS scenes</span>
+									</div>
+									<div class="cohost-tool-row cohost-desktop" title="Allow local agents to start or stop OBS via Flow Actions when publishing control is enabled.">
+										<label class="switch">
+											<input type="checkbox" id="localApiObsStreaming" data-setting="localApiObsStreaming" aria-labelledby="localApiObsStreamingLabel" />
+											<span class="slider round"></span>
+										</label>
+										<span class="cohost-tool-title" id="localApiObsStreamingLabel">Local API OBS streaming</span>
 									</div>
 									<div class="cohost-tool-row">
 										<label class="switch">

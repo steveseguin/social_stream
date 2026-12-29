@@ -1963,13 +1963,16 @@ async function callLLMAPI(prompt, model = null, callback = null, abortController
 			stream: callback !== null
 		};
 
+        // The OpenAI reasoning models suggested in the popup use completion limits and default sampling.
+        const gpt6 = provider === "chatgpt" && ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra"].includes(String(model).trim());
         if (Number.isFinite(options.maxTokens)) {
-            message.max_tokens = options.maxTokens;
+            if (gpt6) message.max_completion_tokens = options.maxTokens;
+            else message.max_tokens = options.maxTokens;
         }
-        if (Number.isFinite(options.temperature)) {
+        if (!gpt6 && Number.isFinite(options.temperature)) {
             message.temperature = options.temperature;
         }
-        if (Number.isFinite(options.topP)) {
+        if (!gpt6 && Number.isFinite(options.topP)) {
             message.top_p = options.topP;
         }
 		// The hosted builder's settings task returns data, not overlay code.

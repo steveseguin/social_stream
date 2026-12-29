@@ -146,6 +146,7 @@ Use the public bot output, private chatbot or co-host according to who should he
 
 - **Pages** `ai.html`, `bot.html`, `chatbot.html`, `cohost.html`, `cohost-overlay.html`, `aievent.html`, `aievent-overlay.html`, `local-browser-model-host.html`.
 - **Root scripts** `ai.js`, `local-browser-model-host.js`, `local-browser-model-worker.js`, `cohost-local-qwen-worker.js`.
+- **Co-host** [GPT Live](../../ai-cohost-guide.html#gpt-live) uses `cohost.html` and the `background.js` OpenAI broker. [Co-host controls](../../cohost-controls.html) covers provider permissions and saved controls. Desktop tools use SSApp `resources/cohost-tools.js` and `resources/desktop-controls.js`.
 - **Guides** [AI modes](../../ai-modes-guide.html), [Chatbot setup](../../chatbot-basics-guide.html), [Chatbot knowledge files](../../chatbot-knowledge-guide.html), [AI co-host](../../ai-cohost-guide.html).
 - **Popup section keys** `ai`.
 

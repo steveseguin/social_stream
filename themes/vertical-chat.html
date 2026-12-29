@@ -644,9 +644,11 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
     function deleteMessages(data, onlyLast) {
         if (!data.delete || typeof data.delete !== "object") { return false; }
         const d = data.delete;
+        const room = d.type === "kick" && d.userid && d.meta && d.meta.chatroomId;
         const nativeId = d.meta && d.meta.messageId;
         return removeMatchingMessages(function (message) {
             if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
+            if (room && message.dataset.chatroomId !== String(room)) return false;
             if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
                 return message.dataset.nativeMessageId === String(nativeId);
             }
@@ -827,6 +829,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
         const messageId = getPayloadMessageId(data);
         messageDiv.id = messageId;
         messageDiv.dataset.mid = messageId;
+        if (data.type === "kick" && data.meta && data.meta.chatroomId) messageDiv.dataset.chatroomId = String(data.meta.chatroomId);
         if (data.meta && data.meta.messageId !== undefined && data.meta.messageId !== null && data.meta.messageId !== "") {
             messageDiv.dataset.nativeMessageId = String(data.meta.messageId);
         }
