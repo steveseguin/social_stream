@@ -465,7 +465,12 @@ body, html {
             return false;
         }
         const deleteData = data.delete;
+        const nativeId = deleteData.meta && deleteData.meta.messageId;
         return removeMatchingMessages(function(message) {
+            if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
+                return message.dataset.nativeMessageId === String(nativeId) &&
+                    (!deleteData.type || message.dataset.sourceType === String(deleteData.type));
+            }
             if (deleteData.id !== undefined && deleteData.id !== null && deleteData.id !== "") {
                 const idString = String(deleteData.id);
                 return message.dataset.mid === idString || message.id === idString;
@@ -674,6 +679,9 @@ body, html {
 		const messageId = getPayloadMessageId(data);
 		messageDiv.id = messageId;
 		messageDiv.dataset.mid = messageId;
+		if (data.meta && data.meta.messageId !== undefined && data.meta.messageId !== null && data.meta.messageId !== "") {
+			messageDiv.dataset.nativeMessageId = String(data.meta.messageId);
+		}
 		if (data.chatname) {
 			messageDiv.dataset.chatname = data.chatname;
 		}
