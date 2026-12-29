@@ -2229,27 +2229,32 @@ TTS.skipCurrent = function() {
     }
 };
 
+// Stop current and queued speech without changing whether new messages are read.
+TTS.stopPlayback = function() {
+    TTS.pauseSerial++;
+    TTS.premiumSerial++; // Discard speech still being generated or downloaded.
+    TTS.premiumQueueTTS = [];
+    if (TTS.browserKokoroStreamActive) TTS.browserKokoroSkipRequested = true;
+    TTS.clearQueue();
+    if (typeof TTS.resolveCurrentAudioPlayback === "function") {
+        TTS.resolveCurrentAudioPlayback(false);
+    }
+    if (TTS.audio) {
+        TTS.audio.pause();
+        TTS.audio.removeAttribute("src");
+        TTS.audio.load();
+    }
+    TTS.revokeCurrentObjectUrl();
+    TTS.premiumQueueActive = false;
+};
+
 // The dock's command-mode pause is independent of automatic reading and resets on reload.
 TTS.togglePause = function() {
     var button = document.getElementById("tts_pause");
     if (!button || !TTS.ttscommand) return;
     TTS.paused = !TTS.paused;
     if (TTS.paused) {
-        TTS.pauseSerial++;
-        TTS.premiumSerial++; // Discard speech still being generated or downloaded.
-        TTS.premiumQueueTTS = [];
-        if (TTS.browserKokoroStreamActive) TTS.browserKokoroSkipRequested = true;
-        TTS.clearQueue();
-        if (typeof TTS.resolveCurrentAudioPlayback === "function") {
-            TTS.resolveCurrentAudioPlayback(false);
-        }
-        if (TTS.audio) {
-            TTS.audio.pause();
-            TTS.audio.removeAttribute("src");
-            TTS.audio.load();
-        }
-        TTS.revokeCurrentObjectUrl();
-        TTS.premiumQueueActive = false;
+        TTS.stopPlayback();
         TTS.updateButtonState(TTS.speech ? 'on' : 'off');
     }
     button.dataset.state = TTS.paused ? "1" : "0";

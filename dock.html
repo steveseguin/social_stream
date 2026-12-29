@@ -3232,7 +3232,7 @@
 
 			<!-- Featured message buttons -->
 
-			<button class="imgButton" id="clear_overlay" data-state="0" onclick="this.classList.remove('brush');setTimeout(function(ele){ele.classList.add('brush');},0,this);sendDataP2P(false);" style="background-image: url(./icons/featured_clear.png)" title="Featured — 🧹🌟 Clear the featured message (not this chat)"></button>
+			<button class="imgButton" id="clear_overlay" data-state="0" onclick="this.classList.remove('brush');setTimeout(function(ele){ele.classList.add('brush');},0,this);sendDataP2P(false, false, { stopFeaturedTTS: true });" style="background-image: url(./icons/featured_clear.png)" title="Featured — 🧹🌟 Clear the message and stop current and queued speech"></button>
 			<button class="imgButton" id="autoshow" data-state="0" onclick="autoShow();" style="background-image: url(./icons/featured_auto_stop.png)" title="Featured — 🌟 Auto-feature messages as they come in"></button>
 
 			<div class="horizontalSeparator"></div>
@@ -8007,7 +8007,7 @@
 				if (pendingFeaturedMessage && deletedNodes.has(pendingFeaturedMessage.node)) cancelPendingFeaturedMessage();
 				const deletedPending = new Set(matches.filter(item => item.message).map(item => item.message));
 				// Clear the deleted selection without cancelling a different selection's avatar load.
-				if (featuredMessage && deletedPending.has(featuredMessage)) sendDataP2P(false, false, true);
+				if (featuredMessage && deletedPending.has(featuredMessage)) sendDataP2P(false, false, { preservePendingSelection: true });
 				if (showDeleted && !forceRemove) {
 					deletedPending.forEach(message => deletedDockMessages.add(message));
 				} else {
@@ -14407,13 +14407,13 @@
 				return window.SSNChatRetention ? SSNChatRetention.storedCopy(row, delayed) : null;
 			}
 
-			function sendDataP2P(data, force=false, preservePendingSelection=false) {
+			function sendDataP2P(data, force=false, options={}) {
 				if (blockMessageSelecting || blockMessageSelecting2 || blockMessageSelecting3) {
 					return;
 				}
 
 				if (!data || !data.action) {
-					if (!preservePendingSelection) cancelPendingFeaturedMessage();
+					if (!options.preservePendingSelection) cancelPendingFeaturedMessage();
 					featuredMessage = data && typeof data === "object" ? data : null;
 				}
 
@@ -14440,12 +14440,13 @@
 						if (data.out){
 							delete data.out;
 						}
+						// Keep the original false clear for older overlays and custom receivers.
+						if (options.stopFeaturedTTS) selectionSocket.send(JSON.stringify({ action: "stopFeaturedTTS" }));
 						selectionSocket.send(JSON.stringify(data));
 					}
 					iframes.forEach(iframe => {
-						var msg = {};
-						msg.overlayNinja = {};
-						msg.overlayNinja = data;
+						var msg = { overlayNinja: data };
+						if (options.stopFeaturedTTS) msg.stopFeaturedTTS = true;
 						if ((syncDocks || force)) {
 							var keys = Object.keys(iframe.connectedPeers);
 							for (var i = 0; i < keys.length; i++) {
