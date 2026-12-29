@@ -652,7 +652,8 @@
                         </tbody>
                     </table>
                 </div>
-                    <p class="field-highlights">Membership blocks also set <code>membership</code> for moderator/member chat, while <code>subtitle</code> carries either month counts or tier names. <code>sourceName</code>/<code>sourceImg</code> populate once <code>getChannelInfo</code> succeeds. Standard DOM chat now includes <code>meta.messageId</code> when YouTube exposes a native live-chat message ID, which the dock uses for delete sync.</p>
+                    <p class="field-highlights">Standard capture includes the sender's YouTube channel ID in <code>userid</code> when available. Messages YouTube marks as coming from the channel owner include <code>meta.isOwner: true</code>. The dock uses the native message ID in <code>meta.messageId</code> to sync deletions.</p>
+                    <p class="field-highlights">Membership blocks also set <code>membership</code> for moderator/member chat, while <code>subtitle</code> carries either month counts or tier names. <code>sourceName</code>/<code>sourceImg</code> populate once <code>getChannelInfo</code> succeeds.</p>
                 </article>
 
                 <article class="platform-card" id="youtube-ws">

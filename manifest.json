@@ -577,6 +577,13 @@
 		},
 		{
 			"js": ["./sources/youtube.js"],
+			"matches": ["https://youtube.com/live_chat*", "https://www.youtube.com/live_chat*", "https://studio.youtube.com/live_chat*"],
+			"all_frames": true,
+			"world": "MAIN",
+			"run_at": "document_start"
+		},
+		{
+			"js": ["./sources/youtube.js"],
 			"matches": ["https://www.youtube.com/watch?v=*&socialstream", "https://youtube.com/live_chat*", "https://www.youtube.com/live_chat*"]
 		},
 		{
