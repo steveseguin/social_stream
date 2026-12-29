@@ -2075,6 +2075,10 @@
 			}
 
 			/* Chat destinations share the input's width in the normal and chat-only layouts. */
+			@media (min-width: 700.001px) {
+				#chatInput_parent.withChatShortcuts { max-width: min(700px, calc(100% - 32px)); }
+			}
+			#getChatSources { color: inherit; }
 			#chatShortcuts {
 				position: absolute;
 				bottom: 100%;
@@ -2129,12 +2133,8 @@
 			#chatShortcuts.compact button { padding: 0 7px; }
 			#chatShortcuts.compact .chatChoice:not([aria-pressed="true"]) img + span,
 			#chatShortcuts.icons .chatChoice img + span { display: none; }
-			#chatShortcuts .chatChoice b { display: none; font-size: 11px; margin-left: 2px; }
-			#chatShortcuts.compact .chatChoice:not([aria-pressed="true"]) b, #chatShortcuts.icons .chatChoice b { display: inline; }
-			@media (max-height: 295px) {
-				#chatDestinations .modal-content { max-height: none; }
-				#chatDestinationsList { max-height: 50vh; }
-			}
+			#chatShortcuts .chatChoice b { font-size: 11px; margin-left: 3px; }
+			#chatShortcuts:not(.hidden) ~ #chatInput { min-width: 0; text-overflow: ellipsis; }
 			#chatShortcuts #moreChats.selected { box-shadow: inset 0 0 0 1px currentColor; }
 			#chatShortcuts button:focus-visible, #chatDestinations button:focus-visible { outline: 2px solid currentColor; }
 			#chatShortcuts:not(.hidden) ~ #chatInput::placeholder { color: #c8cad3; }
@@ -2153,6 +2153,8 @@
 				display: flex;
 				flex-direction: column;
 				max-height: calc(100vh - 16px);
+				overflow-y: auto;
+				overscroll-behavior: contain;
 				position: relative;
 				padding: 12px;
 				background: #25282f;
@@ -2166,11 +2168,21 @@
 			#chatDestinations .close-btn { position: absolute; top: 6px; right: 5px; font-size: 22px; }
 			#chatDestinations #chooseAllChats { align-self: flex-start; color: #96d6ff; padding-left: 4px; }
 			#chatDestinations hr { width: 100%; margin: 5px 0; border: none; border-top: 1px solid #8887; }
-			#chatDestinations label { justify-content: flex-start; display: flex; align-items: center; padding: 6px 4px; cursor: pointer; }
+			#chatDestinations label { justify-content: flex-start; display: flex; align-items: flex-start; padding: 6px 4px; cursor: pointer; }
 			#chatDestinations input, #chatDestinationsList img { flex: none; margin: 0 7px 0 0; }
-			#chatDestinationsList { overflow-y: auto; min-height: 60px; overscroll-behavior: contain; }
+			#chatDestinations input { margin-top: 3px; }
+			#chatDestinations .modal-content > :not(#chatDestinationsList) { flex-shrink: 0; }
+			#chatDestinationsList { overflow-y: auto; min-height: 68px; }
+			#chatDestinations .modal-content::-webkit-scrollbar, #chatDestinationsList::-webkit-scrollbar { display: block; width: 8px; }
+			#chatDestinations .modal-content::-webkit-scrollbar-thumb, #chatDestinationsList::-webkit-scrollbar-thumb { background: #888a; border-radius: 5px; }
+			#chatDestinations .modal-content::-webkit-scrollbar-track, #chatDestinationsList::-webkit-scrollbar-track { background: transparent; }
 			#chatDestinationsList span { min-width: 0; }
 			#chatDestinationsList small { display: block; opacity: .82; }
+			@media (max-height: 310px) {
+				#chatDestinations .modal-content { padding: 7px; }
+				#chatDestinations label { padding: 3px; }
+				#chatDestinations hr { margin: 2px 0; }
+			}
 			body.lightmode #chatShortcuts, body.lightmode #chatDestinations .modal-content { background: #fafafa; color: #242730; }
 			body.lightmode #chatDestinations #chooseAllChats { color: #005985; }
 			body.lightmode #chatShortcuts button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px #344169; }
@@ -8424,6 +8436,7 @@
 			const resetChatDestination = getById("resetChatDestination");
 			const chatPreferenceKey = "dockReplyOptions:" + roomID;
 			let chatPickerRequest = "";
+			let lastChatRequest = 0;
 			let chatSelectionVersion = 0;
 
 			try {
@@ -8436,7 +8449,8 @@
 				if (isOBSBrowserSource || !chatInput.getClientRects().length) return;
 				const quiet = chatPicker.classList.contains("hidden");
 				if (quiet && !showChatShortcuts.checked) return;
-				chatPickerRequest = "dock_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+				lastChatRequest = Date.now();
+				chatPickerRequest = "dock_" + lastChatRequest + "_" + Math.random().toString(36).slice(2);
 				send2Extension({ action: quiet ? "getChatShortcuts" : "getChatSources", dockPicker: chatPickerRequest });
 			}
 
@@ -8459,7 +8473,7 @@
 						const key = tab.id === "TTS" ? "TTS" : (multiple ? index + ":" : "") + (tab.destinationId || tab.id);
 						const special = tab.id === "TTS" || tab.id === "BOT";
 						const type = typeof tab.type === "string" && /^[\w-]{1,48}$/.test(tab.type) ? tab.type.toLowerCase() : "";
-						let label = type && window.SSNSourceIcons ? SSNSourceIcons.platformLabel(type) : tab.title;
+						let label = type && window.SSNSourceIcons ? SSNSourceIcons.platformLabel(type) : tab.title || type;
 						if (type === "generic" && tab.channel) label = tab.channel;
 						if (special) label = tab.id === "TTS" ? "TTS" : "Private bot";
 						const detail = type === "generic" && tab.channel ? tab.channel : tab.title ||
@@ -8473,7 +8487,6 @@
 				for (const entry of destinationOptions.values()) {
 					if (counts.get(entry.type || entry.label) > 1 && entry.label) {
 						entry.title = entry.number + ". " + entry.title;
-						entry.label += " " + entry.number;
 					} else entry.number = 0;
 				}
 				// An empty selection normally broadcasts. Losing a destination must never select All.
@@ -8524,6 +8537,7 @@
 					const checkbox = document.createElement("input");
 					checkbox.type = "checkbox";
 					checkbox.dataset.destination = key;
+					checkbox.checked = activeChatDestinations.has(key);
 					checkbox.onchange = () => selectChatDestination(key, true, checkbox.checked);
 					const text = document.createElement("span");
 					text.textContent = entry.title;
@@ -8539,10 +8553,10 @@
 
 			function renderChatDestinations() {
 				const selected = Array.from(activeChatDestinations, key => destinationOptions.get(key));
-				const target = needsChatDestination ? "Choose a destination" : !selected.length ? "All chats" :
-					selected.map(entry => entry.label || entry.title).join(" + ");
+				const target = needsChatDestination ? "Choose a destination" :
+					selected.map(entry => entry.number ? entry.label + " " + entry.number : entry.label || entry.title).join(" + ") || "All chats";
 				const pickerButton = getById("getChatSources");
-				pickerButton.textContent = needsChatDestination ? "⚠" : selected.length ? "🎯" : "🌐";
+				pickerButton.textContent = needsChatDestination ? "⚠️" : selected.length ? "🎯" : "🌐";
 				pickerButton.title = needsChatDestination ? target : "Send to " + target + ". Click to change.";
 				pickerButton.setAttribute("aria-label", pickerButton.title);
 				getById("chatDestinationsFor").textContent = needsChatDestination ? "Destination unavailable. Choose where to send." :
@@ -8555,10 +8569,14 @@
 				const visible = showChatShortcuts.checked && options.length > 1;
 				chatShortcuts.classList.toggle("hidden", !visible);
 				pickerButton.classList.toggle("hidden", visible);
-				chatInput.placeholder = needsChatDestination ? target : !visible && !selected.length ? "Send message..." :
-					selected.length === 1 && selected[0].tab.id === "BOT" ? "Ask the bot privately..." :
-					selected.length === 1 && selected[0].tab.id === "TTS" ? "Read aloud..." :
-					"Send to " + (selected.length > 1 ? selected.length + " destinations" : selected.length ? target : "all chats") + "...";
+				chatInput.parentElement.classList.toggle("withChatShortcuts", visible);
+				const single = selected.length === 1 && selected[0].tab.id;
+				if (needsChatDestination) chatInput.placeholder = target;
+				else if (single === "BOT") chatInput.placeholder = "Ask the bot privately...";
+				else if (single === "TTS") chatInput.placeholder = "Read aloud...";
+				else if (selected.length > 1) chatInput.placeholder = "Send to " + selected.length + " destinations...";
+				else if (selected.length) chatInput.placeholder = "Send to " + target + "...";
+				else chatInput.placeholder = visible ? "Send to all chats..." : "Send message...";
 				chatInput.title = target;
 				getById("chatInputButton").title = needsChatDestination ? target : "Send to " + target;
 				if (visible) {
@@ -15399,9 +15417,9 @@
 					
 					menu.classList.toggle("hidden");
 					if (!menu.classList.contains("hidden")) {
+						requestChatDestinations();
 						input.focus();
 						fitChatShortcuts();
-						requestChatDestinations();
 					}
 					return false;
 				}
@@ -15462,6 +15480,10 @@
 					};
 				}
 
+				// A locked composer can stay open while sources are added or removed.
+				input.addEventListener("focus", function () {
+					if (input.classList.contains("locked") && Date.now() - lastChatRequest > 3000) requestChatDestinations();
+				});
 				let enterInInput = false;
 				input.addEventListener("keydown", function(event) {
 					enterInInput = event.keyCode === 13 && !event.isComposing;

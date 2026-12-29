@@ -87,6 +87,7 @@ Counting and filters:
 | Parameter | Behavior |
 | --- | --- |
 | `tipjartype` / `tipjarunit` / `donationtype` | Counts only a unit type such as `usd`, `stars`, `bits`, `coins`, `diamonds`, `kicks`, `jewels`, `tokens`, `hearts`, or `gold`. |
+| `excludejewels` | Skips YouTube Jewels in USD-converted money goals and keeps a separate saved total. |
 | `tipjarunitlabel` | Display label for a filtered/native unit bar. |
 | `tipjarsource` / `donationsource` | Comma-separated source filter. |
 | `goalmetric=count` / `countdonations` | Counts each qualifying donation event as one instead of adding its value. Count mode takes priority if Hype is also present. |
@@ -188,7 +189,7 @@ Versus board (`style=versus`):
 
 YouTube gift guard:
 
-- In normal USD mode, the page avoids counting YouTube gift/gift-redemption/jewel-like payloads as cash donations.
+- Money goals convert reported YouTube Jewels at $0.005 each by default. Cash-only goals skip Jewels. Gift animations without a Jewel amount and membership redemptions add no cash value.
 - A non-USD unit filter can intentionally count native units.
 
 ## Tip Jar Persistence And Controls

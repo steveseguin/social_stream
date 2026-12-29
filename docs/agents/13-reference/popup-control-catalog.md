@@ -378,6 +378,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `excludeAlertsDock` | Exclude alert events from dock | multialerts / setting |
 | `excludefiltered` | Exclude filtered messages from auto-selecting | dock / param1 / dock |
 | `excludegiftpurchase` | Exclude YouTube gifted memberships | tipjar / param12 / tipjar |
+| `excludejewels` | Exclude YouTube Jewels | tipjar / param12 / tipjar |
 | `excludesubgifts` | Exclude gifted subs | tipjar / param12 / tipjar |
 | `excludeReplyingTo` | Exclude 'Replying to @user' from replies | global / setting |
 | `exit` | Exit Animation: | overlay / optionparam2 / overlay |

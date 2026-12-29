@@ -18119,6 +18119,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				msg.selectedGoal = {
 					hype: !!document.querySelector('[data-param12="hype"]')?.checked,
 					subValues: !!document.querySelector('[data-param12="subvalues"]')?.checked,
+					excludeJewels: !!document.querySelector('[data-param12="excludejewels"]')?.checked,
 					excludeGiftPurchase: !!document.querySelector('[data-param12="excludegiftpurchase"]')?.checked
 				};
 				var tipjarSourceSelect = document.querySelector('[data-optionparam12="tipjarsource"]');

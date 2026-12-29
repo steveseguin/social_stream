@@ -3335,6 +3335,15 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Excludes YouTube gifted-membership purchase events from the Tip Jar, including Hype scoring"
           },
           {
+            "key": "excludejewels",
+            "displayName": "excludejewels",
+            "aliases": [
+              "excludejewels"
+            ],
+            "values": "boolean",
+            "description": "Skips YouTube Jewels in USD-converted money goals. By default, 2 Jewels add $0.01."
+          },
+          {
             "key": "levelsize",
             "displayName": "levelsize or increment",
             "aliases": [

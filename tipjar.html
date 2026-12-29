@@ -1933,6 +1933,10 @@
         const donationTypeFilter = normalizeDonationTypeFilter(urlParams.get('tipjartype') || urlParams.get('tipjarunit') || urlParams.get('donationtype') || '');
         const sourceTypeFilter = normalizeFilterList(urlParams.get('tipjarsource') || urlParams.get('donationsource') || '');
         const donationUsesNativeUnits = !!donationTypeFilter && donationTypeFilter !== 'usd';
+        const canIncludeJewels = !hypeMode && !countMode && !donationTypeFilter &&
+            (!sourceTypeFilter.length || sourceTypeFilter.includes('youtube')) &&
+            (!eventTypeFilter.length || eventTypeFilter.includes('jeweldonation'));
+        const excludeJewels = canIncludeJewels && urlParams.has('excludejewels');
         const canIncludeSubValues = !hypeMode && !countMode && !donationTypeFilter && !eventTypeFilter.length &&
             (!sourceTypeFilter.length || sourceTypeFilter.includes('twitch') || sourceTypeFilter.includes('youtube'));
         const includeSubValues = canIncludeSubValues && urlParams.has('subvalues');
@@ -3315,6 +3319,7 @@
             // The popup targets the configured goal, including when its filter is "All sources".
             if (data.selectedGoal) {
                 if (!supporterGoalPreset && !countMode && data.selectedGoal.hype !== hypeMode) return false;
+                if (canIncludeJewels && !!data.selectedGoal.excludeJewels !== excludeJewels) return false;
                 if (canIncludeSubValues && !!data.selectedGoal.subValues !== includeSubValues) return false;
                 return data.selectedGoal.excludeGiftPurchase === excludeYoutubeGiftMemberships &&
                     commandType === donationTypeFilter &&
@@ -3566,10 +3571,15 @@
             fillEl.style.backgroundColor = (fillMode === 'solid') ? fillStartColor : lerpColor(fillStartRgb, fillEndRgb, t);
         }
 
-        function updateAmount(amount) {
+        function updateAmount(amount, youtubeJewels) {
             if (goalDayChanged()) resetTipJarAmount(false);
             const previousAmount = currentAmount;
             currentAmount += amount;
+            if (youtubeJewels) {
+                // Ten 20-Jewel gifts must reach $1. Preserve finer amounts from other currencies.
+                const rounded = Math.round(currentAmount * 1000) / 1000;
+                if (Math.abs(currentAmount - rounded) <= Number.EPSILON * currentAmount) currentAmount = rounded;
+            }
 
             if (amount <= 0) {
                 clearLevelCompletionState();
@@ -3856,6 +3866,7 @@
             if (subscriberGoalPreset) {
                 parts.push('metric_subscribers');
             }
+            if (excludeJewels) parts.push('excludejewels');
             if (includeSubValues) parts.push('subvalues');
             if (eventTypeFilter.length) {
                 parts.push('events_' + eventTypeFilter.join('_').replace(/[^a-z0-9_-]/g, ''));
@@ -4343,26 +4354,22 @@
                 meta.amountText || meta.priceText || meta.amount || '';
         }
 
-        function shouldCountTipJarDonation(data, rawDonation, unitInfo) {
-            const meta = getMeta(data);
-            const source = normalizeTipJarSourceValue(data.type || data.platform || data.source || meta.source || '');
-            if (source !== 'youtube') return true;
-
-            const filter = normalizeDonationTypeFilter(donationTypeFilter);
-            if (filter && filter !== 'usd') return true;
+        function shouldCountYouTubeDonation(data, rawDonation, unitInfo) {
+            if (donationUsesNativeUnits) return true;
 
             const eventName = getEventName(data);
             const membership = data.membership ? String(data.membership).toLowerCase() : '';
-            if (eventName === 'jeweldonation' ||
-                eventName === 'giftpurchase' ||
+            if (eventName === 'giftpurchase' ||
                 eventName === 'giftredemption' ||
                 eventName === 'gift_subscription' ||
                 eventName === 'subscription_gift' ||
                 membership === 'gift_giver' ||
-                membership === 'gift_recipient' ||
-                meta.youtubeGift) {
+                membership === 'gift_recipient') {
                 return false;
             }
+            // Only a reported Jewel amount can be converted. An animation alone can say "1 YouTube Gift".
+            if (unitInfo && unitInfo.type === 'jewels') return canIncludeJewels && !excludeJewels;
+            if (eventName === 'jeweldonation' || getMeta(data).youtubeGift) return false;
             if (unitInfo && unitInfo.type && unitInfo.type !== 'usd') {
                 return false;
             }
@@ -4692,17 +4699,20 @@
         function processTip(rawDonation, donator, sourceType, contribution, sub) {
             const source = sourceType ? String(sourceType).toLowerCase() : '';
             const unitInfo = getDonationUnitInfo(rawDonation, source);
-            if (!sub && !shouldCountTipJarDonation(contribution || {}, rawDonation, unitInfo)) {
+            const data = contribution || {};
+            const youtube = normalizeTipJarSourceValue(source || data.platform || data.source || getMeta(data).source) === 'youtube';
+            if (!sub && youtube && !shouldCountYouTubeDonation(data, rawDonation, unitInfo)) {
                 return;
             }
             if (donationTypeFilter && !donationMatchesTypeFilter(unitInfo, rawDonation)) {
                 return;
             }
 
+            const youtubeJewels = youtube && unitInfo && unitInfo.type === 'jewels' && !donationUsesNativeUnits;
             let tipValue;
             if (sub) tipValue = sub.usd;
             else if (donationUsesNativeUnits && unitInfo) tipValue = unitInfo.amount;
-            else tipValue = getDonationValueUSD(Object.assign({}, contribution, { hasDonation: rawDonation, type: source }));
+            else tipValue = getDonationValueUSD(Object.assign({}, contribution, { hasDonation: rawDonation, type: youtubeJewels ? 'youtube' : source }));
 
             if (!countMode && (isNaN(tipValue) || tipValue <= 0)) {
                 console.warn('Ignoring invalid donation value:', rawDonation);
@@ -4724,7 +4734,7 @@
                 donator: donator,
                 recipient: '',
                 kind: sub ? sub.kind : 'donation',
-                source: source,
+                source: source || (youtubeJewels ? 'youtube' : ''),
                 event: contribution && contribution.event ? contribution.event : '',
                 count: sub ? sub.count : 1,
                 amount: storedAmount,
@@ -4738,7 +4748,7 @@
             donationHistory.push(donation);
             saveHistory();
 
-            updateAmount(goalValue);
+            updateAmount(goalValue, youtubeJewels);
             const recentLabel = countMode
                 ? `+1 ${countSingularLabel} (${displayLabel})`
                 : (hypeMode ? `+${formatGoalValue(goalValue)} (${displayLabel})` : displayLabel);
@@ -5294,6 +5304,15 @@ function processData(data, side) {
             return `"${text.replace(/"/g, '""')}"`;
         }
 
+        function formatDonationUSD(donation) {
+            const value = Number(donation.usdValue);
+            // Preserve half cents on individual Jewel gifts so exported rows add up.
+            if (normalizeTipJarSourceValue(donation.source) === 'youtube' && /^jewels?$/i.test(donation.currency)) {
+                return value.toFixed(3).replace(/0$/, '');
+            }
+            return value.toFixed(2);
+        }
+
         function exportToCSV() {
             if (donationHistory.length === 0) {
                 alert(hypeMode ? 'No hype contributions to export' : (countMode ? 'No counted donations to export' : 'No donations to export'));
@@ -5327,7 +5346,7 @@ function processData(data, side) {
                     const unitValue = donation.unitValue !== undefined ? formatNumber(donation.unitValue) : '';
                     csv += `${csvCell(date)},${csvCell(donation.donator)},${donation.countValue || 1},${donation.amount},${csvCell(donation.currency)},${usdValue},${unitValue},${csvCell(donation.source || '')},${csvCell(donation.event || '')},${csvCell(donation.raw || '')}\n`;
                 } else {
-                    const usdValue = donation.usdValue !== undefined ? Number(donation.usdValue).toFixed(2) : '';
+                    const usdValue = donation.usdValue !== undefined ? formatDonationUSD(donation) : '';
                     const unitValue = donation.unitValue !== undefined ? formatNumber(donation.unitValue) : '';
                     csv += `${csvCell(date)},${csvCell(donation.donator)},${donation.amount},${csvCell(donation.currency)},${usdValue},${unitValue},${csvCell(donation.source || '')},${csvCell(donation.event || '')},${csvCell(donation.raw || '')}\n`;
                 }
@@ -5361,7 +5380,7 @@ function processData(data, side) {
                         : (countMode
                             ? `${formatCountGoalValue(donation.countValue || 1)}${donation.raw ? ` - ${donation.raw}` : ''}${donation.event ? ` (${donation.event})` : ''}`
                             : (donation.usdValue !== undefined
-                            ? `${donation.amount} ${donation.currency} ($${Number(donation.usdValue).toFixed(2)} USD)`
+                            ? `${donation.amount} ${donation.currency} ($${formatDonationUSD(donation)} USD)`
                             : `${formatNumber(donation.unitValue || donation.amount || 0)} ${donation.currency}`));
                     item.style.cssText = 'margin-bottom: 10px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 5px;';
                     item.innerHTML = `
