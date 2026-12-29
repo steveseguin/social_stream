@@ -135,8 +135,8 @@
                 <div class="field"><label for="timeInput">Time</label><input id="timeInput" type="text" placeholder="05:00 or 300" /></div>
                 <div class="field"><label for="modeInput">Mode</label><select id="modeInput"><option value="countdown">Countdown</option><option value="countup">Count up</option></select></div>
                 <div class="field"><label for="styleInput">Style</label><select id="styleInput"><option value="stage">Stage</option><option value="compact">Compact</option><option value="ring">Ring</option><option value="bar">Bar</option></select></div>
-                <div class="field"><label for="warnInput">Warn (sec)</label><input id="warnInput" type="number" min="0" max="999999" step="1" value="60" /></div>
-                <div class="field"><label for="dangerInput">Danger (sec)</label><input id="dangerInput" type="number" min="0" max="999999" step="1" value="15" /></div>
+                <div class="field"><label for="warnInput">Warn (sec)</label><input id="warnInput" type="number" min="0" max="999999" step="any" value="60" /></div>
+                <div class="field"><label for="dangerInput">Danger (sec)</label><input id="dangerInput" type="number" min="0" max="999999" step="any" value="15" /></div>
                 <div class="field"><label for="soundInput">Sound URL</label><input id="soundInput" type="text" placeholder="Optional custom sound URL" /></div>
                 <div class="btns">
                     <button class="btn primary" id="applyButton" type="button">Apply</button>
@@ -316,13 +316,19 @@
                 document.addEventListener(eventName, primeDoneSound);
             });
         }
+        // The display shows whole seconds, but the Time field must round-trip exactly or
+        // controlPayload() mistakes the lost fraction for a new duration and restarts the timer.
+        function editableDuration(ms) {
+            ms = Math.max(0, ms || 0);
+            return fmt(ms) + (ms % 1000 ? "." + String(ms % 1000).padStart(3, "0") : "");
+        }
         function syncControls() {
             el.labelInput.value = state.label || "";
-            el.timeInput.value = fmt(Math.max(0, state.durationMs || 0));
+            el.timeInput.value = editableDuration(state.durationMs);
             el.modeInput.value = state.mode;
             el.styleInput.value = state.style;
-            el.warnInput.value = String(Math.round(state.warnAtMs / 1000));
-            el.dangerInput.value = String(Math.round(state.dangerAtMs / 1000));
+            el.warnInput.value = String(state.warnAtMs / 1000);
+            el.dangerInput.value = String(state.dangerAtMs / 1000);
             el.soundInput.value = state.soundUrl || "";
         }
         var lastHostStyle = null;
