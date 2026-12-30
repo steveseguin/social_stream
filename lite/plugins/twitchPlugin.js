@@ -500,6 +500,9 @@ export class TwitchPlugin extends BasePlugin {
         ['new_subscriber', 'resub', 'subscription_gift'].includes(payload.event)) {
       payload.tier = String(plan);
     }
+    if (payload.event === 'resub' && payload.meta?.cumulativeMonths == null && Number.isSafeInteger(payload.months) && payload.months > 0) {
+      payload.meta = { ...payload.meta, cumulativeMonths: payload.months };
+    }
     const baseOptions = {
       channel,
       overrides: { userId: userstate?.['room-id'] || userstate?.roomId },
@@ -539,6 +542,9 @@ export class TwitchPlugin extends BasePlugin {
       return;
     }
     const channel = payload.raw?.channel || this.channelName || storage.get(CHANNEL_KEY, '');
+    if (payload.event === 'raid' && payload.meta?.viewers == null && Number.isSafeInteger(payload.viewers) && payload.viewers >= 0) {
+      payload.meta = { ...payload.meta, viewers: payload.viewers };
+    }
     const note = payload.event === 'raid' ? 'Incoming raid' : 'New host';
     await this.publishWithDecorations(payload, {
       channel,

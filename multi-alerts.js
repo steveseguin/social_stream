@@ -1196,7 +1196,9 @@ function pickViewerCount(payload = {}) {
     payload.meta?.viewers,
     payload.meta?.viewerCount,
     payload.meta?.raiders,
-    payload.type === 'whatnot' && payload.meta?.numRaiders
+    payload.type === 'whatnot' && payload.meta?.numRaiders,
+    // Earlier Lite sessions send Twitch counts outside meta.
+    payload.type === 'twitch' && payload.event === 'raid' && payload.viewers
   ];
   for (const candidate of candidates) {
     const numberValue = Number(candidate);
@@ -1218,6 +1220,7 @@ function pickMembershipMonths(payload) {
   const meta = payload.meta || {};
   const months = meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration;
   if (months) return Number(months);
+  if (payload.type === 'twitch' && payload.event === 'resub') return Number(payload.months) || 0;
   if (/^youtube(shorts)?$/.test(payload.type) && pickEventKey(payload) === 'membermilestone') {
     return Number(meta.membership?.totalMonths || meta.membership?.milestone?.months) || youtubeSubtitleCount(payload);
   }
@@ -1837,7 +1840,8 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
   const headline = buildHeadline(category, eventKey, actor, amount, viewerCount, payload);
   const bodyFormat = {};
   const bodyText = spokenTips && !payload.chatmessage ? '' : buildBodyText(category, payload, viewerCount, bodyFormat);
-  const effect = matchAlertEffect(category, payload, amount, sourceKey);
+  const soundRole = alertSoundRole(category, eventKey, payload);
+  const effect = matchAlertEffect(category, payload, amount, sourceKey, soundRole);
   // An explicit effect or non-default preset keeps its existing presentation.
   const packEvent = settings.alertPack && !effect && settings.styles[category] === DEFAULT_ALERT_STYLE
     ? SSNAlertPacks.match(settings.alertPack, category, cashValue, payload, /gift/i.test(eventKey) ? pickGiftName(payload) : '') : null;
@@ -1855,6 +1859,7 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
     amount,
     cashValue,
     packEvent,
+    soundRole,
     effectSound: effect ? effect.sound : '',
     giftMilestone: effect && effect.category === 'paidgift' && effect.min > 1 && effect.sound ? effect : null,
     screenEffect,
@@ -2105,12 +2110,12 @@ function readAlertEffects() {
   return effects;
 }
 
-function matchAlertEffect(category, payload, amount, sourceKey) {
+function matchAlertEffect(category, payload, amount, sourceKey, soundRole) {
   const value = pickCashValue(payload, amount, sourceKey);
   const cents = Math.round(value * 100);
   return settings.alertEffects.find(effect => {
     if (countRoles.includes(effect.category)) {
-      if (alertSoundRole(category, pickEventKey(payload)) !== effect.category) return false;
+      if (soundRole !== effect.category) return false;
       if (effect.min === null && effect.max === null) return true;
       const count = alertEffectCount(effect.category, payload);
       return Number.isSafeInteger(count) && count > 0 &&
@@ -3501,15 +3506,23 @@ function noteBlockedAudio(error) {
 }
 
 // A category can include other events, e.g. hosts and redirects share the raid style.
-function alertSoundRole(category, event) {
+function alertSoundRole(category, event, payload) {
   if (category === ALERT_CATEGORIES.RAID && event === 'raid') return 'raidonly';
   if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+    if (event === 'sponsorship' && /^youtube(shorts)?$/.test(payload.type)) {
+      return payload.meta?.isUpgrade === true ? 'resub' : 'newsub';
+    }
     if (['new_subscriber', 'new-subscriber', 'subscription'].includes(event)) return 'newsub';
     if (['resub', 'membermilestone', 'membership_milestone', 'member_milestone'].includes(event)) return 'resub';
     if (['subscription_gift', 'subgift', 'giftpurchase', 'gift_membership', 'membership_gift', 'community_gift'].includes(event)) return 'giftsub';
   }
   if (category === ALERT_CATEGORIES.DONATION) {
     if (event === 'superchat' || event === 'supersticker') return event;
+    if (event === 'gift' && payload.type === 'streamlabs') {
+      // The widget can send a separate notification for each recipient.
+      if (payload.membership === 'gift_recipient') return '';
+      if (payload.donoValue == null && streamlabsWidgetCount(payload.meta?.count)) return 'giftsub';
+    }
     if (['gift', 'gift_sent', 'live_gift', 'tiktok_gift', 'jeweldonation'].includes(event)) return 'paidgift';
   }
   return '';
@@ -3550,7 +3563,7 @@ async function playAlertSound(model) {
 
   const categorySound = model.category && settings.categorySounds[model.category];
   const soundToken = state.soundSequence;
-  const specificSound = settings.categorySounds[alertSoundRole(model.category, model.eventKey)];
+  const specificSound = settings.categorySounds[model.soundRole];
   const override = chooseAlertSound(model.effectSound || specificSound || categorySound || settings.customBeep);
   const clip = !override && model.packEvent && SSNAlertPacks.sound(model.packEvent);
   if (!override && model.packEvent && !clip) return;
