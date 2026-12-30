@@ -176,7 +176,7 @@ Viewer Triggers runs chat commands. Event Flow runs connected triggers and actio
 Use the creator store to connect products, product controls to feature them, and boards or QR overlays for viewers. Card breaks also have a private operator workspace.
 
 - **Pages** `monetization.html`, `shop.html`, `shop_the_stream.html`, `commerce-board.html`, `affiliate.html`.
-- **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
+- **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Spoken tips in OBS](../../paid-chat.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
 - **Popup section keys** `monetization`.
 - **Whatnot seller orders** [Search a CSV report or look up an order](../../monetization.html#whatnot-orders) in Connected platforms. `whatnot-report.html` and `shared/monetization/whatnot-report.js` open local reports. `shared/monetization/whatnot-orders.js` handles API lookups and the private buyer bin controls. `shared/monetization/background.js` stores the bin list for the selected show.
 

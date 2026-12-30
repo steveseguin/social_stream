@@ -1067,6 +1067,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `spotifyEnabled` | Enable Spotify integration | spotify / setting |
 | `spotifyManagedQueue` | Use managed queue for song requests (enables !revoke) | spotify / setting |
 | `spotifyPollingInterval` | Polling interval (seconds): | spotify / numbersetting |
+| `spokentips` | Spoken tips (NinjaBacker), Provider and Voice | monetization / OBS overlays / multialerts |
 | `spotlightlang` | Language | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `spotlightlook` | Look | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `spotlightmotion` | Overlay motion | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |

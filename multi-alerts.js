@@ -198,6 +198,7 @@ const SOURCE_ALIASES = Object.freeze({
 });
 
 const urlParams = new URLSearchParams(window.location.search);
+const spokenTips = urlParams.has('spokentips');
 if (urlParams.has('staticart')) document.body.classList.add('static-art');
 if (urlParams.get('fontfamily') && window.applyChatOverlayFont) {
   document.body.classList.add('custom-font');
@@ -429,6 +430,14 @@ attachWindowListeners();
 attachAudioUnlockListeners();
 if (settings.previewOnly) {
   updateStatus('Preview ready');
+  if (spokenTips) {
+    document.addEventListener('DOMContentLoaded', function () {
+      handlePreviewMessage({
+        type: 'ninjabacker', platform: 'ninjabacker', chatname: 'Casey', textonly: true,
+        hasDonation: '$5.00', donoValue: 5, chatmessage: getTranslation('money-spoken-tip-example', 'Will you play the new map tonight?')
+      });
+    });
+  }
 }
 
 if (!settings.previewOnly && settings.roomID) {
@@ -525,6 +534,7 @@ function formatTranslation(key, fallback, values = {}) {
 }
 
 function getCategoryLabel(category) {
+  if (spokenTips && category === ALERT_CATEGORIES.DONATION) return getTranslation('alert-title-new-tip', 'New Tip');
   return getTranslation(CATEGORY_LABEL_KEYS[category] || 'alert-title-new-alert', CATEGORY_LABELS[category] || 'New Alert');
 }
 
@@ -1770,6 +1780,9 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
     return null;
   }
 
+  if (spokenTips && (payload.type !== 'ninjabacker' || !payload.hasDonation || payload.private ||
+      payload.filtered || payload.isTest || payload.testMode || payload.delete)) return null;
+
   // Board replay, resume, and layout checks must not consume live-event history again.
   const category = inferCategory(payload, displayOnly);
   if (!category) {
@@ -1803,7 +1816,7 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
   }
   const headline = buildHeadline(category, eventKey, actor, amount, viewerCount, payload);
   const bodyFormat = {};
-  const bodyText = buildBodyText(category, payload, viewerCount, bodyFormat);
+  const bodyText = spokenTips && !payload.chatmessage ? '' : buildBodyText(category, payload, viewerCount, bodyFormat);
   const effect = matchAlertEffect(category, payload, amount, sourceKey);
   // An explicit effect or non-default preset keeps its existing presentation.
   const packEvent = settings.alertPack && !effect && settings.styles[category] === DEFAULT_ALERT_STYLE
@@ -2644,6 +2657,17 @@ function playModelSound(model, card, previousStreakCard) {
     TTS.speechMeta(model.payload, false, finished.then(() => state.soundSequence === audio.token && !state.muted));
     return;
   }
+  if (spokenTips) {
+    card.waitingForSound = true;
+    finished.then(function () {
+      card.waitingForSound = false;
+      if (state.soundSequence !== audio.token || !card.isConnected || state.muted ||
+          typeof TTS === 'undefined' || !TTS.speech || !model.payload.chatmessage) return;
+      // Keep the original tip intact for display. Use the normal speech filters on the message alone.
+      TTS.speechMeta({ type: 'ninjabacker', chatmessage: model.payload.chatmessage, textonly: model.payload.textonly });
+    });
+    return;
+  }
   finished.then(function () {
     if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
         typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
@@ -2813,6 +2837,26 @@ function displayAlert(model, options = {}) {
   // starts over it.
   if (play) effectiveShowTime = Math.max(effectiveShowTime, screenEffectDuration(model) + 1800);
   card.style.setProperty('--progress-duration', `${effectiveShowTime}ms`);
+
+  if (spokenTips) {
+    // Local voices may still be generating or playing when the card timer expires.
+    function finishTip() {
+      if (state.alertSequence !== alertToken || !card.isConnected) return;
+      const system = window.speechSynthesis;
+      if (card.waitingForSound || (window.TTS && TTS.premiumQueueActive) || (system && (system.pending || system.speaking))) {
+        state.cleanupTimer = window.setTimeout(finishTip, 200);
+        return;
+      }
+      finalizeAlert(card, alertToken);
+    }
+    state.cleanupTimer = window.setTimeout(finishTip, effectiveShowTime);
+    state.watchdogTimer = window.setTimeout(function () {
+      if (state.alertSequence !== alertToken) return;
+      stopActiveAlertSound();
+      finalizeAlert(card, alertToken);
+    }, Math.max(60000, effectiveShowTime));
+    return;
+  }
 
   const hideLead = Math.min(550, Math.max(280, Math.round(effectiveShowTime * 0.16)));
 
@@ -3288,6 +3332,7 @@ function clearActiveGeneratedSound(oscillator = null, gain = null) {
 }
 
 function stopActiveAlertSound() {
+  if (spokenTips && window.TTS) TTS.stopPlayback();
   state.soundSequence += 1;
   if (state.finishSound) state.finishSound();
   if (elements.audio) {

@@ -1105,6 +1105,8 @@ Choose packs under Points System > Sticker rewards. [Preview the artwork and mot
 
 ## Illustrated Featured Chat and alert packs
 
+[Spoken tips (NinjaBacker)](../../paid-chat.html) uses the Multi-Stream Alert Box donation preset and sound. Under Money > Shops & support > OBS overlays, choose a voice, preview a sample tip and copy the OBS link.
+
 In Multi-Stream Alert Box, [Choose alert pack](../../alert-effects.html#packs) pairs animated stickers with sounds for follows, subscriptions, donations, Bits and raids. Use `alertpack=honey-rush` with `&beep` for sound. The picker saves custom pairs, gift choices and the larger donation threshold in the OBS link. The same eight built-in packs are available in Sticker rewards.
 
 | Alert pack | alertpack value |

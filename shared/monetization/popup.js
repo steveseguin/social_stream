@@ -297,7 +297,51 @@
 		by('commerce-add').textContent = tr('commerce-add', 'Add product or link'); renderProducts(); updateSaveLabel(); status(tr('commerce-unsaved', 'List updated. Click Save setup to apply.'));
 	};
 	['view', 'style', 'scale', 'cardevery', 'cardfor', 'onlytype'].forEach(function (key) { by(key).addEventListener('input', links); });
+    function spokenVoices() {
+        var provider = by('spoken-provider'), voice = by('spoken-voice');
+        if (!provider.options.length) {
+            provider.innerHTML = document.getElementById('spotlight-ttsprovider').innerHTML;
+            provider.value = 'piper';
+        }
+        voice.textContent = '';
+        if (provider.value === 'system') {
+            voice.add(new Option(tr('spotlight-default', 'System default'), ''));
+            populateSystemVoiceDropdown(voice, getPopupSpeechVoices());
+        } else {
+            var source = document.getElementById(provider.value + 'VoiceSelect');
+            Array.from(source.options).forEach(function (option) {
+                voice.add(new Option(option.text, option.value));
+            });
+            voice.value = provider.value === 'piper' ? 'en_US-hfc_female-medium' : 'en';
+        }
+        links();
+    }
+    by('spoken-provider').addEventListener('change', spokenVoices);
+    by('spoken-voice').addEventListener('change', links);
+
+    function spokenTipsLink(preview) {
+        var alerts = document.getElementById('multialerts').raw;
+        // The headline already includes the tip amount. Hide its duplicate badge.
+        var params = new URLSearchParams('spokentips&sources=ninjabacker&speech&simpletts2&beep&waitforsound&queue&showtime=12000&minshowtime=12000&hideavatar&hideamount');
+        // Copy only presentation settings. Keep the live session, filters and other integrations out of Preview.
+        appendMissingGeneratedParams(params, alerts, ['ln', 'donostyle', 'donoaccent', 'donosound', 'custombeep', 'beepvolume',
+            'alignright', 'accent', 'cardbg', 'textcolor', 'fontfamily', 'flat', 'radius', 'scale', 'compact', 'animation', 'align', 'valign']);
+        var provider = by('spoken-provider').value, voice = by('spoken-voice').value;
+        params.set('ttsprovider', provider);
+        if (provider === 'system') {
+            var selected = new URLSearchParams(voice);
+            ['lang', 'voice'].forEach(function (key) { if (selected.get(key)) params.set(key, selected.get(key)); });
+        } else if (voice) params.set(provider + 'voice', voice);
+        if (preview) params.set('preview', '');
+        else appendMissingGeneratedParams(params, alerts, FEATURED_CONNECTION_PARAM_NAMES);
+        return buildGeneratedUrl('multi-alerts.html', params, preview ? location.href : baseURL);
+    }
 	function showMode() {
+        var spoken = by('mode').value === 'spoken';
+        by('spoken').hidden = !spoken;
+        by('link-options').hidden = spoken;
+        by('overlay-guide').href = spoken ? 'docs/paid-chat.html' : 'docs/monetization.html';
+        if (spoken && !by('spoken-provider').options.length) return spokenVoices();
 		links();
 	}
 	function values() {
@@ -373,7 +417,7 @@
             if (lastResponse.password) breaksURL.searchParams.set('password', lastResponse.password);
             setPopupLaunchLink(breaksLink, breaksURL.href);
             loadBreaksKey();
-            setPopupLaunchLink(by('overlay'), u.href);
+            setPopupLaunchLink(by('overlay'), by('mode').value === 'spoken' ? spokenTipsLink(false) : u.href);
 			by('overlay').textContent = tr('money-open-overlay', 'Open overlay') + ': ' + by('mode').options[by('mode').selectedIndex].textContent;
 		} catch (_) {}
         var guideLanguage = typeof getSelectedTranslationLinkParam === 'function' ? new URLSearchParams(getSelectedTranslationLinkParam().replace(/^&/, '')).get('ln') || '' : '';
@@ -387,7 +431,7 @@
 		var preview = new URL('monetization.html', location.href); preview.searchParams.set('demo', ''); preview.searchParams.set('mode', by('mode').value);
         ['view', 'style', 'scale', 'cardevery', 'cardfor', 'onlytype'].forEach(function (key) { if (by(key).value) preview.searchParams.set(key, by(key).value); });
         if (typeof language !== 'undefined' && language) preview.searchParams.set('ln', language);
-        by('preview').href = preview.href;
+        by('preview').href = by('mode').value === 'spoken' ? spokenTipsLink(true) : preview.href;
 	}
 	function showEbayStatus(reply) {
 		var e = reply.ebay || {};
