@@ -418,6 +418,7 @@ if (settings.stack) {
       }
     },
     command: function (command) { controlAlertPlayback(command); },
+    expired: function (card) { card.expired = true; },
     cleared: function () { stopActiveAlertSound(); stopScreenEffects(); if (typeof TTS !== 'undefined' && TTS.clearQueue) TTS.clearQueue(); },
     changed: function (rows) { elements.stage.classList.toggle('has-alert', rows.length > 0); }
   });
@@ -995,6 +996,7 @@ function pickGiftCount(payload = {}) {
   const metaGift = payload.meta?.gift || payload.meta?.extendedGiftInfo || payload.meta?.extended_gift_info || {};
   const rawGift = payload.raw?.gift || payload.raw?.extendedGiftInfo || payload.raw?.extended_gift_info || {};
   const candidates = [
+    payload.event === 'giftpurchase' && payload.giftCount,
     payload.repeatCount,
     payload.repeat_count,
     payload.combo,
@@ -1193,7 +1195,8 @@ function pickViewerCount(payload = {}) {
   const candidates = [
     payload.meta?.viewers,
     payload.meta?.viewerCount,
-    payload.meta?.raiders
+    payload.meta?.raiders,
+    payload.type === 'whatnot' && payload.meta?.numRaiders
   ];
   for (const candidate of candidates) {
     const numberValue = Number(candidate);
@@ -1202,6 +1205,23 @@ function pickViewerCount(payload = {}) {
     }
   }
   return null;
+}
+
+function youtubeSubtitleCount(payload) {
+  // Lite can supply just the tier name, which may itself start with a number.
+  if (!/^youtube(shorts)?$/.test(payload.type) || payload.subtitle === payload.meta?.membership?.levelName) return 0;
+  const match = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
+  return match ? Number(match[1]) : 0;
+}
+
+function pickMembershipMonths(payload) {
+  const meta = payload.meta || {};
+  const months = meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration;
+  if (months) return Number(months);
+  if (/^youtube(shorts)?$/.test(payload.type) && pickEventKey(payload) === 'membermilestone') {
+    return Number(meta.membership?.totalMonths || meta.membership?.milestone?.months) || youtubeSubtitleCount(payload);
+  }
+  return 0;
 }
 
 function pickMediaUrl(payload = {}) {
@@ -1393,12 +1413,12 @@ function pickScreenEffectCount(model) {
   const giftEvent = /gift/i.test(model.eventKey || '') || /gift/i.test(meta.eventType || '');
   const gifts = Math.max(pickGiftCount(payload), giftEvent ? Number(meta.total) || Number(meta.totalGifted) || 0 : 0);
   if (gifts > 1) return Math.floor(gifts);
-  if (studioEffect && model.eventKey === 'giftpurchase' && /^youtube(shorts)?$/.test(payload.type)) {
-    const count = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
-    if (count && Number(count[1]) > 1) return Number(count[1]);
+  if (studioEffect && model.eventKey === 'giftpurchase' && !payload.giftCount) {
+    const count = youtubeSubtitleCount(payload);
+    if (count > 1) return count;
   }
   if (model.category === ALERT_CATEGORIES.SUBSCRIPTION && !giftEvent) {
-    const months = Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
+    const months = pickMembershipMonths(payload);
     if (Number.isFinite(months) && months > 1) return Math.floor(months);
   }
   return 0;
@@ -2046,10 +2066,10 @@ function isValueAlertCategory(category) {
 function alertEffectCount(role, payload) {
   const meta = payload.meta || {};
   if (role === 'raidonly') return pickViewerCount(payload);
-  if (role === 'resub') return Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
+  if (role === 'resub') return pickMembershipMonths(payload);
   if (role === 'giftsub') {
-    const count = /^youtube(shorts)?$/.test(payload.type) && /^(\d+)\s/.exec(normalizeText(payload.subtitle));
-    return Math.max(pickGiftCount(payload), Number(meta.total) || Number(meta.totalGifted) || (count && Number(count[1])) || 0);
+    const count = Number(meta.total) || Number(meta.totalGifted) || (payload.giftCount ? 0 : youtubeSubtitleCount(payload));
+    return Math.max(pickGiftCount(payload), count);
   }
   return Math.max(pickGiftCount(payload), Number(meta.tiktokGiftCount) || 0);
 }
@@ -2554,7 +2574,7 @@ function handleIncomingPayload(payload) {
         if (studioTrigger !== trigger) return;
       }
       if (alreadyPlayedStudioEvent(entry)) return;
-      let viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      let viewerCount = pickViewerCount(entry);
       if (!viewerCount && entry.type === 'streamlabs' && eventKey === 'raid') {
         viewerCount = streamlabsWidgetCount(entry.meta?.tokens?.count);
       }
@@ -2651,6 +2671,12 @@ function playModelSound(model, card, previousStreakCard) {
   }
   if (pickTikTokGiftStreakId(model.payload)) card.giftAudio = audio;
   const finished = audio.started.then(result => result && result.finished);
+  if (!spokenTips && window.TTS && TTS.speech) {
+    // Only a playing clip with a bounded wait can hold the queue for narration.
+    audio.started.then(result => {
+      if (result?.finished) card.soundFinished = finished;
+    });
+  }
   if (audio.milestones.size && card.giftAudio && model.payload.event === 'gift' &&
       typeof TTS !== 'undefined' && TTS.speech) {
     // Replace any pending partial count immediately, even while this clip loads.
@@ -2669,8 +2695,9 @@ function playModelSound(model, card, previousStreakCard) {
     return;
   }
   finished.then(function () {
-    if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
-        typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
+    // A timed-out card can still be read. Removed or replaced cards must stay silent.
+    if (state.soundSequence === audio.token && (card.isConnected || (card.expired && card.soundFinished)) &&
+        !state.muted && typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
   });
 }
 
@@ -2867,18 +2894,22 @@ function displayAlert(model, options = {}) {
     }
   }, Math.max(0, effectiveShowTime - hideLead));
 
-  state.cleanupTimer = window.setTimeout(() => {
-    state.cleanupTimer = null;
-    // A moment whose length was not known in time (its page was still loading) is waited for; it has its own time limit.
-    if (play && !play.ended) { play.onend = function () { if (state.currentAlertNode === card) finalizeAlert(card, alertToken); }; return; }
+  async function expireCard() {
+    if (state.currentAlertNode !== card) return;
+    // A moment that was still loading has its own time limit.
+    if (play && !play.ended) { play.onend = expireCard; return; }
+    if (settings.queueEnabled && card.soundFinished) {
+      // Starting the next clip would cancel this one before TTS gets the message.
+      clearDisplayTimers();
+      await card.soundFinished;
+      if (state.currentAlertNode !== card) return;
+    }
+    card.expired = true;
     finalizeAlert(card, alertToken);
-  }, effectiveShowTime);
+  }
 
-  state.watchdogTimer = window.setTimeout(() => {
-    state.watchdogTimer = null;
-    if (play && !play.ended) return;
-    finalizeAlert(card, alertToken);
-  }, effectiveShowTime + Math.max(1500, settings.cooldown + 1000));
+  state.cleanupTimer = window.setTimeout(expireCard, effectiveShowTime);
+  state.watchdogTimer = window.setTimeout(expireCard, effectiveShowTime + Math.max(1500, settings.cooldown + 1000));
 }
 
 function finalizeAlert(card, alertToken) {

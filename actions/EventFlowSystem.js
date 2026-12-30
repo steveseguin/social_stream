@@ -902,6 +902,10 @@ class EventFlowSystem {
         if (!entry) return { success: false, error: 'The event does not include a user identity' };
 
         const state = await this.ensureUserMemoryState(target);
+        return this.recordUserMemoryEntry(state, entry, reason);
+    }
+
+    recordUserMemoryEntry(state, entry, reason = '') {
         const existing = state.entries.get(entry.key);
         const now = Date.now();
         const cleanReason = String(reason || '').trim().slice(0, 500);
@@ -4715,21 +4719,28 @@ class EventFlowSystem {
 			case 'playAudioClip': {
                 const choices = config.sourceType !== 'local' && Array.isArray(config.audioChoices) ? config.audioChoices.filter(value => typeof value === 'string' && value).slice(0, 20) : [];
                 const selectedAudio = choices.length ? choices[Math.floor(Math.random() * choices.length)] : config.audioUrl;
-                const cooldown = Math.max(0, Math.min(3600, Number(config.audioCooldown) || 0)) * 1000;
-                if (cooldown) {
-                    if (!this.audioClipCooldowns) this.audioClipCooldowns = new Map();
-                    const key = String(flow && flow.id || '') + ':' + actionNode.id;
-                    const previous = this.audioClipCooldowns.get(key);
-                    if (previous && Date.now() - previous < cooldown) break;
-                    this.audioClipCooldowns.delete(key);
-                    this.audioClipCooldowns.set(key, Date.now());
-                    if (this.audioClipCooldowns.size > 1000) this.audioClipCooldowns.delete(this.audioClipCooldowns.keys().next().value);
-                }
 				if (selectedAudio || (config.sourceType === 'local' && config.localAssetId)) {
+                    let entranceState, entranceUser;
                     if (config.audioEntrance) {
                         if (!config.targetNodeId || !message || message.event || message.delete || !String(message.chatmessage || '').trim()) break;
-                        const result = await this.rememberUserInMemory(config.targetNodeId, message, flow);
-                        if (!result.added) break;
+                        const target = this.resolveUserMemoryTarget(config.targetNodeId, flow);
+                        entranceUser = this.normalizeUserMemoryEntry(message);
+                        if (!target || !entranceUser) break;
+                        entranceState = await this.ensureUserMemoryState(target);
+                    }
+                    // Check and claim the cooldown together after loading memory. A blocked viewer can try again.
+                    const cooldown = Math.max(0, Math.min(3600, Number(config.audioCooldown) || 0)) * 1000;
+                    const key = String(flow && flow.id || '') + ':' + actionNode.id;
+                    if (cooldown && this.audioClipCooldowns) {
+                        const previous = this.audioClipCooldowns.get(key);
+                        if (previous && Date.now() - previous < cooldown) break;
+                    }
+                    if (entranceState && !this.recordUserMemoryEntry(entranceState, entranceUser).added) break;
+                    if (cooldown) {
+                        if (!this.audioClipCooldowns) this.audioClipCooldowns = new Map();
+                        this.audioClipCooldowns.delete(key);
+                        this.audioClipCooldowns.set(key, Date.now());
+                        if (this.audioClipCooldowns.size > 1000) this.audioClipCooldowns.delete(this.audioClipCooldowns.keys().next().value);
                     }
 					const actionPayload = {
 						actionType: 'play_audio',
