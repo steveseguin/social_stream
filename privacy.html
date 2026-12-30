@@ -50,21 +50,22 @@
 </head>
 <body>
     <h1>Privacy Policy for Social Stream Ninja</h1>
-    <p><strong>Last revised December 27, 2026</strong></p>
+    <p><strong>Last revised December 30, 2026</strong></p>
     <p><strong>SKINDEEP.AI INC.</strong>, doing business as <strong>NINJAFY TOOLS</strong> in Ontario, Canada, operates the official Social Stream Ninja (SSN) websites and hosted services. <strong>We do not sell user data.</strong></p>
-    <p>SSN saves chat history on the streamer's device by default. See <a href="#local-history">local storage</a> and <a href="#retention">how long records are kept</a>.</p>
-    <p>To manage your own messages, see <a href="#viewer-privacy">Twitch and Kick viewer privacy</a>. For help with a past message, a lost account or information we hold, <a href="#contact">contact us</a>.</p>
+    <p>By default, the browser extension and desktop app save chat history on the streamer's device. Streamers can <a href="#local-history">stop saving new messages</a> or <a href="#retention">clear saved chat</a>.</p>
+    <p>If you'd like a saved message removed, contact the streamer. Twitch and Kick viewers can also <a href="#viewer-privacy">opt out of having SSN display or save their future messages</a>.</p>
+    <p>You can <a href="#requests">request deletion</a> of any personal information we may hold about you. If you no longer have access to your account, <a href="#contact">contact us</a> about your request.</p>
 
     <h2>1. What this policy covers</h2>
-    <p>This policy covers our websites, hosted overlays, APIs, relays and helper services. It also describes how the SSN browser extension, standalone desktop app (SSApp) and Elgato Stream Deck plugin process data. The core software works without a central SSN account.</p>
+    <p>This policy covers our websites, hosted overlays, APIs, relays and helper services. It also describes how SSN Lite, the browser extension, standalone desktop app (SSApp) and Elgato Stream Deck plugin process data. The core software works without a central SSN account.</p>
     <p>Streamers choose what to connect, display, save and forward. We do not have direct access to a streamer's local chat database or exported files. Features that use our hosted services, connected platforms or other destinations send those services the information needed for the feature.</p>
 
     <h2>2. Information SSN may process</h2>
     <p>What SSN processes depends on the features you enable.</p>
     <ul>
-        <li><strong>Sign-in credentials</strong> include passwords, API keys and access tokens.</li>
-        <li><strong>Chat and viewer information</strong> includes chat and donation messages, donation amounts and other transaction details, moderation actions, usernames, account IDs and avatars.</li>
-        <li><strong>Page and stream information</strong> includes supported page URLs, tab details and content from pages or APIs, such as channel IDs, viewer counts and live events.</li>
+        <li><strong>Sign-in credentials</strong> include passwords, API keys, client IDs and secrets, access and refresh tokens, and session or room credentials.</li>
+        <li><strong>Chat and viewer information</strong> includes chat messages, replies, commands, membership and donation messages, donation amounts and other transaction details, moderation actions, usernames, display names, account IDs, avatars, badges and subscription status.</li>
+        <li><strong>Page and stream information</strong> includes supported page URLs, tab details and content from pages or APIs, such as channel names, channel and video IDs, room IDs, viewer counts, emotes and live events.</li>
         <li><strong>Settings, files and media</strong> include connected sources, blocklists and cached data. Optional features may process selected files, audio or video captured from tabs, exports and backups.</li>
     </ul>
 
@@ -79,7 +80,9 @@
 
     <h2 id="local-history">4. Local chat history and device storage</h2>
     <p>SSN may store settings, connected source details, cached information and sign-in credentials locally on your device, including in browser or application storage and files you select.</p>
-    <p>The browser extension and desktop app save captured chat messages and associated user information locally by default. Saved chat history supports features such as moderation, reviewing past messages, recognizing returning viewers and awarding loyalty points. Users can disable chat history and delete previously saved messages.</p>
+    <p>The browser extension and desktop app save captured chat messages and associated user information locally by default. Saved chat history supports features such as moderation, reviewing past messages, recognizing returning viewers and awarding loyalty points.</p>
+    <p>To stop saving new chat history, switch to full mode if needed. Open Settings, then "Chat history &amp; storage" and turn on "Disable the local message database". To remove earlier messages, see <a href="#retention">how to delete saved chat</a>.</p>
+    <p>SSN Lite keeps recent chat in memory while the page is open. Your browser may also save sign-in details, settings, muted viewers and the IDs and timestamps used to avoid duplicate YouTube subscriber alerts.</p>
     <p>With Chrome Sync enabled, the Chrome Web Store extension syncs your session ID and a short password check. It saves your session password encrypted on each device. If you paste an OBS link to recover a password, the extension checks it on this device without opening or saving the link. A separate session keeps its ID and password out of Chrome Sync. Copied links and exported settings can include the password.</p>
     <p>The desktop app may keep local recovery backups containing settings, sign-in credentials and session information.</p>
     <p>The Stream Deck plugin stores your SSN session ID, optional password and connection preferences locally in Stream Deck's settings.</p>
@@ -102,6 +105,7 @@
     <p>When you use YouTube API Services or other OAuth-based integrations, Social Stream Ninja may request authorization tokens and related account access needed for the feature you choose to use.</p>
     <ul>
         <li><strong>YouTube</strong>: The software may access YouTube live chat messages, message metadata, channel information, avatar information, stream status, moderation endpoints, and viewer or subscriber statistics, depending on which YouTube features you enable.</li>
+        <li><strong>Facebook and Instagram.</strong> Our sign-in service temporarily processes your name, account ID, access tokens and any Page details Meta provides. It does not retain this information after sign-in. With your permission, SSN can use Meta's APIs to list your Pages or accounts and read comments on selected videos, posts or Reels. Depending on your settings, SSN can display comments, names, account IDs and profile pictures, save them locally or send them to destinations you choose. You can <a href="docs/disconnect.html#facebook">revoke access</a> or <a href="#requests">request data deletion</a>. Revoking access does not erase saved chat.</li>
         <li><strong>Hosted auth helpers</strong>: In some builds and modes, OAuth code exchange or token refresh may be handled through a hosted helper service instead of entirely on-device. If you use that mode, auth codes, refresh tokens, and related token request data may pass through that helper to complete sign-in.</li>
         <li><strong>Local token storage</strong>: Depending on the feature and sign-in flow in use, tokens may be stored locally on the user's device and may also be sent to helper services if remote exchange or refresh is required.</li>
         <li><strong>Google policy</strong>: Your use of YouTube features is also subject to the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>. You can <a href="https://myaccount.google.com/connections">revoke Google access in your account settings</a>.</li>
@@ -133,8 +137,9 @@
     <h2 id="retention">10. Retention, deletion and user control</h2>
     <p>Because much of Social Stream Ninja operates locally, retention usually depends on the user's device and configuration.</p>
     <ul>
-        <li>YouTube subscriber alerts expire from local chat history after 7 days. Other messages expire after 30 days by default. The storage override does not extend either limit for YouTube API data. Expired messages are removed during periodic cleanup while the software is running. Streamers remain responsible for any shorter limits required by law or the platform.</li>
-        <li>Users can delete saved chat history. Exported files and private notes must be deleted separately.</li>
+        <li>In the desktop app and browser extension, YouTube subscriber alerts expire from local chat history after 7 days. Other messages expire after 30 days by default. The storage override does not extend either limit for YouTube API data. Expired messages are removed during periodic cleanup while the software is running. Streamers remain responsible for any shorter limits required by law or the platform.</li>
+        <li><strong>Desktop app and browser extension.</strong> In full mode, open Settings, then "Chat history &amp; storage". Click "local message database", choose <a href="docs/disconnect.html#history">"Delete All History"</a> and confirm. This clears chat for all sources in that database and resets first-time chatter and last activity records. Each desktop User Session and browser profile keeps its own history. Delete exports and private notes separately.</li>
+        <li><strong>SSN Lite.</strong> Use "Clear activity" or choose "Clear chat" under Chat settings &gt; Display. This clears only the chat list in that tab.</li>
         <li>Local settings, saved logins, caches and backups may remain on the device after uninstalling the software.</li>
         <li>Signing out, uninstalling the software and revoking third-party account permissions are separate actions. See <a href="docs/disconnect.html">how to revoke account access</a> for instructions.</li>
         <li>User-configured third-party destinations may keep copies of forwarded data under their own policies.</li>
@@ -156,7 +161,11 @@
         <li>You should treat tokens, passwords, room IDs, stream IDs, and exported data as sensitive.</li>
     </ul>
 
-    <h2 id="requests">13. Requests about your information</h2>
+    <h2 id="requests">13. How to request data deletion</h2>
+    <p>To request deletion of any personal information we may hold about you, email <a href="mailto:steve@seguin.email">steve@seguin.email</a><noscript> (steve at seguin dot email)</noscript>.</p>
+    <p>Tell us which service or platform you used and what you want deleted. For a specific message, include the username, channel and approximate date if known. Do not send passwords, sign-in codes, access tokens or private session links.</p>
+    <p>Contact the streamer about chat history, private notes or exported files on their device. We cannot delete those copies remotely. If you run the stream, see <a href="#retention">how to clear saved chat</a>.</p>
+    <h3>Privacy rights and verification</h3>
     <p>You can ask what information we hold about you, how we use it and who has received it. You can also request access, correction or deletion, withdraw consent or object to specific uses. We respond to requests and provide explanations as required by applicable law.</p>
     <p>We may ask for enough information to verify your request. We use your correspondence and verification details to respond, maintain any requested restriction and document how we handled the request. We keep these records only as long as needed for those purposes, legal obligations or resolving disputes.</p>
     <p>You can raise concerns directly with us or with the applicable privacy regulator. Exercising privacy rights does not require accepting our <a href="TOS.html">Terms of Service</a>.</p>

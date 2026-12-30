@@ -472,6 +472,7 @@
 		var lastScores = {};
 		var entries = [];
 		var localScores = {};
+		var localDonations = {};
 		var iframe = null;
 
 		if (layout === "full") layout = "fullscreen";
@@ -671,12 +672,25 @@
 			setEntries(data.leaderboard, data.reason || "points update");
 		}
 
+		function donationPoints(key, data) {
+			var usd = getDonationValueUSD(data);
+			if (usd <= 0) return Math.round(usd * 100);
+
+			var donor = localDonations[key] || (localDonations[key] = { usd: 0, points: 0 });
+			donor.usd += getCreditsDonationIncrement(donor, data, usd);
+			// Round the running total, keeping half-cent gifts together and avoiding float noise at ties.
+			var previous = donor.points;
+			donor.points = Math.round(Number((donor.usd * 100).toFixed(8)));
+			return donor.points - previous;
+		}
+
 		function addLocalScore(data) {
 			// Captions are the host's own speech shown as text; they never score.
 			if (!data || !data.chatname || !data.type || data.bot === true || data.type === "captions") return;
+			var key = getEntryKey(data);
 			var amount = 0;
 			if (showLocalChatPoints && data.chatmessage) amount += 1;
-			if (showLocalDonationPoints && data.hasDonation) amount += Math.round(getDonationValueUSD(data) * 100);
+			if (showLocalDonationPoints && data.hasDonation) amount += donationPoints(key, data);
 			if (showCustomScores) {
 				if (isFinite(Number(data.score))) amount += Number(data.score);
 				if (data.meta && isFinite(Number(data.meta.score))) amount += Number(data.meta.score);
@@ -684,7 +698,6 @@
 			}
 			if (!amount) return;
 
-			var key = normalizePlatform(data.type) + "::" + safeText(data.chatname).toLowerCase();
 			if (!localScores[key]) {
 				localScores[key] = {
 					chatname: data.chatname,
