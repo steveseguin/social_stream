@@ -198,6 +198,7 @@ const SOURCE_ALIASES = Object.freeze({
 });
 
 const urlParams = new URLSearchParams(window.location.search);
+const spokenTips = urlParams.has('spokentips');
 if (urlParams.has('staticart')) document.body.classList.add('static-art');
 if (urlParams.get('fontfamily') && window.applyChatOverlayFont) {
   document.body.classList.add('custom-font');
@@ -271,6 +272,8 @@ const CATEGORY_OPT_IN_PARAMS = {
   [ALERT_CATEGORIES.HYPE]: 'hypetrain'
 };
 
+const countRoles = ['raidonly', 'resub', 'giftsub', 'paidgift'];
+
 const CATEGORY_SOUND_PARAMS = {
   [ALERT_CATEGORIES.LIKE]: 'likesound',
   [ALERT_CATEGORIES.FOLLOW]: 'followsound',
@@ -280,7 +283,14 @@ const CATEGORY_SOUND_PARAMS = {
   [ALERT_CATEGORIES.BITS]: 'bitssound',
   [ALERT_CATEGORIES.RAID]: 'raidsound',
   [ALERT_CATEGORIES.AUCTION]: 'auctionsound',
-  [ALERT_CATEGORIES.HYPE]: 'hypesound'
+  [ALERT_CATEGORIES.HYPE]: 'hypesound',
+  raidonly: 'raidonlysound',
+  newsub: 'newsubsound',
+  resub: 'resubsound',
+  giftsub: 'giftsubsound',
+  superchat: 'superchatsound',
+  supersticker: 'superstickersound',
+  paidgift: 'paidgiftsound'
 };
 
 const CATEGORY_ACCENT_PARAMS = {
@@ -364,6 +374,7 @@ const state = {
   currentAlertNode: null,
   alertSequence: 0,
   soundSequence: 0,
+  finishSound: null,
   showTimer: null,
   cleanupTimer: null,
   watchdogTimer: null,
@@ -407,6 +418,7 @@ if (settings.stack) {
       }
     },
     command: function (command) { controlAlertPlayback(command); },
+    expired: function (card) { card.expired = true; },
     cleared: function () { stopActiveAlertSound(); stopScreenEffects(); if (typeof TTS !== 'undefined' && TTS.clearQueue) TTS.clearQueue(); },
     changed: function (rows) { elements.stage.classList.toggle('has-alert', rows.length > 0); }
   });
@@ -419,6 +431,14 @@ attachWindowListeners();
 attachAudioUnlockListeners();
 if (settings.previewOnly) {
   updateStatus('Preview ready');
+  if (spokenTips) {
+    document.addEventListener('DOMContentLoaded', function () {
+      handlePreviewMessage({
+        type: 'ninjabacker', platform: 'ninjabacker', chatname: 'Casey', textonly: true,
+        hasDonation: '$5.00', donoValue: 5, chatmessage: getTranslation('money-spoken-tip-example', 'Will you play the new map tonight?')
+      });
+    });
+  }
 }
 
 if (!settings.previewOnly && settings.roomID) {
@@ -515,6 +535,7 @@ function formatTranslation(key, fallback, values = {}) {
 }
 
 function getCategoryLabel(category) {
+  if (spokenTips && category === ALERT_CATEGORIES.DONATION) return getTranslation('alert-title-new-tip', 'New Tip');
   return getTranslation(CATEGORY_LABEL_KEYS[category] || 'alert-title-new-alert', CATEGORY_LABELS[category] || 'New Alert');
 }
 
@@ -975,6 +996,7 @@ function pickGiftCount(payload = {}) {
   const metaGift = payload.meta?.gift || payload.meta?.extendedGiftInfo || payload.meta?.extended_gift_info || {};
   const rawGift = payload.raw?.gift || payload.raw?.extendedGiftInfo || payload.raw?.extended_gift_info || {};
   const candidates = [
+    payload.event === 'giftpurchase' && payload.giftCount,
     payload.repeatCount,
     payload.repeat_count,
     payload.combo,
@@ -1173,7 +1195,10 @@ function pickViewerCount(payload = {}) {
   const candidates = [
     payload.meta?.viewers,
     payload.meta?.viewerCount,
-    payload.meta?.raiders
+    payload.meta?.raiders,
+    payload.type === 'whatnot' && payload.meta?.numRaiders,
+    // Earlier Lite sessions send Twitch counts outside meta.
+    payload.type === 'twitch' && payload.event === 'raid' && payload.viewers
   ];
   for (const candidate of candidates) {
     const numberValue = Number(candidate);
@@ -1182,6 +1207,24 @@ function pickViewerCount(payload = {}) {
     }
   }
   return null;
+}
+
+function youtubeSubtitleCount(payload) {
+  // Lite can supply just the tier name, which may itself start with a number.
+  if (!/^youtube(shorts)?$/.test(payload.type) || payload.subtitle === payload.meta?.membership?.levelName) return 0;
+  const match = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
+  return match ? Number(match[1]) : 0;
+}
+
+function pickMembershipMonths(payload) {
+  const meta = payload.meta || {};
+  const months = meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration;
+  if (months) return Number(months);
+  if (payload.type === 'twitch' && payload.event === 'resub') return Number(payload.months) || 0;
+  if (/^youtube(shorts)?$/.test(payload.type) && pickEventKey(payload) === 'membermilestone') {
+    return Number(meta.membership?.totalMonths || meta.membership?.milestone?.months) || youtubeSubtitleCount(payload);
+  }
+  return 0;
 }
 
 function pickMediaUrl(payload = {}) {
@@ -1373,12 +1416,12 @@ function pickScreenEffectCount(model) {
   const giftEvent = /gift/i.test(model.eventKey || '') || /gift/i.test(meta.eventType || '');
   const gifts = Math.max(pickGiftCount(payload), giftEvent ? Number(meta.total) || Number(meta.totalGifted) || 0 : 0);
   if (gifts > 1) return Math.floor(gifts);
-  if (studioEffect && model.eventKey === 'giftpurchase' && /^youtube(shorts)?$/.test(payload.type)) {
-    const count = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
-    if (count && Number(count[1]) > 1) return Number(count[1]);
+  if (studioEffect && model.eventKey === 'giftpurchase' && !payload.giftCount) {
+    const count = youtubeSubtitleCount(payload);
+    if (count > 1) return count;
   }
   if (model.category === ALERT_CATEGORIES.SUBSCRIPTION && !giftEvent) {
-    const months = Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
+    const months = pickMembershipMonths(payload);
     if (Number.isFinite(months) && months > 1) return Math.floor(months);
   }
   return 0;
@@ -1760,6 +1803,9 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
     return null;
   }
 
+  if (spokenTips && (payload.type !== 'ninjabacker' || !payload.hasDonation || payload.private ||
+      payload.filtered || payload.isTest || payload.testMode || payload.delete)) return null;
+
   // Board replay, resume, and layout checks must not consume live-event history again.
   const category = inferCategory(payload, displayOnly);
   if (!category) {
@@ -1793,8 +1839,9 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
   }
   const headline = buildHeadline(category, eventKey, actor, amount, viewerCount, payload);
   const bodyFormat = {};
-  const bodyText = buildBodyText(category, payload, viewerCount, bodyFormat);
-  const effect = matchAlertEffect(category, payload, amount, sourceKey);
+  const bodyText = spokenTips && !payload.chatmessage ? '' : buildBodyText(category, payload, viewerCount, bodyFormat);
+  const soundRole = alertSoundRole(category, eventKey, payload);
+  const effect = matchAlertEffect(category, payload, amount, sourceKey, soundRole);
   // An explicit effect or non-default preset keeps its existing presentation.
   const packEvent = settings.alertPack && !effect && settings.styles[category] === DEFAULT_ALERT_STYLE
     ? SSNAlertPacks.match(settings.alertPack, category, cashValue, payload, /gift/i.test(eventKey) ? pickGiftName(payload) : '') : null;
@@ -1812,7 +1859,9 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
     amount,
     cashValue,
     packEvent,
+    soundRole,
     effectSound: effect ? effect.sound : '',
+    giftMilestone: effect && effect.category === 'paidgift' && effect.min > 1 && effect.sound ? effect : null,
     screenEffect,
     subtitle,
     bodyText,
@@ -2019,6 +2068,17 @@ function isValueAlertCategory(category) {
 }
 
 // These are overlay settings, never fields added to the incoming event payload.
+function alertEffectCount(role, payload) {
+  const meta = payload.meta || {};
+  if (role === 'raidonly') return pickViewerCount(payload);
+  if (role === 'resub') return pickMembershipMonths(payload);
+  if (role === 'giftsub') {
+    const count = Number(meta.total) || Number(meta.totalGifted) || (payload.giftCount ? 0 : youtubeSubtitleCount(payload));
+    return Math.max(pickGiftCount(payload), count);
+  }
+  return Math.max(pickGiftCount(payload), Number(meta.tiktokGiftCount) || 0);
+}
+
 function readAlertEffects() {
   const effects = [];
   const indexes = new Set();
@@ -2033,7 +2093,8 @@ function readAlertEffects() {
     const sound = normalizeText(urlParams.get(prefix + 'sound'));
     if (!media && !sound) continue;
     const category = normalizeText(urlParams.get(prefix + 'type')) || 'donation';
-    if (category !== 'cheers-kicks' && !Object.values(ALERT_CATEGORIES).includes(category)) continue;
+    const count = countRoles.includes(category);
+    if (!count && category !== 'cheers-kicks' && !Object.values(ALERT_CATEGORIES).includes(category)) continue;
     const minText = normalizeText(urlParams.get(prefix + 'min'));
     const maxText = normalizeText(urlParams.get(prefix + 'max'));
     const min = minText ? Number(minText) : null;
@@ -2041,17 +2102,25 @@ function readAlertEffects() {
     if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
         (max !== null && (!Number.isFinite(max) || max < 0)) ||
         (min !== null && max !== null && min > max)) continue;
-    // Bounds only make sense on donation and cheer categories.
-    if ((min !== null || max !== null) && !isValueAlertCategory(category) && category !== 'cheers-kicks') continue;
+    if (count) {
+      if ([min, max].some(n => n !== null && (!Number.isSafeInteger(n) || n < 1))) continue;
+    } else if ((min !== null || max !== null) && !isValueAlertCategory(category) && category !== 'cheers-kicks') continue;
     effects.push({ category, min, max, media, sound });
   }
   return effects;
 }
 
-function matchAlertEffect(category, payload, amount, sourceKey) {
+function matchAlertEffect(category, payload, amount, sourceKey, soundRole) {
   const value = pickCashValue(payload, amount, sourceKey);
   const cents = Math.round(value * 100);
   return settings.alertEffects.find(effect => {
+    if (countRoles.includes(effect.category)) {
+      if (soundRole !== effect.category) return false;
+      if (effect.min === null && effect.max === null) return true;
+      const count = alertEffectCount(effect.category, payload);
+      return Number.isSafeInteger(count) && count > 0 &&
+        (effect.min === null || count >= effect.min) && (effect.max === null || count <= effect.max);
+    }
     if (effect.category === 'cheers-kicks') {
       const kickGift = sourceKey === 'kick' && payload.event === 'gift';
       if (category !== ALERT_CATEGORIES.BITS && !kickGift) return false;
@@ -2139,10 +2208,11 @@ function readSettings() {
     showTime: Math.max(1800, parseNumberParam('showtime', 8000)),
     cooldown: Math.max(0, parseNumberParam('cooldown', 900)),
     queueEnabled,
-    maxQueue: Math.max(1, Math.min(100, parseNumberParam('maxqueue', 20))),
+    maxQueue: Math.max(1, Math.min(100, parseNumberParam('maxqueue', spokenTips ? 100 : 20))),
     minShowTime: Math.max(1500, parseNumberParam('minshowtime', 3000)),
     minDonationValue: getMinimumDonationValue(),
     beep: urlParams.has('beep'),
+    waitForSound: urlParams.has('waitforsound'),
     beepVolume: Math.max(0, Math.min(1, parseNumberParam('beepvolume', 35) / 100)),
     customBeep: normalizeText(urlParams.get('custombeep')),
     alertPack: window.SSNAlertPacks && SSNAlertPacks.parse(urlParams.get('alertpack')),
@@ -2509,7 +2579,7 @@ function handleIncomingPayload(payload) {
         if (studioTrigger !== trigger) return;
       }
       if (alreadyPlayedStudioEvent(entry)) return;
-      let viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      let viewerCount = pickViewerCount(entry);
       if (!viewerCount && entry.type === 'streamlabs' && eventKey === 'raid') {
         viewerCount = streamlabsWidgetCount(entry.meta?.tokens?.count);
       }
@@ -2585,9 +2655,17 @@ function playModelSound(model, card, previousStreakCard) {
   }
   // A streak update replaces its card. Reuse the original sound and hand the
   // latest count to TTS after that sound starts, including when it is still loading.
-  const audio = previousStreakCard ? previousStreakCard.giftAudio :
-    { started: playAlertSound(model), token: state.soundSequence };
-  if (!audio) return;
+  const prior = previousStreakCard && previousStreakCard.giftAudio;
+  if (previousStreakCard && !prior) return;
+  // A growing streak can cross a configured gift threshold after its first card.
+  // Play each milestone sound once and keep updating the pending gift total.
+  const milestone = model.giftMilestone;
+  const crossed = prior && milestone && !prior.milestones.has(milestone);
+  const audio = prior && !crossed ? prior : {
+    started: playAlertSound(model), token: state.soundSequence,
+    milestones: prior ? prior.milestones : new Set()
+  };
+  if (milestone) audio.milestones.add(milestone);
   // Start the sticker motion with its cue. A slow or blocked audio device must
   // never hold up the alert, and a growing gift streak should update immediately.
   if (model.packEvent && !previousStreakCard && settings.beep && SSNAlertPacks.sound(model.packEvent)) {
@@ -2597,9 +2675,34 @@ function playModelSound(model, card, previousStreakCard) {
     audio.started.then(() => { clearTimeout(timer); release(); });
   }
   if (pickTikTokGiftStreakId(model.payload)) card.giftAudio = audio;
-  audio.started.then(function () {
-    if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
-        typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
+  const finished = audio.started.then(result => result && result.finished);
+  if (!spokenTips && window.TTS && TTS.speech) {
+    // Only a playing clip with a bounded wait can hold the queue for narration.
+    audio.started.then(result => {
+      if (result?.finished) card.soundFinished = finished;
+    });
+  }
+  if (audio.milestones.size && card.giftAudio && model.payload.event === 'gift' &&
+      typeof TTS !== 'undefined' && TTS.speech) {
+    // Replace any pending partial count immediately, even while this clip loads.
+    TTS.speechMeta(model.payload, false, finished.then(() => state.soundSequence === audio.token && !state.muted));
+    return;
+  }
+  if (spokenTips) {
+    card.waitingForSound = true;
+    finished.then(function () {
+      card.waitingForSound = false;
+      if (state.soundSequence !== audio.token || !card.isConnected || state.muted ||
+          typeof TTS === 'undefined' || !TTS.speech || !model.payload.chatmessage) return;
+      // Keep the original tip intact for display. Use the normal speech filters on the message alone.
+      TTS.speechMeta({ type: 'ninjabacker', chatmessage: model.payload.chatmessage, textonly: model.payload.textonly });
+    });
+    return;
+  }
+  finished.then(function () {
+    // A timed-out card can still be read. Removed or replaced cards must stay silent.
+    if (state.soundSequence === audio.token && (card.isConnected || (card.expired && card.soundFinished)) &&
+        !state.muted && typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
   });
 }
 
@@ -2767,6 +2870,26 @@ function displayAlert(model, options = {}) {
   if (play) effectiveShowTime = Math.max(effectiveShowTime, screenEffectDuration(model) + 1800);
   card.style.setProperty('--progress-duration', `${effectiveShowTime}ms`);
 
+  if (spokenTips) {
+    // Local voices may still be generating or playing when the card timer expires.
+    function finishTip() {
+      if (state.alertSequence !== alertToken || !card.isConnected) return;
+      const system = window.speechSynthesis;
+      if (card.waitingForSound || (window.TTS && TTS.premiumQueueActive) || (system && (system.pending || system.speaking))) {
+        state.cleanupTimer = window.setTimeout(finishTip, 200);
+        return;
+      }
+      finalizeAlert(card, alertToken);
+    }
+    state.cleanupTimer = window.setTimeout(finishTip, effectiveShowTime);
+    state.watchdogTimer = window.setTimeout(function () {
+      if (state.alertSequence !== alertToken) return;
+      stopActiveAlertSound();
+      finalizeAlert(card, alertToken);
+    }, Math.max(60000, effectiveShowTime));
+    return;
+  }
+
   const hideLead = Math.min(550, Math.max(280, Math.round(effectiveShowTime * 0.16)));
 
   state.showTimer = window.setTimeout(() => {
@@ -2776,18 +2899,22 @@ function displayAlert(model, options = {}) {
     }
   }, Math.max(0, effectiveShowTime - hideLead));
 
-  state.cleanupTimer = window.setTimeout(() => {
-    state.cleanupTimer = null;
-    // A moment whose length was not known in time (its page was still loading) is waited for; it has its own time limit.
-    if (play && !play.ended) { play.onend = function () { if (state.currentAlertNode === card) finalizeAlert(card, alertToken); }; return; }
+  async function expireCard() {
+    if (state.currentAlertNode !== card) return;
+    // A moment that was still loading has its own time limit.
+    if (play && !play.ended) { play.onend = expireCard; return; }
+    if (settings.queueEnabled && card.soundFinished) {
+      // Starting the next clip would cancel this one before TTS gets the message.
+      clearDisplayTimers();
+      await card.soundFinished;
+      if (state.currentAlertNode !== card) return;
+    }
+    card.expired = true;
     finalizeAlert(card, alertToken);
-  }, effectiveShowTime);
+  }
 
-  state.watchdogTimer = window.setTimeout(() => {
-    state.watchdogTimer = null;
-    if (play && !play.ended) return;
-    finalizeAlert(card, alertToken);
-  }, effectiveShowTime + Math.max(1500, settings.cooldown + 1000));
+  state.cleanupTimer = window.setTimeout(expireCard, effectiveShowTime);
+  state.watchdogTimer = window.setTimeout(expireCard, effectiveShowTime + Math.max(1500, settings.cooldown + 1000));
 }
 
 function finalizeAlert(card, alertToken) {
@@ -3241,7 +3368,9 @@ function clearActiveGeneratedSound(oscillator = null, gain = null) {
 }
 
 function stopActiveAlertSound() {
+  if (spokenTips && window.TTS) TTS.stopPlayback();
   state.soundSequence += 1;
+  if (state.finishSound) state.finishSound();
   if (elements.audio) {
     try {
       elements.audio.pause();
@@ -3376,6 +3505,55 @@ function noteBlockedAudio(error) {
   }
 }
 
+// A category can include other events, e.g. hosts and redirects share the raid style.
+function alertSoundRole(category, event, payload) {
+  if (category === ALERT_CATEGORIES.RAID && event === 'raid') return 'raidonly';
+  if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+    if (event === 'sponsorship' && /^youtube(shorts)?$/.test(payload.type)) {
+      return payload.meta?.isUpgrade === true ? 'resub' : 'newsub';
+    }
+    if (['new_subscriber', 'new-subscriber', 'subscription'].includes(event)) return 'newsub';
+    if (['resub', 'membermilestone', 'membership_milestone', 'member_milestone'].includes(event)) return 'resub';
+    if (['subscription_gift', 'subgift', 'giftpurchase', 'gift_membership', 'membership_gift', 'community_gift'].includes(event)) return 'giftsub';
+  }
+  if (category === ALERT_CATEGORIES.DONATION) {
+    if (event === 'superchat' || event === 'supersticker') return event;
+    if (event === 'gift' && payload.type === 'streamlabs') {
+      // The widget can send a separate notification for each recipient.
+      if (payload.membership === 'gift_recipient') return '';
+      if (payload.donoValue == null && streamlabsWidgetCount(payload.meta?.count)) return 'giftsub';
+    }
+    if (['gift', 'gift_sent', 'live_gift', 'tiktok_gift', 'jeweldonation'].includes(event)) return 'paidgift';
+  }
+  return '';
+}
+
+const lastAlertSounds = new Map();
+function chooseAlertSound(value) {
+  if (!value || !value.startsWith('ssnset:')) return value;
+  const selected = SSNAlertPacks.pickSound(value, lastAlertSounds.get(value));
+  lastAlertSounds.set(value, selected);
+  return selected;
+}
+
+// Keep animation tied to playback start. Only the narration waits for the clip.
+function waitForAlertAudio(audio, duration = audio.duration) {
+  return new Promise(resolve => {
+    if (audio.ended || audio.paused) { resolve(); return; }
+    function finish() {
+      clearTimeout(timeout);
+      audio.removeEventListener('ended', finish);
+      audio.removeEventListener('error', finish);
+      state.finishSound = null;
+      resolve();
+    }
+    const timeout = setTimeout(finish, Number.isFinite(duration) ? duration * 1000 + 3000 : 30000);
+    state.finishSound = finish;
+    audio.addEventListener('ended', finish);
+    audio.addEventListener('error', finish);
+  });
+}
+
 async function playAlertSound(model) {
   if (!settings.beep) {
     return;
@@ -3385,7 +3563,8 @@ async function playAlertSound(model) {
 
   const categorySound = model.category && settings.categorySounds[model.category];
   const soundToken = state.soundSequence;
-  const override = model.effectSound || categorySound || settings.customBeep;
+  const specificSound = settings.categorySounds[model.soundRole];
+  const override = chooseAlertSound(model.effectSound || specificSound || categorySound || settings.customBeep);
   const clip = !override && model.packEvent && SSNAlertPacks.sound(model.packEvent);
   if (!override && model.packEvent && !clip) return;
   const customSrc = override || (clip && clip.url);
@@ -3412,7 +3591,11 @@ async function playAlertSound(model) {
       await primeAudioPipeline();
       if (state.soundSequence !== soundToken) return;
       await elements.audio.play();
+      if (state.soundSequence !== soundToken) return;
       state.lastAudioTime = Date.now();
+      if (settings.waitForSound || /^\.\/audio\/stream\/(?:voice|mix)-/.test(customSrc)) {
+        return { finished: waitForAlertAudio(elements.audio) };
+      }
       return;
     } catch (error) {
       if (state.soundSequence !== soundToken) return;
@@ -3464,9 +3647,13 @@ async function playAlertSound(model) {
     oscillator.onended = () => {
       clearActiveGeneratedSound(oscillator, gain);
     };
+    const chimeDuration = 0.32;
     oscillator.start(now);
-    oscillator.stop(now + 0.32);
+    oscillator.stop(now + chimeDuration);
     state.lastAudioTime = Date.now();
+    if (spokenTips && settings.waitForSound) {
+      return { finished: waitForAlertAudio(oscillator, chimeDuration) };
+    }
   } catch (error) {
     log('beep generation failed', error);
     clearActiveGeneratedSound();

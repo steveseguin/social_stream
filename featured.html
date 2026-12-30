@@ -2697,6 +2697,9 @@
 							} else if (!isDuplicateTransportDelivery(e.data.dataReceived.overlayNinja, "p2p")) {
 								// A live selection or clear takes precedence over a pending reply.
 								previousSelection = null;
+								if (e.data.dataReceived.overlayNinja === false && e.data.dataReceived.stopFeaturedTTS === true) {
+									stopFeaturedTTS();
+								}
 								if (processData({ contents: e.data.dataReceived.overlayNinja }) === true) {
 									selectedDock = e.data.UUID;
 								}
@@ -2745,6 +2748,13 @@
 			var iframeTimeout = null;
 			var lastMessageId = null
 			var featuredRenderToken = 0;
+			var silentFeaturedMessages = new WeakSet();
+
+			function stopFeaturedTTS() {
+				// Queued and rotating messages still display, but must not restart speech.
+				silentFeaturedMessages = new WeakSet(queue.concat(rotateBuffer));
+				if (window.TTS && typeof TTS.stopPlayback === "function") TTS.stopPlayback();
+			}
 
 			function processData(data, resuming) {
 			
@@ -2888,7 +2898,9 @@
 					return true;
 				} else if (data.action){
 					log(data);
-					if (data.action === "toggleTTS" || data.action === "tts") {
+					if (data.action === "stopFeaturedTTS") {
+						stopFeaturedTTS();
+					} else if (data.action === "toggleTTS" || data.action === "tts") {
 						if (!window.TTS || typeof TTS.speechMeta !== "function") return false;
 						if ("value" in data){
 							if (data.value == "toggle") {
@@ -3501,7 +3513,7 @@
 					document.getElementById("output").classList.remove(transitionType);
 
 					// Handle TTS if enabled
-					if (!resuming && window.TTS && TTS.speech && typeof TTS.speechMeta === "function") {
+					if (!resuming && !silentFeaturedMessages.has(data) && window.TTS && TTS.speech && typeof TTS.speechMeta === "function") {
 					  TTS.speechMeta(data);
 					}
 					

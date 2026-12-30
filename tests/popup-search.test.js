@@ -85,9 +85,9 @@ assert.match(popupSource, /addPopupSearchSelectOptions\(parts, element\)/, "Drop
 assert.match(popupSource, /data-\(\?:setting/, "Setting keys must be searchable as a fallback");
 
 [
-	["wrapper-global-mechanics-options", "Events &amp; Capture"],
-	["wrapper-global-message-processing-options", "Message Processing"],
-	["wrapper-global-connections-integrations-options", "Connections &amp; Integrations"]
+	["wrapper-global-mechanics-options", "Events &amp; capture"],
+	["wrapper-global-message-processing-options", "Message processing"],
+	["wrapper-global-connections-integrations-options", "Connections &amp; integrations"]
 ].forEach(([id, label]) => {
 	assert.match(popupHtml, new RegExp(`id="${id}"[\\s\\S]*?for="${id}"[\\s\\S]*?${label}`), `${label} section is missing`);
 });

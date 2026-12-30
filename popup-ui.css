@@ -15,6 +15,9 @@
 body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
 #chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
 #chat-preset-actions .rounded_area { flex-basis:auto; white-space:normal; }
+#chat-preset-actions:has([data-gameplay-option]:not([hidden])) { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+#chat-preset-actions .popup-toggle-row { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; }
+#chat-preset-actions .popup-toggle-row label[for] { flex:0 1 auto; min-width:0; cursor:pointer; }
 #chat-background-settings { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
 #chat-background-settings .colorInputRow { align-items:center; gap:6px; }
 #chat-background-settings .colorPicker { margin:0; }
@@ -288,6 +291,7 @@ body .donationThresholdControls > input[type="number"] { width:90px; }
 
 /* Related sliders sit below their toggle and retain the shared range styling. */
 .popup-range-field { margin:6px 0 8px 40px; }
+.popup-range-field.popup-range-standalone { margin-left:0; }
 .popup-range-field > label, .popup-range-field > small { display:block; margin:4px 0; }
 body .options .popup-range-field input[type="range"] { width:150px; max-width:calc(100% - 64px); margin-left:0; }
 .popup-range-track { display:inline-block; width:260px; max-width:calc(100% - 54px); vertical-align:top; }
@@ -316,6 +320,42 @@ body .options button:disabled { opacity:.65; }
 .popup-file-actions { display:flex; flex-wrap:wrap; align-items:center; margin:8px -3px 5px; }
 body .popup-file-actions > button { flex:0 0 auto; max-width:calc(100% - 6px); margin:0 3px 6px; }
 
+/* Settings lists use the same compact actions and spacing as the user lists. */
+.profiles-list:not(:empty) { max-height:300px; overflow-y:auto; margin-top:8px; }
+.profile-item { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 0; }
+.profile-item + .profile-item { border-top:1px solid var(--collapsible-border-color); }
+.profile-info { flex:1 1 9em; min-width:0; overflow-wrap:anywhere; }
+.profile-item[aria-current="true"] .profile-name::before { content:"✓ "; }
+.profile-date { color:var(--text-secondary); font-size:.92em; }
+.profile-item .popup-file-actions { margin:0; }
+body .profile-item .popup-file-actions > button { margin-block:0; }
+[data-panel-section="global"] .file-handle-status {
+    display:block; margin:0; padding:0; min-width:0; border:0; background:none; overflow-wrap:anywhere;
+}
+[data-panel-section="global"] .file-handle-status .status-row { flex-wrap:nowrap; align-items:flex-start; }
+[data-panel-section="global"] .file-handle-status .status-dot { flex:none; margin-top:calc(.7em - 5px); }
+[data-panel-section="global"] .file-handle-status .status-detail { font-size:1em; color:var(--text-secondary); }
+
+/* Keep wrapped inline labels clear of the switch, including translated text. */
+[data-panel-section="global"] .options_group > div:has(> .switch:first-child ~ span):not(.popup-toggle-row, :has(> div)) {
+    padding-inline-start:42px;
+}
+[data-panel-section="global"] .options_group > div:has(> .switch:first-child ~ span):not(.popup-toggle-row, :has(> div)) > .switch {
+    margin-inline-start:-38px;
+}
+
+[data-panel-section="global"] .options-link.rounded_area { display:inline-block; max-width:100%; }
+
+/* Keep each action beside its field, including user-added chat URLs. */
+[data-panel-section="global"] .popup-field-row { max-width:600px; }
+body [data-panel-section="global"] .popup-field-row .textInput { margin:0; }
+body [data-panel-section="global"] .options .popup-field-row > button { margin:8px 0; min-height:32px; }
+[data-panel-section="global"] .popup-field-row > .switch { flex:0 0 30px; margin:0 0 16px; }
+body [data-panel-section="global"] .popup-field-row > .switch + label { margin:0 0 16px; cursor:pointer; }
+body [data-panel-section="global"] .popup-tag-field { width:calc(100% - 48px); margin:0; }
+body .popup-settings-panel #resetSettingsNote { margin:0 0 8px; }
+body.ssapp [data-panel-section="global"] .popup-menu-section > div { padding-bottom:0; }
+
 body .options h4, body .options h5 { color:var(--h3-color); font-size:1em; font-weight:600; margin:12px 0 8px; }
 body .options details > summary, body .popup-settings-panel details > summary {
     color:var(--h3-color); font-size:1em; font-weight:600; line-height:1.4;
@@ -328,6 +368,20 @@ body .slider { box-shadow:inset 0 0 0 1px var(--settings-control-border); }
 .popup-control-icon { display:inline-block; min-width:1.15em; margin-right:.3em; font-size:1em; line-height:1; text-align:center; vertical-align:baseline; }
 body .textInputContainer.textInputWithUpload { column-gap:6px; }
 body .textInputContainer.textInputWithUpload .textInput { grid-area:2 / 1; min-width:0; padding-right:8px; }
+
+/* Keep the picker, custom URL and nested event controls on the same edges. */
+body .options .ssn-sound-host, body .options .ssn-sound-picker, body .options .ssn-sound-list {
+    box-sizing:border-box; width:100%; min-width:0; padding:0;
+}
+body .ssn-alert-audio .ssn-alert-volume { display:inline-flex; align-items:center; gap:8px; width:calc(100% - 48px); }
+body .ssn-alert-audio .ssn-alert-volume input { min-width:48px; max-width:150px; flex:1; margin:0; }
+body .ssn-alert-audio .ssn-alert-volume .range-value { margin:0; }
+body .ssn-alert-audio .ssn-sound-events { margin-top:6px; }
+body .ssn-sound-list .overlayButton, body .ssn-alert-audio .ssn-sound-custom .textInputContainer { box-sizing:border-box; width:100%; margin-inline:0; }
+body .options .ssn-sound-custom > summary { font-weight:400; padding:5px 0; }
+body .ssn-sound-list .ssn-sound-host { margin-top:12px; }
+body .options .ssn-sound-picker button { margin:0; min-height:32px; }
+body .options .ssn-sound-picker label { margin:0; }
 
 /* Audience setup uses the standard accordion, fields, and theme tokens. */
 #nc-audience-room .nc-audience-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; }

@@ -178,6 +178,7 @@
                 }
                 row.timer = setTimeout(function expire() {
                     if (row.pinned || paused) { row.timer = setTimeout(expire, 500); return; }
+                    if (options.expired) options.expired(row.node);
                     remove(row);
                 }, remaining);
                 if (restoring) syncProgress(row, node);

@@ -1,0 +1,117 @@
+#starterTabs button { flex:1; }
+header { align-items:center; }
+header h1 { min-width:0; }
+.toolbar { position:sticky; top:0; z-index:1; background:var(--page); padding:4px 0; }
+.toolbar .row { margin:0; }
+.toolbar .ssn-copy-url { width:100%; }
+.mixer { display:flex; align-items:center; gap:10px; }
+.mixer label { font-size:14px; color:var(--text); }
+.mixer input { accent-color:var(--accent); flex:1; padding:0; min-width:50px; max-width:220px; }
+.mixer output { font-variant-numeric:tabular-nums; width:4ch; }
+#silence, .keys, #manage { margin-left:auto; }
+#share { min-height:36px; }
+#feedback { margin:8px 0; color:var(--good); overflow-wrap:anywhere; }
+#feedback.error { color:var(--bad); }
+#feedback:empty { margin:0; }
+.bar { margin:14px 0; }
+.box { border-radius:6px; margin:14px 0; background:var(--panel); padding:14px; border:1px solid var(--line); }
+.pads { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:12px 0; }
+.pad { position:relative; min-width:0; }
+.trigger { width:100%; height:100%; min-height:126px; border-radius:8px; display:flex; flex-direction:column; gap:5px; align-items:center; justify-content:center; padding:12px 6px 9px; background:var(--panel); }
+.trigger:hover { border-color:var(--control-line); }
+.trigger strong { line-height:1.25; margin:auto; overflow-wrap:anywhere; max-width:100%; }
+.trigger kbd { position:absolute; left:8px; top:8px; color:var(--muted); background:var(--field); border:1px solid var(--line); border-radius:4px; font-size:12px; min-width:21px; padding:1px 3px; }
+.trigger small { color:var(--muted); }
+.trigger[aria-pressed=true] { border-color:var(--accent); background:var(--soft); }
+.trigger[aria-pressed=true] small { color:var(--accent); font-weight:600; }
+.tile { width:50px; height:50px; background:#172133 url('../../media/audio/catalog-art.webp') 0 0/300% 300%; border-radius:9px; }
+.tile.effects { background-image:url('../../media/audio/catalog-effects.webp'); background-size:400% 1200%; }
+.editPad { position:absolute; top:3px; right:3px; background:transparent; border-color:transparent; color:var(--muted); padding:4px; min-height:32px; min-width:32px; }
+.editPad:hover { color:var(--text); border-color:var(--line); background:var(--field); }
+#boardFiles { margin-top:16px; color:var(--muted); }
+#boardFiles summary { cursor:pointer; }
+#picker { width:100%; border:0; display:block; height:calc(100vh - 190px); min-height:440px; }
+#libraryPanel, #editor, #viewers { margin-top:14px; }
+.formGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:12px 0; }
+.formGrid label, #clip > label { display:grid; gap:4px; }
+.formGrid input, .formGrid input[type=number], select, #clipName { width:100%; min-width:0; font-size:14px; }
+.row > select { flex:1; }
+#editor > .row:first-child { margin-top:0; }
+#clip { margin-top:16px; }
+#wave { width:100%; height:120px; display:block; margin:12px 0; border-radius:6px; touch-action:none; cursor:crosshair; }
+.row label, .keys { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--text); }
+#viewers .bar { margin-top:0; }
+#viewers h2 { color:var(--text); font-size:16px; margin:0; }
+#viewers h3 { margin:0 0 6px; }
+#newCommand { border-block:1px solid var(--line); margin:16px 0; padding:16px 0; }
+#options { max-height:320px; overflow:auto; margin-top:12px; }
+#options label { display:grid; align-items:center; grid-template-columns:auto 1fr auto; gap:8px; font-size:14px; color:var(--text); padding:9px 4px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; cursor:pointer; }
+#options span, #sounds p, #connection { color:var(--muted); }
+#obs, .hint { margin-top:8px; }
+#sounds { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr)); gap:12px; margin-top:14px; }
+#sounds section { display:flex; flex-direction:column; margin:0; overflow-wrap:anywhere; }
+#sounds p { margin-bottom:auto; }
+#sounds .row { justify-content:space-between; }
+#sounds button { padding:7px 9px; }
+#sounds button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
+#findSound { min-width:130px; }
+@media (max-width:740px) {
+    .pads { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    #picker { height:calc(100vh - 230px); }
+    #starterTabs.manual button { min-height:36px; }
+}
+@media (max-width:510px) {
+    main { padding:10px; }
+    .pads { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .formGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .formGrid label { min-width:0; }
+    #newCommand .formGrid label:first-child { grid-column:1/-1; }
+    header h1 { font-size:18px; }
+    #dock, .bar button { font-size:13px; padding:6px 8px; }
+    .tile { width:44px; height:44px; }
+    .trigger { min-height:114px; }
+    .keys { font-size:13px; }
+    #libraryPanel { margin-inline:-10px; }
+    #editor, #viewers { padding:10px; }
+    #starterTabs { margin-bottom:10px; }
+}
+@media (max-width:365px) {
+    header img { display:none; }
+    .bar { gap:6px; }
+    .mixer { gap:7px; }
+    .editPad { right:0; top:0; }
+    .trigger kbd { top:6px; left:5px; }
+}
+#widen { display:none; }
+@media (max-width:290px) {
+    header h1 { flex-basis:100%; }
+    header .guide { margin-left:auto; }
+    .pads { grid-template-columns:1fr; }
+    .keys { margin-left:0; }
+    .formGrid { grid-template-columns:1fr; }
+    .row > select { flex-basis:100%; }
+}
+@media (max-width:235px) {
+    main { padding:6px; overflow-wrap:anywhere; }
+    #libraryPanel { margin-inline:-6px; }
+    .mixer { display:grid; grid-template-columns:auto 1fr auto; gap:4px; }
+    .mixer input { width:100%; min-width:0; }
+    #silence { grid-column:1/-1; margin:0; }
+    #editor, #viewers, #customize { padding:6px; }
+    #starterTabs.manual button, .row button { padding-inline:4px; }
+}
+/* OBS can open a new dock as a narrow strip. Keep playback within reach. */
+@media (max-width:184px) {
+    main { padding:4px; }
+    #libraryPanel { margin-inline:-4px; }
+    #starterTabs.manual, .mixer { grid-template-columns:1fr; }
+    .onBoard header, .onBoard #starterTabs, .onBoard .bar, .onBoard #customize,
+    .onBoard #boardFiles, .onBoard .editPad, .trigger kbd, .mixer output { display:none; }
+    .mixer label { font-size:12px; text-align:center; }
+    .mixer input { padding:0; }
+    #silence { font-size:13px; padding:6px 2px; }
+    .pads { margin:4px 0; gap:5px; }
+    .trigger { min-height:90px; font-size:12px; gap:3px; padding:6px 2px; }
+    .tile { width:32px; height:32px; }
+    #widen { display:block; text-align:center; }
+}

@@ -902,6 +902,10 @@ class EventFlowSystem {
         if (!entry) return { success: false, error: 'The event does not include a user identity' };
 
         const state = await this.ensureUserMemoryState(target);
+        return this.recordUserMemoryEntry(state, entry, reason);
+    }
+
+    recordUserMemoryEntry(state, entry, reason = '') {
         const existing = state.entries.get(entry.key);
         const now = Date.now();
         const cleanReason = String(reason || '').trim().slice(0, 500);
@@ -1691,22 +1695,20 @@ class EventFlowSystem {
 
 		const existingFlowIndex = this.flows.findIndex(f => f.id === flowData.id);
 
-		// Assign or ensure 'order' property
-		if (typeof flowData.order !== 'number' || isNaN(flowData.order)) {
-			if (existingFlowIndex !== -1 && typeof this.flows[existingFlowIndex].order === 'number') {
-				flowData.order = this.flows[existingFlowIndex].order; // Preserve existing order if valid
-			} else {
-				// Assign a new order: append to the end of the current list
-				let maxOrder = -1;
-				this.flows.forEach(f => {
-					if (typeof f.order === 'number' && f.order > maxOrder) {
-						maxOrder = f.order;
-					}
-				});
-				flowData.order = (this.flows.length > 0 && maxOrder > -1) ? maxOrder + 1 : 0;
-			}
+		// An editor draft may predate a drag-and-drop reorder.
+		const storedOrder = existingFlowIndex === -1 ? undefined : this.flows[existingFlowIndex].order;
+		if (Number.isFinite(storedOrder)) {
+			flowData.order = storedOrder;
+		} else if (typeof flowData.order !== 'number' || isNaN(flowData.order)) {
+			let maxOrder = -1;
+			this.flows.forEach(f => {
+				if (typeof f.order === 'number' && f.order > maxOrder) {
+					maxOrder = f.order;
+				}
+			});
+			flowData.order = maxOrder + 1;
 		}
-		
+
 		return new Promise((resolve, reject) => {
 			const tx = db.transaction(this.storeName, 'readwrite');
 			const store = tx.objectStore(this.storeName);
@@ -4717,17 +4719,29 @@ class EventFlowSystem {
 			case 'playAudioClip': {
                 const choices = config.sourceType !== 'local' && Array.isArray(config.audioChoices) ? config.audioChoices.filter(value => typeof value === 'string' && value).slice(0, 20) : [];
                 const selectedAudio = choices.length ? choices[Math.floor(Math.random() * choices.length)] : config.audioUrl;
-                const cooldown = Math.max(0, Math.min(3600, Number(config.audioCooldown) || 0)) * 1000;
-                if (cooldown) {
-                    if (!this.audioClipCooldowns) this.audioClipCooldowns = new Map();
-                    const key = String(flow && flow.id || '') + ':' + actionNode.id;
-                    const previous = this.audioClipCooldowns.get(key);
-                    if (previous && Date.now() - previous < cooldown) break;
-                    this.audioClipCooldowns.delete(key);
-                    this.audioClipCooldowns.set(key, Date.now());
-                    if (this.audioClipCooldowns.size > 1000) this.audioClipCooldowns.delete(this.audioClipCooldowns.keys().next().value);
-                }
 				if (selectedAudio || (config.sourceType === 'local' && config.localAssetId)) {
+                    let entranceState, entranceUser;
+                    if (config.audioEntrance) {
+                        if (!config.targetNodeId || !message || message.event || message.delete || !String(message.chatmessage || '').trim()) break;
+                        const target = this.resolveUserMemoryTarget(config.targetNodeId, flow);
+                        entranceUser = this.normalizeUserMemoryEntry(message);
+                        if (!target || !entranceUser) break;
+                        entranceState = await this.ensureUserMemoryState(target);
+                    }
+                    // Check and claim the cooldown together after loading memory. A blocked viewer can try again.
+                    const cooldown = Math.max(0, Math.min(3600, Number(config.audioCooldown) || 0)) * 1000;
+                    const key = String(flow && flow.id || '') + ':' + actionNode.id;
+                    if (cooldown && this.audioClipCooldowns) {
+                        const previous = this.audioClipCooldowns.get(key);
+                        if (previous && Date.now() - previous < cooldown) break;
+                    }
+                    if (entranceState && !this.recordUserMemoryEntry(entranceState, entranceUser).added) break;
+                    if (cooldown) {
+                        if (!this.audioClipCooldowns) this.audioClipCooldowns = new Map();
+                        this.audioClipCooldowns.delete(key);
+                        this.audioClipCooldowns.set(key, Date.now());
+                        if (this.audioClipCooldowns.size > 1000) this.audioClipCooldowns.delete(this.audioClipCooldowns.keys().next().value);
+                    }
 					const actionPayload = {
 						actionType: 'play_audio',
 						audioUrl: config.sourceType === 'local' && config.localAssetId ? '' :

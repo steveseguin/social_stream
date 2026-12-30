@@ -23,6 +23,20 @@ function setupCompactTtsVoices() {
         if (!anchor) return;
         const live = document.getElementById('ttsLive' + suffix);
         if (live) {
+            const pitch = document.createElement('div');
+            pitch.id = 'ttsPitchOption' + suffix;
+            pitch.className = 'popup-range-field popup-range-standalone hidden';
+            pitch.setAttribute('data-search-row', '');
+            pitch.dataset.keywords = 'voice pitch shift semitones octave higher lower';
+            pitch.innerHTML = `
+                <label for="ttsPitch${suffix}" data-translate="tts-pitch-shift">Pitch shift (semitones)</label>
+                <div class="popup-range-track">
+                    <input id="ttsPitch${suffix}" type="range" min="-12" max="12" step="1" value="0"
+                        data-numbersetting${suffix}="ttspitch" data-range-display="ttsPitchValue${suffix}" data-range-format="signed">
+                    <div class="popup-range-labels" aria-hidden="true"><span dir="ltr">-12</span><span class="popup-range-normal">0</span><span dir="ltr">+12</span></div>
+                </div>
+                <output class="range-value" dir="ltr" aria-hidden="true" id="ttsPitchValue${suffix}" for="ttsPitch${suffix}">0</output>`;
+            live.before(pitch);
             const advanced = document.createElement('details');
             advanced.id = 'ttsAdvanced' + suffix;
             const summary = document.createElement('summary');
@@ -127,6 +141,14 @@ async function showSupertonicTerms(suffix) {
     select.after(notice);
 }
 
+function supportsTtsPlaybackOptions(provider) {
+    return !!window.SSNCompactVoices?.[provider] || ['kokoro', 'piper', 'espeak', 'kitten', 'edge'].includes(provider);
+}
+
+function supportsTtsPitchShift(provider) {
+    return provider === 'speechify' || supportsTtsPlaybackOptions(provider);
+}
+
 function showCompactTtsVoices(provider, suffix) {
     const guide = document.querySelector('#ttsProvider' + suffix + 'Help a[href*="local-tts.html"]');
     if (guide) guide.hash = provider === 'supertonic' ? 'supertonic' : 'compare';
@@ -135,7 +157,8 @@ function showCompactTtsVoices(provider, suffix) {
     const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
         (provider === 'piper' && !!window.SSNPiperVoices?.[document.getElementById('piperVoiceSelect' + suffix)?.value]) ||
         (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
-    const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
+    const queue = supportsTtsPlaybackOptions(provider);
+    document.getElementById('ttsPitchOption' + suffix)?.classList.toggle('hidden', !supportsTtsPitchShift(provider));
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
     document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
     document.getElementById('ttsAdvanced' + suffix)?.classList.toggle('hidden', !worker);
@@ -417,18 +440,13 @@ const HANDLE_STATUS_STATES = {
 	NEEDS_PERMISSION: "needs-permission",
 	ERROR: "error"
 };
-const HANDLE_STATUS_KEYS = ["ticker", "chatLog", "liveStats", "savedNames"];
+const HANDLE_STATUS_KEYS = ["ticker", "chatLog", "liveStats", "excelLog", "savedNames"];
 const HANDLE_STATUS_LABELS = {
 	ticker: ["file-status-ticker-source", "Ticker source"],
 	chatLog: ["file-status-last-message", "Last message file"],
 	liveStats: ["file-status-live-stats", "Live stats file"],
+	excelLog: ["popup-excel-messages", "All chat messages (Excel)"],
 	savedNames: ["file-status-names-log", "Names log"]
-};
-const HANDLE_STATUS_HELP = {
-	ticker: ["file-status-help-ticker", "Select a ticker source file to stream text"],
-	chatLog: ["file-status-help-chat-log", "Choose where the last message should be saved"],
-	liveStats: ["file-status-help-live-stats", "Choose where the current live stats should be saved"],
-	savedNames: ["file-status-help-names-log", "Choose where unique chat names should be stored"]
 };
 const popupHandleStatusState = {};
 HANDLE_STATUS_KEYS.forEach((key) => {
@@ -497,12 +515,12 @@ function getHandleStatusLabel(key, entry) {
 }
 
 function getHandleStatusDetail(key, entry) {
+	if (entry.status === HANDLE_STATUS_STATES.MISSING && key !== "ticker") return "";
 	if (entry.detail) {
 		return entry.detail;
 	}
 	if (entry.status === HANDLE_STATUS_STATES.MISSING) {
-		const help = HANDLE_STATUS_HELP[key];
-		return help ? formatPopupTranslation(help[0], help[1]) : "";
+		return formatPopupTranslation("file-status-help-ticker", "Select a ticker source file to stream text");
 	}
 	if (!entry.persisted && (entry.status === HANDLE_STATUS_STATES.ACTIVE || entry.status === HANDLE_STATUS_STATES.READY)) {
 		return formatPopupTranslation("file-status-reselect-after-reload", "Needs to be selected again after reloading.");
@@ -1413,7 +1431,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	var allParamValues = checkboxes.map(function(element) {
 		return element.dataset[paramType];
 	});
-	var linkOwnedNumberKeys = {};
+	var linkOwnedNumberKeys = { ttspitch: true };
 	allParamValues.forEach(function(value) {
 		var rawKey = String(value || "").split("=")[0];
 		linkOwnedNumberKeys[normalizeParamKey(rawKey)] = true;
@@ -1852,7 +1870,10 @@ function miniTranslate(ele, ident = false, direct=false) {
 			" (OBS Browser Source is already transparent by default)"
 		);
 	}
-	if (ele === document.body && window.updateMonetizationLanguage) window.updateMonetizationLanguage();
+	if (ele === document.body) {
+		if (window.updateMonetizationLanguage) window.updateMonetizationLanguage();
+		document.dispatchEvent(new Event('popup-translated'));
+	}
 }
 
 if (urlParams.has("ln")) {
@@ -2464,6 +2485,12 @@ function updateSourceTypeList(type) {
         .filter(t => t);
     
     list.textContent = '';
+    if (type === 'ttssources' && !sources.length) {
+        const all = document.createElement('span');
+        all.dataset.translate = 'all-sources';
+        all.textContent = getTranslation('all-sources', 'All sources');
+        list.appendChild(all);
+    }
     sources.forEach(source => {
         const row = document.createElement('div');
         row.className = 'username-tag';
@@ -2736,27 +2763,25 @@ function ensureCustomUrlSlot(index) {
     const container = document.getElementById("custom-url-dynamic-container");
     if (!container) return;
 
-    const row = document.createElement("div");
-    row.className = "custom-url-entry";
+    const row = document.createElement("section");
+    row.className = "custom-url-entry popup-field-row";
+    row.setAttribute("data-search-row", "");
     row.dataset.customUrlIndex = String(index);
     row.innerHTML = `
-        <div>
-            <label class="switch">
-                <input type="checkbox" id="custom${index}_url_newwindow" data-setting="custom${index}_url_newwindow" />
-                <span class="slider round"></span>
-            </label>
-            <span> Open custom URL ${index} on new window </span>
+        <div class="textInputContainer">
+            <input type="text" id="custom${index}_url" class="textInput" autocomplete="off" placeholder="https://" data-textsetting="custom${index}_url" />
+            <label id="label-custom${index}_url" for="custom${index}_url"><span class="popup-control-icon" aria-hidden="true">🔗</span>Custom URL ${index}</label>
         </div>
-        <div class="textInputContainer" style="width: 95%;">
-            <input type="text" id="custom${index}_url" class="textInput" autocomplete="off" placeholder="eg: https://somedomain/chat/popup" data-textsetting="custom${index}_url" />
-            <label for="custom${index}_url"><span>Custom URL ${index}</span></label>
-        </div>
-        <center>
-            <button class="glowingButton" style="margin-top: 4px; margin-left: 0px;" data-action="openchat" data-value="custom${index}">
-                <span><span data-translate="open-chat">Open chat</span></span>
-            </button>
-        </center>
+        <label class="switch">
+            <input type="checkbox" id="custom${index}_url_newwindow" data-setting="custom${index}_url_newwindow" aria-labelledby="label-custom${index}_url newwindow${index}" />
+            <span class="slider round"></span>
+        </label>
+        <label for="custom${index}_url_newwindow" id="newwindow${index}" data-translate="popup-new-window">New window</label>
+        <button type="button" data-action="openchat" data-value="custom${index}" aria-labelledby="open-custom${index}_url label-custom${index}_url" id="open-custom${index}_url"><span data-translate="open-chat">Open chat</span></button>
     `;
+    row.querySelectorAll('[data-translate]').forEach(label => {
+        label.textContent = getTranslation(label.dataset.translate, label.textContent);
+    });
     container.appendChild(row);
     attachCustomUrlRowHandlers(row);
 }
@@ -2884,10 +2909,15 @@ function setupSourceSelectTags(inputId) {
     `;
 
     container.parentNode.classList.add('isolate');
+    // Search the label, selected sources and picker together unless the row has other settings.
+    if (container.parentNode.childElementCount === 1 && !container.parentNode.matches('.options_group')) {
+        container.parentNode.dataset.searchRow = 'source-picker';
+    }
     container.parentNode.insertBefore(listContainer, container.nextSibling);
     container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 
     const select = document.getElementById(`new${inputId}Type`);
+    if (inputId === 'ttssources') select.setAttribute('aria-describedby', listContainer.id);
     container.classList.add("tag-input-container");
     const label = container.querySelector("label");
     if (label) label.htmlFor = select.id;
@@ -5045,7 +5075,9 @@ function syncChatPresetTools(path, configId) {
   preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
   var preset = document.getElementById("overlay-preset-select").selectedOptions[0];
   preview.setAttribute("aria-label", preset ? preview.title + " " + preset.textContent : preview.title);
-  document.getElementById("chat-gameplay").hidden = !(supported && ssapp && urlParams.has("gamechat"));
+  var gameplay = supported && ssapp && urlParams.has("gamechat");
+  document.getElementById("chat-gameplay").hidden = !gameplay;
+  if (ChatOverlayEditor.syncClickThrough) ChatOverlayEditor.syncClickThrough(document.getElementById("chat-click-through"), gameplay ? path : "");
 
   var group = document.getElementById("chat-background-settings");
   group.hidden = !supported;
@@ -5097,7 +5129,8 @@ function openChatPresetEditor() {
 
 function openChatOverGameplay() {
   if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
-  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
+  var clickThrough = document.getElementById("chat-click-through");
+  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw, clickThrough && clickThrough.checked);
 }
 
 function classicGeneratesNames(mode) {
@@ -5362,6 +5395,8 @@ function updateViewerTriggerLinks() {
 	setPopupLaunchLink(manager, url);
 	const globalShortcut = document.getElementById('globalViewerTriggers');
 	if (globalShortcut) setPopupLaunchLink(globalShortcut, url);
+	const soundboard = document.getElementById('openSoundboard');
+	if (soundboard) setPopupLaunchLink(soundboard, buildGeneratedUrl('soundboard.html', params));
 	setPopupLaunchLink(document.getElementById('forwardViewerTriggers'), url);
 	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
 }
@@ -5420,10 +5455,10 @@ function setupPageLinks(baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttspitch', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
-    'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
+    'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlepitch', 'googlelang',
     'geminikey', 'geminimodel', 'voicegemini', 'geminilang', 'geministyle', 'geminiprompt',
     'fishkey', 'voicefish', 'fishmodel', 'fishspeed', 'fishendpoint',
     'speechifykey', 'speechifyvoice', 'voicespeechify', 'speechifymodel', 'speechifylang', 'speechifyspeed',
@@ -5870,6 +5905,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
     .flatMap(provider => providerParams[provider]);
 	
   if (!(window.ninjafy || window.electronApi)) paramsToRemove.push("ttshost");
+  if (url.includes('ttspitch=') && !supportsTtsPitchShift(selectedProvider)) paramsToRemove.push('ttspitch');
   if (selectedProvider=="system"){
 	  paramsToRemove.push("ttsprovider");
   }
@@ -7585,7 +7621,7 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 
 var BEGINNER_ADVANCED_OPTION_HEADINGS = {
 	"wrapper-chat-message-styling-options": ["Text Glow"],
-	"wrapper-global-connections-integrations-options": ["Printer Control"]
+	"wrapper-global-connections-integrations-options": ["Printer control"]
 };
 
 var BEGINNER_ADVANCED_OPTION_HEADING_SECTIONS = {
@@ -9410,8 +9446,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
                 handleTTSProviderVisibility(ele.value);
             }
             // A refresh before ttsprovider is in the link removes the selected voice as inactive.
-            refreshVoice = !!window.SSNCompactVoices?.[ele.value] ||
-                ['supertonic', 'piper', 'espeak', 'kokoro', 'kitten', 'edge'].includes(ele.value);
+            refreshVoice = supportsTtsPitchShift(ele.value) || ele.value === 'google' || ele.value === 'supertonic';
             if (!refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
@@ -9458,6 +9493,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     }
     
     if (refreshVoice) refreshTtsProviderParamControls(paramNum || '1', ele.value);
+    if (refreshVoice && supportsTtsPitchShift(ele.value)) {
+        const pitch = document.getElementById('ttsPitch' + (paramNum === '1' ? '' : paramNum));
+        if (pitch && pitch.value !== '0') updateSettings(pitch, false);
+    }
     if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
         const suffix = paramNum === '1' ? '' : paramNum;
         for (const key of ['Adaptive', 'Expressive']) {
@@ -9929,7 +9968,9 @@ function updateRangeDisplay(ele) {
     }
 
     let formattedValue;
-    if (suffix === '%') {
+    if (ele.dataset.rangeFormat === 'signed') {
+        formattedValue = (rawValue > 0 ? '+' : '') + rawValue;
+    } else if (suffix === '%') {
         formattedValue = `${Math.round(rawValue)}${suffix}`;
     } else {
         formattedValue = rawValue.toFixed(2);
@@ -10038,7 +10079,7 @@ function handleNumberSetting(ele, sync) {
         }
 
         // These standalone controls have no enable checkbox.
-        const isStandaloneNumber = (targetId === 'scoreboard' && settingValue === 'maxusers') ||
+        const isStandaloneNumber = settingValue === 'ttspitch' || (targetId === 'scoreboard' && settingValue === 'maxusers') ||
             (targetId === 'leaderboard' && (settingValue === 'updateinterval' || settingValue === 'rotateinterval'));
         if (isStandaloneNumber || (checkbox && checkbox.checked)) {
             const targetElement = document.getElementById(targetId);
@@ -10048,7 +10089,9 @@ function handleNumberSetting(ele, sync) {
             if (settingValue === 'chromaalpha') {
                 valueForParam = formatChromaValueFromPercent(valueForParam);
             }
-            targetElement.raw = updateURL(`${effectiveKey}=${encodeURIComponent(valueForParam)}`, targetElement.raw);
+            if (settingValue !== 'ttspitch' || valueForParam !== '0') {
+                targetElement.raw = updateURL(`${effectiveKey}=${encodeURIComponent(valueForParam)}`, targetElement.raw);
+            }
         }
         
         if (ele.type === 'range') {
@@ -10509,13 +10552,15 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
     const input = document.getElementById(inputId);
     if (!input || !window.SSNSoundLibrary || document.getElementById(inputId + '-library')) return;
     const container = document.createElement('div');
-    container.style.width = input.closest('.ssn-alert-setup') ? '100%' : '95%';
+    container.className = 'ssn-sound-host';
     const custom = document.createElement('details');
     custom.className = 'ssn-sound-custom';
     const summary = document.createElement('summary');
     summary.textContent = '📎 Custom sound URL / upload';
     custom.appendChild(summary);
     const inputRow = input.parentElement;
+    const inputLabel = inputRow.querySelector('label');
+    if (inputLabel) inputLabel.htmlFor = inputId;
     inputRow.insertAdjacentElement('beforebegin', container);
     inputRow.insertAdjacentElement('beforebegin', custom);
     custom.appendChild(inputRow);
@@ -10536,10 +10581,28 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
             'multi-alert-bitssound': 'Bits / cheer sound',
             'multi-alert-raidsound': 'Raid sound',
             'multi-alert-auctionsound': 'Auction win sound',
-            'multi-alert-hypesound': 'Hype train sound'
+            'multi-alert-hypesound': 'Hype train sound',
+            'multi-alert-purchasesound': 'Purchase sound',
+            'multi-alert-raidonlysound': 'Incoming raid sound',
+            'multi-alert-newsubsound': 'New subscriber sound',
+            'multi-alert-resubsound': 'Returning member sound',
+            'multi-alert-giftsubsound': 'Gifted subscription sound',
+            'multi-alert-superchatsound': 'Super Chat sound',
+            'multi-alert-superstickersound': 'Super Sticker sound',
+            'multi-alert-paidgiftsound': 'Paid gift sound'
         })[inputId] || '🔊 Sound (optional)',
         getValue: () => input.value,
         setValue: value => setMultiAlertSound(input, value),
+        getChoices: () => SSNAlertPacks.soundChoices(input.value),
+        setChoices: urls => {
+            const value = SSNAlertPacks.encodeChoices(urls);
+            if (value) setMultiAlertSound(input, value);
+        },
+        getPreview: () => SSNAlertPacks.pickSound(input.value),
+        getSelectedLabel: () => {
+            const count = SSNAlertPacks.soundChoices(input.value).length;
+            return count ? 'Random set (' + count + ')' : '';
+        },
         getVolume: multiAlertSoundVolume
     });
     if (alertType && typeof alertType !== 'string') alertType.addEventListener('change', picker.sync);
@@ -10675,6 +10738,7 @@ function buildOverlayPreviewPayload(previewKey, descriptor) {
     }
 
     if (previewKey === 'multialerts') {
+        if (descriptor && descriptor.countRule) return { category: descriptor.category, overrides: descriptor.overrides };
         return descriptor;
     }
 
@@ -10766,6 +10830,36 @@ function setupAlertEffectRows() {
     };
 }
 
+const alertCountUnits = { raidonly: 'viewers', giftsub: 'gifted subs', paidgift: 'gifts', resub: 'months' };
+
+function validAlertLimits(type, min, max) {
+    if (min === null && max === null) return true;
+    if (min !== null && max !== null && min > max) return false;
+    if (alertCountUnits[type]) return [min, max].every(n => n === null || (Number.isSafeInteger(n) && n > 0));
+    return isAmountAlertEffect(type) && [min, max].every(n => n === null || (Number.isFinite(n) && n >= 0));
+}
+
+function syncAlertLimitLabels(row, type) {
+    const unit = alertCountUnits[type] || '';
+    if ((row.dataset.countUnit || '') === unit) return;
+    row.dataset.countUnit = unit;
+    const limits = row.querySelector('.ssn-effect-advanced');
+    const icon = { raidonly: '👥', giftsub: '🎁', paidgift: '🎁', resub: '📅' }[type];
+    const title = limits.querySelector('summary');
+    if (!title.dataset.original) title.dataset.original = title.textContent;
+    title.textContent = unit ? 'Limits (' + unit + ')' : title.dataset.original;
+    ['min', 'max'].forEach(key => {
+        const input = document.getElementById(row.id + '-' + key);
+        const field = limits.querySelector('label[for="' + input.id + '"]');
+        field.querySelector('.popup-control-icon').textContent = icon || '💵';
+        const label = field.querySelector('span:last-child');
+        if (!label.dataset.original) label.dataset.original = label.textContent;
+        label.textContent = unit ? (key === 'min' ? 'Minimum ' : 'Maximum ') + unit : label.dataset.original;
+        input.inputMode = unit ? 'numeric' : 'decimal';
+        if (key === 'min') input.placeholder = unit ? 'Any count' : 'Any amount';
+    });
+}
+
 function isAmountAlertEffect(category) {
     return category === 'donation' || category === 'bits' || category === 'cheers-kicks';
 }
@@ -10802,7 +10896,7 @@ function attachAlertEffectControls(index) {
 	});
 	document.getElementById(prefix + '-preset').addEventListener('click', function() {
 		const values = { type: 'donation', min: '100', max: '100', state: '' };
-		if (!document.getElementById(prefix + '-sound').value.trim()) values.sound = './audio/alerts/voice-thank-you.wav';
+		if (!document.getElementById(prefix + '-sound').value.trim()) values.sound = './audio/catalog/voice-en-friendly-thanks-donation.mp3';
 		Object.keys(values).forEach(function(key) {
 			const input = document.getElementById(prefix + '-' + key);
 			input.value = values[key];
@@ -10820,11 +10914,8 @@ function attachAlertEffectControls(index) {
 		const maxText = document.getElementById(prefix + '-max').value.trim();
 		const min = minText ? Number(minText) : null;
 		const max = maxText ? Number(maxText) : null;
-		if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
-			(max !== null && (!Number.isFinite(max) || max < 0)) ||
-			(min !== null && max !== null && min > max) ||
-			((min !== null || max !== null) && !isAmountAlertEffect(category))) {
-			alert('Use a valid amount range for donations/bits, or leave both amount fields blank for other events.');
+		if (!validAlertLimits(category, min, max)) {
+			alert(alertCountUnits[category] ? 'Use positive whole numbers in order, or leave the limits blank.' : 'Use a valid USD range for donations or bits. Leave limits blank for other events.');
 			return;
 		}
 		const amount = min !== null ? min : max;
@@ -10856,6 +10947,7 @@ function syncAlertEffectSummaries() {
         const value = key => document.getElementById(prefix + '-' + key).value.trim();
         const media = value('media'), sound = value('sound');
         const parts = [];
+        syncAlertLimitLabels(row, value('type'));
         const paused = value('state') === 'false';
         document.getElementById(prefix + '-enabled').checked = !paused;
         const configured = !!(media || sound);
@@ -10867,13 +10959,16 @@ function syncAlertEffectSummaries() {
             parts.push(type.options[type.selectedIndex].textContent);
             const min = value('min'), max = value('max');
             if (min || max) {
-                if (!isAmountAlertEffect(type.value) || (min && (!Number.isFinite(Number(min)) || Number(min) < 0)) || (max && (!Number.isFinite(Number(max)) || Number(max) < 0)) || (min && max && Number(min) > Number(max))) parts.push('Check amount limits');
+                const unit = alertCountUnits[type.value];
+                if (!validAlertLimits(type.value, min ? Number(min) : null, max ? Number(max) : null)) parts.push('Check limits');
+                else if (unit) parts.push((min && max ? min === max ? min : min + '-' + max : min ? min + '+' : 'up to ' + max) + ' ' + unit);
                 else parts.push(min && max && Number(min) === Number(max) ? 'exactly $' + Number(min) + ' USD' : (min && max ? '$' + Number(min) + '–$' + Number(max) + ' USD' : min ? '$' + Number(min) + '+ USD' : 'up to $' + Number(max) + ' USD'));
             }
             if (media) parts.push('Media');
             if (sound) {
                 const entry = window.SSNSoundLibrary && window.SSNSoundLibrary.sounds.find(item => item.url === sound);
-                parts.push(entry ? entry.name : 'Custom sound');
+                const count = SSNAlertPacks.soundChoices(sound).length;
+                parts.push(count ? 'Random set (' + count + ')' : entry ? entry.name : 'Custom sound');
             } else parts.push('Default sound');
         }
         summary.textContent = parts.join(' · ');
@@ -11078,6 +11173,30 @@ function formatCustomEventTranslation(settingKey, fallback, values = {}) {
 }
 
 function buildMultiAlertPreviewDescriptor(category, amount) {
+    if (alertCountUnits[category]) {
+        const count = amount || (category === 'raidonly' ? 42 : 5);
+        const base = category === 'raidonly' ? 'raid' : category === 'paidgift' ? 'donation' : 'subscription';
+        const descriptor = buildMultiAlertPreviewDescriptor(base);
+        descriptor.countRule = { category, count };
+        const sample = descriptor.overrides;
+        if (category === 'raidonly') {
+            sample.meta = { viewers: count };
+            sample.chatmessage = 'Raiding with ' + count + ' viewers!';
+        } else if (category === 'paidgift') {
+            sample.event = 'gift';
+            sample.meta = { repeatCount: count };
+            sample.title = 'Rose';
+            sample.hasDonation = 'Rose x' + count;
+            delete sample.donoValue;
+            sample.chatmessage = 'Sent a gift';
+        } else {
+            sample.event = category === 'resub' ? 'resub' : 'subscription_gift';
+            sample.meta = category === 'resub' ? { cumulativeMonths: count } : { total: count };
+            sample.subtitle = count + ' ' + alertCountUnits[category];
+            sample.chatmessage = sample.subtitle;
+        }
+        return descriptor;
+    }
     const platformKey = getMultiAlertPreviewPlatformKey();
     const profile = MULTI_ALERT_PREVIEW_PLATFORMS[platformKey] || MULTI_ALERT_PREVIEW_PLATFORMS.tiktok;
     const commonOverrides = {
@@ -12942,6 +13061,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             },
 
             lowLatency: !!getParam('ttslowlatency'),
+            pitchShift: supportsTtsPitchShift(provider) ? getNumber('ttspitch', 0) : 0,
             compact: provider === 'supertonic' ? {
                 voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
                 device: getOption('supertonicdevice', 'auto'), stream: true, expressive: !!getParam('ttsexpressive')
@@ -13232,6 +13352,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }
     },
     
+    async shiftPreview(blob, semitones) {
+        if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+        return window.SSNNeuralTTS.shiftBlob(blob, semitones);
+    },
+
     async neuralTTS(text, settings, section = "") {
         const token = {};
         this.neuralTest = token;
@@ -13252,6 +13377,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 // Reuse the same Supertonic worker when previewing panels with different warmup settings.
                 threads: settings.lowLatency || settings.service === 'supertonic' ? 4 : 1
             }, {
+                pitchShift: settings.pitchShift,
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
                 onStart: () => {
                     if (this.neuralTest !== token || firstAudio !== undefined) return;
@@ -13398,9 +13524,12 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const result = await bridge.edgeTts(text, settings.edge);
             if (this.cancelRequested || this.audioFetchToken !== token) return;
             const bytes = Uint8Array.from(atob(result.audio), c => c.charCodeAt(0));
+            let blob = new Blob([bytes], { type: "audio/mpeg" });
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
+            if (this.cancelRequested || this.audioFetchToken !== token) return;
             const audio = document.createElement("audio");
             this.activeAudioElement = audio;
-            this.activeAudioUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+            this.activeAudioUrl = URL.createObjectURL(blob);
             audio.src = this.activeAudioUrl;
             audio.volume = Math.max(0, Math.min(1, settings.volume));
             audio.onended = () => { this.showFeedback("Audio played here. Check OBS playback separately.", "success", section); this.finishedAudio(section); };
@@ -13438,7 +13567,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     }
 					
 					// Create blob from buffer
-					const audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
+					let audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
+                    if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
+                    if (!current()) return;
 					
 					// Play the audio
 					const audioElement = document.createElement("audio");
@@ -13501,7 +13632,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 }
 				if (!audio) throw new Error("Kokoro returned no audio.");
 				
-				const audioBlob = audio.toBlob();
+                let audioBlob = audio.toBlob();
+                if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
+                if (!current()) return;
                 if (this.activeAudioUrl) {
                     try {
                         URL.revokeObjectURL(this.activeAudioUrl);
@@ -13549,12 +13682,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const wav = await this.espeakPreview.speak(text, {
                 voice: fallbackLanguage || settings.espeak.voice,
                 speed: fallbackLanguage ? Math.max(80, Math.min(450, 140 * (Number(settings.system.rate) || 1))) : settings.espeak.speed,
-                pitch: fallbackLanguage ? Math.max(0, Math.min(99, 50 * (Number(settings.system.pitch) || 1))) : 50, amplitude: 100
+                pitch: fallbackLanguage ? Math.max(0, Math.min(99, 50 * settings.system.pitch)) : 50, amplitude: 100
             });
+            if (this.audioFetchToken !== token) return;
+            let blob = new Blob([wav], {type: 'audio/wav'});
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
             if (this.audioFetchToken !== token) return;
             const audio = document.createElement('audio');
             this.activeAudioElement = audio;
-            this.activeAudioUrl = URL.createObjectURL(new Blob([wav], {type: 'audio/wav'}));
+            this.activeAudioUrl = URL.createObjectURL(blob);
             audio.src = this.activeAudioUrl;
             audio.volume = Math.max(0, Math.min(1, Number(settings.volume) || 0));
             audio.onended = () => {
@@ -13626,7 +13762,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (this.localPiperTest !== token) return;
             this.setTestRunning(section, true, "Generating...");
             this.showFeedback('Generating Piper preview...', 'info', section, 0);
-            const blob = await instance.synthesize(text, settings.piper?.speed || 1.0);
+            let blob = await instance.synthesize(text, settings.piper?.speed || 1.0);
+            if (settings.pitchShift) blob = await this.shiftPreview(blob, settings.pitchShift);
             if (this.localPiperTest !== token) return;
             const audio = document.createElement('audio');
             this.activeAudioElement = audio;
@@ -13702,12 +13839,13 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (this.audioFetchToken !== token) return;
             
             // Generate speech with selected voice and speed
-            const audioBlob = await window.kittenTtsInstance.generateSpeech(
+            let audioBlob = await window.kittenTtsInstance.generateSpeech(
                 text, 
                 settings.kitten.voice || 'expr-voice-4-f',
                 settings.kitten.speed || 1.0
             );
             
+            if (settings.pitchShift) audioBlob = await this.shiftPreview(audioBlob, settings.pitchShift);
             if (this.audioFetchToken !== token) return;
 
             // Play audio
@@ -13756,6 +13894,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 
         if (/-Chirp3-HD-/i.test(voiceName || "")) {
             data.audioConfig.speakingRate = Math.max(0.25, Math.min(2, Number(settings.google.rate) || 1));
+            const pitch = settings.google.pitch;
+            if (Number.isFinite(pitch) && pitch) {
+                const signed = (pitch > 0 ? '+' : '') + pitch;
+                data.input = { ssml: '<speak><prosody pitch="' + signed + 'st">' + escapeHtml(text) + '</prosody></speak>' };
+            }
         } else {
             data.audioConfig.speakingRate = settings.google.rate;
             data.audioConfig.pitch = settings.google.pitch;
@@ -14048,7 +14191,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         const rate = Math.round((speed - 1) * 100);
         const escapedText = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
             .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%">' + escapedText + '</prosody></speak>';
+        const percent = Math.round((Math.pow(2, (settings.pitchShift || 0) / 12) - 1) * 100);
+        const pitch = percent ? ' pitch="' + (percent > 0 ? '+' : '') + percent + '%"' : '';
+        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%"' + pitch + '>' + escapedText + '</prosody></speak>';
         
         const data = {
             input: input,
@@ -14590,7 +14735,8 @@ function reorderGlobalSettingsSections() {
         'wrapper-blocked-users-options',
         'wrapper-privhostbot-options-ext',
         'wrapper-session-options',
-        'wrapper-export-options'
+        'wrapper-export-options',
+        'wrapper-chat-files-options'
     ];
     let insertionPoint = globalAnchor;
     commonSectionIds.forEach((id) => {
@@ -14721,7 +14867,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			return false;
 		});
 	}
-	
+
+	if (!ssapp && navigator.brave && !window.showSaveFilePicker) {
+		document.getElementById('braveFileHelp').hidden = false;
+	}
+
 	// Initialize ProfileManager after DOM is ready
 	ProfileManager.init();
 
@@ -15075,7 +15225,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		previewPlatformSelect.addEventListener('change', function() {
 			var state = overlayPreviewState.multialerts;
 			if (state?.pending && state.pending.category) {
-				sendOverlayPreview('multialerts', buildMultiAlertPreviewDescriptor(state.pending.category, state.pending.overrides?.donoValue));
+				const rule = state.pending.countRule;
+				sendOverlayPreview('multialerts', rule
+					? buildMultiAlertPreviewDescriptor(rule.category, rule.count)
+					: buildMultiAlertPreviewDescriptor(state.pending.category, state.pending.overrides?.donoValue));
 			}
 		});
 	}
@@ -15453,7 +15606,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 	function getPopupSearchResultLabel(element) {
 		if (element && element.dataset.translate === 'popup-reactions-overlay') return element.textContent.trim();
-		if (element && (element.id === 'manageViewerTriggers' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
+		if (element && (element.id === 'manageViewerTriggers' || element.id === 'openSoundboard' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
 		if (!element) {
 			return 'Open matching option';
 		}
@@ -15467,7 +15620,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			return explicitLabel;
 		}
 		// A platform search matches the picker row, whose only visible text is the Add button.
-		if (element.matches('.add-source-container, .add-username-container')) {
+		if (element.matches('.add-source-container, .add-username-container, [data-search-row="source-picker"]')) {
 			var picker = element.querySelector('select[data-lazy-source-select]');
 			if (picker) element = picker.labels[0] || document.getElementById(picker.getAttribute('aria-labelledby')) || element;
 		}
@@ -15497,9 +15650,22 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		return label.length > 180 ? label.slice(0, 177) + '...' : label;
 	}
 
-	function getPopupSearchResultSection(wrapper) {
+	function getPopupSearchResultSection(wrapper, element) {
 		var label = wrapper ? wrapper.querySelector('.collapsible-label') : null;
-		return label ? String(label.textContent || '').replace(/\s+/g, ' ').trim() : '';
+		if (!label || label === element) return '';
+		var section = label.textContent.replace(/\s+/g, ' ').trim();
+		var effect = element.closest('#multi-alert-effect-list > details');
+		if (effect) {
+			var name = effect.querySelector('summary > span');
+			if (name) section += ' · ' + name.textContent.trim();
+		}
+		var tab = element.closest('.tab-content[data-tab]');
+		if (tab) {
+			var heading = tab.closest('.tab-container').parentElement.previousElementSibling;
+			while (heading && heading.tagName !== 'H3') heading = heading.previousElementSibling;
+			if (heading) section += ' · ' + heading.textContent.trim() + ' ' + tab.dataset.tab;
+		}
+		return section;
 	}
 
 	function getPopupSearchTargetKeys(element) {
@@ -15537,7 +15703,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	function revealPopupSearchResult(record) {
 		var target = record && record.element;
 		var wrapper = record && record.wrapper;
-		if (target && target.id === 'manageViewerTriggers' && target.href) {
+		if (target && (target.id === 'manageViewerTriggers' || target.id === 'openSoundboard') && target.href) {
 			target.click();
 			return;
 		}
@@ -15608,13 +15774,19 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			button.className = 'popup-search-result';
 			button.setAttribute('role', 'listitem');
 			button.setAttribute('data-search-targets', getPopupSearchTargetKeys(record.element));
-			button.textContent = getPopupSearchResultLabel(record.element);
-			var sectionText = getPopupSearchResultSection(record.wrapper);
 			var panelSection = getPopupPanelSection(record.element);
-			if (panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
+			var isPanel = panelSection && panelSection.heading && panelSection.heading.parentElement === record.element;
+			button.textContent = isPanel ? getPopupPanelSectionLabel(panelSection) : getPopupSearchResultLabel(record.element);
+			var threshold = record.element.closest('.donationColorThreshold');
+			if (threshold) {
+				var thresholds = threshold.parentElement.querySelectorAll('.donationColorThreshold');
+				button.textContent += ' ' + (Array.prototype.indexOf.call(thresholds, threshold) + 1);
+			}
+			var sectionText = getPopupSearchResultSection(record.wrapper, record.element);
+			if (!isPanel && panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
 				sectionText = getPopupPanelSectionLabel(panelSection) + (sectionText ? ' · ' + sectionText : '');
 			}
-			if (panelSection && record.element.id !== 'manageViewerTriggers' && !isPopupPanelSectionShown(panelSection)) {
+			if (panelSection && record.element.id !== 'manageViewerTriggers' && record.element.id !== 'openSoundboard' && !isPopupPanelSectionShown(panelSection)) {
 				sectionText += (sectionText ? ' · ' : '') + getTranslation('hidden-section', 'Hidden section');
 			}
 			if (sectionText) {
@@ -15847,6 +16019,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		var filtered = [];
 		var seen = new Set();
 		function addRow(row) {
+			row = row.closest('[data-search-row="source-picker"], [data-search-row="tv-overlay"]') || row;
 			if (!row.classList || row.classList.contains('options_group') || row.classList.contains('options') || /^(script|style|template|br)$/i.test(row.tagName || '')) {
 				return;
 			}
@@ -16039,6 +16212,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			addResult(reactionsTitle, null);
 		}
 		// The editor can open directly even when the full-mode overlay section is hidden.
+		var board = document.getElementById('openSoundboard');
+		if (board && board.href && popupSearchTextMatches(normalizePopupSearchText(board.textContent + ' ' + board.dataset.keywords), terms)) addResult(board, null);
 		var manager = document.getElementById('manageViewerTriggers');
 		if (manager && manager.href) {
 			var actions = [manager.textContent, manager.dataset.keywords, getTranslation('vt-media', 'Sound or GIF'), getTranslation('vt-reply', 'Chat reply'), getTranslation('vt-forward', 'Forward to bot')];
@@ -16054,13 +16229,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			var wrapper = wrapperRecord.element;
 			var rows = wrapperRecord.rows;
 			var sectionMatches = popupSearchTextMatches(wrapperRecord.sectionText, terms);
+			var label = sectionMatches && wrapper.querySelector('.collapsible-label');
 			rows.forEach(function(rowRecord) {
-				if (popupSearchRecordMatches(rowRecord, terms)) {
-					addResult(rowRecord.element, wrapper);
-				}
+				if (!popupSearchRecordMatches(rowRecord, terms)) return;
+				var row = rowRecord.element;
+				// Some sections repeat the menu heading above the first control.
+				if (label && row.matches('h3') && !row.querySelector('a, button, input, select, textarea') &&
+					row.textContent.replace(/\s/g, '') === label.textContent.replace(/\s/g, '')) return;
+				addResult(row, wrapper);
 			});
 			if (sectionMatches) {
-				addResult(wrapper.querySelector('.collapsible-label') || wrapper, wrapper);
+				addResult(label || wrapper, wrapper);
 			}
 		});
 
@@ -16133,6 +16312,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			applyPopupSearchNow(popupSearchInput.value);
 		}
 	}
+	document.addEventListener('popup-translated', refreshPopupSearchIndex);
 	document.addEventListener('popup-beginner-mode-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-panel-visibility-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-alert-effects-changed', refreshPopupSearchIndex);
@@ -17150,7 +17330,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	});
 
 	//botReplyAll
-	var iii = document.querySelectorAll("input[type='checkbox']");
+	var iii = document.querySelectorAll("input[type='checkbox']:not(#chat-click-through)");
 	for (var i=0;i<iii.length;i++){
 		iii[i].onchange = updateSettings;
 	}
@@ -17897,7 +18077,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				
 				PollManager.createNewPoll();
 			} else if (msg.cmd == "bigwipe"){
-				var confirmit = confirm("Are you sure you want to reset all your settings?");
+				var confirmit = confirm(getTranslation("popup-confirm-reset", "Reset settings?") + "\n\n" + document.getElementById("resetSettingsNote").textContent);
 				if (confirmit){
 					chrome.runtime.sendMessage(msg, function (response) { // actions have callbacks? maybe
 						setTimeout(function(){
@@ -17939,6 +18119,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				msg.selectedGoal = {
 					hype: !!document.querySelector('[data-param12="hype"]')?.checked,
 					subValues: !!document.querySelector('[data-param12="subvalues"]')?.checked,
+					excludeJewels: !!document.querySelector('[data-param12="excludejewels"]')?.checked,
 					excludeGiftPurchase: !!document.querySelector('[data-param12="excludegiftpurchase"]')?.checked
 				};
 				var tipjarSourceSelect = document.querySelector('[data-optionparam12="tipjarsource"]');
@@ -18080,7 +18261,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		{ btnId: 'uploadBitsSoundBtn', inputId: 'multi-alert-bitssound', alertType: 'bits' },
 		{ btnId: 'uploadRaidSoundBtn', inputId: 'multi-alert-raidsound', alertType: 'raid' },
 		{ btnId: 'uploadAuctionSoundBtn', inputId: 'multi-alert-auctionsound', alertType: 'auction' },
-		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound', alertType: 'hype' }
+		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound', alertType: 'hype' },
+		{ btnId: 'uploadPurchaseSoundBtn', inputId: 'multi-alert-purchasesound', alertType: 'purchase' },
+		{ btnId: 'uploadRaidonlySoundBtn', inputId: 'multi-alert-raidonlysound', alertType: 'raidonly' },
+		{ btnId: 'uploadNewsubSoundBtn', inputId: 'multi-alert-newsubsound', alertType: 'newsub' },
+		{ btnId: 'uploadResubSoundBtn', inputId: 'multi-alert-resubsound', alertType: 'resub' },
+		{ btnId: 'uploadGiftsubSoundBtn', inputId: 'multi-alert-giftsubsound', alertType: 'giftsub' },
+		{ btnId: 'uploadSuperchatSoundBtn', inputId: 'multi-alert-superchatsound', alertType: 'superchat' },
+		{ btnId: 'uploadSuperstickerSoundBtn', inputId: 'multi-alert-superstickersound', alertType: 'supersticker' },
+		{ btnId: 'uploadPaidgiftSoundBtn', inputId: 'multi-alert-paidgiftsound', alertType: 'paidgift' }
 	];
 	alertSoundUploads.forEach(({ btnId, inputId, alertType }) => {
 		attachMultiAlertSoundLibrary(inputId, alertType);

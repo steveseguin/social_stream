@@ -133,7 +133,7 @@ Important behavior:
 - Also accepts any payload with `leaderboard` and `reason`.
 - Local scoring is opt-in:
   - `chatpoints` adds 1 point for messages with `chatmessage`.
-  - `donationpoints` adds donation-derived points for `hasDonation`.
+  - `donationpoints` awards 100 temporary points per USD for messages with `hasDonation`. The scoreboard uses `donoValue` when supplied, including zero, and otherwise estimates USD with `currency.js`.
   - `customtriggers` adds numeric `score`, `meta.score`, or `meta.points`.
 - Does not store state in localStorage in this pass; local scores are in memory.
 
@@ -149,7 +149,7 @@ Support checks:
 
 - If it says it is waiting for points, confirm a `points_leaderboard` snapshot is being sent or add a local scoring flag.
 - If ordinary chat does not change it, `chatpoints` must be present.
-- If donation scoring does not change it, `donationpoints` must be present and `hasDonation` must parse as a positive amount.
+- If a donation adds no points, check for `donationpoints` in the URL and `hasDonation` in the message. A `donoValue` of zero awards no donation points.
 - If custom scores do not count, verify the payload contains numeric `score`, `meta.score`, or `meta.points`.
 
 ## `ticker.html`

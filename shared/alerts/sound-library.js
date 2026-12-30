@@ -38,6 +38,7 @@
                     if (!known.has(sound.url)) { sounds.push(sound); known.add(sound.url); }
                 });
                 resolve(global.SSNAudioCatalog);
+                syncAll();
             };
             script.onerror = function () { script.remove(); catalogPromise = null; reject(new Error('Could not load the sound catalog. Try again.')); };
             document.head.appendChild(script);
@@ -172,6 +173,11 @@
         global.addEventListener('message', receive); document.addEventListener('keydown', keydown, true); document.addEventListener('focusin', contain, true);
         browserClose = close;
     }
+    function soundName(sound) {
+        if (!sound.language) return sound.name;
+        if (sound.group !== 'Speech') return sound.text + ' · ' + sound.group;
+        return [sound.text, sound.language, sound.style].join(' · ');
+    }
     function attach(options) {
         var row = document.createElement('div');
         row.className = 'ssn-sound-picker';
@@ -210,6 +216,7 @@
         var button = document.createElement('button');
         button.type = 'button';
         button.id = options.id + '-listen';
+        button.className = 'tts-test-button';
         button.textContent = 'Listen';
         button.setAttribute('aria-label', 'Listen to selected sound locally');
         var status = document.createElement('span');
@@ -228,8 +235,8 @@
             var tag = options.recommendFor || '';
             var value = options.getValue() || '';
             var selectedSound = sounds.find(function (sound) { return sound.url === value; });
-            if (!catalogPromise && (tag || (!selectedSound && /^\.\/audio\/(?:catalog|packs)\//.test(value)))) {
-                loadCatalog().then(syncAll).catch(function () {});
+            if (!catalogPromise && (tag || (!selectedSound && /^\.\/audio\/(?:catalog|packs|stream)\//.test(value)))) {
+                loadCatalog().catch(function () {});
             }
             if (!choicesReady) {
                 if (!value) return;
@@ -244,19 +251,20 @@
                     var option = Array.from(select.options).find(function (item) { return item.value === sound.url; }) || document.createElement('option');
                     if (option.parentNode && option.parentNode !== select) return;
                     option.value = sound.url;
-                    option.textContent = sound.language ? [sound.text, sound.language, sound.style].join(' · ') : sound.name;
+                    option.textContent = soundName(sound);
                     recommendedGroup.appendChild(option);
                 });
                 if (recommendedGroup.childElementCount) select.insertBefore(recommendedGroup, placeholder.nextSibling);
             }
             if (selectedSound && !Array.from(select.options).some(function (option) { return option.value === value; })) {
-                var option = document.createElement('option'); option.value = value; option.textContent = selectedSound.text || selectedSound.name; select.appendChild(option);
+                var option = document.createElement('option'); option.value = value; option.textContent = soundName(selectedSound); select.appendChild(option);
             }
             select.value = selectedSound ? value : '';
             placeholder.textContent = value && !select.value ? 'Custom sound selected' : 'Quick picks…';
             if (!select.value && typeof options.getSelectedLabel === 'function') {
                 placeholder.textContent = options.getSelectedLabel() || placeholder.textContent;
             }
+            select.title = selectedSound ? soundName(selectedSound) : placeholder.textContent;
         }
         select.addEventListener('change', function () {
             if (!select.value) return;
@@ -269,7 +277,7 @@
             var wasPlaying = active && active.row === row;
             stop();
             if (wasPlaying) return;
-            var value = String(options.getValue() || '').trim();
+            var value = String(options.getPreview ? options.getPreview() : options.getValue() || '').trim();
             if (!value) { status.textContent = 'Choose a sound or add your own first.'; return; }
             var url;
             try {url = new URL(global.SSNHostedSoundPackURL(value), base).href;} catch (_) {status.textContent = 'Enter a valid sound URL.';return;}
@@ -328,7 +336,7 @@
         widgets.forEach(function (widget) {widget.sync();});
     }
     document.addEventListener('toggle', syncAll, true);
-    global.SSNSoundLibrary = { sounds: sounds, attach: attach, stop: stop, syncAll: syncAll, browseThemes: browse,
+    global.SSNSoundLibrary = { sounds: sounds, loadCatalog: loadCatalog, soundName: soundName, attach: attach, stop: stop, syncAll: syncAll, browseThemes: browse,
         prepareQuickPicks: function () { widgets.forEach(function (widget) { widget.prepareChoices(); }); }
     };
 })(window);

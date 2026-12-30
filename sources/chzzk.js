@@ -74,6 +74,7 @@ function toDataURL(url, callback) {
 	var INITIAL_BACKLOG_SUPPRESS_MS = 10000;
 	var startupSuppressUntil = Date.now() + INITIAL_BACKLOG_SUPPRESS_MS;
 	var recentlySeenMessages = new Map();
+	var recentDonationCards = new Map();
 	var viewerCountInterval = null;
 	var viewerCountInFlight = false;
 	var lastViewerCount = null;
@@ -162,7 +163,8 @@ function toDataURL(url, callback) {
 		var profileButton = ele.querySelector("button[class*='_profile_button_']");
 		var moneyEle = ele.querySelector("[class*='_money_']");
 		if (profileButton && moneyEle){
-			return ele;
+			var card = profileButton.parentElement;
+			return card && card.contains(moneyEle) ? card : ele;
 		}
 		return null;
 	}
@@ -198,8 +200,7 @@ function toDataURL(url, callback) {
 		return escapeHtml(amount + " \uCE58\uC988");
 	}
 
-	function parseCurrentDonationMessage(ele){
-		var donationEle = getCurrentDonationElement(ele);
+	function parseCurrentDonationMessage(donationEle){
 		if (!donationEle){
 			return null;
 		}
@@ -210,24 +211,26 @@ function toDataURL(url, callback) {
 		var msg = "";
 		var badges = [];
 
-		if (profileButton){
-			name = escapeHtml((profileButton.textContent || "").trim());
-			try {
-				var coloredName = profileButton.querySelector("[style*='color']");
-				if (coloredName && coloredName.style && coloredName.style.color){
-					namecolor = coloredName.style.color;
-				}
-			} catch(e){}
-			try {
-				profileButton.querySelectorAll("img[src]").forEach(function(badge){
-					badges.push(badge.src);
-				});
-			} catch(e){}
+		// Current cards put the donor in the header. The separate profile button
+		// contains only a screen-reader label. Older cards put the name in the button.
+		var card = profileButton && profileButton.parentElement;
+		var profile = card && card.querySelector(":scope > [class*='_header_'] [class*='_profile_']");
+		var nickname = profile && profile.querySelector("[class*='_nickname_']");
+		var nameEle = nickname || profileButton;
+		if (nameEle){
+			var visibleName = nameEle.cloneNode(true);
+			visibleName.querySelectorAll(".blind, [class*='_blind_']").forEach(function(node){ node.remove(); });
+			name = escapeHtml((visibleName.textContent || "").trim());
+			namecolor = getNameColor(nameEle);
+			(profile || profileButton).querySelectorAll("img[src]").forEach(function(badge){
+				badges.push(badge.src);
+			});
 		}
 
-		var textEle = getDonationTextElement(donationEle, profileButton, moneyEle);
+		var textEle = profile ? card.querySelector(":scope > p[class*='_text_']") :
+			getDonationTextElement(donationEle, profileButton, moneyEle);
 		if (textEle){
-			msg = getAllContentNodes(textEle).trim();
+			msg = settings.textonlymode ? textEle.textContent.trim() : getAllContentNodes(textEle).trim();
 		}
 
 		var hasDonation = getDonationAmount(moneyEle);
@@ -267,24 +270,26 @@ function toDataURL(url, callback) {
 			return;
 		}
 
-		var donationData = parseCurrentDonationMessage(ele);
+		var donationEle = getCurrentDonationElement(ele);
+		var donationData = parseCurrentDonationMessage(donationEle);
 		if (donationData){
+			// The observer may see the wrapper before the fallback scan sees the card.
+			if (ele.dataset) ele.dataset.ssnProcessed = "1";
 			var donationSignature = donationData.chatname + "::" + donationData.chatmessage + "::" + donationData.hasDonation;
-			if (ele.dataset && ele.dataset.ssnLastMessageSignature === donationSignature){
-				ele.dataset.ssnProcessed = "1";
-				return;
+			if (donationEle.dataset){
+				donationEle.dataset.ssnProcessed = "1";
+				if (donationEle.dataset.ssnLastMessageSignature === donationSignature) return;
+				donationEle.dataset.ssnLastMessageSignature = donationSignature;
 			}
-			if (shouldSkipDuplicate(donationData.chatname, donationData.chatmessage + "::" + donationData.hasDonation)){
-				if (ele.dataset){
-					ele.dataset.ssnLastMessageSignature = donationSignature;
-					ele.dataset.ssnProcessed = "1";
-				}
-				return;
-			}
-			if (ele.dataset){
-				ele.dataset.ssnLastMessageSignature = donationSignature;
-				ele.dataset.ssnProcessed = "1";
-			}
+
+			// Identical gifts can coexist, especially anonymous ones. Suppress a quick
+			// replacement of a removed card, not a second card alongside the first.
+			var previous = recentDonationCards.get(donationSignature);
+			recentDonationCards.set(donationSignature, donationEle);
+			setTimeout(function(){
+				if (recentDonationCards.get(donationSignature) === donationEle) recentDonationCards.delete(donationSignature);
+			}, DUPLICATE_WINDOW_MS);
+			if (previous && !previous.isConnected) return;
 			pushMessage(donationData);
 			return;
 		}
@@ -603,7 +608,8 @@ function toDataURL(url, callback) {
 					try {
 						var mutatedMessageItem = getMessageItemFromNode(mutation.target);
 						if (mutatedMessageItem){
-							processMessage(mutatedMessageItem, true);
+							// A style change alone must not replay rows skipped during startup.
+							processMessage(mutatedMessageItem, mutation.attributeName !== "style");
 						}
 					} catch(e){}
 				}

@@ -1309,6 +1309,16 @@ textarea.custom-code-editor-input {
     }
 }
 
+.node-properties .ssn-sound-picker { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.node-properties .ssn-sound-picker select {
+    grid-column: 1 / -1;
+    background-color: var(--background-base);
+    padding-right: 2.4em;
+    font-size: .85rem;
+}
+.node-properties .audio-playback-options > label { margin-top: 12px; }
+.node-properties .audio-playback-options summary { cursor: pointer; }
+
 select.property-input {
     /* appearance, background-image, etc. inherited from global select styles */
 }

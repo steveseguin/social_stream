@@ -119,6 +119,12 @@
 	soundtrack("copper-sun", "Copper Sun", "Afro House", 119, 258, 8, "Marimba and cello trade phrases over congas and a relaxed bass groove.", "night shift dj club electronic afrohouse warm sunset lounge percussion warmup A minor");
 	soundtrack("rooftop-rain", "Rooftop Rain", "Afro House", 122, 252, 9, "Layered hand drums, wooden mallets and a piano melody that returns on vibes.", "night shift dj club electronic afrohouse percussion darbuka dance break D minor");
 	soundtrack("marula-sky", "Marula Sky", "Afro House", 123, 265, 43, "Harp and marimba weave through rolling triplets on bongos and congas.", "night shift dj club electronic afrohouse percussion dance warm uplifting G dorian");
+	soundtrack("metro-after-dark", "Metro after dark", "Stream themes", 122, 31.48, 12, "Late-night funk for conversation.", "talk broadcast funk");
+	soundtrack("tea-room-trio", "Tea room trio", "Stream themes", 80, 36.0, 11, "Brushes, bass and soft guitar.", "cozy jazz break");
+	soundtrack("bit-rush-countdown", "Bit rush countdown", "Stream themes", 120, 32.0, 33, "A ticking pulse for timed questions.", "trivia tension quiz timer");
+	soundtrack("moon-castle-garden", "Moon castle garden", "Stream themes", 100, 38.4, 24, "Harp and strings for a quiet fantasy scene.", "fantasy harp medieval");
+	soundtrack("bit-rush-overtime", "Bit rush overtime", "Stream themes", 120, 32.0, 30, "An urgent arcade finish.", "trivia final seconds");
+	soundtrack("bit-rush-lobby", "Bit rush lobby", "Stream themes", 120, 32.0, 30, "A relaxed arcade groove between rounds.", "trivia waiting retro");
 	// Include the short scene loops and listening-room records in the standalone library.
 	var durations = { afterglow:113, "blue-hour":94, cabinet:92, credits:97, frost:87, horizon:104, lanterns:91,
 		amberwood:96, cloverleaf:118, folio:107, limoncello:111, lotus:128, lull:148, mesa:83, peach:94, roots:96,
@@ -131,9 +137,29 @@
 		soundtracks.push({ id:"music-"+id, loop:"music", track:id, name:music[id], category:"Scene music", bpm:tempos[id], duration:durations[title],
 			art:14, tags:["scene", "music", "loop", id], description:"Instrumental loop from Overlay Studio.", url:file("music",id) });
 	});
+	var sceneBeds = {
+		"distant-traffic":"Distant traffic",
+		"canal-boat":"Canal boat",
+		"inn":"Busy tavern",
+		"orbiter":"Orbital cabin",
+		"sleeper-car":"Sleeper carriage",
+		"tea-shop":"Tea shop",
+		"green-canopy":"Jungle canopy",
+		"quiet-stack":"Library corner",
+		"alpine-stream":"Alpine stream",
+		"cave-drops":"Cave pools",
+		"tent":"Camping in rain",
+		"seaside-pier":"Under the pier"
+	};
+	var ambienceArt = {
+		hearth:44, forest:43, meadow:46, night:48, snow:42, summit:5, city:50, "wet-street":50, cafe:53, rail:49,
+		projector:37, workshop:33, bridge:7, drift:21, arcade:30, steam:49, paper:21, grove:43, festival:56, ice:42,
+		"distant-traffic":50, inn:19, orbiter:7, "sleeper-car":49, "tea-shop":53, "green-canopy":46, "quiet-stack":21
+	};
+	Object.assign(ambience, sceneBeds);
 	Object.keys(ambience).forEach(function (id) {
-		soundtracks.push({ id:"ambience-"+id, loop:"ambience", track:id, name:ambience[id], category:"Ambience", art:41,
-			duration:/^(brook|forest|glasshouse|hearth|night|rain|surf)$/.test(id) ? 39 : 31,
+		soundtracks.push({ id:"ambience-"+id, loop:"ambience", track:id, name:ambience[id], category:"Ambience", art:ambienceArt[id] || 41,
+			duration:sceneBeds[id] ? 30 : /^(brook|forest|glasshouse|hearth|night|rain|surf)$/.test(id) ? 39 : 31,
 			tags:["scene", "ambience", "background", "loop", id], description:"Looping background sound.", url:file("ambience",id) });
 	});
 	function audioLink(profile, config, page) {
@@ -613,12 +639,14 @@
 		if (!chosen && !resultChosen && !gain && !enabled("ambience") && !enabled("music")) return;
 		var loops = [], effects = [], next = {}, last = -Infinity, ambientTimer, stopped = false;
 		var chairs = game && id === "musicalchairs", dancing = !chairs;
-		var unduck;
-		function loop(kind) {
+		var unduck, fade, currentPhase = "lobby";
+		var adaptive = game && id === "trivia" && enabled("music") && !c.ssnmusictrack && params.get("ssnadaptive") === "1";
+		function loop(kind, phase) {
 			if (!enabled(kind)) return;
-			var name = track(c,profile,kind);
-			var item = { kind:kind, audio:new Audio(file(kind,name)), playing:false };
-			item.audio.loop = true;
+			var name = phase ? "bit-rush-" + phase : track(c,profile,kind);
+			var src = phase === "winner" ? new URL("../stream/sting-bit-rush-winner.mp3", base).href : file(kind,name);
+			var item = { kind:kind, phase:phase, audio:new Audio(src), playing:false };
+			item.audio.loop = phase !== "winner";
 			item.audio.volume = level(c,kind);
 			if (kind === "music" && c.ssnduck && (c.ssnmic || (id === "listening" && c.sync === "app") || id === "audio")) {
 				var volume = item.audio.volume;
@@ -627,7 +655,36 @@
 			if (id === "listening" && kind === "music" && ctx) ctx.soundtrack = { audio:item.audio, bpm:tempos[name] };
 			loops.push(item);
 		}
-		loop("ambience"); loop("music");
+		loop("ambience");
+		if (adaptive) {
+			["lobby","countdown","overtime","winner"].forEach(function (phase) { loop("music",phase); });
+		} else loop("music");
+		function triviaMusic(phase) {
+			if (!adaptive || stopped || currentPhase === phase) return;
+			clearInterval(fade);
+			currentPhase = phase;
+			var start = performance.now();
+			loops.forEach(function (item) {
+				item.from = item.playing ? item.audio.volume : 0;
+				if (item.phase === phase) {
+					item.audio.currentTime = 0;
+					item.audio.volume = item.from;
+				}
+			});
+			fade = setInterval(function () {
+				var t = Math.min(1, (performance.now() - start) / 240);
+				loops.forEach(function (item) {
+					var target = item.phase === phase ? level(c,"music") : 0;
+					item.audio.volume = item.from * (1-t) + target * t;
+				});
+				if (t === 1) {
+					clearInterval(fade);
+					fade = null;
+					update();
+				}
+			}, 20);
+			update();
+		}
 		function quiet() {
 			effects.forEach(function (a) { a.pause(); });
 			effects.length = 0;
@@ -637,6 +694,7 @@
 			if (!show) quiet();
 			loops.forEach(function (item) {
 				var play = show && (item.kind !== "music" || dancing);
+				if (item.phase && item.phase !== currentPhase && !(fade && item.playing && item.from)) play = false;
 				if (play === item.playing) return;
 				item.playing = play;
 				if (play) playAudio(item.audio).catch(function () { item.playing = false; });
@@ -681,6 +739,7 @@
 		if (enabled("ambience")) detail();
 		player = {
 			sync:update,
+			triviaMusic:triviaMusic,
 			clip:function (name,volume) {
 				if ((chosen && name === alt[0]) || (resultChosen && name === result[0])) play(name,volume);
 			},
@@ -689,6 +748,7 @@
 			dispose:function () {
 				stopped = true;
 				if (unduck) unduck();
+				clearInterval(fade);
 				clearTimeout(ambientTimer);
 				update();
 				loops.forEach(function (item) { item.audio.removeAttribute("src"); item.audio.load(); });
@@ -703,6 +763,7 @@
 		clip:function (id,volume) { if (player) player.clip(id.slice(7),volume); },
 		cue:function (name,gap,rate) { if (player) player.cue(name,gap,rate); },
 		music:function (on) { if (player) player.music(on); },
+		triviaMusic:function (phase) { if (player) player.triviaMusic(phase); },
 		show:function (show) { onScene = show; sync(); },
 		cycle:function (show) { inCycle = show; sync(); }
 	};

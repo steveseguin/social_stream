@@ -600,10 +600,12 @@ body.ultra .content-img {
     function deleteMessages(data, onlyLast) {
         if (!data.delete || typeof data.delete !== "object") { return false; }
         const d = data.delete;
+        const room = d.type === "kick" && d.userid && d.meta && d.meta.chatroomId;
         const nativeId = d.meta && d.meta.messageId;
         const channel = d.type === "vpzone" && d.meta && d.meta.streamUsername;
         return removeMatchingMessages(function (message) {
             if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
+            if (room && message.dataset.chatroomId !== String(room)) return false;
             if (channel && message.dataset.streamUsername !== String(channel).toLowerCase()) { return false; }
             if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
                 return message.dataset.nativeMessageId === String(nativeId);
@@ -611,6 +613,10 @@ body.ultra .content-img {
             if (d.id !== undefined && d.id !== null && d.id !== "") {
                 const idString = String(d.id);
                 return message.dataset.mid === idString || message.id === idString;
+            }
+            if (d.userid !== undefined && d.userid !== null && d.userid !== "") {
+                if (message.dataset.userid) return message.dataset.userid === String(d.userid);
+                if (!d.chatname) return false;
             }
             if (d.chatname && message.dataset.chatname !== String(d.chatname)) { return false; }
             // Without a message ID, match the supplied user or platform. A platform alone intentionally matches all its messages.
@@ -767,10 +773,12 @@ body.ultra .content-img {
         const messageId = getPayloadMessageId(data);
         messageDiv.id = messageId;
         messageDiv.dataset.mid = messageId;
+        if (data.type === "kick" && data.meta && data.meta.chatroomId) messageDiv.dataset.chatroomId = String(data.meta.chatroomId);
         const meta = data.meta || {};
         const nativeId = [data.messageId, data.message_id, meta.messageId, meta.message_id, data.nativeMessageId, data.native_message_id]
             .find(function (id) { return id !== undefined && id !== null && id !== ""; });
         if (nativeId !== undefined) { messageDiv.dataset.nativeMessageId = String(nativeId); }
+        if (data.userid !== undefined && data.userid !== null && data.userid !== "") { messageDiv.dataset.userid = String(data.userid); }
         if (data.type === "vpzone" && meta.streamUsername) {
             messageDiv.dataset.streamUsername = String(meta.streamUsername).toLowerCase();
         }

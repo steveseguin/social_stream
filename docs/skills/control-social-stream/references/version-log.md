@@ -2,6 +2,16 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## OBS controls and Co-host
+
+Minimum SSApp 0.4.78 with API 1.13.0 and MCP 1.12.0. Check capabilities for `getObsControls`, `switchObsScene` and `controlObsStream`. [OBS controls](control-api.md#obs-controls) use Flow Actions. Streaming requires the publishing grant. Compatible host files add optional `displayedViewers` to `getLiveControls`. Co-host has separate per-session desktop access and prompts before changes.
+
+## Desktop tools and source filters
+
+Minimum SSApp 0.4.77 with API 1.12.0 and MCP 1.11.0. [Desktop tools](control-api.md#desktop-tools) covers heart rate, overlay microphone, source groups, chat history and desktop update commands. Require each command in capabilities.
+
+Source lists now honor `activeOnly`. List and bulk commands advertise flat filters and also accept the previously advertised nested HTTP filters. Conflicting filters are rejected. MCP accepts an empty URL to rebuild a stopped source from a supported identifier. The three retired YouTube settings appear only when the connected app still advertises them.
+
 ## Twitch and Kick capture privacy
 
 SSApp 0.4.74 with updated Twitch and Kick sources excludes opted-out messages from both [source events](control-api.md#capture-testing-and-page-inspection) and capture counts.

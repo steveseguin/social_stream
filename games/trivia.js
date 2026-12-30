@@ -322,6 +322,11 @@
 
 	function update(dt) {
 		var now = Date.now(), n, f, e, P, s, T;
+		if (window.SSNSound && SSNSound.triviaMusic) {
+			var music = phase === 'podium' ? 'winner' : 'lobby';
+			if (phase === 'ask' && now >= askStart) music = deadline - now <= 5000 ? 'overtime' : 'countdown';
+			SSNSound.triviaMusic(music);
+		}
 		clock += dt; phaseT += dt;
 		topPop = K.approach(topPop, 0, 5, dt);
 		while (script.length && now >= script[script.length - 1].at) { s = script.pop(); K.say(s.name, s.text); }

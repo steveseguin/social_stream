@@ -1,5 +1,51 @@
 (function () {
 
+	function readYouTubeAuthor(row) {
+		var model = row.data || (row.__data && row.__data.data);
+		if (!model || (model.id && row.id && model.id !== row.id)) return;
+		var userid = model.authorExternalChannelId;
+		var isOwner = Array.isArray(model.authorBadges) && model.authorBadges.some(function(badge) {
+			return badge?.liveChatAuthorBadgeRenderer?.icon?.iconType === "OWNER";
+		});
+		return { userid: userid, isOwner: isOwner };
+	}
+
+	// Only the page world can see YouTube's row model. The extension requests
+	// the current row synchronously, just as it does for Twitch chat.
+	if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.id) {
+		document.addEventListener("ssn-youtube-read-author", function(event) {
+			var row = event.target;
+			if (!row.tagName || !/^(YT-LIVE-CHAT-|YTD-SPONSORSHIPS-|YT-GIFT-MESSAGE-)/.test(row.tagName)) return;
+			try {
+				var author = readYouTubeAuthor(row);
+				if (author) row.setAttribute("data-ssn-youtube-author", JSON.stringify(author));
+			} catch (e) {}
+		});
+		return;
+	}
+
+	function addYouTubeAuthor(data, row) {
+		var author;
+		try {
+			if (window.ninjafy) {
+				author = readYouTubeAuthor(row);
+			} else {
+				row.removeAttribute("data-ssn-youtube-author");
+				row.dispatchEvent(new Event("ssn-youtube-read-author", { bubbles: true }));
+				var raw = row.getAttribute("data-ssn-youtube-author");
+				row.removeAttribute("data-ssn-youtube-author");
+				if (raw) author = JSON.parse(raw);
+			}
+		} catch (e) {}
+		if (typeof author?.userid === "string" && /^UC[\w-]{22}$/.test(author.userid)) {
+			data.userid = author.userid;
+		}
+		if (row.getAttribute("author-type") === "owner" || author?.isOwner === true) {
+			data.meta = data.meta || {};
+			data.meta.isOwner = true;
+		}
+	}
+
 	var urlParams = new URLSearchParams(window.location.search);
 	//var channelName = "";
 	var isExtensionOn = true;
@@ -1768,6 +1814,7 @@
 		if (messageId) {
 			data.meta = Object.assign({}, data.meta, { messageId: messageId });
 		}
+		addYouTubeAuthor(data, ele);
 		
 		if (channelName){
 			data.sourceName = channelName;

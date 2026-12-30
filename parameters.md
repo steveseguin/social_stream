@@ -492,6 +492,7 @@ Original styles keep their existing sizing. New badge styles shrink to fit; Card
 | `hype` | boolean | Enables hype cup scoring mode |
 | `notips`, `nosubs`, `noresubs`, `nogifts` | boolean | Excludes that contribution class from Hype scoring |
 | `excludegiftpurchase` | boolean | Excludes YouTube gifted-membership purchase events from the Tip Jar, including Hype scoring |
+| `excludejewels` | boolean | Skips YouTube Jewels in USD-converted money goals. By default, 2 Jewels add $0.01. |
 | `levelsize` or `increment` | number | Turns the goal into repeating bands/levels of this size (e.g. `1000` stars or `50` dollars). The bar fills, celebrates, and rolls into the next level instead of stopping |
 | `rollinggoal` or `cumulativegoal` | boolean or number | Keeps the displayed amount cumulative and advances the target to the next goal step after each completion. Example: `goal=50&rollinggoal` displays `$60 / $100` after a $60 total |
 | `goalstep` or `goalincrement` | number | Optional step size for `rollinggoal`; defaults to `goal` |

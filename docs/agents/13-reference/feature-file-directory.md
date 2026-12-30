@@ -69,7 +69,7 @@ The popup builds session links. Use the history browser to find or export messag
 - **Pages** `popup.html`, `background.html`, `chathistory.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
 - **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `recover.js`, `replaymessages.js`.
 - **Guides** [Settings](../../settings.html), [Sessions passwords relay modes](../../sessions-passwords-relay-modes.html), [Chat history](../../chat-history-guide.html).
-- **Popup section keys** `global`.
+- **Popup section** `global` includes **Profiles** (`libs/profiles.js`), **Session options**, **Export, import and reset** and **Save chat and stats to files**. See [Backups and recovery](../../safe-updates-backups.html).
 
 ### Design, combine, import or generate overlays
 
@@ -146,6 +146,7 @@ Use the public bot output, private chatbot or co-host according to who should he
 
 - **Pages** `ai.html`, `bot.html`, `chatbot.html`, `cohost.html`, `cohost-overlay.html`, `aievent.html`, `aievent-overlay.html`, `local-browser-model-host.html`.
 - **Root scripts** `ai.js`, `local-browser-model-host.js`, `local-browser-model-worker.js`, `cohost-local-qwen-worker.js`.
+- **Co-host** [GPT Live](../../ai-cohost-guide.html#gpt-live) uses `cohost.html` and the `background.js` OpenAI broker. [Co-host controls](../../cohost-controls.html) covers provider permissions and saved controls. Desktop tools use SSApp `resources/cohost-tools.js` and `resources/desktop-controls.js`.
 - **Guides** [AI modes](../../ai-modes-guide.html), [Chatbot setup](../../chatbot-basics-guide.html), [Chatbot knowledge files](../../chatbot-knowledge-guide.html), [AI co-host](../../ai-cohost-guide.html).
 - **Popup section keys** `ai`.
 
@@ -155,6 +156,7 @@ TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken
 
 - **Pages** `tts.html`, `tts-compare.html`, `captions.html`, `captions-overlay.html`, `voice-control.html`, `spotify.html`, `spotify-overlay.html`, `audio-library.html`.
 - **Generate in SSApp and Edge Natural** `shared/tts/edge-client.js` receives audio from `handleEdgeTtsRequest` in `background.js`. [Voice comparison and playback](../../local-tts.html#compare).
+- **[Alert sounds](../../alert-effects.html) and [game music](../../chat-games.html)** `shared/alerts/audio-catalog.js`, `shared/alerts/audio-browser.js`, `shared/alerts/sound-library.js`, `shared/alerts/packs.js`, `shared/overlay-audio.js`, `audio/stream/`, `audio/studio/`.
 - **Voice suggestions, saved greetings and catch up** `shared/tts/compare.js`, `shared/tts/melo.js`, `shared/tts/compact-voices.js`, `shared/tts/compact-engines.js`, `shared/tts/sano.js`, `shared/tts/neural-worker.js`, `shared/tts/neural-client.js`.
 - **Root scripts** `tts.js`, `captions.js`, `captions-overlay.js`, `voice-control.js`, `spotify.js`, `spotify-auth-helper.js`, `spotify-callback.js`, `electron-spotify-handler.js`.
 - **Guides** [TTS voices](../../tts.html), [TTS setup](../../tts-setup-guide.html), [Local TTS](../../local-tts.html), [Speechify setup](../../speechify-setup-guide.html), [Chat roles and voices](../../chat-voices.html), [Music](../../music.html), [Media customization](../../media-customization-guide.html).
@@ -164,7 +166,7 @@ TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken
 
 Viewer Triggers runs chat commands. Event Flow runs connected triggers and actions. The Windows thermal-label action uses the desktop print service. MIDI Monitor and the API samples help with external controls.
 
-- **Pages** `commands.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
+- **Pages** `commands.html`, `soundboard.html`, `soundboard-viewer.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
 - **Root scripts** `custom_actions.js`.
 - **Guides** [Alerts and chat commands](../../alerts-and-chat-commands.html), [Event Flow recipes](../../event-flow-recipes.html), [Commands](../../commands.html), [Stream Deck and Event Flow](../../streamdeck-event-flow.html), [Mix It Up](../../mix-it-up.html), [Thermal printer](../../thermal-printer-guide.html), [Test message](../../test-message-guide.html).
 - **Popup sections** `global` includes **Manage viewer triggers** under **Commands**. `flowactions` includes **Manage viewer triggers** and **Open Event Flow Editor**.
@@ -174,7 +176,7 @@ Viewer Triggers runs chat commands. Event Flow runs connected triggers and actio
 Use the creator store to connect products, product controls to feature them, and boards or QR overlays for viewers. Card breaks also have a private operator workspace.
 
 - **Pages** `monetization.html`, `shop.html`, `shop_the_stream.html`, `commerce-board.html`, `affiliate.html`.
-- **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
+- **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Spoken tips in OBS](../../paid-chat.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
 - **Popup section keys** `monetization`.
 - **Whatnot seller orders** [Search a CSV report or look up an order](../../monetization.html#whatnot-orders) in Connected platforms. `whatnot-report.html` and `shared/monetization/whatnot-report.js` open local reports. `shared/monetization/whatnot-orders.js` handles API lookups and the private buyer bin controls. `shared/monetization/background.js` stores the bin list for the selected show.
 

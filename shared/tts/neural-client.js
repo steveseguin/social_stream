@@ -85,12 +85,13 @@
         });
     }
 
-    // Compress speech without resampling its pitch. Match each overlapping window to
-    // the previous tail, then crossfade. The original cached PCM stays at normal speed.
-    function catchUp(samples, rate, speed) {
-        if (!(speed > 1 && speed <= 1.15) || samples.length < rate * 0.12) return samples;
-        const hop = Math.round(rate * 0.022), overlap = Math.round(rate * 0.012), radius = Math.round(rate * 0.006);
+    // Time-scale speech without changing its pitch. Match each overlapping window
+    // to the previous tail, then crossfade. Never write into the cached PCM.
+    function stretchSpeech(samples, rate, speed, shifting) {
         const output = new Float32Array(Math.ceil(samples.length / speed));
+        const windowRate = shifting ? Math.min(rate, Math.min(output.length, samples.length) * 10) : rate;
+        const hop = Math.round(windowRate * 0.022), overlap = Math.round(windowRate * 0.012);
+        const radius = Math.round(windowRate * (shifting ? 0.009 : 0.006));
         output.set(samples.subarray(0, hop + overlap));
         for (let pos = hop; pos + overlap < output.length; pos += hop) {
             const count = Math.min(hop + overlap, output.length - pos);
@@ -104,7 +105,7 @@
                 break;
             }
             const target = Math.round(pos * speed);
-            const first = Math.max(pos, target - radius), last = Math.min(target + radius, samples.length - count);
+            const first = Math.max(shifting ? 0 : pos, target - radius), last = Math.min(target + radius, samples.length - count);
             let best = Math.min(target, last), score = -Infinity;
             // Coarse search, then refine the best match to a single sample.
             for (const step of [4, 1]) {
@@ -129,7 +130,59 @@
         return output;
     }
 
-    function Player(client, volume, onStart, speed, unlockedContext) {
+    // Stretch by the pitch ratio first, then resample back to the requested duration.
+    // A short windowed sinc filters out high frequencies that would alias when pitching up.
+    function shiftPitch(samples, rate, semitones) {
+        if (!Number.isFinite(semitones) || !semitones || Math.abs(semitones) > 12 || samples.length < 64) return samples;
+        const ratio = Math.pow(2, semitones / 12);
+        const input = stretchSpeech(samples, rate, 1 / ratio, true);
+        const output = new Float32Array(samples.length);
+        const phases = 128, taps = 24, half = taps / 2;
+        const cutoff = Math.min(1, 1 / ratio);
+        const weights = new Float32Array(phases * taps);
+        for (let phase = 0; phase < phases; phase++) {
+            let sum = 0;
+            const offset = phase * taps;
+            for (let k = 0; k < taps; k++) {
+                const x = k - half + 1 - phase / phases;
+                const angle = Math.PI * x * cutoff;
+                const sinc = angle ? Math.sin(angle) / angle : 1;
+                weights[offset + k] = sinc * (1 + Math.cos(Math.PI * x / half));
+                sum += weights[offset + k];
+            }
+            for (let k = 0; k < taps; k++) weights[offset + k] /= sum;
+        }
+        for (let i = 0; i < output.length; i++) {
+            const position = Math.round(i * ratio * phases);
+            const start = Math.floor(position / phases) - half + 1;
+            const offset = (position % phases) * taps;
+            let value = 0;
+            const end = Math.min(taps, input.length - start);
+            for (let k = Math.max(0, -start); k < end; k++) value += input[start + k] * weights[offset + k];
+            for (let k = 0; k < -start; k++) value += input[0] * weights[offset + k];
+            for (let k = end; k < taps; k++) value += input[input.length - 1] * weights[offset + k];
+            output[i] = Math.max(-1, Math.min(1, value));
+        }
+        return output;
+    }
+
+    // Recorded local voices and SSApp replies use the same shift as streamed speech.
+    async function shiftBlob(blob, semitones) {
+        if (!semitones) return blob;
+        const { chunksToWav } = await import('./pcm.js');
+        const data = await blob.arrayBuffer();
+        const header = new DataView(data);
+        const wav = data.byteLength >= 44 && header.getUint32(0) === 0x52494646 && header.getUint32(12) === 0x666d7420;
+        const rate = wav ? header.getUint32(24, true) : 48000;
+        const Context = global.OfflineAudioContext || global.webkitOfflineAudioContext;
+        const context = new Context(1, 1, rate);
+        const decoded = await context.decodeAudioData(data);
+        const samples = shiftPitch(decoded.getChannelData(0), decoded.sampleRate, semitones);
+        return chunksToWav([samples], decoded.sampleRate, 0, false);
+    }
+
+    function Player(client, volume, onStart, speed, unlockedContext, pitchShift) {
+        this.pitchShift = pitchShift;
         this.speed = speed;
         var AudioContext = global.AudioContext || global.webkitAudioContext;
         if (!AudioContext) throw new Error('Audio playback is unavailable in this browser.');
@@ -172,7 +225,10 @@
             } finally { clearTimeout(timer); }
         }
         if (this.stopped) return;
-        samples = catchUp(samples, sampleRate, this.speed);
+        if (this.speed > 1 && this.speed <= 1.15 && samples.length >= sampleRate * 0.12) {
+            samples = stretchSpeech(samples, sampleRate, this.speed, false);
+        }
+        if (this.pitchShift) samples = shiftPitch(samples, sampleRate, this.pitchShift);
         var buffer = this.context.createBuffer(1, samples.length, sampleRate);
         buffer.copyToChannel(samples, 0);
         var source = this.context.createBufferSource(), self = this;
@@ -513,7 +569,7 @@
         callbacks = callbacks || {};
         var self = this, serial = ++this.serial;
         var playback = Promise.resolve(), playbackError = null;
-        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart, options.playbackRate, callbacks.audioContext);
+        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart, options.playbackRate, callbacks.audioContext, callbacks.pitchShift);
         this.speaking = true;
         this.player = player;
         this.ready = false;
@@ -614,5 +670,5 @@
         return notice;
     }
 
-    global.SSNNeuralTTS = { Client, clearPhrases, supertonicAccepted, supertonicNotice };
+    global.SSNNeuralTTS = { Client, shiftPitch, shiftBlob, clearPhrases, supertonicAccepted, supertonicNotice };
 })(window);

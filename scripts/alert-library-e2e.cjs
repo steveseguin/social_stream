@@ -22,7 +22,8 @@ const {startStaticServer}=require('./playwright-static-server.cjs');
   const soundNode=page.getByRole('button',{name:/Play Audio Clip.*Press Enter/});
   await soundNode.focus();await page.keyboard.press('Enter');
   assert(await page.locator('#eventflow-audio-library').evaluate(e=>e.labels.length>0));
-  assert.strictEqual(await page.locator('#eventflow-audio-library option[value]:not([value=""])').count(),17);
+  await page.waitForFunction(()=>document.getElementById('eventflow-audio-library').value==='./audio/catalog/voice-en-friendly-thanks-donation.mp3');
+  assert.strictEqual(await page.locator('#eventflow-audio-library option[value]:not([value=""]):not(:checked)').count(),17);
   await page.selectOption('#eventflow-audio-library','./audio/alerts/voice-welcome.wav');
   await page.locator('#prop-volume').fill('0.25');
   assert.strictEqual(await page.evaluate(()=>flowEditor.currentFlow.nodes.find(n=>n.actionType==='playAudioClip').config.audioUrl),'./audio/alerts/voice-welcome.wav');
@@ -47,8 +48,10 @@ const {startStaticServer}=require('./playwright-static-server.cjs');
   await page.selectOption('#eventflow-audio-library','./audio/alerts/voice-thank-you.wav');
   assert(await page.evaluate(()=>{const n=flowEditor.currentFlow.nodes.find(n=>n.actionType==='playAudioClip');return n.config.sourceType==='url'&&!n.config.localAssetId&&document.activeElement.id==='eventflow-audio-library';}));
   await page.click('#save-flow-btn');
+  await page.waitForFunction(()=>!flowEditor.unsavedChanges);
   const flowId=await page.evaluate(()=>flowEditor.currentFlow.id);
   await page.reload();await page.waitForFunction(()=>window.flowEditor);
+  await page.waitForSelector('#loading-modal',{state:'hidden'});
   await page.evaluate(id=>flowEditor.loadFlow(id),flowId);
   assert.strictEqual(await page.evaluate(()=>flowEditor.currentFlow.nodes.find(n=>n.actionType==='playAudioClip').config.audioUrl),'./audio/alerts/voice-thank-you.wav');
   // The normal Test action must run a disabled template without enabling it.
@@ -85,6 +88,6 @@ const {startStaticServer}=require('./playwright-static-server.cjs');
   const filterStates=await page.evaluate(()=>__sent.filter(x=>x.payload.overlayNinja.actionType==='obsSetSourceFilter').map(x=>x.payload.overlayNinja.enabled));
   assert.deepStrictEqual(filterStates,['true','false']);
   assert.deepStrictEqual(errors,[]);
-  console.log('PASS shared sound picker, keyboard editing, 17 choices, real voice playback, saved settings, local-file replacement, disabled-template previews, Flow Actions output and advanced OBS sequence.');
+  console.log('PASS shared sound picker, keyboard editing, 17 quick picks and selected voice, real voice playback, saved settings, local-file replacement, disabled-template previews, Flow Actions output and advanced OBS sequence.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

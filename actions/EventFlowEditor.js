@@ -30,6 +30,17 @@ const FLOW_TEMPLATES = {
         ],
         connections: [{ from: 'start', to: 'announce' }]
     },
+    'viewer-entrance': {
+        name: "Personal entrance",
+        description: "Set a chat name in Compare Property and choose a sound. Flow Actions plays it on their first chat message per source. User Memory resets on stream start.",
+        active: false,
+        nodes: [
+            { id: 'viewer', type: 'trigger', triggerType: 'compareProperty', x: 50, y: 50, config: { property: 'chatname', operator: 'eq', value: 'ViewerName' } },
+            { id: 'entrance', type: 'action', actionType: 'playAudioClip', x: 50, y: 230, config: { audioUrl: './audio/stream/voice-broadcast-vip-in-the-house.mp3', audioPlayback: 'queue', volume: 0.35, audioEntrance: true, targetNodeId: 'visitors' } },
+            { id: 'visitors', type: 'state', stateType: 'USER_MEMORY', x: 340, y: 230, config: { name: 'Entrances', persistence: 'session', resetOnStreamStart: true } }
+        ],
+        connections: [{ from: 'viewer', to: 'entrance' }]
+    },
     'donation-celebration': {
         name: "Donation: celebration + voice",
         description: "Output: Flow Actions overlay. Synthetic thank-you voice and celebration. Starts disabled: test, then enable. Disable donation sound in Multi-Alerts if both handle the same event.",
@@ -37,7 +48,7 @@ const FLOW_TEMPLATES = {
         nodes: [
             {"id": "trigger", "type": "trigger", "triggerType": "hasDonation", "x": 185, "y": 50, "config": {}},
             {"id": "media", "type": "action", "actionType": "playTenorGiphy", "x": 50, "y": 230, "config": {"mediaUrl": "./media/alerts/celebration.svg", "mediaType": "image", "duration": 5000, "width": 40, "height": 40, "x": 30, "y": 30}},
-            {"id": "sound", "type": "action", "actionType": "playAudioClip", "x": 320, "y": 230, "config": {"audioUrl": "./audio/alerts/voice-thank-you.wav", "volume": 0.35}}
+            {"id": "sound", "type": "action", "actionType": "playAudioClip", "x": 320, "y": 230, "config": {"audioUrl": "./audio/catalog/voice-en-friendly-thanks-donation.mp3", "volume": 0.35}}
         ],
         connections: [{"from": "trigger", "to": "media"}, {"from": "trigger", "to": "sound"}]
     },
@@ -330,6 +341,7 @@ class EventFlowEditor {
         this.draggedConnection = null;
         this.dragOffset = { x: 0, y: 0 };
         this.unsavedChanges = false;
+        this.pendingFlowSaves = new WeakMap();
         this.customCodeEditorState = null;
         try {
             this.noFlowHelpDismissed = window.localStorage.getItem('ssn-eventflow-help-dismissed') === '1';
@@ -860,6 +872,7 @@ class EventFlowEditor {
                             <option value="">📋 Load Template...</option>
                             <optgroup label="Alerts (Flow Actions overlay)">
                                 <option value="obs-go-live">Discord go-live alert</option>
+                                <option value="viewer-entrance">Personal entrance</option>
                                 <option value="donation-celebration">Donation: celebration + voice</option>
                                 <option value="donation-obs-effect">Donation: animation + sound + OBS filter</option>
                             </optgroup>
@@ -1572,13 +1585,13 @@ class EventFlowEditor {
         this.toggleFlowHelpBanner(false);
     }
 
-    async generateFlowName() {
-        if (!this.currentFlow || !this.currentFlow.nodes) {
+    async generateFlowName(draft = this.currentFlow) {
+        if (!draft || !draft.nodes) {
             return `Untitled Flow - ${new Date().toLocaleTimeString()}`;
         }
 
-        const firstTrigger = this.currentFlow.nodes.find(node => node.type === 'trigger');
-        let firstActionOrLogic = this.currentFlow.nodes.find(node => node.type === 'action' || node.type === 'logic');
+        const firstTrigger = draft.nodes.find(node => node.type === 'trigger');
+        let firstActionOrLogic = draft.nodes.find(node => node.type === 'action' || node.type === 'logic');
 
         let baseName = "";
         if (firstTrigger) {
@@ -1586,9 +1599,9 @@ class EventFlowEditor {
             if (firstActionOrLogic) {
                  // Try to find an action/logic connected to this trigger
                 const findConnectedNode = (startNodeId) => {
-                    const connection = this.currentFlow.connections.find(c => c.from === startNodeId);
+                    const connection = draft.connections.find(c => c.from === startNodeId);
                     if (connection) {
-                        return this.currentFlow.nodes.find(n => n.id === connection.to && (n.type === 'action' || n.type === 'logic'));
+                        return draft.nodes.find(n => n.id === connection.to && (n.type === 'action' || n.type === 'logic'));
                     }
                     return null;
                 };
@@ -1614,7 +1627,7 @@ class EventFlowEditor {
         let finalName = baseName;
         let counter = 1;
         // Check against current name too if it's an edit of an existing flow but name was cleared
-        while (allFlows.some(flow => flow.name === finalName && (!this.currentFlow.id || flow.id !== this.currentFlow.id))) {
+        while (allFlows.some(flow => flow.name === finalName && (!draft.id || flow.id !== draft.id))) {
             finalName = `${baseName} ${counter}`;
             counter++;
         }
@@ -1727,30 +1740,41 @@ class EventFlowEditor {
         }
 
         try {
-            // Auto-generate name if current name is empty, whitespace, or the default "New Flow"
-            const currentNameTrimmed = this.currentFlow.name ? this.currentFlow.name.trim() : '';
-            const flowNameInput = document.getElementById('flow-name');
-            if (currentNameTrimmed === '' || currentNameTrimmed === 'New Flow' || currentNameTrimmed === 'New Flow*') {
-                this.currentFlow.name = await this.generateFlowName();
-                if (flowNameInput) flowNameInput.value = this.currentFlow.name;
-            } else if (flowNameInput && flowNameInput.value.trim() === '') {
-                this.currentFlow.name = await this.generateFlowName();
-                flowNameInput.value = this.currentFlow.name;
+            // Capture exactly what was on screen at this click, even if another write is pending.
+            const draft = this.currentFlow;
+            const snapshot = JSON.parse(JSON.stringify(draft));
+            const name = snapshot.name;
+            const input = document.getElementById('flow-name');
+            const autoName = ['', 'New Flow', 'New Flow*'].includes((name || '').trim()) || (input && !input.value.trim());
+            const save = async () => {
+                // A previous click on this new draft may have assigned its ID by now.
+                if (!snapshot.id && draft.id) snapshot.id = draft.id;
+                if (autoName) snapshot.name = await this.generateFlowName(snapshot);
+                const saved = await this.eventFlowSystem.saveFlow(snapshot);
+                draft.id = saved.id;
+                if (this.currentFlow !== draft) return;
+
+                draft.order = saved.order;
+                if (draft.name === name) {
+                    draft.name = saved.name;
+                    if (input) input.value = saved.name;
+                }
+                this.originalFlowName = saved.name || '';
+                this.markUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(saved));
+
+                const nodes = saved.nodes || [];
+                if (nodes.some(n => n.type === 'action') && !nodes.some(n => n.type === 'trigger')) {
+                    this.showNotification('This flow has no trigger, so it will never run. Add a trigger node (blue) to start it.', 'warning');
+                }
+            };
+            const pending = this.pendingFlowSaves.get(draft);
+            const write = pending ? pending.then(save, save) : save();
+            this.pendingFlowSaves.set(draft, write);
+            try {
+                await write;
+            } finally {
+                if (this.pendingFlowSaves.get(draft) === write) this.pendingFlowSaves.delete(draft);
             }
-
-            const flowToSave = JSON.parse(JSON.stringify(this.currentFlow));
-            const savedFlow = await this.eventFlowSystem.saveFlow(flowToSave);
-            this.currentFlow.id = savedFlow.id; // Update current flow with ID from DB
-            this.currentFlow.name = savedFlow.name; // Reflect cleaned name from DB (e.g. if system modified it)
-
-            if (flowNameInput) flowNameInput.value = this.currentFlow.name; // Update input field without asterisk AFTER save
-            this.markUnsavedChanges(false); // Reset flag AFTER successful save
-
-            const savedNodes = this.currentFlow.nodes || [];
-            if (savedNodes.some(n => n.type === 'action') && !savedNodes.some(n => n.type === 'trigger')) {
-                this.showNotification('This flow has no trigger, so it will never run. Add a trigger node (blue) to start it.', 'warning');
-            }
-           // alert('Flow saved successfully!');
             try {
                 await this.loadFlowList(); // Refresh list
             } catch (refreshError) {
@@ -1762,7 +1786,7 @@ class EventFlowEditor {
 
             // Re-select the current flow in the list
             document.querySelectorAll('.flow-item').forEach(item => {
-                item.classList.toggle('selected-flow', item.dataset.id === this.currentFlow.id);
+                item.classList.toggle('selected-flow', !!this.currentFlow && item.dataset.id === this.currentFlow.id);
             });
             return true;
         } catch (error) {
@@ -2054,6 +2078,14 @@ class EventFlowEditor {
         canvas.innerHTML = '';
         if (!this.currentFlow || !this.currentFlow.nodes) return;
         this.currentFlow.nodes.forEach(node => this.renderNode(node));
+        // Resolve built-in clip titles on imported flows without loading the library for other flows.
+        if (window.SSNSoundLibrary && !window.SSNAudioCatalog) {
+            const flow = this.currentFlow;
+            const clips = flow.nodes.filter(n => n.actionType === 'playAudioClip' && typeof n.config?.audioUrl === 'string' && n.config.audioUrl.startsWith('./audio/'));
+            if (clips.length) window.SSNSoundLibrary.loadCatalog().then(() => {
+                if (flow === this.currentFlow) clips.forEach(n => this.renderNodeOnCanvas(n.id));
+            }).catch(() => {}); // The original URL remains visible if the catalog is unavailable.
+        }
         this.currentFlow.connections.forEach(connection => this.renderConnection(connection));
         this.renderStateReferences();
         this.highlightStateReferenceGroup(this.selectedNode);
@@ -2239,6 +2271,7 @@ class EventFlowEditor {
     isUserMemoryReferenceNode(node) {
         if (!node) return false;
         if (node.type === 'trigger' && node.triggerType === 'userMemoryContains') return true;
+        if (node.type === 'action' && node.actionType === 'playAudioClip') return !!node.config.audioEntrance;
         if (node.type !== 'action') return false;
         return ['rememberUser', 'forgetUser', 'clearUserMemory', 'pickRandomUser', 'resetStateNode'].includes(node.actionType);
     }
@@ -2529,6 +2562,11 @@ class EventFlowEditor {
                 }
 				case 'playAudioClip':
 					if (node.config.sourceType === 'local' && node.config.localAssetName) return node.config.localAssetName;
+					if (node.config.audioChoices?.length > 1) return 'Random set (' + node.config.audioChoices.length + ')';
+					if (window.SSNSoundLibrary && !node.config.uploadedMediaName) {
+						const clip = window.SSNSoundLibrary.sounds.find(sound => sound.url === node.config.audioUrl);
+						if (clip) return window.SSNSoundLibrary.soundName(clip);
+					}
 					return node.config.uploadedMediaName || node.config.audioUrl || 'No audio selected';
                 case 'showAvatar': {
                     const duration = node.config.duration || 5000;
@@ -2601,7 +2639,11 @@ class EventFlowEditor {
                         : null;
                     const count = summary ? summary.count : 0;
                     const persistence = node.config?.persistence === 'persistent' ? 'Saved' : 'Session';
-                    const reset = node.config?.resetAfterMs > 0 ? `reset after ${Math.round(node.config.resetAfterMs / 1000)}s idle` : 'manual reset';
+                    const resets = [];
+                    if (node.config?.resetOnStreamStart) resets.push('stream start');
+                    if (node.config?.resetOnStreamStop) resets.push('stream stop');
+                    if (node.config?.resetAfterMs > 0) resets.push(Math.round(node.config.resetAfterMs / 1000) + 's idle');
+                    const reset = resets.length ? 'Reset on ' + resets.join(' or ') : 'manual reset';
                     return `${name} • ${count} user${count === 1 ? '' : 's'} • ${persistence} • ${reset}`;
                 }
                 case 'USERPOOL': {
@@ -6700,7 +6742,12 @@ class EventFlowEditor {
 							<label class="property-label" for="prop-volume">Volume (0 = silent, 1 = full volume)</label>
 							<input type="number" class="property-input" id="prop-volume" value="${node.config.volume ?? 1.0}" min="0" max="1" step="0.1">
 						</div>
-                        <details class="property-group"><summary>Playback options</summary>
+                        <details class="property-group audio-playback-options"><summary>Playback options</summary>
+                            ${node.config.audioEntrance || this.currentFlow.nodes.some(n => n.stateType === 'USER_MEMORY') ? `
+                                <label><input type="checkbox" class="property-input" id="prop-audioEntrance" ${node.config.audioEntrance ? 'checked' : ''}> First chat per viewer</label>
+                                <div id="entrance-memory" ${node.config.audioEntrance ? '' : 'hidden'}>
+                                    ${this.renderUserMemoryTargetField(node, 'Plays once per viewer until this memory resets.')}
+                                </div>` : ''}
                             <label class="property-label" for="prop-audioPlayback">When another clip is playing</label>
                             <select class="property-input" id="prop-audioPlayback">
                                 <option value="overlap" ${!node.config.audioPlayback || node.config.audioPlayback === 'overlap' ? 'selected' : ''}>Play together</option>
@@ -6711,7 +6758,7 @@ class EventFlowEditor {
                             <input class="property-input" id="prop-audioCooldown" type="number" min="0" max="3600" step="1" value="${Math.max(0, Number(node.config.audioCooldown) || 0)}">
                             <p class="property-help">The queue holds up to 30 waiting clips, each up to two minutes. For point rewards, put a Rate Limiter before Spend Points; skipping a sound does not refund a separate charge.</p>
                         </details>
-                        <div class="property-help">Live sound plays through your Flow Actions browser source. Use sound in only one overlay for the same event to avoid doubling it. <a href="event-flow-guide.html" target="_blank" rel="noopener">Setup guide</a></div>`;
+                        <div class="property-help">Play live audio through the Flow Actions browser source. Mute the same event in other overlays to avoid hearing it twice. <a href="event-flow-guide.html" target="_blank" rel="noopener">Setup guide</a></div>`;
 				break;
 
 			default:
@@ -6968,6 +7015,11 @@ class EventFlowEditor {
                 input.addEventListener('change', (e) => { // Ensure changes are captured
                     if (e.target.type === 'checkbox') nodeData.config[propId] = e.target.checked;
                     else nodeData.config[propId] = e.target.value;
+                    if (propId === 'audioEntrance') {
+                        document.getElementById('entrance-memory').hidden = !e.target.checked;
+                        this.renderFlow();
+                    }
+
                      if (propId === 'includeMessage' && document.getElementById('webhook-body-group')) {
                         document.getElementById('webhook-body-group').style.display = e.target.checked ? 'none' : 'block';
                     }
@@ -7639,7 +7691,7 @@ class EventFlowEditor {
             properties.prepend(host);
             const input = document.getElementById('prop-audioUrl');
             window.SSNSoundLibrary.attach({
-                container: host, input, id: 'eventflow-audio', label: 'Play this sound — Flow Actions overlay',
+                container: host, input, id: 'eventflow-audio', label: 'Sound clip',
                 getValue: () => nodeData.config.sourceType === 'local' ? '' : (nodeData.config.audioUrl || ''),
                 getSelectedLabel: () => nodeData.config.sourceType === 'local' ? '' : (nodeData.config.uploadedMediaName || ''),
                 getVolume: () => nodeData.config.volume === undefined ? 0.35 : nodeData.config.volume,
@@ -7674,7 +7726,9 @@ class EventFlowEditor {
             });
             const help = document.createElement('p');
             help.className = 'property-help';
-            help.textContent = (nodeData.config.audioChoices && nodeData.config.audioChoices.length > 1 ? 'Random set: ' + nodeData.config.audioChoices.length + ' sounds. Choose a single sound to replace the set. ' : '') + 'Listen plays locally. This action plays in the Flow Actions OBS browser source. If Multi-Alerts also handles this event, use sound in only one overlay to avoid doubling it. For a local file, use its Preview button below.';
+            help.textContent = nodeData.config.audioChoices?.length > 1
+                ? 'Random set (' + nodeData.config.audioChoices.length + '). Choosing one clip replaces the set.'
+                : 'Listen previews the clip on this device.';
             host.appendChild(help);
         }
         if (uploadAudioBtn) {
@@ -7813,7 +7867,11 @@ class EventFlowEditor {
             const titleEl = existingNodeEl.querySelector('.node-title');
             if (titleEl) titleEl.textContent = this.getNodeTitle(nodeData, true);
             const bodyEl = existingNodeEl.querySelector('.node-body');
-            if (bodyEl) bodyEl.textContent = this.getNodeDescription(nodeData);
+            if (bodyEl) {
+                const height = nodeData.actionType === 'playAudioClip' ? existingNodeEl.offsetHeight : 0;
+                bodyEl.textContent = this.getNodeDescription(nodeData);
+                if (height && height !== existingNodeEl.offsetHeight) this.redrawConnectionsForNode(nodeId);
+            }
         }
     }
 

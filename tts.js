@@ -134,7 +134,7 @@ TTS.browserKokoroStreamSerial = 0;
 TTS.browserKokoroSkipRequested = false;
 TTS.resolveCurrentAudioPlayback = null;
 TTS.volume = 1;
-TTS.pitch = 0;
+TTS.pitch = 1;
 TTS.rate = 1;
 TTS.voiceLatency = 4;
 
@@ -733,7 +733,22 @@ TTS.waitForGesture = function(button, start) {
     });
 };
 
+TTS.shiftLocalAudio = async function(blob) {
+    try {
+        if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+        return await window.SSNNeuralTTS.shiftBlob(blob, TTS.pitchShift);
+    } catch (error) {
+        console.warn("Could not shift speech pitch. Playing the original voice.", error);
+        return blob;
+    }
+};
+
 TTS.playAudioBlobAndWait = async function(audioBlob, localVoice) {
+    if (localVoice && TTS.pitchShift) {
+        const serial = TTS.premiumSerial;
+        audioBlob = await TTS.shiftLocalAudio(audioBlob);
+        if (serial !== TTS.premiumSerial) return false;
+    }
     if (!TTS.audio) {
         TTS.audio = document.createElement("audio");
         TTS.audio.onended = TTS.finishedAudio;
@@ -893,6 +908,7 @@ TTS.sendToNeuroSync = async function(input, options = {}) {
   const targetSampleRate = options.targetSampleRate || 88200;
   const onProgress = options.onProgress || (() => {});
   const isKokoroAudio = options.isKokoroAudio || false;
+  const pitchShift = TTS.pitchShift;
   
   try {
     // Step 1: Get audio data as ArrayBuffer
@@ -989,8 +1005,16 @@ TTS.sendToNeuroSync = async function(input, options = {}) {
       // Decode the audio
       const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
       
-      // Get raw audio data
-      const rawData = audioBuffer.getChannelData(0);
+      // NeuroSync bypasses the local player. Shift once, before converting to the API rate.
+      let rawData = audioBuffer.getChannelData(0);
+      if (pitchShift) {
+        try {
+          if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+          rawData = window.SSNNeuralTTS.shiftPitch(rawData, audioBuffer.sampleRate, pitchShift);
+        } catch (error) {
+          console.warn("Could not shift NeuroSync pitch. Using the original voice.", error);
+        }
+      }
       
       // Resample if needed
       const resampledData = 
@@ -1130,10 +1154,7 @@ TTS.configure = function(urlParams) {
         if (volumeSlider) volumeSlider.value = TTS.volume * 100;
     }
 
-    // Pitch
-    if (urlParams.has("pitch")) {
-        TTS.pitch = TTS.parseFloatParam(urlParams, "pitch", 1);
-    }
+    TTS.pitch = TTS.parseFloatParam(urlParams, "pitch", 1);
 
     // Rate
     if (urlParams.has("rate")) {
@@ -1543,7 +1564,15 @@ TTS.configure = function(urlParams) {
     TTS.hostGrouping = false;
     TTS.speechDiagnostics = workerVoice && enabled('ttsdiagnostics');
     TTS.showSpeechStats(TTS.speechDiagnostics);
-    TTS.catchUp = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) && enabled("ttscatchup");
+    const localPlayback = workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local);
+    TTS.catchUp = localPlayback && enabled("ttscatchup");
+    const shift = Number(urlParams.get("ttspitch"));
+    const semitones = Number.isFinite(shift) ? Math.max(-12, Math.min(12, Math.round(shift))) : 0;
+    // Explicit native adjustments in existing links take precedence over playback effects.
+    const nativePitch = (local === "edge" && TTS.edgeSettings.pitch !== 0) ||
+        (local === "espeak" && TTS.espeakSettings.pitch !== 50);
+    TTS.pitchShift = localPlayback && !nativePitch ? semitones : 0;
+    TTS.speechifySettings.pitchShift = local === "speechify" ? semitones : 0;
     TTS.pronunciations = TTS.parsePronunciations(urlParams.get("ttspronounce"));
     TTS.lowLatency = workerVoice && enabled("ttslowlatency");
     // Never put a prompt on a live overlay. Only open it on an explicit local setup visit.
@@ -1570,7 +1599,7 @@ TTS.configure = function(urlParams) {
         }).catch(error => console.error('[Supertonic]', error));
     }
     const limit = Number(urlParams.get("ttschatlimit"));
-    TTS.chatLimit = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) &&
+    TTS.chatLimit = localPlayback &&
         [3, 10, 25].includes(limit) ? limit : 0;
     if (TTS.lowLatency && TTS.speech && !TTS.disableTTS && !TTS.neuroSyncEnabled) {
         TTS.preloadSpeech(local);
@@ -2200,27 +2229,32 @@ TTS.skipCurrent = function() {
     }
 };
 
+// Stop current and queued speech without changing whether new messages are read.
+TTS.stopPlayback = function() {
+    TTS.pauseSerial++;
+    TTS.premiumSerial++; // Discard speech still being generated or downloaded.
+    TTS.premiumQueueTTS = [];
+    if (TTS.browserKokoroStreamActive) TTS.browserKokoroSkipRequested = true;
+    TTS.clearQueue();
+    if (typeof TTS.resolveCurrentAudioPlayback === "function") {
+        TTS.resolveCurrentAudioPlayback(false);
+    }
+    if (TTS.audio) {
+        TTS.audio.pause();
+        TTS.audio.removeAttribute("src");
+        TTS.audio.load();
+    }
+    TTS.revokeCurrentObjectUrl();
+    TTS.premiumQueueActive = false;
+};
+
 // The dock's command-mode pause is independent of automatic reading and resets on reload.
 TTS.togglePause = function() {
     var button = document.getElementById("tts_pause");
     if (!button || !TTS.ttscommand) return;
     TTS.paused = !TTS.paused;
     if (TTS.paused) {
-        TTS.pauseSerial++;
-        TTS.premiumSerial++; // Discard speech still being generated or downloaded.
-        TTS.premiumQueueTTS = [];
-        if (TTS.browserKokoroStreamActive) TTS.browserKokoroSkipRequested = true;
-        TTS.clearQueue();
-        if (typeof TTS.resolveCurrentAudioPlayback === "function") {
-            TTS.resolveCurrentAudioPlayback(false);
-        }
-        if (TTS.audio) {
-            TTS.audio.pause();
-            TTS.audio.removeAttribute("src");
-            TTS.audio.load();
-        }
-        TTS.revokeCurrentObjectUrl();
-        TTS.premiumQueueActive = false;
+        TTS.stopPlayback();
         TTS.updateButtonState(TTS.speech ? 'on' : 'off');
     }
     button.dataset.state = TTS.paused ? "1" : "0";
@@ -2288,7 +2322,7 @@ TTS.toggle = function() {
  * @param {Object} data - Message data with properties like id, chatname, hasDonation, etc.
  * @param {boolean} allow - Whether to allow speech even if speech is disabled
  */
-TTS.speechMeta = function(data, allow = false) {
+TTS.speechMeta = function(data, allow = false, giftClipFinished) {
     //console.log("TTS.speechMeta called with data:", data, "Allow:", allow);
     if (TTS.paused) return;
     
@@ -2445,10 +2479,14 @@ TTS.speechMeta = function(data, allow = false) {
         var pending = { count: giftSpeechCount, timer: null };
         // Explicitly ongoing streaks wait for completion; legacy payloads use the quiet timer.
         if (!(meta.streakable === true && meta.repeatEnd === false)) {
-            pending.timer = setTimeout(function() {
+            var finishGift = function(ready) {
                 if (TTS.pendingTikTokGiftSpeech.get(giftSpeechKey) !== pending) return;
                 TTS.pendingTikTokGiftSpeech.delete(giftSpeechKey);
-                TTS.speechMeta(settledData, allow);
+                if (ready) TTS.speechMeta(settledData, allow);
+            };
+            pending.timer = setTimeout(function() {
+                if (giftClipFinished) giftClipFinished.then(finishGift);
+                else finishGift(true);
             }, quietMs);
         } else {
             // Abandon interrupted streaks without announcing a partial total.
@@ -2830,6 +2868,7 @@ TTS.neuralSpeech = async function(text, provider, options) {
         }
         let started = performance.now();
         var result = await TTS.neuralClient.speak(TTS.neuralRequest(text, provider, options), {
+            pitchShift: TTS.pitchShift,
             audioContext: TTS.isSafari() && TTS.audioContext?.state === 'running' ? TTS.audioContext : null,
             onPart: TTS.speechStats ? result => TTS.updateSpeechStats(result) : null,
             onReady: function() { if (serial === TTS.premiumSerial) TTS.prepareQueuedSpeech(); },
@@ -3075,7 +3114,7 @@ TTS.speakSystemFallback = function(text, options, voice) {
     return TTS.espeakTTS(text, {
         ...TTS.normalizeSpeakOptions(options), voice,
         espeakSpeed: Math.max(80, Math.min(450, 140 * (Number(TTS.rate) || 1))),
-        espeakPitch: Math.max(0, Math.min(99, 50 * (Number(TTS.pitch) || 1)))
+        espeakPitch: Math.max(0, Math.min(99, 50 * TTS.pitch))
     });
 };
 
@@ -3175,6 +3214,11 @@ TTS.buildGeminiTtsText = function(tts) {
     return style + "\n\n" + tts;
 };
 
+TTS.escapeSSML = function(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+};
+
 /**
  * Google Cloud TTS implementation
  * @param {string} tts - Text to speak
@@ -3209,9 +3253,14 @@ TTS.googleTTS = function(tts, options) {
             }
         };
 
-        // Chirp 3: HD supports pace from 0.25x to 2x, but not the pitch parameter.
+        // Synchronous Chirp 3 HD takes pitch through SSML instead of audioConfig.
         if (/-Chirp3-HD-/i.test(voiceName || "")) {
             data.audioConfig.speakingRate = Math.max(0.25, Math.min(2, Number(TTS.googleSettings.rate) || 1));
+            const pitch = TTS.googleSettings.pitch;
+            if (Number.isFinite(pitch) && pitch) {
+                const signed = (pitch > 0 ? '+' : '') + pitch;
+                data.input = { ssml: '<speak><prosody pitch="' + signed + 'st">' + TTS.escapeSSML(tts) + '</prosody></speak>' };
+            }
         } else {
             data.audioConfig.speakingRate = TTS.googleSettings.rate;
             data.audioConfig.pitch = TTS.googleSettings.pitch;
@@ -3398,9 +3447,10 @@ TTS.SpeechifyTTS = function(tts, options) {
         // Speechify uses SSML percentage adjustments, not a top-level speed field.
         const speed = Math.max(0.5, Math.min(3, parseFloat(TTS.speechifySettings.speed) || 1));
         const rate = Math.round((speed - 1) * 100);
-        const escapedText = String(tts).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%">' + escapedText + '</prosody></speak>';
+        const escapedText = TTS.escapeSSML(tts);
+        const percent = Math.round((Math.pow(2, (TTS.speechifySettings.pitchShift || 0) / 12) - 1) * 100);
+        const pitch = percent ? ' pitch="' + (percent > 0 ? '+' : '') + percent + '%"' : '';
+        const input = '<speak><prosody rate="' + (rate >= 0 ? '+' : '') + rate + '%"' + pitch + '>' + escapedText + '</prosody></speak>';
         let model = TTS.speechifySettings.model;
         const data = {
             input: input,
@@ -3728,6 +3778,10 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
 			TTS.audio = document.createElement("audio");
 			TTS.audio.onended = TTS.finishedAudio;
 		}
+        if (TTS.pitchShift) {
+            audioBlob = await TTS.shiftLocalAudio(audioBlob);
+            if (premiumSerial !== TTS.premiumSerial) return;
+        }
         const audioUrl = URL.createObjectURL(audioBlob);
         TTS.setAudioSource(audioUrl, true);
         
@@ -4017,6 +4071,10 @@ TTS.espeakTTS = async function(text, options) {
         if (!TTS.audio) {
             TTS.audio = document.createElement("audio");
             TTS.audio.onended = TTS.finishedAudio;
+        }
+        if (TTS.pitchShift) {
+            audioBlob = await TTS.shiftLocalAudio(audioBlob);
+            if (premiumSerial !== TTS.premiumSerial) return;
         }
         TTS.setAudioSource(URL.createObjectURL(audioBlob), true);
         TTS.applyVolume(TTS.audio);
@@ -4441,7 +4499,7 @@ TTS.kittenTTS = async function(text, options) {
         const voice = TTS.getVoiceOverride(options) || TTS.kittenSettings.voice;
         const speed = TTS.kittenSettings.speed || 1.0;
         const key = TTS.phraseKey('kitten', text, [voice, speed, TTS.kittenSettings]);
-        const audioBlob = TTS.recallAudio(key) || await TTS.kittenInstance.generateSpeech(text, voice, speed);
+        let audioBlob = TTS.recallAudio(key) || await TTS.kittenInstance.generateSpeech(text, voice, speed);
         TTS.rememberAudio(key, audioBlob);
 
         if (premiumSerial !== TTS.premiumSerial) {
@@ -4461,6 +4519,11 @@ TTS.kittenTTS = async function(text, options) {
             return;
         }
         
+        if (TTS.pitchShift) {
+            TTS.localPlaybackSerial = premiumSerial;
+            audioBlob = await TTS.shiftLocalAudio(audioBlob);
+            if (premiumSerial !== TTS.premiumSerial) return;
+        }
         const audioUrl = URL.createObjectURL(audioBlob);
         
         if (!TTS.audio) {
@@ -4643,7 +4706,7 @@ TTS.openAITTS = async function(text, options) {
             speed: TTS.openAISettings.speed
         };
 
-        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url)) {
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?(?:[?#].*)?$/i.test(url)) {
             const controller = new AbortController();
             TTS.openAIRequest = controller;
             try {

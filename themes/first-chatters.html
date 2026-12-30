@@ -560,6 +560,12 @@ body {
         return false;
     }
 
+    function getNativeMessageId(data) {
+        const meta = data.meta || {};
+        return [meta.messageId, meta.message_id, data.messageId, data.message_id, data.nativeMessageId, data.native_message_id]
+            .find(function (id) { return id !== undefined && id !== null && id !== ""; });
+    }
+
     function getPayloadMessageId(data) {
         var keys = ['mid', 'id', 'messageId', 'message_id'];
         for (var i = 0; i < keys.length; i++) {
@@ -776,12 +782,27 @@ body {
         if ("delete" in data) {
             var d = data.delete;
             if (d && typeof d === "object") {
-                if (d.id !== undefined && d.id !== null && d.id !== "") {
-                    var idString = String(d.id);
-                    removeMatching(function (item) { return getPayloadMessageId(item) === idString; });
-                } else if (d.chatname) {
-                    removeMatching(sameUser(d.chatname, d.type));
-                }
+                var nativeId = getNativeMessageId(d);
+                var internalId = getPayloadMessageId(d);
+                var userMatches = d.chatname && sameUser(d.chatname, d.type);
+                var room = d.type === "kick" && d.userid && d.meta && d.meta.chatroomId;
+                removeMatching(function (item) {
+                    if (d.type && item.type !== d.type) {
+                        // Keep the existing YouTube/Shorts name match for user removals.
+                        return nativeId === undefined && !internalId && !d.userid && userMatches && userMatches(item);
+                    }
+                    if (room && (!item.meta || String(item.meta.chatroomId) !== String(room))) return false;
+                    if (nativeId !== undefined) {
+                        var itemId = getNativeMessageId(item);
+                        return itemId !== undefined && String(itemId) === String(nativeId);
+                    }
+                    if (internalId !== "") return getPayloadMessageId(item) === internalId;
+                    if (d.userid !== undefined && d.userid !== null && d.userid !== "") {
+                        if (item.userid !== undefined && item.userid !== null && item.userid !== "") return String(item.userid) === String(d.userid);
+                        if (!userMatches) return false;
+                    }
+                    return userMatches ? userMatches(item) : !!d.type;
+                });
             }
             return true;
         }

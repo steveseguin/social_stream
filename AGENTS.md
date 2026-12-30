@@ -10,6 +10,8 @@ For feature, setup and support questions, start with [llms.txt](llms.txt). Follo
 
 When a source, overlay preset, game, theme or popup control is added or renamed, update its row in the corresponding [platform](docs/agents/13-reference/source-catalog.md), [visual](docs/agents/13-reference/visual-catalog.md) or [popup](docs/agents/13-reference/popup-control-catalog.md) catalog.
 
+For OpenAI GPT Live work, compare Co-host with [hello-live](https://github.com/juberti-oai/hello-live) and the current [Live API guide](https://developers.openai.com/api/docs/guides/live-conversations).
+
 ## Product name
 
 Use "Social Stream Ninja (SSN)" on first mention in guides and listings, then "SSN". Use "Social Stream Ninja" in standalone titles and labels. Always include "Ninja" when writing out the name. Say "Social Stream Ninja dot com" in spoken promotions. Use https://socialstream.ninja/ for links and overlays. Preserve existing URLs, filenames and technical identifiers.

@@ -100,6 +100,18 @@
         var done = pending[String(data.callback.get)];
         if (done) done(data.callback.result);
     }
+    // The soundboard uses the same private Viewer Triggers client. Only connect when its settings open.
+    if (window.SSNSoundboard && window.SSNSoundboard.setupCommands) {
+        window.SSNSoundboard.setupCommands(session, call, function (notify) {
+            if (packaged) { notify(true); return; }
+            if (!session) { notify(false); return; }
+            connection = window.SSNOperatorConnection(params, session, receive, function (ready) {
+                connected = !!ready;
+                notify(connected);
+            });
+        });
+        return;
+    }
     function showHostStatus(answered) {
         $('mode').textContent = answered ? t('captions-connected', 'Connected') : connected ? t('vt-waiting', 'Waiting for SSN') : t('captions-offline', 'Not connected');
         $('mode').className = answered ? '' : 'off';
@@ -1146,7 +1158,12 @@
         paintPreviews();
     }
     function soundTitle(sound) {
+        if (sound.category === 'Voice + effects') return sound.name + ' · ' + sound.group;
         return sound.name + (sound.language ? ' · ' + sound.language : '') + (sound.style ? ' · ' + sound.style : '');
+    }
+    function commandSound(sound) {
+        var name = sound.language && sound.group !== 'Speech' ? soundTitle(sound) : sound.name;
+        return { url: sound.url, name: name };
     }
     function openLibrary(target) {
         stopListening();
@@ -1196,7 +1213,7 @@
                         control = el('button', { type: 'button', text: 'Use', onclick: function () {
                             stopListening();
                             $('library').close();
-                            saveCommand(g, library.command, { sound: { url: sound.url, name: sound.name }, label: library.command.label || sound.name });
+                            saveCommand(g, library.command, { sound: commandSound(sound), label: library.command.label || sound.name });
                         } });
                     } else {
                         control = el('input', { type: 'checkbox', checked: !!library.picked[sound.id], id: 'snd-' + sound.id });
@@ -1208,7 +1225,7 @@
                     }
                     details.appendChild(el('div', { class: 'sound' }, [
                         library.command ? null : control,
-                        el('label', { for: 'snd-' + sound.id }, [el('span', { text: soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(sound.duration < 0.1 ? 2 : 1) + ' s' })]),
+                        el('label', { for: 'snd-' + sound.id }, [el('span', { text: sound.language && groupName !== 'Speech' ? sound.name : soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(sound.duration < 0.1 ? 2 : 1) + ' s' })]),
                         soundButton(sound.url, g ? g.volume / 100 : 0.5, soundTitle(sound)),
                         library.command ? control : null
                     ]));
@@ -1232,7 +1249,7 @@
         var selection = library, id = selection.group, used = {};
         var list = catalog.filter(function (sound) { return library.picked[sound.id]; }).map(function (sound) {
             var name = core.nameFromTitle(sound.name) || core.nameFromTitle(sound.id), count = (used[name] = (used[name] || 0) + 1);
-            return { name: count > 1 ? name.slice(0, 38) + count : name, label: sound.name, sound: { url: sound.url, name: sound.name } };
+            return { name: count > 1 ? name.slice(0, 38) + count : name, label: sound.name, sound: commandSound(sound) };
         });
         $('libraryAdd').disabled = true;
         selection.saving = true;

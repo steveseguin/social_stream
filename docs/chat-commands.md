@@ -96,6 +96,22 @@ These are set on the group and apply to every command in it.
 
 You never pay or wait for your own commands. Mods skip the waits.
 
+## Soundboard
+
+Search for **Soundboard** in Social Stream Ninja (SSN) or open **Global settings and tools > Commands > Soundboard**. Click a button to play it and click again to stop. Hotkeys work while **My buttons** has focus. **Esc** stops board playback.
+
+- **Add sound** picks a library clip. Use the three dots on a button to rename it, move it, set a hotkey, adjust volume or loop it.
+- **Audio editor** opens a button, an audio file or a microphone recording. Drag across the waveform or enter start and end times. Preview the selection, then add it as a new button or download a WAV.
+- **Copy dock link** gives you a private URL for **Docks > Custom Browser Docks** in OBS. Capture the board's device audio in OBS. Use **Board settings > Export board** and **Import board** to move your buttons and recordings between browsers or into the dock.
+
+### Share a viewer soundboard
+
+1. Add **Flow Actions** as an OBS Browser Source. Open **Viewer settings** on your soundboard.
+2. Choose a library sound, enter a command and click **Enable in chat**. Set a price if the Points System is on. Change limits or disable commands in **Manage viewer triggers**.
+3. Select the commands to include, click **Copy viewer link** and share it with your audience. Viewers can preview sounds for free and paste a command into the stream chat. SSN checks the viewer's permissions, points and cooldowns there.
+
+The link lists the sounds and prices you selected. Share a fresh link after changes. Local recordings, edited clips and private dock settings stay off the viewer page.
+
 ## While you are live
 
 - **Pause all** stops new commands and cancels chat posts still waiting in line. Viewers get their reserved points back for canceled posts.

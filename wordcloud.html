@@ -249,15 +249,14 @@
 				return baseSize + sizeIncrease;
 			};
 
-			// Update collision detection for existing nodes
+			// Keep the positions of surviving words and the counts of displaced words.
+			const ranked = new Map(wordEntries);
+			nodes = nodes.filter(node => ranked.has(node.text));
 			nodes.forEach(node => {
-				const entry = wordEntries.find(([text]) => text === node.text);
-				if (entry) {
-					node.size = fontSize(entry[1]);
-					node.frequency = entry[1];
-					node.width = getTextWidth(node.text, node.size);
-					node.height = node.size;
-				}
+				node.frequency = ranked.get(node.text);
+				node.size = fontSize(node.frequency);
+				node.width = getTextWidth(node.text, node.size);
+				node.height = node.size;
 			});
 
 			// Create new nodes with proper dimensions

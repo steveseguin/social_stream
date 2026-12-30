@@ -652,7 +652,8 @@
                         </tbody>
                     </table>
                 </div>
-                    <p class="field-highlights">Membership blocks also set <code>membership</code> for moderator/member chat, while <code>subtitle</code> carries either month counts or tier names. <code>sourceName</code>/<code>sourceImg</code> populate once <code>getChannelInfo</code> succeeds. Standard DOM chat now includes <code>meta.messageId</code> when YouTube exposes a native live-chat message ID, which the dock uses for delete sync.</p>
+                    <p class="field-highlights">Standard capture includes the sender's YouTube channel ID in <code>userid</code> when available. Messages YouTube marks as coming from the channel owner include <code>meta.isOwner: true</code>. The dock uses the native message ID in <code>meta.messageId</code> to sync deletions.</p>
+                    <p class="field-highlights">Membership blocks also set <code>membership</code> for moderator/member chat, while <code>subtitle</code> carries either month counts or tier names. <code>sourceName</code>/<code>sourceImg</code> populate once <code>getChannelInfo</code> succeeds.</p>
                 </article>
 
                 <article class="platform-card" id="youtube-ws">
@@ -928,7 +929,7 @@
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
                                 <td><code>channel.subscription.message</code> or USERNOTICE <code>msg-id=resub</code>.</td>
-                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub includes streak and cumulative months in <code>meta</code>.</td>
+                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub and Lite report total months in <code>meta.cumulativeMonths</code> when available. EventSub also includes the streak.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>
@@ -943,7 +944,7 @@
                             <tr>
                                 <td><code>raid</code></td>
                                 <td>EventSub <code>channel.raid</code> or USERNOTICE <code>msg-id=raid</code>.</td>
-                                <td>WebSocket IRC reports the numeric raid size in <code>meta.viewers</code> when Twitch supplies it. EventSub also includes <code>meta.fromId</code> and <code>meta.fromLogin</code>. Cloud Lightweight's opt-in IRC raid alerts preserve the sender fields and native notice ID.</td>
+                                <td>WebSocket IRC and Lite report the numeric raid size in <code>meta.viewers</code> when Twitch supplies it. EventSub also includes <code>meta.fromId</code> and <code>meta.fromLogin</code>. Cloud Lightweight's opt-in IRC raid alerts preserve the sender fields and native notice ID.</td>
                             </tr>
 							<tr>
 								<td><code>watch_streak</code></td>

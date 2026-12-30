@@ -903,9 +903,9 @@ window.createOverlayCustomizer = function (gallery) {
   open.addEventListener('click', function (event) {
     if (ready(event)) status.textContent = 'The live overlay stays empty until a message or event arrives.';
   });
-  var gameplay = get('gameplay');
+  var gameplay = get('gameplay'), clickThrough = get('click-through');
   gameplay.onclick = function (event) {
-    if (chat && ready(event)) ChatOverlayEditor.openGameplay(gallery.overlayURL(card));
+    if (chat && ready(event)) ChatOverlayEditor.openGameplay(gallery.overlayURL(card), clickThrough && clickThrough.checked);
   };
   copy.addEventListener('click', function (event) {
     if (!ready(event)) return;
@@ -960,6 +960,7 @@ window.createOverlayCustomizer = function (gallery) {
       zoom.hidden = !chat;
       gameplay.hidden = !chat || typeof window.ssappGallerySession !== 'function' ||
         (typeof window.ssappApplyChatPreset !== 'function' && !new URLSearchParams(location.hash.slice(1)).has('gamechat'));
+      if (ChatOverlayEditor.syncClickThrough) ChatOverlayEditor.syncClickThrough(clickThrough, gameplay.hidden ? '' : item.dataset.path);
       homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
       vertical = item.dataset.path.split('?')[0] === 'themes/vertical-chat.html';
       stack = item.dataset.customize === 'stack';

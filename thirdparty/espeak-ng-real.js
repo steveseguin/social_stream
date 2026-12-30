@@ -146,7 +146,7 @@
           const options = {
             voice: settings.voice || 'en',
             rate: settings.speed || 175,
-            pitch: settings.pitch || 50,
+            pitch: settings.pitch == null ? 50 : settings.pitch,
             volume: settings.amplitude ? settings.amplitude / 100 : 1.0
           };
           

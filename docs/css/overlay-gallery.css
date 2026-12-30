@@ -163,8 +163,9 @@ html.gallery-site { scroll-padding-top: var(--gallery-inset, 110px); }
 #gallery-edit details { border-top: 1px solid var(--line); }
 #gallery-edit summary { font-size: 14px; font-weight: 650; cursor: pointer; padding: 12px 0; }
 .edit-group { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 0 0 16px; }
-.edit-group .edit-toggle, .edit-group .edit-color, #gallery-tools label { flex-direction: row; align-items: center; cursor: pointer; }
-.edit-group .edit-toggle input { order: -1; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent); }
+#gallery-export .edit-toggle { min-height: 36px; }
+#gallery-export .edit-toggle, .edit-group .edit-toggle, .edit-group .edit-color, #gallery-tools label { flex-direction: row; align-items: center; cursor: pointer; }
+#gallery-export .edit-toggle input, .edit-group .edit-toggle input { order: -1; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent); }
 .edit-group .edit-color input { padding: 2px; width: 44px; height: 30px; }
 .edit-swatch { display: flex; align-items: center; gap: 4px; }
 .edit-swatch label { overflow-wrap: anywhere; }
