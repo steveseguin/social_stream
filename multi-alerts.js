@@ -2183,7 +2183,7 @@ function readSettings() {
     showTime: Math.max(1800, parseNumberParam('showtime', 8000)),
     cooldown: Math.max(0, parseNumberParam('cooldown', 900)),
     queueEnabled,
-    maxQueue: Math.max(1, Math.min(100, parseNumberParam('maxqueue', 20))),
+    maxQueue: Math.max(1, Math.min(100, parseNumberParam('maxqueue', spokenTips ? 100 : 20))),
     minShowTime: Math.max(1500, parseNumberParam('minshowtime', 3000)),
     minDonationValue: getMinimumDonationValue(),
     beep: urlParams.has('beep'),
@@ -3493,7 +3493,7 @@ function chooseAlertSound(value) {
 }
 
 // Keep animation tied to playback start. Only the narration waits for the clip.
-function waitForAlertAudio(audio) {
+function waitForAlertAudio(audio, duration = audio.duration) {
   return new Promise(resolve => {
     if (audio.ended || audio.paused) { resolve(); return; }
     function finish() {
@@ -3503,7 +3503,7 @@ function waitForAlertAudio(audio) {
       state.finishSound = null;
       resolve();
     }
-    const timeout = setTimeout(finish, Number.isFinite(audio.duration) ? audio.duration * 1000 + 3000 : 30000);
+    const timeout = setTimeout(finish, Number.isFinite(duration) ? duration * 1000 + 3000 : 30000);
     state.finishSound = finish;
     audio.addEventListener('ended', finish);
     audio.addEventListener('error', finish);
@@ -3603,9 +3603,13 @@ async function playAlertSound(model) {
     oscillator.onended = () => {
       clearActiveGeneratedSound(oscillator, gain);
     };
+    const chimeDuration = 0.32;
     oscillator.start(now);
-    oscillator.stop(now + 0.32);
+    oscillator.stop(now + chimeDuration);
     state.lastAudioTime = Date.now();
+    if (spokenTips && settings.waitForSound) {
+      return { finished: waitForAlertAudio(oscillator, chimeDuration) };
+    }
   } catch (error) {
     log('beep generation failed', error);
     clearActiveGeneratedSound();

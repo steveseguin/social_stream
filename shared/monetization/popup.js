@@ -325,7 +325,7 @@
         var params = new URLSearchParams('spokentips&sources=ninjabacker&speech&simpletts2&beep&waitforsound&queue&showtime=12000&minshowtime=12000&hideavatar&hideamount');
         // Copy only presentation settings. Keep the live session, filters and other integrations out of Preview.
         appendMissingGeneratedParams(params, alerts, ['ln', 'donostyle', 'donoaccent', 'donosound', 'custombeep', 'beepvolume',
-            'alignright', 'accent', 'cardbg', 'textcolor', 'fontfamily', 'flat', 'radius', 'scale', 'compact', 'animation', 'align', 'valign']);
+            'alignright', 'accent', 'cardbg', 'textcolor', 'fontfamily', 'flat', 'radius', 'scale', 'compact', 'animation', 'staticart', 'align', 'valign']);
         var provider = by('spoken-provider').value, voice = by('spoken-voice').value;
         params.set('ttsprovider', provider);
         if (provider === 'system') {
