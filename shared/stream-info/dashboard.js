@@ -455,21 +455,61 @@
 		render();
 	}
 	narrow.addListener(layout);
-	let linkRequestId = 0;
+	const manualCopyFeedback = "Copy the private link above (Ctrl+C / Cmd+C), then use OBS Docks > Custom Browser Docks.";
+	const manualLinkTimeoutMs = 60000;
+	let linkRequestId = 0, manualLinkTimer;
 	function clearManualLink() {
 		linkRequestId++;
+		clearTimeout(manualLinkTimer);
+		manualLinkTimer = undefined;
 		const wrap = el("#si-manual-copy");
 		const input = el("#si-manual-link");
 		if (input) input.value = "";
 		if (wrap) wrap.hidden = true;
+		// Clear feedback if it's the manual copy feedback - defensive approach
+		if (feedback === manualCopyFeedback) {
+			feedback = "";
+			return true;
+		}
+		return false;
+	}
+	function showManualLink(link) {
+		clearTimeout(manualLinkTimer);
+		const wrap = el("#si-manual-copy");
+		const input = el("#si-manual-link");
+		if (input) input.value = link;
+		if (wrap) wrap.hidden = false;
+		if (input) {
+			try { input.focus(); } catch (_) {}
+			try { input.select(); } catch (_) {}
+		}
+		manualLinkTimer = setTimeout(() => {
+			if (clearManualLink()) render();
+		}, manualLinkTimeoutMs);
 	}
 	el("#si-obs").hidden = dock;
 	el("#si-obs").onclick = () => {
 		const panel = el("#si-dock-setup");
 		panel.hidden = !panel.hidden;
-		if (panel.hidden) clearManualLink();
+		if (panel.hidden && clearManualLink()) render();
 		el("#si-obs").setAttribute("aria-expanded", String(!panel.hidden));
 	};
+	const manualHide = el("#si-manual-hide");
+	if (manualHide) manualHide.onclick = () => {
+		if (clearManualLink()) render();
+		try { el("#copy")?.focus({ preventScroll: true }); } catch (_) {}
+	};
+	const manualInput = el("#si-manual-link");
+	if (manualInput) {
+		manualInput.onfocus = () => {
+			try { manualInput.select(); } catch (_) {}
+		};
+		manualInput.onclick = () => {
+			if (manualInput.selectionStart === manualInput.selectionEnd) {
+				try { manualInput.select(); } catch (_) {}
+			}
+		};
+	}
 	async function copyText(text) {
 		try {
 			if (navigator.clipboard?.writeText) {
@@ -477,16 +517,41 @@
 				return true;
 			}
 		} catch (_) {}
+		// Prefer a copy event listener (same pattern as linkPrivacy.js) to avoid DOM/focus churn.
+		let wrote = false;
+		function write(event) {
+			if (!event.clipboardData) return;
+			event.clipboardData.setData("text/plain", text);
+			event.preventDefault();
+			wrote = true;
+		}
+		document.addEventListener("copy", write);
+		try {
+			if (document.execCommand("copy") && wrote) return true;
+		} catch (_) {}
+		finally { document.removeEventListener("copy", write); }
 		const previousFocus = document.activeElement;
 		let field = null;
 		try {
 			field = document.createElement("textarea");
 			field.value = text;
 			field.setAttribute("readonly", "");
-			field.style.position = "fixed";
-			field.style.opacity = "0";
+			field.setAttribute("aria-hidden", "true");
+			field.tabIndex = -1;
+			field.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none";
 			document.body.append(field);
-			field.select();
+			// Ensure field is properly focused and selected before copying
+			try { 
+				field.focus({ preventScroll: true }); 
+				if (typeof field.select === "function") {
+					field.select();
+				}
+				if (typeof field.setSelectionRange === "function") {
+					field.setSelectionRange(0, text.length);
+				}
+			} catch (_) {
+				// If focus/selection fails, continue anyway
+			}
 			if (document.execCommand("copy")) return true;
 		} catch (_) {}
 		finally {
@@ -504,40 +569,41 @@
 			const base = params.has("beta") ? "https://beta.socialstream.ninja/" : "https://socialstream.ninja/";
 			const result = await send({ op: "link", base, params: params.toString() });
 			if (requestId !== linkRequestId || !active || document.hidden || el("#si-dock-setup").hidden) return;
-			if (!result.link) throw new Error(result.error);
+			if (!result || !result.link) throw new Error(result?.error || "Could not create OBS dock link.");
 			const copied = await copyText(result.link);
 			if (requestId !== linkRequestId || !active || document.hidden || el("#si-dock-setup").hidden) return;
 			if (copied) {
 				clearManualLink();
 				feedback = "Private link copied. In OBS, use Docks > Custom Browser Docks.";
 			} else {
-				const wrap = el("#si-manual-copy");
-				const input = el("#si-manual-link");
-				if (input) input.value = result.link;
-				if (wrap) wrap.hidden = false;
-				if (input) {
-					try { input.focus(); } catch (_) {}
-					try { input.select(); } catch (_) {}
-				}
-				feedback = "Copy the private link shown in OBS dock setup, then use OBS Docks > Custom Browser Docks.";
+				showManualLink(result.link);
+				feedback = manualCopyFeedback;
 			}
 		} catch (error) {
 			if (requestId !== linkRequestId) return;
 			clearManualLink();
-			feedback = error.message;
+			feedback = error?.message || "Could not create OBS dock link.";
 		}
 		render();
 	};
 	el("#reset").onclick = async () => {
 		if (!confirm("Disconnect all existing Stream Info docks?")) return;
-		clearManualLink();
-		const result = await send({ op: "reset" });
-		feedback = result.error || "Link reset. Copy a new link to reconnect.";
+		if (clearManualLink()) render();
+		const requestId = linkRequestId;
+		try {
+			const result = await send({ op: "reset" });
+			if (requestId !== linkRequestId) return;
+			feedback = result?.error || "Link reset. Copy a new link to reconnect.";
+		} catch (error) {
+			if (requestId !== linkRequestId) return;
+			feedback = error?.message || "Could not reset link.";
+		}
 		render();
 	};
 	document.addEventListener("visibilitychange", () => {
-		if (document.hidden) clearManualLink();
-		else refresh();
+		if (document.hidden) {
+			if (clearManualLink()) render();
+		} else refresh();
 	});
 	window.addEventListener("beforeunload", event => {
 		if (all().some(dirty)) { event.preventDefault(); event.returnValue = ""; }
@@ -559,11 +625,11 @@
 					port.postMessage({ request, id });
 				});
 				active = event.data.active;
-				if (!active) clearManualLink();
+				if (!active && clearManualLink()) render();
 			} else if (typeof event.data.streamInfoActive === "boolean") {
 				if (!active && event.data.streamInfoActive) profileKey = undefined;
 				active = event.data.streamInfoActive;
-				if (!active) clearManualLink();
+				if (!active && clearManualLink()) render();
 			} else return;
 			refresh();
 		});

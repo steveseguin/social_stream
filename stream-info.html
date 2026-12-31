@@ -27,12 +27,15 @@
           <button id="refresh" title="Reload current stream details"><svg aria-hidden="true"><use href="#si-refresh"/></svg>Refresh</button>
         </div>
         <div id="si-dock-setup" hidden>
-          <div><b>Keep this link private.</b> Anyone with it can edit your streams.</div>
+          <div id="si-dock-warning"><b>Keep this link private.</b> Anyone with it can edit your streams.</div>
           <div class="buttons"><button id="copy">Copy OBS dock link</button><button id="reset" class="subtle">Reset link</button></div>
-          <label class="field" id="si-manual-copy" for="si-manual-link" hidden>
-            <span>Private OBS dock link</span>
-            <input id="si-manual-link" type="text" readonly autocomplete="off" spellcheck="false">
-          </label>
+          <div class="field" id="si-manual-copy" hidden>
+            <div class="manual-copy-head">
+              <label for="si-manual-link">Private OBS dock link</label>
+              <button type="button" id="si-manual-hide" class="subtle">Hide</button>
+            </div>
+            <input id="si-manual-link" type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="si-dock-warning">
+          </div>
         </div>
         <div id="connectionText" role="status"></div>
         <div class="workspace">
