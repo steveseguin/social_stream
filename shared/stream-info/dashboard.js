@@ -31,7 +31,7 @@
 
 	// Kick can accept edits even when it doesn't return the current value.
 	function sharedValues(items, k) {
-		const comparable = items.filter(item => item.draft[k] || !unavailable(item, k));
+		const comparable = items.filter(item => item.draft[k] || item.kickUpdate?.fields[k] !== undefined || !unavailable(item, k));
 		return Array.from(new Set(comparable.map(item => value(item, k))));
 	}
 
@@ -151,7 +151,7 @@
 		item.online = true;
 		if (item.uncertain && !confirmed) return;
 		if (item.fields && item.savedAt !== row.savedAt) item.result = "";
-		Object.assign(item, row, { broadcasts: row.broadcasts, unavailable: row.unavailable });
+		Object.assign(item, row, { broadcasts: row.broadcasts, unavailable: row.unavailable, kickUpdate: row.kickUpdate });
 		for (const k of Object.keys(item.draft)) {
 			if (item.draft[k].value !== row.fields[k]) continue;
 			// A partial save may update the cache without confirming the edit.
@@ -180,8 +180,9 @@
 		get(".current").title = get(".current").textContent;
 		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
+		const result = !dirty(item) && item.kickUpdate ? item.kickUpdate.message : item.result;
 		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
-		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : changed ? " pending" : "");
+		summary.className = "details-line" + (problem ? " warn" : result ? " ok" : changed ? " pending" : "");
 		const broadcast = item.broadcasts?.find(b => b.id === item.video);
 		const state = get(".video-state");
 		if (item.video) {
@@ -194,7 +195,7 @@
 		const pending = !item.selected ? "Not included. Draft kept." : narrow.matches && !item.custom.size ? "" : "Editing " + changed.toLowerCase();
 		const game = unavailable(item, "category") ? (category ? "Last known: " + category : "Category unavailable") :
 			item.video || narrow.matches ? "" : category || "Connected";
-		summary.textContent = problem || item.result || (changed ? pending : missingDetails ? "" : game);
+		summary.textContent = problem || result || (changed ? pending : missingDetails ? "" : game);
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
 			input.closest(".field").hidden = !(k in item.fields);
@@ -288,7 +289,7 @@
 		version++;
 		feedback = "Saving...";
 		render();
-		let count = 0;
+		let count = 0, accepted = 0;
 		await Promise.all(batch.map(async item => {
 			const changes = {}, base = {};
 			for (const [k, draft] of Object.entries(item.draft)) { changes[k] = draft.value; base[k] = draft.base; }
@@ -300,12 +301,20 @@
 				if (!item.error && !item.uncertain) {
 					item.draft = {};
 					item.custom.clear();
-					item.result = "Saved";
-					count++;
+					if (item.kickUpdate) {
+						item.result = "";
+						accepted++;
+					} else {
+						item.result = "Saved";
+						count++;
+					}
 				}
 			} catch (_) { item.uncertain = true; }
 		}));
-		feedback = count + " saved" + (batch.length !== count ? ", " + (batch.length - count) + " to review" : "");
+		const review = batch.length - count - accepted;
+		feedback = accepted ? (count + accepted) + " accepted" : count + " saved";
+		if (accepted && batch.length === 1) feedback = "";
+		if (review) feedback += ", " + review + " to review";
 		working = false;
 		render();
 	}

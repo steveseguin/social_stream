@@ -34,7 +34,8 @@
 	}
 
 	function sync(tab, row, afterSave = false) {
-		return ask(tab, { op: "sync", id: row.id, savedAt: row.savedAt, fields: row.fields, unavailable: row.unavailable, afterSave });
+		return ask(tab, { op: "sync", id: row.id, savedAt: row.savedAt, fields: row.fields, unavailable: row.unavailable,
+			kickUpdate: row.kickUpdate, afterSave });
 	}
 
 	// The picker can be on a different video from the one renamed in a chat editor.

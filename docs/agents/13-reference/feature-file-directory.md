@@ -84,8 +84,9 @@ Combine layers existing browser sources. The widget importer handles compatible 
 
 Open **Stream Info** or **Multistream > Edit title & game** in SSApp. In the extension, find **Stream Info** under **Global settings and tools**. Select channels, edit the shared fields and click **Update**. Expand a channel to edit it separately. Only changed fields are sent.
 
-- In SSApp, use **Reopen editor** for a saved account or **Add account** to choose a platform or session. A chat login may still need permission to edit stream details.
+- SSApp restores active, signed-in Stream Info editors in the background on restart. If you closed one, use **Reopen editor**. Use **Add account** to choose a platform or session. A chat login may still need permission to edit stream details.
 - Twitch and Kick share title, game or category, and available tags. In a narrow dock, open **More details** for tags and the YouTube description.
+- When Kick shows **Update accepted**, SSN checks the change automatically. If verification is unavailable, check the Kick dashboard before submitting again.
 - Expand YouTube to choose a live or scheduled broadcast and its category. If there is no broadcast, create one in OBS or YouTube Studio, then click **Refresh**.
 - Joystick.TV uses the authorized bot for title and tags. VPZone uses the channel owner's title and category.
 - For OBS, copy the private link from **OBS dock** into **Docks > Custom Browser Docks**. Keep Social Stream Ninja running. In the extension, keep the signed-in editor tabs open. **Reset link** disconnects existing Stream Info docks.

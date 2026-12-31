@@ -130,7 +130,7 @@
 			field.dataset.current = value;
 		}
 
-		function loaded(owner, label, fields, video, broadcasts, unavailable) {
+		function loaded(owner, label, fields, video, broadcasts, unavailable, kickUpdate) {
 			// Joystick can read and edit /me/stream even when its separate owner
 			// lookup fails. Keep that baseline local until the lookup succeeds.
 			if (!owner && !(platform === "joystick" && fields)) {
@@ -152,9 +152,11 @@
 			const broadcast = broadcasts?.find(item => item.id === video);
 			if (broadcast) broadcast.title = fields.title;
 			const unchanged = current && id === current.id && JSON.stringify(fields) === JSON.stringify(current.fields) &&
-				JSON.stringify(unavailable) === JSON.stringify(current.unavailable);
+				JSON.stringify(unavailable) === JSON.stringify(current.unavailable) &&
+				JSON.stringify(kickUpdate) === JSON.stringify(current.kickUpdate);
 			const savedAt = unchanged ? current.savedAt : Date.now();
 			current = { id, savedAt, platform, label: String(label || owner), fields, video, broadcasts, unavailable, limit: limits[platform], only };
+			if (platform === "kick" && kickUpdate) current.kickUpdate = kickUpdate;
 			adapter.onLoaded?.(current);
 			return current;
 		}
@@ -249,6 +251,12 @@
 			return { row, needsAccess: !row && !!current, waiting: !row && only };
 		}
 
+		// On desktop shutdown remember only dedicated editors with a valid signed-in account.
+		if (only) window.SSNStreamEditor.activeOwner = () => {
+			const state = status();
+			return state.row?.id.split(":")[1] || state.noBroadcast?.owner || null;
+		};
+
 		async function run(request) {
 			if (request.op === "list") return status();
 			if (busy) return { error: "Another change is in progress." };
@@ -267,7 +275,7 @@
 					for (const k of Object.keys(fields)) {
 						if (typeof request.fields[k] === "string") fields[k] = request.fields[k];
 					}
-					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts, request.unavailable);
+					loaded(row.id.split(":")[1], row.label, fields, row.video, row.broadcasts, request.unavailable, request.kickUpdate);
 					current.savedAt = request.savedAt;
 					if (request.afterSave && adapter.afterSyncSave) adapter.afterSyncSave();
 					return { row: current };
