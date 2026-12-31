@@ -455,10 +455,19 @@
 		render();
 	}
 	narrow.addListener(layout);
+	let linkRequestId = 0;
+	function clearManualLink() {
+		linkRequestId++;
+		const wrap = el("#si-manual-copy");
+		const input = el("#si-manual-link");
+		if (input) input.value = "";
+		if (wrap) wrap.hidden = true;
+	}
 	el("#si-obs").hidden = dock;
 	el("#si-obs").onclick = () => {
 		const panel = el("#si-dock-setup");
 		panel.hidden = !panel.hidden;
+		if (panel.hidden) clearManualLink();
 		el("#si-obs").setAttribute("aria-expanded", String(!panel.hidden));
 	};
 	async function copyText(text) {
@@ -468,40 +477,68 @@
 				return true;
 			}
 		} catch (_) {}
+		const previousFocus = document.activeElement;
+		let field = null;
 		try {
-			const field = document.createElement("textarea");
+			field = document.createElement("textarea");
 			field.value = text;
 			field.setAttribute("readonly", "");
 			field.style.position = "fixed";
 			field.style.opacity = "0";
 			document.body.append(field);
 			field.select();
-			const successful = document.execCommand("copy");
-			field.remove();
-			if (successful) return true;
+			if (document.execCommand("copy")) return true;
 		} catch (_) {}
-		prompt("Copy this private OBS dock link:", text);
+		finally {
+			const hadFocus = field && document.activeElement === field;
+			if (field) field.remove();
+			if (hadFocus && previousFocus && previousFocus !== field && typeof previousFocus.focus === "function") {
+				try { previousFocus.focus({ preventScroll: true }); } catch (_) {}
+			}
+		}
 		return false;
 	}
 	el("#copy").onclick = async () => {
+		const requestId = ++linkRequestId;
 		try {
 			const base = params.has("beta") ? "https://beta.socialstream.ninja/" : "https://socialstream.ninja/";
 			const result = await send({ op: "link", base, params: params.toString() });
+			if (requestId !== linkRequestId || !active || document.hidden || el("#si-dock-setup").hidden) return;
 			if (!result.link) throw new Error(result.error);
 			const copied = await copyText(result.link);
-			feedback = copied
-				? "Private link copied. In OBS, use Docks > Custom Browser Docks."
-				: "Copy the private link from the prompt, then use OBS Docks > Custom Browser Docks.";
-		} catch (error) { feedback = error.message; }
+			if (requestId !== linkRequestId || !active || document.hidden || el("#si-dock-setup").hidden) return;
+			if (copied) {
+				clearManualLink();
+				feedback = "Private link copied. In OBS, use Docks > Custom Browser Docks.";
+			} else {
+				const wrap = el("#si-manual-copy");
+				const input = el("#si-manual-link");
+				if (input) input.value = result.link;
+				if (wrap) wrap.hidden = false;
+				if (input) {
+					try { input.focus(); } catch (_) {}
+					try { input.select(); } catch (_) {}
+				}
+				feedback = "Copy the private link shown in OBS dock setup, then use OBS Docks > Custom Browser Docks.";
+			}
+		} catch (error) {
+			if (requestId !== linkRequestId) return;
+			clearManualLink();
+			feedback = error.message;
+		}
 		render();
 	};
 	el("#reset").onclick = async () => {
 		if (!confirm("Disconnect all existing Stream Info docks?")) return;
+		clearManualLink();
 		const result = await send({ op: "reset" });
 		feedback = result.error || "Link reset. Copy a new link to reconnect.";
 		render();
 	};
-	document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) clearManualLink();
+		else refresh();
+	});
 	window.addEventListener("beforeunload", event => {
 		if (all().some(dirty)) { event.preventDefault(); event.returnValue = ""; }
 	});
@@ -522,9 +559,11 @@
 					port.postMessage({ request, id });
 				});
 				active = event.data.active;
+				if (!active) clearManualLink();
 			} else if (typeof event.data.streamInfoActive === "boolean") {
 				if (!active && event.data.streamInfoActive) profileKey = undefined;
 				active = event.data.streamInfoActive;
+				if (!active) clearManualLink();
 			} else return;
 			refresh();
 		});
