@@ -461,13 +461,37 @@
 		panel.hidden = !panel.hidden;
 		el("#si-obs").setAttribute("aria-expanded", String(!panel.hidden));
 	};
+	async function copyText(text) {
+		try {
+			if (navigator.clipboard?.writeText) {
+				await navigator.clipboard.writeText(text);
+				return true;
+			}
+		} catch (_) {}
+		try {
+			const field = document.createElement("textarea");
+			field.value = text;
+			field.setAttribute("readonly", "");
+			field.style.position = "fixed";
+			field.style.opacity = "0";
+			document.body.append(field);
+			field.select();
+			const successful = document.execCommand("copy");
+			field.remove();
+			if (successful) return true;
+		} catch (_) {}
+		prompt("Copy this private OBS dock link:", text);
+		return false;
+	}
 	el("#copy").onclick = async () => {
 		try {
 			const base = params.has("beta") ? "https://beta.socialstream.ninja/" : "https://socialstream.ninja/";
 			const result = await send({ op: "link", base, params: params.toString() });
 			if (!result.link) throw new Error(result.error);
-			await navigator.clipboard.writeText(result.link);
-			feedback = "Private link copied. In OBS, use Docks > Custom Browser Docks.";
+			const copied = await copyText(result.link);
+			feedback = copied
+				? "Private link copied. In OBS, use Docks > Custom Browser Docks."
+				: "Copy the private link from the prompt, then use OBS Docks > Custom Browser Docks.";
 		} catch (error) { feedback = error.message; }
 		render();
 	};
