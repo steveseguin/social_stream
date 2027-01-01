@@ -99,6 +99,9 @@ body{background:#111e2b;margin:0}
 #si-dock-setup>div:first-child{flex:1 1 320px}
 #si-dock-setup .buttons{margin-left:auto}
 #si-dock-setup #copy{background:var(--bluebg);color:var(--blueink)}
+#si-manual-copy{flex:1 1 100%;margin-top:0}
+#si-manual-copy .manual-copy-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#si-manual-copy label{font-size:13px;font-weight:600}
 @media(min-width:678px) and (min-height:570px){
   .si .common{position:sticky;align-self:start;top:0;border-right:none}
   .si .workspace:not(.empty) .targets{border-left:1px solid var(--rule)}
