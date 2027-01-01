@@ -925,9 +925,9 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (def.id === "listening") help.firstChild.nodeValue = "Use Open or OBS Interact to start direct mic or shared audio.";
 			return;
 		}
-		help.firstChild.nodeValue = source === "app" ? "In SSApp, open File > Overlay microphone and start sharing." :
+		help.firstChild.nodeValue = source === "app" ? "In SSApp, choose File > Overlay microphone > Start sharing." :
 			source === "obs" ? "Use your local OBS WebSocket password." :
-			source === "share" ? "Choose a tab or screen and include audio." : "Direct mic access in OBS may need a startup flag.";
+			source === "share" ? "Choose a tab or screen and include audio." : "Use OBS Interact to start. For automatic reconnects, choose SSApp microphone.";
 		var result = "", calibration;
 		var meter = document.createElement("meter");
 		meter.setAttribute("aria-label","Input level");

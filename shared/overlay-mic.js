@@ -336,7 +336,10 @@
 				if (current !== input) { stream.getTracks().forEach(function (track) { track.stop(); }); return; }
 				input.stream = stream;
 				var track = stream.getAudioTracks()[0];
-				if (!track || track.readyState === "ended") { stop("Include audio and retry"); return; }
+				if (!track || track.readyState === "ended") {
+					stop(share || onLevel ? "Include audio and retry" : "Check your mic and retry");
+					return;
+				}
 				track.onended = function () { if (current === input) stop(); };
 				// Inline controls time out only after the user grants capture.
 				if (inline) {
@@ -382,11 +385,19 @@
 				ready();
 				if (!share) listMicrophones(input,device,track);
 			} catch (err) {
-				if (current === input && device && (err.name === "OverconstrainedError" || err.name === "NotFoundError")) {
+				if (current !== input) return;
+				var reason = err && err.name;
+				if (device && (reason === "OverconstrainedError" || reason === "NotFoundError")) {
 					saved = "";
 					try { localStorage.removeItem(memory); } catch (e) {}
 					stop("Mic missing. Retry default");
-				} else if (current === input) stop(obs ? "Check OBS WebSocket and retry" : "Audio blocked. Retry");
+				} else if (obs) stop("Check OBS WebSocket and retry");
+				else if (share || onLevel) stop("Audio blocked. Retry");
+				else if (reason === "NotAllowedError") stop(obsMic ? "Mic denied. Retry or use SSApp mic" : "Allow mic access and retry");
+				else if (reason === "NotFoundError") stop("Connect a mic and retry");
+				else if (reason === "NotReadableError") stop("Can't open mic. Retry or switch mics");
+				else if (reason === "AbortError") stop("Mic start interrupted. Retry");
+				else stop("Mic failed to start. Retry");
 			}
 		}
 		picker.onchange = function () {

@@ -1827,6 +1827,10 @@
 			caption(st.host, c);
 			st.update = function (dt, t) {
 				var asp = st.w / Math.max(1, st.h), k, L, S, hh, fl, sway, depthDim;
+				var mic = SSO.mic;
+				var listening = c.ssnmic && mic && mic.live && (mic.connected || (c.ssninput !== "app" && c.ssninput !== "obs"));
+				var level = listening ? mic.level : 0;
+				var light = listening ? 0.45 + 0.55 * level : 1;
 				for (k = 0; k < lanterns.length; k++) {
 					L = lanterns[k]; S = sets[L.set]; hh = halfH(L.z);
 					fl = 0.78 + 0.22 * Math.sin(t * L.fl + L.ph) * Math.sin(t * L.fl * 0.37 + L.ph * 3);
@@ -1845,13 +1849,16 @@
 					d.scale.setScalar(L.s); d.updateMatrix();
 					S.body.setMatrixAt(L.idx, d.matrix); S.trim.setMatrixAt(L.idx, d.matrix);
 					depthDim = night ? 1 : 0.55 + 0.45 * Math.max(0, Math.min(1, (L.z + 20) / 23));
-					tmp.copy(L.col).multiplyScalar((0.82 + 0.18 * fl) * depthDim); S.body.setColorAt(L.idx, tmp);
+					tmp.copy(L.col).multiplyScalar((0.82 + 0.18 * fl) * depthDim * light); S.body.setColorAt(L.idx, tmp);
 					// the halo sits just behind the paper so it rims the lantern instead of washing it out
-					d.rotation.set(0, 0, 0); d.position.z -= 0.2; d.scale.setScalar(L.s * 3.6); d.updateMatrix();
+					d.rotation.set(0, 0, 0); d.position.z -= 0.2; d.scale.setScalar(L.s * (3.6 + level * 0.6)); d.updateMatrix();
 					S.halo.setMatrixAt(L.idx, d.matrix);
 					tmp.copy(L.col).lerp(warm, 0.25).multiplyScalar(fl * depthDim * (night ? Math.max(0.25, 1 - (camZ - L.z - 11) / 48) : 1)); S.halo.setColorAt(L.idx, tmp);
 				}
 				sets.forEach(function (S2) {
+					// Give the reactive halo its own alpha so it shows over transparent OBS scenes.
+					S2.halo.material.blending = listening ? T.NormalBlending : T.CustomBlending;
+					S2.halo.material.opacity = listening ? 0.06 + 0.72 * level : 0.6;
 					S2.body.instanceMatrix.needsUpdate = true; S2.trim.instanceMatrix.needsUpdate = true; S2.halo.instanceMatrix.needsUpdate = true;
 					S2.body.instanceColor.needsUpdate = true; S2.halo.instanceColor.needsUpdate = true;
 					if (S2.string) { S2.string.instanceMatrix.needsUpdate = true; }
