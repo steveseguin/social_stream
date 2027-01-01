@@ -4160,6 +4160,9 @@ async function ensureChatClientInstance() {
 				eventData.chatmessage = useTranslatedNoticeText ? subscriptionMessage : (systemMsg || subscriptionMessage);
 				eventData.event = msgId === 'sub' ? 'new_subscriber' : 'resub';
 				eventData.membership = getSubscriberLabel();
+				if (msgId === 'resub' && Number.isSafeInteger(normalizedPayload?.months) && normalizedPayload.months > 0) {
+					eventData.meta = { cumulativeMonths: normalizedPayload.months };
+				}
 				if (parsedMessage.trailing) {
 					eventData.chatmessage += " - " + parsedMessage.trailing;
 				}

@@ -330,6 +330,20 @@
                             <td>New public chat on the stream page or popout uses <code>type: "ftjmedia"</code>. The stream and message IDs form <code>meta.messageId</code> for deletions. Shared pictures use <code>contentimg</code>.</td>
                         </tr>
                         <tr>
+                            <td><strong>NetLogger AIM and RagChew</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>New net messages use <code>textonly: true</code>. The desktop reader sends <code>type: "netlogger"</code> and <code>meta.messageId</code> with the server name and AIM ID. The RagChew page sends <code>type: "ragchew"</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LoRa radio</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>New messages from the selected MeshCore or Meshtastic channel use <code>type: "lora"</code> and <code>textonly: true</code>. Meshtastic includes <code>meta.messageId</code> when a packet ID is available. Direct messages are excluded.</td>
+                        </tr>
+                        <tr>
                             <td><strong>MegaphoneTV (MegaChatter)</strong></td>
                             <td>-</td>
                             <td>-</td>
@@ -929,7 +943,7 @@
                             <tr>
                                 <td class="membership-event"><code>resub</code></td>
                                 <td><code>channel.subscription.message</code> or USERNOTICE <code>msg-id=resub</code>.</td>
-                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub and Lite report total months in <code>meta.cumulativeMonths</code> when available. EventSub also includes the streak.</td>
+                                <td><code>chatmessage</code> includes the resub text. <code>userid</code> and <code>username</code> identify the subscriber when available. EventSub, the IRC fallback and Lite report total months in <code>meta.cumulativeMonths</code> when available. EventSub also includes the streak.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>subscription_gift</code></td>

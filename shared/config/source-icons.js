@@ -55,13 +55,13 @@ window.SSNSourceIcons = (function () {
     }
 
     // The icon and username color pickers use the same platform list.
-    const brands = {tiktok:'TikTok', twitch:'Twitch', youtube:'YouTube', youtubeshorts:'YouTube Shorts', kick:'Kick', facebook:'Facebook', instagram:'Instagram', instagramlive:'Instagram Live', zoom_poll:'Zoom poll', obs:'OBS', ftjmedia:'FTJ Media'};
+    const brands = {tiktok:'TikTok', twitch:'Twitch', youtube:'YouTube', youtubeshorts:'YouTube Shorts', kick:'Kick', facebook:'Facebook', instagram:'Instagram', instagramlive:'Instagram Live', zoom_poll:'Zoom poll', obs:'OBS', ftjmedia:'FTJ Media', lora:'LoRa radio', netlogger:'NetLogger AIM', ragchew:'RagChew'};
     function platformLabel(key) {
         return Object.prototype.hasOwnProperty.call(brands, key) ? brands[key] : key.charAt(0).toUpperCase() + key.slice(1);
     }
     function platformKeys(extra) {
         const pinned = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook', 'instagram'];
-        const others = new Set(platforms.concat('zoom_poll', 'external', 'obs', 'ftjmedia', extra));
+        const others = new Set(platforms.concat('zoom_poll', 'external', 'obs', 'ftjmedia', 'lora', 'netlogger', 'ragchew', extra));
         for (const key of pinned) others.delete(key);
         return pinned.concat(Array.from(others).sort());
     }

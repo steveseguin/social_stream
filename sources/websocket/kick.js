@@ -3175,12 +3175,13 @@ function bindEvents() {
             setKickStreamDetailsStatus('Saving...');
             const saving = kickEditor ? kickEditor.saveLocal(updateKickStreamInfoFromInputs) : updateKickStreamInfoFromInputs();
             saving.then(confirmed => {
-                if (confirmed) setKickStreamDetailsStatus('Details saved.', 'success');
+                if (confirmed) setKickStreamDetailsStatus(kickEditor?.snapshot()?.kickUpdate?.message || 'Details saved.', 'success');
                 else setKickStreamDetailsStatus('Kick did not confirm the changes. Reload to check.', 'error');
             }).catch((err) => {
                 console.error('Failed to update Kick stream info', err);
                 log(`Unable to update stream info: ${err.message}`, 'error');
-                setKickStreamDetailsStatus(`Not saved: ${describeKickStreamDetailsError(err)}`, 'error');
+                setKickStreamDetailsStatus(err.uncertain ? 'Save unconfirmed. Reload to check.' :
+                    `Not saved: ${describeKickStreamDetailsError(err)}`, 'error');
             });
         });
     }
@@ -4935,7 +4936,10 @@ function markKickInfoSaved() {
 const kickEditor = window.SSNStreamEditor?.('kick', {
     valid: () => !!kickStreamTagsToken && kickStreamTagsToken === state.tokens?.access_token && !isTokenExpired(),
     refresh: explicit => refreshKickStreamInfo(explicit ? null : kickEditor.snapshot()?.id),
-    onLoaded: updateKickStreamDetailsPreview,
+    onLoaded(row) {
+        updateKickStreamDetailsPreview(row);
+        if (row.kickUpdate) setKickStreamDetailsStatus(row.kickUpdate.message, 'success');
+    },
     afterSyncSave: markKickInfoSaved,
     save: changes => updateKickStreamInfoFromInputs(changes, true)
 });
@@ -4984,14 +4988,21 @@ function updateKickStreamDetailsPreview({ fields, unavailable = [] } = {}) {
     if (els.streamDetailsPreview) els.streamDetailsPreview.textContent = parts.join(' · ') || 'Current details unavailable';
 }
 
-function updateKickStreamEditorFields(channel, owner) {
+function updateKickStreamEditorFields(channel, owner, update) {
     const { fields, unavailable } = resolveKickStreamEditorValues(channel);
     if (kickEditor && owner) {
         const tags = channel?.stream?.custom_tags;
         if (Array.isArray(tags)) fields.tags = tags.join(', ');
         if (els.streamTags) els.streamTags.disabled = !Array.isArray(tags);
         kickStreamTagsToken = state.tokens?.access_token;
-        kickEditor.loaded(owner.id, owner.slug, fields, undefined, undefined, unavailable);
+        if (update && !update.verified) {
+            // A missing field cannot replace an accepted edit with the older local cache.
+            // Keep tag editing disabled if the latest response didn't supply a tag list.
+            for (const key of Object.keys(update.fields)) {
+                if (key in fields) fields[key] = update.fields[key];
+            }
+        }
+        kickEditor.loaded(owner.id, owner.slug, fields, undefined, undefined, unavailable, update);
         return;
     }
     kickEditor?.loaded(null, null, fields);
@@ -5270,8 +5281,8 @@ function updateKickAdminControlHint() {
     els.streamAdminTarget.textContent = 'These controls update the authenticated Kick channel.';
 }
 
-async function fetchAuthenticatedKickChannelInfo() {
-    const data = await apiFetch('/public/v1/channels');
+async function fetchAuthenticatedKickChannelInfo(signal) {
+    const data = await apiFetch('/public/v1/channels', signal ? { signal } : {});
     const channels = unwrapKickChannelPayload(data);
     return channels[0] || null;
 }
@@ -5427,7 +5438,20 @@ async function refreshKickStreamInfo(expectedId) {
     if (!channel) {
         throw new Error('Unable to load current Kick channel information.');
     }
-    updateKickStreamEditorFields(channel, owner.id ? owner : null);
+    const row = kickEditor?.snapshot();
+    let update = row?.id === 'kick:' + owner.id + ':' ? row.kickUpdate : null;
+    if (update && !update.verified) {
+        if (matchesKickStreamUpdate(channel, update.payload, update.fields.category)) {
+            update = { verified: true, fields: {}, message: 'Saved' };
+        } else {
+            // A fresh, different value must reach the normal edit conflict check.
+            const values = extractKickStreamEditorValues(channel);
+            if (Array.isArray(channel.stream?.custom_tags)) values.tags = channel.stream.custom_tags.join(', ');
+            if (Object.keys(update.fields).some(k => values[k] != null && (k === 'tags' || values[k]) &&
+                values[k] !== update.fields[k])) update = null;
+        }
+    } else update = null;
+    updateKickStreamEditorFields(channel, owner.id ? owner : null, update);
     log('Refreshed Kick stream details.', 'info');
     return channel;
 }
@@ -5465,6 +5489,35 @@ function matchesKickStreamUpdate(channel, payload, category) {
     return true;
 }
 
+// Only the editor that sent the PATCH verifies it. All dashboards see its status via their normal list poll.
+async function verifyKickStreamUpdate(row, token, update) {
+    const started = Date.now();
+    const active = () => token === state.tokens?.access_token && kickEditor.snapshot()?.kickUpdate === update;
+    for (const delay of [3000, 10000, 30000]) {
+        await new Promise(resolve => setTimeout(resolve, Math.max(0, started + delay - Date.now())));
+        if (!active()) return;
+        if (kickEditor.busy) continue;
+        const generation = kickInfoGeneration;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const channel = await fetchAuthenticatedKickChannelInfo(controller.signal).catch(() => null);
+        clearTimeout(timer);
+        if (!active()) return;
+        if (kickEditor.busy || generation !== kickInfoGeneration || !channel) continue;
+        const id = normalizeKickNumericId(channel.broadcaster_user_id);
+        if (!id || row.id !== 'kick:' + id + ':' || !matchesKickStreamUpdate(channel, update.payload, update.fields.category)) continue;
+        const owner = { id, slug: extractKickChannelSlug(channel) };
+        rememberKickStreamInfo(channel, { slug: owner.slug, source: 'public-v1' });
+        kickInfoGeneration++; // Discard older reads without restarting the post-PATCH cache window.
+        updateKickStreamEditorFields(channel, owner, { verified: true, fields: {}, message: 'Saved' });
+        return;
+    }
+    if (!active()) return;
+    const current = kickEditor.snapshot();
+    kickEditor.loaded(row.id.split(':')[1], current.label, current.fields, undefined, undefined, current.unavailable,
+        { ...update, message: 'Accepted by Kick. Verification unavailable.' });
+}
+
 async function updateKickStreamInfoFromInputs(fields, fromDashboard = false) {
     const row = kickEditor?.snapshot();
     const token = state.tokens?.access_token;
@@ -5499,30 +5552,26 @@ async function updateKickStreamInfoFromInputs(fields, fromDashboard = false) {
         await apiFetch('/public/v1/channels', {
             method: 'PATCH',
             body: JSON.stringify(payload)
-        }, true, fromDashboard ? token : null);
+        }, false, (row || fromDashboard) ? token : null);
     } catch (error) {
-        if (!fromDashboard) throw error;
-        throw Object.assign(new Error(describeKickStreamDetailsError(error, true)), { uncertain: error instanceof TypeError });
+        const uncertain = error instanceof TypeError || error.name === 'AbortError' || error.name === 'TimeoutError';
+        if (!fromDashboard && !uncertain) throw error;
+        throw Object.assign(new Error(describeKickStreamDetailsError(error, fromDashboard)), { uncertain });
     }
     if (token !== state.tokens?.access_token) return false;
     if (row) {
-        const generation = ++kickInfoGeneration;
-        // Kick can return the previous values just after PATCH. Retry the read
-        // once after the cache window, never the write.
-        for (let attempt = 0; attempt < 2; attempt++) {
-            if (attempt) await new Promise(resolve => setTimeout(resolve, KICK_INFO_CACHE_MS));
-            if (generation !== kickInfoGeneration || token !== state.tokens?.access_token) return false;
-            const owner = {};
-            const channel = await fetchCurrentKickChannelInfo(owner).catch(() => null);
-            if (generation !== kickInfoGeneration || token !== state.tokens?.access_token ||
-                !channel || !owner.id || row.id !== 'kick:' + owner.id + ':') return false;
-            if (!matchesKickStreamUpdate(channel, payload, category)) continue;
-            markKickInfoSaved();
-            updateKickStreamEditorFields(channel, owner);
-            log('Kick stream details updated.', 'info');
-            return true;
-        }
-        return false;
+        if (kickEditor.snapshot()?.id !== row.id) return false;
+        const pending = row.kickUpdate?.verified ? null : row.kickUpdate;
+        const changes = { ...pending?.fields };
+        if (title) changes.title = title;
+        if (category) changes.category = category;
+        if (payload.custom_tags) changes.tags = payload.custom_tags.join(', ');
+        const update = { fields: changes, payload: { ...pending?.payload, ...payload }, message: 'Update accepted' };
+        markKickInfoSaved();
+        kickEditor.loaded(row.id.split(':')[1], row.label, { ...row.fields, ...changes }, undefined, undefined,
+            (row.unavailable || []).filter(k => !(k in changes)), update);
+        verifyKickStreamUpdate(row, token, update).catch(err => log('Kick verification failed: ' + err.message, 'warning'));
+        return true;
     }
     // Older source pages can submit directly without a Stream Info editor.
     markKickInfoSaved();

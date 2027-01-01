@@ -2079,6 +2079,21 @@
 				#chatInput_parent.withChatShortcuts { max-width: min(700px, calc(100% - 32px)); }
 			}
 			#getChatSources { color: inherit; }
+			#radioDestination {
+				align-self: center;
+				max-width: min(25vw, 180px);
+				overflow: hidden;
+				white-space: nowrap;
+				text-overflow: ellipsis;
+				padding: 2px 6px;
+				border: 1px solid currentColor;
+				border-radius: 5px;
+				background: transparent;
+				color: inherit;
+				font: 600 12px system-ui;
+				cursor: pointer;
+			}
+			#radioDestination:empty { display: none; }
 			#chatShortcuts {
 				position: absolute;
 				bottom: 100%;
@@ -3600,6 +3615,7 @@
 				<button id="moreChats" aria-label="Choose destinations and settings">•••</button>
 			</div>
 			<input id="chatInput" class="modalTextInput" type="text" placeholder="Send message...">
+			<button id="radioDestination" type="button"></button>
 			<button id="chatInputButton" class="imgButton imgSmallButton" style="background-image: url(./icons/send_confirm.png)" title="💬 Send this message"></button>
 			<button id="chatClearButton" class="imgButton imgSmallButton" style="background-image: url(./icons/clear.png)" title="🗑️ Clear dock messages; &amp;sync also clears synced docks"></button>
 			<button id="chatHistoryClearButton" class="imgButton imgSmallButton" title="Permanently delete saved message history">🗄️</button>
@@ -8445,10 +8461,10 @@
 				resetChatDestination.checked = preferences.reset === true;
 			} catch (_) {}
 
-			function requestChatDestinations() {
+			function requestChatDestinations(refreshRadio = false) {
 				if (isOBSBrowserSource || !chatInput.getClientRects().length) return;
 				const quiet = chatPicker.classList.contains("hidden");
-				if (quiet && !showChatShortcuts.checked) return;
+				if (quiet && !showChatShortcuts.checked && !refreshRadio) return;
 				lastChatRequest = Date.now();
 				chatPickerRequest = "dock_" + lastChatRequest + "_" + Math.random().toString(36).slice(2);
 				send2Extension({ action: quiet ? "getChatShortcuts" : "getChatSources", dockPicker: chatPickerRequest });
@@ -8474,6 +8490,7 @@
 						const special = tab.id === "TTS" || tab.id === "BOT";
 						const type = typeof tab.type === "string" && /^[\w-]{1,48}$/.test(tab.type) ? tab.type.toLowerCase() : "";
 						let label = type && window.SSNSourceIcons ? SSNSourceIcons.platformLabel(type) : tab.title || type;
+						if (type === "lora" && tab.channel) label = "LoRa " + tab.channel;
 						if (type === "generic" && tab.channel) label = tab.channel;
 						if (special) label = tab.id === "TTS" ? "TTS" : "Private bot";
 						const detail = type === "generic" && tab.channel ? tab.channel : tab.title ||
@@ -8553,6 +8570,10 @@
 
 			function renderChatDestinations() {
 				const selected = Array.from(activeChatDestinations, key => destinationOptions.get(key));
+				const radio = selected.length === 1 && selected[0].type === "lora" ? selected[0] : null;
+				const radioButton = getById("radioDestination");
+				radioButton.textContent = radio ? radio.tab.channel : "";
+				radioButton.title = radio ? radio.title + ". Choose destination." : "";
 				const target = needsChatDestination ? "Choose a destination" :
 					selected.map(entry => entry.number ? entry.label + " " + entry.number : entry.label || entry.title).join(" + ") || "All chats";
 				const pickerButton = getById("getChatSources");
@@ -8568,7 +8589,7 @@
 				const options = Array.from(destinationOptions.values()).filter(entry => !entry.special && entry.label);
 				const visible = showChatShortcuts.checked && options.length > 1;
 				chatShortcuts.classList.toggle("hidden", !visible);
-				pickerButton.classList.toggle("hidden", visible);
+				pickerButton.classList.toggle("hidden", visible || !!radio);
 				chatInput.parentElement.classList.toggle("withChatShortcuts", visible);
 				const single = selected.length === 1 && selected[0].tab.id;
 				if (needsChatDestination) chatInput.placeholder = target;
@@ -9509,6 +9530,7 @@
 					const route = destinationRoutes.get(data);
 					if (!target || target.route?.frame !== route?.frame || target.route?.uid !== route?.uid) return;
 					pending.requests.delete(data.requestId);
+					if (pending.radio && data.ok !== true && typeof data.error === "string") pending.radioError = data.error;
 					if (data.ok !== true) pending.failed = true;
 					if (!pending.requests.size) finishChatSend(pending);
 					return;
@@ -14661,6 +14683,9 @@
 				pendingChatSend = null;
 				if (pending.requests.size) {
 					showDockActionNotice("No confirmation. Check chat before sending again.");
+				} else if (pending.radio && pending.failed) {
+					showDockActionNotice(pending.radioError || "No radio confirmation. Check the radio before sending again.");
+					requestChatDestinations(true);
 				} else if (pending.failed) {
 					showDockActionNotice("Could not send to every destination. Check chat before sending again.");
 					getById("getChatSources").click();
@@ -14688,6 +14713,7 @@
 					const packet = tabs[0].id === "BOT" ? { action: "askBot", value: text } :
 						{ response: text, tid: tabs.map(tab => String(tab.id)), dockInput: true };
 					if (tabs[0].destinationId) {
+						if (tabs[0].type === "lora") pending.radio = true;
 						packet.destinationIds = tabs.map(tab => tab.destinationId);
 						packet.requestId = "picker_" + Date.now() + "_" + Math.random().toString(36).slice(2);
 						pending.requests.set(packet.requestId, session);
@@ -15434,6 +15460,13 @@
 					if (input.value) {
 						if (activeChatDestinations && activeChatDestinations.size) {
 							const keys = [...activeChatDestinations];
+							const radio = keys.map(key => destinationOptions.get(key)).find(entry => entry?.type === "lora" || entry?.type === "ragchew");
+							if (radio && (keys.length !== 1 || !radio.tab.destinationId)) {
+								showDockActionNotice(radio.type === "ragchew" ? "Select only the RagChew net to reply." :
+									keys.length !== 1 ? "Select only the radio to send to a channel." : "Choose the radio channel again.");
+								getChatSourcesButton.click();
+								return;
+							}
 							if (roomID.includes(",") || keys.some(key => destinationOptions.get(key)?.tab.destinationId)) {
 								sendSelectedChats(input);
 								return;
@@ -15521,6 +15554,7 @@
 				}
 
 				getChatSourcesButton.onclick = openChatPicker;
+				getById("radioDestination").onclick = openChatPicker;
 				getById("moreChats").onclick = openChatPicker;
 				getById("tabslistclose").onclick = closeChatPicker;
 				getById("chooseAllChats").onclick = function () {
@@ -15557,7 +15591,7 @@
 					input.focus();
 				});
 				menu.addEventListener("mousedown", event => {
-					if (event.target.closest("#chatShortcuts, #getChatSources, #chatInputButton, #chatInputLockButton")) event.preventDefault();
+					if (event.target.closest("#chatShortcuts, #getChatSources, #radioDestination, #chatInputButton, #chatInputLockButton")) event.preventDefault();
 				});
 				new ResizeObserver(() => {
 					if (chatShortcuts.offsetWidth) fitChatShortcuts();

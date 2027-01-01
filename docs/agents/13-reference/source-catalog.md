@@ -73,6 +73,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Livestream.com | standard | [livestream.js](../../../sources/livestream.js) |  |
 | Locals.com | standard | [locals.js](../../../sources/locals.js) |  |
 | Loco.gg | standard | [loco.js](../../../sources/loco.js) |  |
+| LoRa radio | desktop | `ssapp/resources/lora.js` |  |
 | Lumni | websocket | [websocket/lumni.html](../../../sources/websocket/lumni.html) |  |
 | MeetMe | standard | [meetme.js](../../../sources/meetme.js) |  |
 | MegaphoneTV | standard | [megaphonetv.js](../../../sources/megaphonetv.js) | MegaChatter event pages and Studio UGC Recent messages |
@@ -81,6 +82,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Mixcloud Live | popout | [mixcloud.js](../../../sources/mixcloud.js) |  |
 | Mixlr | standard | [mixlr.js](../../../sources/mixlr.js) |  |
 | MyFreeCams | standard | [myfreecams.js](../../../sources/myfreecams.js) |  |
+| NetLogger AIM | desktop | `ssapp/resources/netlogger.js` | Read only |
 | NextCloud | standard | [nextcloud.js](../../../sources/nextcloud.js) |  |
 | NicoVideo | standard | [nicovideo.js](../../../sources/nicovideo.js) |  |
 | Nimo.TV | popout | [nimo.js](../../../sources/nimo.js) |  |
@@ -102,6 +104,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Pump.fun | standard | [pumpfun.js](../../../sources/pumpfun.js) |  |
 | QuickChannel | standard | [quickchannel.js](../../../sources/quickchannel.js) |  |
 | Razo.tv | standard | [razo.js](../../../sources/razo.js) |  |
+| RagChew | standard | [ragchew.js](../../../sources/ragchew.js) | NetLogger AIM with Dock replies |
 | Restream.io Chat | standard | [restream.js](../../../sources/restream.js) |  |
 | Cabal.live (Retake) | standard | [retake.js](../../../sources/retake.js) |  |
 | Riverside.fm | standard | [riverside.js](../../../sources/riverside.js) |  |

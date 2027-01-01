@@ -17,6 +17,7 @@
 	const known = el("#si-known"), more = el("#si-more");
 	let profileKey, accounts = [], adding = false, noBroadcast = false;
 	let send, timer, version = 0, active = !app, working = false, feedback = "";
+	let stale = false;
 
 	const all = () => Array.from(records.values());
 	const selected = () => all().filter(item => item.selected && item.online);
@@ -31,7 +32,7 @@
 
 	// Kick can accept edits even when it doesn't return the current value.
 	function sharedValues(items, k) {
-		const comparable = items.filter(item => item.draft[k] || !unavailable(item, k));
+		const comparable = items.filter(item => item.draft[k] || item.kickUpdate?.fields[k] !== undefined || !unavailable(item, k));
 		return Array.from(new Set(comparable.map(item => value(item, k))));
 	}
 
@@ -151,7 +152,7 @@
 		item.online = true;
 		if (item.uncertain && !confirmed) return;
 		if (item.fields && item.savedAt !== row.savedAt) item.result = "";
-		Object.assign(item, row, { broadcasts: row.broadcasts, unavailable: row.unavailable });
+		Object.assign(item, row, { broadcasts: row.broadcasts, unavailable: row.unavailable, kickUpdate: row.kickUpdate });
 		for (const k of Object.keys(item.draft)) {
 			if (item.draft[k].value !== row.fields[k]) continue;
 			// A partial save may update the cache without confirming the edit.
@@ -176,12 +177,13 @@
 		const missingDetails = item.platform === "kick" && !title && !category;
 		get(".current").textContent = missingDetails ? "Current details unavailable" :
 			unavailable(item, "title") ? (title ? "Last known: " + title : "Title unavailable") :
-			(item.draft.title && !narrow.matches ? "Current: " : "") + (title || "(untitled)");
+			(stale ? "Last known: " : item.draft.title && !narrow.matches ? "Current: " : "") + (title || "(untitled)");
 		get(".current").title = get(".current").textContent;
 		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
+		const result = !dirty(item) && item.kickUpdate ? item.kickUpdate.message : item.result;
 		const changed = Object.keys(item.draft).map(k => labels[k]).join(", ");
-		summary.className = "details-line" + (problem ? " warn" : item.result ? " ok" : changed ? " pending" : "");
+		summary.className = "details-line" + (problem ? " warn" : result ? " ok" : changed ? " pending" : "");
 		const broadcast = item.broadcasts?.find(b => b.id === item.video);
 		const state = get(".video-state");
 		if (item.video) {
@@ -193,8 +195,8 @@
 		}
 		const pending = !item.selected ? "Not included. Draft kept." : narrow.matches && !item.custom.size ? "" : "Editing " + changed.toLowerCase();
 		const game = unavailable(item, "category") ? (category ? "Last known: " + category : "Category unavailable") :
-			item.video || narrow.matches ? "" : category || "Connected";
-		summary.textContent = problem || item.result || (changed ? pending : missingDetails ? "" : game);
+			item.video || narrow.matches ? "" : category || (stale ? "" : "Connected");
+		summary.textContent = problem || result || (changed ? pending : missingDetails ? "" : game);
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
 			input.closest(".field").hidden = !(k in item.fields);
@@ -288,7 +290,7 @@
 		version++;
 		feedback = "Saving...";
 		render();
-		let count = 0;
+		let count = 0, accepted = 0;
 		await Promise.all(batch.map(async item => {
 			const changes = {}, base = {};
 			for (const [k, draft] of Object.entries(item.draft)) { changes[k] = draft.value; base[k] = draft.base; }
@@ -300,12 +302,20 @@
 				if (!item.error && !item.uncertain) {
 					item.draft = {};
 					item.custom.clear();
-					item.result = "Saved";
-					count++;
+					if (item.kickUpdate) {
+						item.result = "";
+						accepted++;
+					} else {
+						item.result = "Saved";
+						count++;
+					}
 				}
 			} catch (_) { item.uncertain = true; }
 		}));
-		feedback = count + " saved" + (batch.length !== count ? ", " + (batch.length - count) + " to review" : "");
+		const review = batch.length - count - accepted;
+		feedback = accepted ? (count + accepted) + " accepted" : count + " saved";
+		if (accepted && batch.length === 1) feedback = "";
+		if (review) feedback += ", " + review + " to review";
 		working = false;
 		render();
 	}
@@ -331,6 +341,14 @@
 		working = false;
 		refresh();
 	}
+	function showStatus(message) {
+		status.textContent = (stale ? "Details may be out of date. " : "") + message;
+	}
+	function showConnectionError(message) {
+		stale = dock && records.size > 0;
+		if (stale) all().forEach(renderRow);
+		showStatus(message);
+	}
 	async function refresh(force = false) {
 		clearTimeout(timer);
 		if (!active || !send) return;
@@ -338,7 +356,7 @@
 		const current = ++version;
 		if (force) {
 			feedback = "";
-			status.textContent = "Refreshing...";
+			showStatus("Refreshing...");
 		}
 		try {
 			const reply = await send({ op: force ? "refresh" : "list" });
@@ -383,12 +401,14 @@
 				connect.hidden = !adding && (!!records.size || !known.hidden || noBroadcast);
 			}
 			const empty = !records.size && known.hidden;
-			status.textContent = empty ? "" : notes.join(" ");
+			stale = false;
+			showStatus(empty ? "" : notes.join(" "));
 			el("#empty").textContent = empty && notes.length ? notes.join(" ") :
 				dock ? "Connect an account in Social Stream Ninja." : "Choose a platform to edit your stream details.";
 			render();
-		} catch (error) { if (current === version) status.textContent = error.message; }
-		finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
+		} catch (error) {
+			if (current === version) showConnectionError(error.message);
+		} finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
 	}
 
 	function buildConnections() {
@@ -529,7 +549,16 @@
 					return reply.result;
 				});
 			};
-			return { refresh() { active = true; refresh(); }, disconnected() { active = false; clearTimeout(timer); } };
+			return {
+				refresh() { active = true; refresh(); },
+				disconnected() {
+					active = false;
+					clearTimeout(timer);
+					// An interrupted refresh must not overwrite the disconnect notice.
+					version++;
+					showConnectionError("Reconnecting to Social Stream Ninja...");
+				}
+			};
 		});
 	}
 })();

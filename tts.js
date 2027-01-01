@@ -2504,9 +2504,22 @@ TTS.speechMeta = function(data, allow = false, giftClipFinished) {
         var msgPlain = "";
         var sourceMessage = data.chatmessage || data.textContent || "";
 
+        // Match the Dock or Featured link filter before speech cleanup splits URLs at "_" or "@".
+        var maskLinks = TTS.replaceURLInLink && typeof shouldStripLinksForMessage === "function" &&
+            typeof processURLs === "function" && shouldStripLinksForMessage(data);
+        function maskChatURLs(node) {
+            processURLs(node, { stripLinks: true, replaceSubstring: "Link" });
+        }
+
         // Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
         if (sourceMessage && (data.textonly || !data.chatmessage || !/[<&]/.test(sourceMessage))) {
             msgPlain = String(sourceMessage);
+            if (maskLinks && (msgPlain.includes(".") || msgPlain.includes("://"))) {
+                var span = document.createElement("span");
+                span.textContent = msgPlain;
+                maskChatURLs(span);
+                msgPlain = span.textContent;
+            }
         } else if (sourceMessage) {
             var template = document.createElement("template");
             template.innerHTML = sourceMessage;
@@ -2519,6 +2532,7 @@ TTS.speechMeta = function(data, allow = false, giftClipFinished) {
                 }
             });
 
+            if (maskLinks) Array.from(tempContainer.childNodes).forEach(maskChatURLs);
             msgPlain = tempContainer.textContent || tempContainer.innerText || "";
 
             if (!msgPlain.trim()) {

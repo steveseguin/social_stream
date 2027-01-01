@@ -699,6 +699,11 @@ function pickSourceKey(payload = {}) {
 function pickEventKey(payload = {}) {
   const directEvent = normalizeEventKey(payload.event);
   if (directEvent === 'subscribe' && payload.type === 'tiktok') return 'new_subscriber';
+  // Streamlabs reports the number of gifted memberships on the announcement only.
+  if (directEvent === 'gift' && payload.type === 'streamlabs' && payload.membership !== 'gift_recipient' &&
+      payload.donoValue == null && streamlabsWidgetCount(payload.meta?.count)) {
+    return 'subscription_gift';
+  }
   if (directEvent) return directEvent;
 
   const payloadType = normalizeEventKey(payload.type);
@@ -3518,11 +3523,7 @@ function alertSoundRole(category, event, payload) {
   }
   if (category === ALERT_CATEGORIES.DONATION) {
     if (event === 'superchat' || event === 'supersticker') return event;
-    if (event === 'gift' && payload.type === 'streamlabs') {
-      // The widget can send a separate notification for each recipient.
-      if (payload.membership === 'gift_recipient') return '';
-      if (payload.donoValue == null && streamlabsWidgetCount(payload.meta?.count)) return 'giftsub';
-    }
+    if (event === 'gift' && payload.type === 'streamlabs' && payload.membership === 'gift_recipient') return '';
     if (['gift', 'gift_sent', 'live_gift', 'tiktok_gift', 'jeweldonation'].includes(event)) return 'paidgift';
   }
   return '';
