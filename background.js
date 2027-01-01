@@ -17711,15 +17711,25 @@ async function processIncomingRequest(request, UUID = false) {
 	}
 
 	if ("response" in request) {
-		const pickerSend = !isSSAPP && request.dockInput === true && "destinationIds" in request;
+		const ragChewSend = Array.isArray(request.destinationIds) &&
+			request.destinationIds.some(id => typeof id === "string" && id.startsWith("ragchew:"));
+		const pickerSend = (!isSSAPP || ragChewSend) && request.dockInput === true && "destinationIds" in request;
+		const radioSend = isSSAPP && request.dockInput === true && Array.isArray(request.destinationIds) &&
+			request.destinationIds.some(id => typeof id === "string" && id.startsWith("lora:"));
 		const pickerSession = streamID;
-		const pickerResult = ok => {
-			if (streamID === pickerSession) sendDataP2P({ action: "chatDestinationResult", requestId: request.requestId, ok }, UUID);
+		const pickerResult = (ok, error) => {
+			if (streamID === pickerSession) sendDataP2P({ action: "chatDestinationResult", requestId: request.requestId, ok, ...(error ? { error } : {}) }, UUID);
 		};
+		if (ragChewSend && (!pickerSend || request.destinationIds.length !== 1 || request.bot || (request.outgoingOrigin && request.outgoingOrigin !== "host"))) return pickerResult(false);
 		const picked = pickerSend ? await validateChromePickerTargets(request) : null;
 		if (pickerSend && (!picked || streamID !== pickerSession || !isExtensionOn || settings.disablehost)) return pickerResult(false);
 		if (!request.outgoingOrigin && !request.bot) {
 			request.outgoingOrigin = "host";
+		}
+		if (radioSend) {
+			const result = await sendRadioDockReply(request, pickerSession);
+			pickerResult(result?.ok === true, result?.error);
+			if (!result?.ok) return;
 		}
 		if (request.dockInput === true && request.outgoingOrigin === "host" && !request.bot && isExtensionOn &&
 			getSettingFlag("showdocksentmessages") && typeof request.response === "string" && request.response.trim()) {
@@ -17738,6 +17748,7 @@ async function processIncomingRequest(request, UUID = false) {
 				request[displayedDockReply] = true;
 			}
 		}
+		if (radioSend) return;
 		if (picked) {
 			const accepted = await sendMessageToTabs(request, false, null, false, false, false, null, picked);
 			pickerResult(accepted);
@@ -17922,7 +17933,7 @@ async function processIncomingRequest(request, UUID = false) {
 					var tabsList = [];
 					for (var i = 0; i < tabs.length; i++) {
 						try {
-							if (!tabs[i].url) {
+							if (!tabs[i].url || (isSSAPP && tabs[i].url === "netlogger://aim/")) {
 								continue;
 							}
 							var websocketPlatform = getWebsocketSourcePlatformFromUrl(tabs[i].url);
@@ -17975,6 +17986,13 @@ async function processIncomingRequest(request, UUID = false) {
 
 					if (isSSAPP && request.dockPicker) {
 						tabsList = await Promise.all(tabsList.map(async tab => {
+							if (tab.url.startsWith("https://ragchew.site/")) return getChromeChatDestination(tab, true);
+							if (tab.url === "lora://radio/") {
+								const channel = await getWebsocketReplyTarget(tab.id, "getRadioReplyChannel");
+								if (!channel?.id) return null;
+								return { id: tab.id, type: "lora", title: "LoRa radio (" + channel.label + ")",
+									channel: channel.label, destinationId: "lora:" + channel.id };
+							}
 							// Opening the composer only needs a label and a tab ID. Keep full URLs in the explicit picker.
 							const entry = shortcuts ? { id: tab.id } : tab;
 							try {
@@ -17984,6 +18002,7 @@ async function processIncomingRequest(request, UUID = false) {
 							} catch (_) {}
 							return entry;
 						}));
+						tabsList = tabsList.filter(Boolean);
 						if (!isExtensionOn || streamID !== session) return;
 					}
 
@@ -18456,6 +18475,7 @@ async function getChromeChatDestination(tab, dockPicker = false) {
 		if (typeof type !== "string" || !/^[a-z0-9_-]{1,48}$/i.test(type)) return null;
 
 		let title = type === "youtube" ? "YouTube" : type.charAt(0).toUpperCase() + type.slice(1);
+		if (type === "ragchew") title = "RagChew - " + decodeURIComponent(path.slice(5).replace(/\+/g, " "));
 		if (socketPage) title += " WebSocket";
 		let channel, audienceId;
 		// WebSocket pages can switch chats without navigating. A URL can label a page
@@ -18475,7 +18495,7 @@ async function getChromeChatDestination(tab, dockPicker = false) {
 		if (!picked || picked.session !== streamID || picked.type !== type || picked.audienceId !== audienceId ||
 			chatCommandChatUrl(picked.url) !== chatCommandChatUrl(tab.url)) {
 			const destinationId = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : generateStreamID();
-			picked = { id: tab.id, url: tab.url, type, audienceId, session: streamID, destinationId };
+			picked = { id: tab.id, url: tab.url, type, audienceId, session: streamID, destinationId: type === "ragchew" ? "ragchew:" + destinationId : destinationId };
 			chromePickerTabs.set(tab.id, picked);
 		}
 		const entry = { id: tab.id, title, destinationId: picked.destinationId };
@@ -19819,6 +19839,13 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 	const relayTabContext = createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldCheckDynamicPerTab);
 	const url = tab.url || "";
 
+	// Never type in local radio windows. A RagChew post requires the selected net's current page.
+	if ((isSSAPP && (url === "lora://radio/" || url === "netlogger://aim/")) ||
+		(url.startsWith("https://ragchew.site/") && options.pickerTarget?.type !== "ragchew")) {
+		if (typeof data.onTyped === "function") data.onTyped(false);
+		return;
+	}
+
 	if (shouldCheckDynamicPerTab && tab.id && shouldSkipAutoMessageForTab(tab.id)) {
 		return;
 	}
@@ -20109,6 +20136,29 @@ function getYouTubeReplyVideoId(url) {
 		}
 	} catch (e) {}
 	return null;
+}
+
+// The selection belongs to one radio and one enabling of Dock replies. Never
+// substitute the current channel for the one the operator chose in the Dock.
+async function sendRadioDockReply(request, session) {
+	const unavailable = { ok: false, error: "Radio channel unavailable. Choose the channel again." };
+	if (!isExtensionOn || settings.disablehost || request.outgoingOrigin !== "host" || request.bot ||
+		!Array.isArray(request.tid) || request.tid.length !== 1 || request.destinationIds.length !== 1 ||
+		typeof request.response !== "string" || !request.response.trim()) return unavailable;
+	try {
+		const id = Number(request.tid[0]);
+		const channel = request.destinationIds[0].slice(5);
+		if (!channel || !await currentChatCommandTab({ id, url: "lora://radio/" })) return unavailable;
+		if (getSettingFlag("aiAutoTranslateOutgoing") && typeof translateOutgoingMessageWithLLM === "function") {
+			await translateOutgoingMessageWithLLM(request);
+		}
+		if (streamID !== session || !isExtensionOn || settings.disablehost) return unavailable;
+		return await chrome.tabs.sendMessage(id, {
+			type: "LORA_DOCK_REPLY", replyId: channel, message: request.response
+		}, () => {}) || unavailable;
+	} catch (_) {
+		return { ok: false, error: "No radio confirmation. Check the radio before sending again." };
+	}
 }
 
 function getWebsocketReplyTarget(tabId, request) {

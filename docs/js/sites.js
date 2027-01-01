@@ -1232,6 +1232,42 @@ document.addEventListener('DOMContentLoaded', function() {
 			notes: 'Chat capture is based on the rendered chat panel and starts with new messages after Social Stream Ninja attaches.'
 		},
 		{
+			name: 'NetLogger AIM',
+			icon: 'netlogger.png',
+			description: 'Monitor amateur radio net messages in the desktop app.',
+			type: 'standard', guide: 'ham-radio-chat.html#netlogger',
+			instructions: `<ol>
+				<li>Choose Browse sites, NetLogger AIM, then Choose net.</li>
+				<li>Select an active net and click Monitor. New messages appear in the Dock. Earlier messages stay in the source window.</li>
+			</ol>`,
+			notes: 'SSN checks for messages every 20 seconds. To reply, use the RagChew source instead.'
+		},
+		{
+			name: 'RagChew',
+			icon: 'ragchew.png',
+			description: 'Monitor a ham radio net and reply to AIM as the signed-in operator.',
+			type: 'standard', guide: 'ham-radio-chat.html#ragchew',
+			instructions: `<ol>
+				<li>Open your net on <a href="https://ragchew.site/">RagChew</a>. In the desktop app, paste the net page link into the RagChew source.</li>
+				<li>Sign in with QRZ on RagChew and click Monitor this Net.</li>
+				<li>To reply, select only that RagChew net in the Dock. All chats skips RagChew.</li>
+			</ol>`,
+			notes: 'Use one source per net to avoid duplicate messages.'
+		},
+		{
+			name: 'LoRa radio',
+			icon: 'lora.png',
+			description: 'MeshCore or Meshtastic channel chat in the desktop app.',
+			type: 'standard',
+			instructions: `<ul>
+				<li>Choose Browse sites, then LoRa radio and Open radio.</li>
+				<li>Select the firmware and connect by Bluetooth or USB Serial. Disconnect other apps using the radio first.</li>
+				<li>Select a channel and click Start chat. Type in the radio window to send to that channel.</li>
+				<li>To send from the Dock, enable Dock replies and select only that channel in the Dock. Repeat after switching channels or reconnecting.</li>
+			</ul>`,
+			notes: 'Starting MeshCore chat empties the radio inbox, including direct messages. Only new messages from the selected channel appear in SSN. Sending to All skips the radio.'
+		},
+		{
 			name: 'FTJ Media',
 			icon: 'ftjmedia.png',
 			description: 'Public live chat and Superchats.',

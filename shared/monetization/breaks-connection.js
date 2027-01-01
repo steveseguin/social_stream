@@ -23,7 +23,7 @@
 			Object.keys(chunks).forEach(function (id) { clearTimeout(chunks[id].timer); });
 			chunks = Object.create(null);
 			workspace.disconnected();
-			status("Waiting for host");
+			if (!streamInfo) status("Waiting for host");
 		}
 		async function receive(packet) {
 			if (!packet || typeof packet !== "object") return;
@@ -66,7 +66,7 @@
 				}
 				var id = "breaks-" + client + "-" + (++counter);
 				pending[id] = { resolve: resolve, reject: reject, verify: verify, timer: setTimeout(function () {
-					delete pending[id]; reject(new Error(streamInfo ? "No verified reply. Check your private dock link and refresh." : "No verified response. Check that Social Stream Ninja is on, or reopen Breaks from its menu."));
+					delete pending[id]; reject(new Error(streamInfo ? "Make sure Social Stream Ninja is running. Reconnecting automatically..." : "No verified response. Check that Social Stream Ninja is on, or reopen Breaks from its menu."));
 				}, streamInfo ? 30000 : 15000) };
 				var packet = { protocol: 2, action: action, value: value, get: id, replyFormat: "commandResult" };
 				try {
@@ -109,7 +109,7 @@
 			socket.onerror = function () { socket.close(); };
 			socket.onclose = function () { lost(); if (!stopped) retry = setTimeout(connect, 2000); };
 		}
-		status("Waiting for host");
+		status(streamInfo ? "Waiting for Social Stream Ninja to start." : "Waiting for host");
 		if (!session) return;
 		if (native) workspace.refresh();
 		else if (route) connect();

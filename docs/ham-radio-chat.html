@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/ham-radio-chat.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/ham-radio-chat.html">
+    <meta property="og:title" content="Ham radio chat with NetLogger AIM and RagChew - Social Stream Ninja">
+    <meta property="og:description" content="Read NetLogger AIM in Social Stream Ninja, reply through RagChew, and give browser viewers a public chat link.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/ham-radio-chat.html">
+    <meta name="twitter:title" content="Ham radio chat with NetLogger AIM and RagChew - Social Stream Ninja">
+    <meta name="twitter:description" content="Read NetLogger AIM in Social Stream Ninja, reply through RagChew, and give browser viewers a public chat link.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('darkMode');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'true' || (savedTheme !== 'false' && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ham radio chat with NetLogger AIM and RagChew - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Read NetLogger AIM in Social Stream Ninja, reply through RagChew, and give browser viewers a public chat link.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+</head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero"><div class="container">
+        <h1>Ham radio chat with NetLogger AIM</h1>
+        <p>One operator can follow a net in Social Stream Ninja (SSN) without installing NetLogger.</p>
+    </div></section>
+    <main class="guide-section"><div class="container">
+        <nav class="guide-jump-links" aria-label="Ham radio setup">
+            <a href="#netlogger">Read AIM</a>
+            <a href="#ragchew">Read and reply</a>
+            <a href="#viewers">Include browser viewers</a>
+        </nav>
+        <section class="guide-card">
+            <h2>Open your Dock</h2>
+            <p>In the <a href="download.html">desktop app</a>, open <strong>Sources and Settings</strong> and turn SSN <strong>ON</strong>. Click the link under <strong>Main chat overlay &amp; control dock</strong>. Keep this link private. You can also use it in OBS Studio as a Custom Browser Dock.</p>
+            <p>Choose <strong>one source per net</strong> to avoid duplicate messages. Use NetLogger AIM to read messages without signing in, or RagChew to post replies from your callsign.</p>
+        </section>
+
+        <section class="guide-card" id="netlogger">
+            <h2>Read AIM without signing in</h2>
+            <div class="guide-step-layout">
+                <ol>
+                    <li>Click <strong>Browse sites</strong> and choose <strong>NetLogger AIM</strong>.</li>
+                    <li>Under <strong>Added Sources</strong>, click <strong>Choose net</strong>. Select your active net and click <strong>Monitor</strong>.</li>
+                    <li>Look for the next new message in the Dock. SSN checks every 20 seconds. Earlier messages stay in the source window.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <a href="images/guides/ham-radio-monitor.png"><img class="guide-image" src="images/guides/ham-radio-monitor.png" width="608" height="405" alt="NetLogger AIM with Evening Roundtable selected and the Monitor button beside it."></a>
+                </figure>
+            </div>
+            <p>If your net is missing, check that it is active on <a href="https://www.netlogger.org/">NetLogger</a>. Click <strong>Refresh</strong> when it becomes available. To change nets, click <strong>Stop</strong> first.</p>
+        </section>
+
+        <section class="guide-card" id="ragchew">
+            <h2>Read and reply through RagChew</h2>
+            <div class="guide-step-layout">
+                <ol>
+                    <li>Open your active net on <a href="https://ragchew.site/">RagChew</a>. Copy its page address, which contains <code>/net/</code>.</li>
+                    <li>In SSN, choose <strong>Browse sites</strong>, then <strong>RagChew</strong>. Paste the net address, add the source and click <strong>Activate source</strong>.</li>
+                    <li>Sign in with QRZ in the SSN capture window. Open your net and click <strong>Monitor this Net</strong>. Keep that window running.</li>
+                    <li>Click the speech bubble in the Dock. Open the destination picker with the globe or the three dots, select <strong>only your RagChew net</strong> and close the picker. Check the net name before sending.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <a href="images/guides/ham-radio-reply.png"><img class="guide-image" src="images/guides/ham-radio-reply.png" width="573" height="285" alt="Dock destination picker with only RagChew - Evening Roundtable selected."></a>
+                    <figcaption>All chats skips RagChew. Select the net again after switching nets.</figcaption>
+                </figure>
+            </div>
+            <p>If the net is missing from the picker, check that the message box is visible in the RagChew window. Reopen the picker in the Dock.</p>
+        </section>
+
+        <section class="guide-card" id="viewers">
+            <h2>Include browser viewers</h2>
+            <p>Keep sharing your check-in list through VDO.Ninja. To add chat, use a <a href="index.html?file=ninjachatter-audience.md">NinjaChatter room with audience connection preview access</a>. Confirm the net allows sharing AIM messages with viewers first.</p>
+            <ol>
+                <li>In SSN settings, open <strong>Audience Room &middot; NinjaChatter</strong> and choose <strong>Open room settings</strong>. Create or open your room and enable its audience connection.</li>
+                <li>In SSN, choose <strong>Connect a room</strong> and copy the pairing code. Paste the code in the room dashboard and approve the connection.</li>
+                <li>Under <strong>Publish these sources</strong>, enter <code>netlogger</code> for NetLogger AIM or <code>ragchew</code> for RagChew. Choose <strong>Save connection options</strong>.</li>
+                <li>Choose <strong>Copy public link</strong> and share it alongside the check-in video. Viewers open it in a browser.</li>
+            </ol>
+            <p>Check that a new AIM message appears once in the public room. Ask a viewer to send a message and look for it in your Dock. Viewer messages stay out of AIM unless the operator passes them along through RagChew.</p>
+        </section>
+    </div></main>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

@@ -17,6 +17,7 @@
 	const known = el("#si-known"), more = el("#si-more");
 	let profileKey, accounts = [], adding = false, noBroadcast = false;
 	let send, timer, version = 0, active = !app, working = false, feedback = "";
+	let stale = false;
 
 	const all = () => Array.from(records.values());
 	const selected = () => all().filter(item => item.selected && item.online);
@@ -176,7 +177,7 @@
 		const missingDetails = item.platform === "kick" && !title && !category;
 		get(".current").textContent = missingDetails ? "Current details unavailable" :
 			unavailable(item, "title") ? (title ? "Last known: " + title : "Title unavailable") :
-			(item.draft.title && !narrow.matches ? "Current: " : "") + (title || "(untitled)");
+			(stale ? "Last known: " : item.draft.title && !narrow.matches ? "Current: " : "") + (title || "(untitled)");
 		get(".current").title = get(".current").textContent;
 		item.node.classList.toggle("excluded", !item.selected);
 		const problem = warning(item) || item.error, summary = get(".details-line");
@@ -194,7 +195,7 @@
 		}
 		const pending = !item.selected ? "Not included. Draft kept." : narrow.matches && !item.custom.size ? "" : "Editing " + changed.toLowerCase();
 		const game = unavailable(item, "category") ? (category ? "Last known: " + category : "Category unavailable") :
-			item.video || narrow.matches ? "" : category || "Connected";
+			item.video || narrow.matches ? "" : category || (stale ? "" : "Connected");
 		summary.textContent = problem || result || (changed ? pending : missingDetails ? "" : game);
 		displayConflicts(item);
 		Object.entries(item.inputs).forEach(([k, input]) => {
@@ -340,6 +341,14 @@
 		working = false;
 		refresh();
 	}
+	function showStatus(message) {
+		status.textContent = (stale ? "Details may be out of date. " : "") + message;
+	}
+	function showConnectionError(message) {
+		stale = dock && records.size > 0;
+		if (stale) all().forEach(renderRow);
+		showStatus(message);
+	}
 	async function refresh(force = false) {
 		clearTimeout(timer);
 		if (!active || !send) return;
@@ -347,7 +356,7 @@
 		const current = ++version;
 		if (force) {
 			feedback = "";
-			status.textContent = "Refreshing...";
+			showStatus("Refreshing...");
 		}
 		try {
 			const reply = await send({ op: force ? "refresh" : "list" });
@@ -392,12 +401,14 @@
 				connect.hidden = !adding && (!!records.size || !known.hidden || noBroadcast);
 			}
 			const empty = !records.size && known.hidden;
-			status.textContent = empty ? "" : notes.join(" ");
+			stale = false;
+			showStatus(empty ? "" : notes.join(" "));
 			el("#empty").textContent = empty && notes.length ? notes.join(" ") :
 				dock ? "Connect an account in Social Stream Ninja." : "Choose a platform to edit your stream details.";
 			render();
-		} catch (error) { if (current === version) status.textContent = error.message; }
-		finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
+		} catch (error) {
+			if (current === version) showConnectionError(error.message);
+		} finally { if (active) { clearTimeout(timer); timer = setTimeout(refresh, 4000); } }
 	}
 
 	function buildConnections() {
@@ -538,7 +549,16 @@
 					return reply.result;
 				});
 			};
-			return { refresh() { active = true; refresh(); }, disconnected() { active = false; clearTimeout(timer); } };
+			return {
+				refresh() { active = true; refresh(); },
+				disconnected() {
+					active = false;
+					clearTimeout(timer);
+					// An interrupted refresh must not overwrite the disconnect notice.
+					version++;
+					showConnectionError("Reconnecting to Social Stream Ninja...");
+				}
+			};
 		});
 	}
 })();

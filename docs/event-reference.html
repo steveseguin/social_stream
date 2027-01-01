@@ -330,6 +330,20 @@
                             <td>New public chat on the stream page or popout uses <code>type: "ftjmedia"</code>. The stream and message IDs form <code>meta.messageId</code> for deletions. Shared pictures use <code>contentimg</code>.</td>
                         </tr>
                         <tr>
+                            <td><strong>NetLogger AIM and RagChew</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>New net messages use <code>textonly: true</code>. The desktop reader sends <code>type: "netlogger"</code> and <code>meta.messageId</code> with the server name and AIM ID. The RagChew page sends <code>type: "ragchew"</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LoRa radio</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>New messages from the selected MeshCore or Meshtastic channel use <code>type: "lora"</code> and <code>textonly: true</code>. Meshtastic includes <code>meta.messageId</code> when a packet ID is available. Direct messages are excluded.</td>
+                        </tr>
+                        <tr>
                             <td><strong>MegaphoneTV (MegaChatter)</strong></td>
                             <td>-</td>
                             <td>-</td>
