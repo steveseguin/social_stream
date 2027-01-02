@@ -6,6 +6,7 @@ body.managed-giveaway { background:transparent; min-height:100vh; padding:20px; 
 .managed-giveaway .page { max-width:900px; margin:auto; padding:0; }
 .managed-giveaway .giveaway-stage { font-size:20px; background:var(--bg); border:1px solid var(--panel-border); border-radius:20px; padding:32px; text-align:center; }
 .managed-giveaway .giveaway-stage h1 { font-size:1.4em; margin:0 0 16px; }
+.managed-giveaway .giveaway-demo { display:block; margin:0 auto 12px; }
 .managed-giveaway .giveaway-stage p { margin:12px 0; font-size:1em; }
 .managed-giveaway .giveaway-result { color:var(--accent); font-size:2.4em; font-weight:bold; min-height:1.3em; overflow-wrap:anywhere; }
 .managed-giveaway[data-presentation="card"] .col-left > .card,

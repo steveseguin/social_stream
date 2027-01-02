@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" class="gallery-site">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giveaway gallery | Social Stream Ninja</title>
+    <meta name="description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <link rel="canonical" href="https://socialstream.ninja/docs/giveaway-gallery.html">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="stylesheet" href="css/games-gallery.css?v=gameoptions4">
+    <link rel="stylesheet" href="css/site-shell.css">
+    <link rel="stylesheet" href="css/gallery-layout.css?v=2">
+    <script src="js/site-shell.js?v=gallery2"></script>
+    <style>
+        .intro p { display:block; }
+        @media (max-width:480px) { .intro p { margin-top:4px; font-size:13px; } }
+        .game-card { scroll-margin-top:90px; }
+        .game-copy .example { color:var(--ink); line-height:1.65; overflow-wrap:anywhere; }
+        .example strong { margin-right:.45em; color:var(--accent); }
+        .example code { font-size:1em; }
+        .game-actions a { font-size:14px; }
+    </style>
+</head>
+<body class="site-header-offset"><header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" aria-current="page">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+<main>
+    <div class="intro">
+        <div>
+            <h1>Compare giveaways</h1>
+            <p>In Social Stream Ninja (SSN), open <strong>Interactive &gt; Giveaway Tool &gt; Giveaway Options</strong> and choose a <strong>Round type</strong>.</p>
+            <p>Demos use sample players. They don't post in chat or spend points.</p>
+        </div>
+        <a class="guide" href="giveaway-guide.html">Your first giveaway</a>
+    </div>
+    <div class="grid">
+        <article id="giveaway" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/giveaway.jpg" alt="A wheel with viewer names"></div>
+            <div class="game-copy">
+                <span class="game-type">Free draw</span>
+                <h2>Giveaway</h2>
+                <p>One entry per viewer. Draw a random winner from everyone who typed your keyword.</p>
+                <p class="example"><strong>Robin</strong> <code>!enter</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;presentation=wheel&amp;theme=neon&amp;backdrop=panel&amp;title=Giveaway" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#quickstart" aria-label="Set up Giveaway">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="guessnumber" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/guessnumber.jpg" alt="The range and instructions viewers see in chat"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>Guess My Number</h2>
+                <p>You pick a secret number from 1 to 100. Viewers type just the number.</p>
+                <p class="example"><strong>Robin</strong> <code>42</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=guessnumber&amp;presentation=card&amp;theme=midnight&amp;backdrop=panel&amp;title=Guess%20My%20Number" target="_blank" rel="noopener noreferrer" aria-label="Play Guess My Number demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#choose-your-number" aria-label="Set up Guess My Number">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="trivia" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/trivia.jpg" alt="A trivia question and the answer command"></div>
+            <div class="game-copy">
+                <span class="game-type">Draw from correct answers</span>
+                <h2>Trivia</h2>
+                <p>Ask a question like "What is the capital of France?" Draw a winner from everyone who got it right.</p>
+                <p class="example"><strong>Robin</strong> <code>!answer default Paris</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=trivia&amp;presentation=card&amp;theme=sunset&amp;backdrop=panel&amp;title=Trivia" target="_blank" rel="noopener noreferrer" aria-label="Play Trivia demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#trivia" aria-label="Set up Trivia">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="number" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/number.jpg" alt="A higher hint narrows the range to 26 through 100"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>Number Hunt</h2>
+                <p>SSN picks a number from 1 to 100. Each wrong guess narrows the range for everyone.</p>
+                <p class="example"><strong>Robin</strong> <code>!guess default 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=number&amp;presentation=card&amp;theme=neon&amp;backdrop=panel&amp;title=Number%20Hunt" target="_blank" rel="noopener noreferrer" aria-label="Play Number Hunt demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#number-hunt" aria-label="Set up Number Hunt">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="tickets" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/tickets.jpg" alt="The name reel revealing a winner"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Giveaway with tickets</h2>
+                <p>Choose Giveaway and set a ticket price. Each ticket adds one chance to win the draw.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;tickets&amp;presentation=reel&amp;theme=classic&amp;backdrop=panel&amp;title=Ticket%20draw" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway with tickets demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#tickets" aria-label="Set up Giveaway with tickets">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="coin" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/coin.jpg" alt="A wheel with heads and tails"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Coin Flip Pot</h2>
+                <p>Viewers stake points on heads or tails. The winning side splits the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1 heads</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=coin&amp;presentation=wheel&amp;theme=casino&amp;backdrop=panel&amp;title=Coin%20Flip%20Pot" target="_blank" rel="noopener noreferrer" aria-label="Play Coin Flip Pot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#coin" aria-label="Set up Coin Flip Pot">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="predict" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/predictions.jpg" alt="Prediction game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Prediction</h2>
+                <p>Viewers bet on an answer. You choose the correct answer and its backers split the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/predictions.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Prediction demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Prediction">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="derby" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/derby.jpg" alt="Derby game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Derby</h2>
+                <p>Viewers pick a racer. Everyone who backed the winning racer shares the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 3</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/derby.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Derby demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Derby">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="jackpot" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/jackpot.jpg" alt="Jackpot game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Jackpot</h2>
+                <p>One player wins the whole pot. A bigger bet gives a player a better chance.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/jackpot.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Jackpot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Jackpot">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="crash" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/crash.jpg" alt="Crash game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Crash</h2>
+                <p>Pick a multiplier. Reach it before the crash to win, or lose the bet.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 2.5</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/crash.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Crash demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Crash">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="slots" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/slots.jpg" alt="Slots game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Slots</h2>
+                <p>Each viewer spins on their own. Three matching symbols win points.</p>
+                <p class="example"><strong>Robin</strong> <code>!spin 10</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/slots.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Slots demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Slots">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="duel" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/duel.jpg" alt="Duels game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Duels</h2>
+                <p>Challenge another viewer. Once they accept, a coin flip decides who wins both stakes.</p>
+                <p class="example"><strong>Robin</strong> <code>!duel @Avery 50</code><br><strong>Avery</strong> <code>!accept</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/duel.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Duels demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Duels">Setup</a>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+</body>
+</html>

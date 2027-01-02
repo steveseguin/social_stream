@@ -143,13 +143,38 @@
         });
         if (roomID !== 'test' && !urlParams.has('preview')) document.body.appendChild(iframe);
         if (urlParams.has('preview')) {
-            var preview = {epoch:'preview', revision:1, draw:0, open:true, keyword:'!enter', count:3,
-                entrants:[{id:'1',name:'Avery',platform:'youtube'},{id:'2',name:'Morgan',platform:'twitch'},{id:'3',name:'Sam',platform:'kick'}], winners:[]};
-            if (urlParams.get('kind') === 'guessnumber') {
-                preview.config = {kind:'guessnumber'};
-                preview.number = {low:1, high:100, guesses:[]};
+            // Sample rounds only drive this display. No host, real entries or prizes are involved.
+            var kind = urlParams.get('kind') || 'giveaway';
+            var preview = {giveawayId:giveawayId, epoch:'preview', revision:0, keyword:urlParams.get('keyword') || '!enter', count:3, config:{kind:kind},
+                entrants:[{id:'1',name:'Avery',platform:'youtube'},{id:'2',name:'Morgan',platform:'twitch'},{id:'3',name:'Sam',platform:'kick'}]};
+            if (kind === 'coin' || (kind === 'giveaway' && urlParams.has('tickets'))) preview.config.ticketCost = 1;
+            if (kind === 'trivia') preview.config.triviaQuestion = 'What is the capital of France?';
+            if (kind === 'number' || kind === 'guessnumber') preview.number = {low:1, high:100, guesses:[]};
+            var demoButton;
+            if (urlParams.get('preview') === 'round') {
+                demoButton = document.createElement('button');
+                demoButton.className = 'giveaway-demo';
+                demoButton.addEventListener('click', function() { showSample(preview.open); });
+                stage.parentElement.insertBefore(demoButton, stage);
             }
-            receive({event:'giveaway_state', meta:{giveaway:preview}});
+            var showSample = function(won) {
+                preview.revision++;
+                preview.draw = won ? 1 : 0;
+                preview.open = !won;
+                preview.winners = won && kind !== 'coin' ? [preview.entrants[0]] : [];
+                preview.outcome = won && kind === 'coin' ? 'heads' : null;
+                if (preview.number) {
+                    preview.number.guesses = [];
+                    if (kind === 'number') {
+                        preview.number.low = 26;
+                        preview.number.guesses.push({name:'Sam',guess:25,hint:'Higher'});
+                    }
+                    if (won) preview.number.guesses.unshift({name:'Avery',guess:73,hint:'Correct'});
+                }
+                if (demoButton) demoButton.textContent = won ? 'Replay demo' : 'Show sample result';
+                receive({event:'giveaway_state', meta:{giveaway:preview}});
+            };
+            showSample(urlParams.get('preview') === 'style');
         }
         syncCanvasSize();
         // An optional websocket follows the normal overlay receive channel.

@@ -23,6 +23,8 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
+In SSApp, right-click a display link and choose **Pin overlay...** to preview that link over a game or app. Click **Pin** to pass clicks through. **Window > Pin overlay...** also accepts custom URLs and other presets.
+
 Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Browse editable presets** lists alternatives when the selected preset has no editor. **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay). Enable **Open click-through** to send mouse clicks to the game until you switch back to the overlay window. This leaves copied links unchanged.
 
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
@@ -463,6 +465,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `giveawayDuration` | Auto-draw after (seconds) | giveaway / numbersetting |
 | `giveawayKeyword` | Entry keyword | giveaway / textsetting |
 | `giveawayKind` | Round type, including [Guess My Number](../../giveaway-points-guide.html#choose-your-number) | giveaway / optionsetting |
+| `giveaway-compare` | [Compare giveaways](../../giveaway-gallery.html) | giveaway / Round type |
+| `giveaway-preview` | Play demo | giveaway / Round type |
+| `giveaway-style-preview` | Preview display | giveaway / Presentation |
 | `giveaway-secret` | Your secret number (1-100) | giveaway / Guess My Number, current round only |
 | `giveaway-guess-announce` | Announce in chat | giveaway / Guess My Number only |
 | `giveawayLanes` | Racers (2 to 8) | giveaway / numbersetting |

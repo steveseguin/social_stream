@@ -1251,6 +1251,18 @@ function getEditableGeneratedLinkConfig(targetId) {
 	return page ? { path: page[0], label: page[1] } : null;
 }
 
+function getPinnableOverlayLabel(id) {
+	if (id === "flowactions") return "";
+	if (id === "chatoverlaytemplate") return "Pre-styled chat";
+	if (id === "overlay") return "Featured Chat";
+	if (id === "stickeroverlay") return "Stickers";
+	if (id === "hypetrain") return "Hype Train";
+	if (id === "captionsoverlay") return "Captions";
+	if (id === "aioverlay") return "AI Co-host";
+	const config = getEditableGeneratedLinkConfig(id);
+	return config ? config.label : "";
+}
+
 function normalizeEditableGeneratedLink(rawUrl, targetId) {
 	var config = getEditableGeneratedLinkConfig(targetId);
 	if (!config) throw new Error("This link editor is not available.");
@@ -4923,6 +4935,9 @@ function updateLinkPrivacy(settings) {
 
 function displayPopupLink(link, url, displayUrl) {
   const hidden = hiddenLinkText(link.parentElement.id);
+  if (window.ssappPinOverlay && getPinnableOverlayLabel(link.parentElement.id) && !link.title) {
+    link.title = "Right-click to pin this overlay over a game or app";
+  }
   if (window.SSNLinkPrivacy) {
     SSNLinkPrivacy.set(link, url, displayUrl, hidden);
   } else {
@@ -5230,7 +5245,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     if (!hasMatchingOption) {
       templatePath = DEFAULT_CHAT_OVERLAY_TEMPLATE;
     }
-    if (selector.value !== templatePath) {
+    if (!options.previewOnly && selector.value !== templatePath) {
       selector.value = templatePath;
     }
   }
@@ -5261,7 +5276,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   function useField(key, id) {
     const input = document.getElementById(id);
     if (!input) return;
-    ChatOverlayEditor.allowFraction(input, key);
+    if (!options.previewOnly) ChatOverlayEditor.allowFraction(input, key);
     if (input.value) templateParams.set(key, input.value);
     else templateParams.delete(key);
   }
@@ -5344,17 +5359,21 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
   }
   const artPicker = document.getElementById("chat-artwork");
+  let artwork = artPicker && artPicker.value;
   const scene = templatePath.startsWith("themes/compact-clean.html?style=scene-");
   if (artPicker) {
     // Old scene links used the mascot switch. Inherit it until Artwork is chosen.
     const mascot = document.querySelector('[data-param30="staticart"]');
-    if (!artPicker.dataset.picked) artPicker.value = scene && mascot && mascot.checked ? "still" : "full";
+    if (!artPicker.dataset.picked) {
+      artwork = scene && mascot && mascot.checked ? "still" : "full";
+      if (!options.previewOnly) artPicker.value = artwork;
+    }
     if (scene) templateParams.delete("staticart");
     else if (mascot && mascot.checked) templateParams.set("staticart", "");
   }
   const hasArtwork = scene || templatePath.startsWith("themes/compact-glass.html?style=studio-");
   if (hasArtwork || previousArtwork) {
-    ChatOverlayEditor.setArtwork(templateParams, hasArtwork && artPicker ? artPicker.value : "");
+    ChatOverlayEditor.setArtwork(templateParams, hasArtwork && artPicker ? artwork : "");
   } else {
     templateParams.delete("chatart");
   }
@@ -5368,6 +5387,8 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   }
   params = templateParams.toString();
   const templateUrl = buildGeneratedUrl(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, params);
+  // SSApp can preview another style without changing the selected OBS link.
+  if (options.previewOnly) return templateUrl;
 
   setGeneratedLink(templateElement, templateUrl);
   syncChatOverlayTemplateConfig(templatePath);

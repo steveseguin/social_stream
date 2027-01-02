@@ -409,6 +409,12 @@ body .heading-actions button.copy-link:focus, body button.edit-link:focus {
 
 /* Giveaway controls reuse the shared field and action styles. */
 .options_group.giveaway .textInputContainer { display:grid; width:100%; }
+body .textInputContainer.popup-field-link .textInput + label { grid-column:1; }
+.popup-field-link .popup-launch-link { grid-area:1 / 2; font-size:.9em; align-self:center; color:var(--download-link); text-decoration:underline; text-underline-offset:2px; }
+.popup-chat-sample { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:baseline; gap:4px 8px; padding:8px 10px; border-radius:4px; line-height:1.45; background:var(--color-accent-subtle); color:var(--default-text-color); overflow-wrap:anywhere; }
+.popup-chat-sample .popup-control-icon { margin:0; }
+.popup-chat-sample > span:last-child { grid-column:2 / -1; }
+#giveaway-sample-rule, #giveaway-game-display { margin:6px 0; line-height:1.4; }
 .giveaway-actions { display:flex; flex-wrap:wrap; gap:6px; }
 #giveaway-id[aria-invalid="true"] { outline:2px solid var(--danger-text); outline-offset:2px; }
 #giveaway-control-status.giveaway-error { color:var(--danger-text); font-weight:600; }
