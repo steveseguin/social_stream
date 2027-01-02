@@ -18,6 +18,8 @@ async function loadScriptsInOrder() {
         '../shared/alerts/sound-library.js',
         'EventFlowSystem.js',
         'EventFlowEditor.js',
+        'EventFlowFormat.js',
+        'EventFlowTemplates.js',
         'EventFlowTransfer.js',
         'interface.js'
     ];

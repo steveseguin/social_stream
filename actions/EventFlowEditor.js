@@ -1,6 +1,46 @@
 // Predefined flow templates for quick setup
 // Node positions are arranged top-to-bottom to match visual flow direction
 const FLOW_TEMPLATES = {
+    'tag-questions': {
+        name: 'Tag questions', active: false,
+        description: 'Add [Q] to messages ending in a question mark.',
+        nodes: [
+            { id: 'question', type: 'trigger', triggerType: 'messageEndsWith', config: { text: '?' } },
+            { id: 'tag', type: 'action', actionType: 'addPrefix', config: { prefix: '[Q] ' } }
+        ],
+        connections: [{ from: 'question', to: 'tag' }]
+    },
+    'hello-reply': {
+        name: 'Reply to !hello', active: false,
+        description: 'Reply in chat using the viewer\'s name.',
+        nodes: [
+            { id: 'hello', type: 'trigger', triggerType: 'messageEquals', config: { text: '!hello' } },
+            { id: 'reply', type: 'action', actionType: 'sendMessage', config: { template: 'Hello {chatname}!', destination: 'reply', sanitizeMode: 'safe' } }
+        ],
+        connections: [{ from: 'hello', to: 'reply' }]
+    },
+    'flag-links': {
+        name: 'Flag links', active: false,
+        description: 'Label messages containing a link while keeping them visible.',
+        nodes: [
+            { id: 'link', type: 'trigger', triggerType: 'containsLink', config: {} },
+            { id: 'tag', type: 'action', actionType: 'addPrefix', config: { prefix: '[Link] ' } }
+        ],
+        connections: [{ from: 'link', to: 'tag' }]
+    },
+    'feature-mod': {
+        name: 'Feature a moderator announcement', active: false,
+        description: 'When a moderator starts a message with !announce, remove the command and feature the message.',
+        nodes: [
+            { id: 'command', type: 'trigger', triggerType: 'messageStartsWith', config: { text: '!announce ' } },
+            { id: 'moderator', type: 'trigger', triggerType: 'userRole', config: { role: 'mod' } },
+            { id: 'both', type: 'logic', logicType: 'AND', config: {} },
+            { id: 'strip', type: 'action', actionType: 'removeText', config: { removeType: 'removeCommand' } },
+            { id: 'feature', type: 'action', actionType: 'featureMessage', config: {} }
+        ],
+        connections: [{ from: 'command', to: 'both' }, { from: 'moderator', to: 'both' },
+            { from: 'both', to: 'strip' }, { from: 'strip', to: 'feature' }]
+    },
     'platform-ban-sound': {
         name: 'Platform ban command + sound', active: false,
         description: 'Use !getout <username> in a supported platform chat. Only that channel\'s moderators and broadcaster can trigger it. The sound plays after a confirmed ban.',
@@ -90,11 +130,11 @@ const FLOW_TEMPLATES = {
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
     'song-request': {
-        name: 'Song Request (!sr)',
+        name: 'Song Request (!sr)', active: false,
         description: 'Queue Spotify tracks from chat with !sr command',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'messageStartsWith', x: 100, y: 50, config: { text: '!sr ' } },
-            { id: 'action_1', type: 'action', actionType: 'spotifyQueue', x: 100, y: 230, config: { extractFromMessage: true, announceResult: true } }
+            { id: 'action_1', type: 'action', actionType: 'spotifyQueue', x: 100, y: 230, config: { useMessageText: true } }
         ],
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
@@ -112,7 +152,7 @@ const FLOW_TEMPLATES = {
         description: 'Read chat messages aloud with text-to-speech',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'anyMessage', x: 100, y: 50, config: {} },
-            { id: 'action_1', type: 'action', actionType: 'ttsSpeak', x: 100, y: 230, config: { text: '{username} says {message}', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_1', type: 'action', actionType: 'ttsSpeak', x: 100, y: 230, config: { text: '{username} says {message}', voice: '' } }
         ],
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
@@ -122,7 +162,7 @@ const FLOW_TEMPLATES = {
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'hasDonation', x: 185, y: 50, config: {} },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 230, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '💰 {username} donated!', x: 50, y: 50, width: 50, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20, borderRadius: 10, animation: 'bounceIn', animationDuration: 500, duration: 5000 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '💰 {username} donated!', x: 50, y: 50, width: 50, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20, borderRadius: 10, animation: 'bounce', animationDuration: 500, duration: 5000 } }
         ],
         connections: [
             { from: 'trigger_1', to: 'action_1' },
@@ -256,14 +296,14 @@ const FLOW_TEMPLATES = {
 
     // === ADVANCED TEMPLATES ===
     'song-request-filtered': {
-        name: 'Safe Song Requests',
+        name: 'Safe Song Requests', active: false,
         description: 'Song requests with bad words filter',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'messageStartsWith', x: 185, y: 50, config: { text: '!sr ' } },
             { id: 'logic_1', type: 'logic', logicType: 'CHECK_BAD_WORDS', x: 185, y: 230, config: {} },
             { id: 'action_1', type: 'action', actionType: 'blockMessage', x: 50, y: 410, config: {} },
             { id: 'logic_2', type: 'logic', logicType: 'NOT', x: 320, y: 410, config: {} },
-            { id: 'action_2', type: 'action', actionType: 'spotifyQueue', x: 320, y: 590, config: { extractFromMessage: true, announceResult: true } }
+            { id: 'action_2', type: 'action', actionType: 'spotifyQueue', x: 320, y: 590, config: { useMessageText: true } }
         ],
         connections: [
             { from: 'trigger_1', to: 'logic_1' },
@@ -278,8 +318,8 @@ const FLOW_TEMPLATES = {
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'eventType', x: 185, y: 50, config: { eventType: 'raid' } },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 230, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '🎉 RAID! Welcome {username} and their community!', x: 10, y: 40, width: 80, fontSize: 42, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FF6B6B', backgroundColor: 'rgba(0,0,0,0.9)', padding: 25, borderRadius: 15, animation: 'bounceIn', animationDuration: 500, duration: 10000 } },
-            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 185, y: 410, config: { text: 'Welcome raiders from {username}!', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '🎉 RAID! Welcome {username} and their community!', x: 10, y: 40, width: 80, fontSize: 42, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FF6B6B', backgroundColor: 'rgba(0,0,0,0.9)', padding: 25, borderRadius: 15, animation: 'bounce', animationDuration: 500, duration: 10000 } },
+            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 185, y: 410, config: { text: 'Welcome raiders from {username}!', voice: '' } }
         ],
         connections: [
             { from: 'trigger_1', to: 'action_1' },
@@ -310,8 +350,8 @@ const FLOW_TEMPLATES = {
             { id: 'trigger_2', type: 'trigger', triggerType: 'compareProperty', x: 320, y: 50, config: { property: 'donoValue', operator: 'gte', value: 10 } },
             { id: 'logic_1', type: 'logic', logicType: 'AND', x: 185, y: 230, config: {} },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 410, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 410, config: { text: '🎉 BIG DONATION! {username} donated {hasDonation}!', x: 20, y: 30, width: 60, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(139,0,0,0.9)', padding: 30, borderRadius: 15, animation: 'bounceIn', animationDuration: 500, duration: 10000 } },
-            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 320, y: 590, config: { text: 'Wow! {username} just donated {hasDonation}! Thank you so much!', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 410, config: { text: '🎉 BIG DONATION! {username} donated {hasDonation}!', x: 20, y: 30, width: 60, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(139,0,0,0.9)', padding: 30, borderRadius: 15, animation: 'bounce', animationDuration: 500, duration: 10000 } },
+            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 320, y: 590, config: { text: 'Wow! {username} just donated {hasDonation}! Thank you so much!', voice: '' } }
         ],
         connections: [
             { from: 'trigger_1', to: 'logic_1' },
@@ -872,8 +912,11 @@ class EventFlowEditor {
                             <button id="import-flow-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📥 Import</button>
                             <button id="export-all-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📤 Export All</button>
                         </div>
-                        <label for="template-select">Start with a template</label>
-                        <select id="template-select" class="btn" style="width: 100%; margin-top: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer;">
+                        <div class="flow-template-heading">
+                            <label for="template-select">Templates</label>
+                            <button type="button" id="browse-flows-btn" class="flow-link">Browse &amp; build</button>
+                        </div>
+                        <select id="template-select" class="btn" style="width: 100%; margin-top: 4px; padding: 8px 12px; font-size: 14px; cursor: pointer;">
                             <option value="">📋 Load Template...</option>
                             <optgroup label="Alerts (Flow Actions overlay)">
                                 <option value="obs-go-live">Discord go-live alert</option>
@@ -972,7 +1015,7 @@ class EventFlowEditor {
                 </div>
                 <div class="flow-editor">
                     <div class="flow-editor-header">
-						<input type="text" id="flow-name" placeholder="Flow Name">
+						<input type="text" id="flow-name" aria-label="Flow name" placeholder="Flow Name">
 						<div class="flow-controls">
 							<button id="save-flow-btn" class="btn btn-primary">Save Flow</button>
 							<button id="duplicate-flow-btn" class="btn">Duplicate</button>
@@ -1004,11 +1047,11 @@ class EventFlowEditor {
                     <p id="flow-output-help" class="property-help" style="padding:8px 16px; margin:0;" role="status"></p>
                     <div id="flow-edit-status" role="status" hidden></div>
                     <div class="flow-canvas-container">
-                        <div class="flow-canvas" id="flow-canvas" tabindex="0" aria-label="Flow canvas. Shift-click to select multiple nodes. Ctrl or Command plus V to paste."></div>
+                        <div class="flow-canvas" id="flow-canvas" tabindex="0" aria-label="Flow canvas. Tab to a node and press Enter to edit. Shift-click to select multiple nodes. Ctrl or Command plus V to paste."></div>
                     </div>
                 </div>
                 <div class="node-properties" id="node-properties">
-                    <h3>Node Properties</h3>
+                    <h3>Node Properties<button class="flow-link" id="close-node-properties" type="button">Back to flows</button></h3>
                     <div class="node-properties-content" id="node-properties-content">
                         <p>Select a node to view properties</p>
                     </div>
@@ -1043,6 +1086,32 @@ class EventFlowEditor {
     }
 
     initEventListeners() {
+        document.getElementById('close-node-properties').onclick = () => {
+            const node = this.container.querySelector('.node.selected');
+            this.selectNode(null);
+            (node || document.getElementById('flow-canvas')).focus({ preventScroll: true });
+        };
+        const guides = document.querySelector('.editor-header .editor-guide-links');
+        if (guides) {
+            const toggle = document.createElement('button');
+            toggle.className = 'btn flow-guides-toggle';
+            toggle.type = 'button';
+            toggle.textContent = 'Guides';
+            guides.id = 'flow-guides';
+            toggle.setAttribute('aria-controls', guides.id);
+            toggle.setAttribute('aria-expanded', 'false');
+            guides.before(toggle);
+            toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+            guides.parentNode.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.focus();
+                }
+            });
+            document.addEventListener('click', event => {
+                if (event.target !== toggle && toggle.getAttribute('aria-expanded') === 'true') toggle.setAttribute('aria-expanded', 'false');
+            });
+        }
         document.getElementById('flow-search').addEventListener('input', () => this.filterFlowList());
         document.getElementById('new-flow-btn').addEventListener('click', () => this.createNewFlow());
         document.getElementById('save-flow-btn').addEventListener('click', () => this.saveCurrentFlow());
@@ -1561,6 +1630,13 @@ class EventFlowEditor {
         this.markUnsavedChanges(false);
         this.renderFlow();
         this.selectNode(null);
+        // A previous flow may have left the viewport far from this graph.
+        const view = document.querySelector('.flow-canvas-container');
+        const nodes = this.currentFlow.nodes;
+        if (nodes.length && !nodes.some(node => node.x >= view.scrollLeft && node.x < view.scrollLeft + view.clientWidth &&
+            node.y >= view.scrollTop && node.y < view.scrollTop + view.clientHeight)) {
+            this.transfer.reveal([nodes.find(n => n.type === 'trigger') || nodes[0]]);
+        }
     }
 
     createNewFlow() {
@@ -2051,7 +2127,7 @@ class EventFlowEditor {
 
     renderFlow() {
         const outputHelp = document.getElementById('flow-output-help');
-        if (outputHelp) outputHelp.textContent = this.currentFlow && this.currentFlow.description || 'Media and sounds appear in the Flow Actions overlay. Listen previews locally. Use a template to start, then Tab to a node and press Enter to edit it.';
+        if (outputHelp) outputHelp.textContent = this.currentFlow?.description || '';
         const canvas = document.getElementById('flow-canvas');
         canvas.innerHTML = '';
         if (!this.currentFlow || !this.currentFlow.nodes) return;
@@ -2176,7 +2252,7 @@ class EventFlowEditor {
 				event.preventDefault();
 				event.stopPropagation();
 				this.selectNode(node.id);
-				const control = document.querySelector('#node-properties-content input, #node-properties-content select, #node-properties-content button');
+				const control = document.querySelector('#node-properties-content input:not([type=hidden]), #node-properties-content select, #node-properties-content button');
 				if (control) control.focus();
 			}
 		});
@@ -2305,6 +2381,12 @@ class EventFlowEditor {
         return checkUpstream(connection.from);
     }
     
+    chatMessageSummary(node) {
+        const target = node.config?.destination || (node.actionType === 'relay' ? 'All except source' : 'Default routing');
+        const label = target === 'reply' ? 'Reply' : target === 'all' ? 'All' : target === 'all-except-source' ? 'All except source' : target;
+        return label + ' - ' + this.eventFlowSystem.getChatMessageTemplate(node);
+    }
+
     getNodeDescription(node) {
         if (!node.config) node.config = {}; // Ensure config exists
         if (node.type === 'trigger') {
@@ -2460,7 +2542,10 @@ class EventFlowEditor {
                     const pinConfig = node.config || {};
                     return modeMap[pinConfig.mode] || modeMap.pin;
                 }
-                case 'sendMessage': return `Send to: ${node.config.destination || 'All'}`;
+                case 'sendMessage': {
+                    const text = this.chatMessageSummary(node);
+                    return text.length > 60 ? text.slice(0, 59) + '...' : text;
+                }
                 case 'relay': return `Relay to: ${node.config.destination || 'All'}`;
 				case 'printThermal': {
 					const text = String(node.config.text || '{username}');
@@ -3906,7 +3991,8 @@ class EventFlowEditor {
     selectNode(nodeId) {
         document.querySelectorAll('#flow-canvas .node.selected').forEach(el => el.classList.remove('selected'));
         this.selectedNode = nodeId; // Store ID
-        if (!nodeId) {
+        this.container.classList.toggle('show-node-properties', nodeId != null);
+        if (nodeId == null) {
             this.renderNodePropertiesPlaceholder();
             return;
         }
@@ -5267,7 +5353,8 @@ class EventFlowEditor {
 				];
 				
 				const isCustomSend = node.config.destination && !sendDestinations.find(p => p.value === node.config.destination);
-				const currentSendDestination = isCustomSend ? 'custom' : (node.config.destination || 'reply');
+				if (!node.config.destination) sendDestinations.unshift({ value: '', label: 'Default routing' });
+                const currentSendDestination = isCustomSend ? 'custom' : (node.config.destination || '');
 				
 				html += `<div class="property-group">
 							<label class="property-label">Send To</label>
@@ -5280,8 +5367,8 @@ class EventFlowEditor {
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Send generated messages (e.g., "Thank you" for donations, announcements, bot responses).</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || 'Thank you {username}!')}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(this.eventFlowSystem.getChatMessageTemplate(node))}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout ?? 1000)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-group">
                     <label class="property-label">Sanitization Mode</label>
                     <select class="property-input" id="prop-sanitizeMode">
@@ -5343,8 +5430,8 @@ class EventFlowEditor {
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Relays chat messages to other platforms. Source is always excluded to prevent loops.</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || '[{source}] {username}: {message}')}</textarea></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(this.eventFlowSystem.getChatMessageTemplate(node))}</textarea></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout ?? 1000)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-help">Behavior: Relayed chats are injected to target platform(s) and are tagged as reflections when read back by the extension. They won’t be re‑relayed. To control whether those reflections appear in the dock/overlays, add a <strong>Reflection Filter</strong> node to this flow. The filter doesn’t change what gets relayed; it only decides if the “echo” is shown after it comes back.</div>
                 <div class="property-help">Destinations: Default <strong>All Platforms (Excluding Source)</strong> prevents echo loops. When targeting a specific platform, the origin tab is still excluded (using the source tab ID) to avoid posting back to origin.</div>`;
                 break;

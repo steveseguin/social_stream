@@ -1560,7 +1560,7 @@ class EventFlowSystem {
         return '';
     }
 
-    cloneFlowWithFreshNodeIds(flow) {
+    cloneFlowWithFreshNodeIds(flow, keepIds = null) {
         const newFlow = JSON.parse(JSON.stringify(flow));
         const idMap = new Map();
         const usedNodeIds = new Set();
@@ -1575,6 +1575,7 @@ class EventFlowSystem {
             if (!node || node.id == null) return;
 
             const oldId = node.id;
+            if (keepIds?.has(oldId)) return;
             let attempt = 0;
             let newId;
             do {
@@ -1719,7 +1720,7 @@ class EventFlowSystem {
 			});
 		}
     
-	async saveFlow(flowData) {
+	async saveFlow(flowData, allowUpdate = null) {
 		const reason = this.flowReadError(flowData);
 		if (reason) throw new Error(reason);
 		const db = await this.ensureDB();
@@ -1749,10 +1750,7 @@ class EventFlowSystem {
 			const tx = db.transaction(this.storeName, 'readwrite');
 			const store = tx.objectStore(this.storeName);
 			
-			const request = store.put(flowData); // flowData now includes 'order'
-			tx.oncomplete = () => this.notifyFlowsChanged();
-			
-			request.onsuccess = async () => {
+			const saved = async () => {
 				this.reconcileFlowState(existingFlowIndex === -1 ? [...this.flows, flowData]
 					: this.flows.map(flow => flow.id === flowData.id ? flowData : flow));
 				if (existingFlowIndex !== -1) {
@@ -1769,11 +1767,31 @@ class EventFlowSystem {
 				
 				resolve(flowData);
 			};
-			
-			request.onerror = (event) => {
-				console.error('Error saving flow:', event.target.error);
-				reject(event.target.error);
-			};
+			tx.oncomplete = () => this.notifyFlowsChanged();
+			if (allowUpdate) {
+				// Check the saved revision in the same transaction as the desktop edit.
+				const check = store.get(flowData.id);
+				check.onsuccess = () => {
+					if (!allowUpdate(check.result)) {
+						tx.abort();
+						reject(new Error('FLOW_CHANGED'));
+						return;
+					}
+					store.put(flowData);
+				};
+				tx.onabort = () => reject(tx.error || new Error('Flow save cancelled.'));
+				tx.oncomplete = () => {
+					saved();
+					this.notifyFlowsChanged();
+				};
+			} else {
+				const request = store.put(flowData);
+				request.onsuccess = saved;
+				request.onerror = (event) => {
+					console.error('Error saving flow:', event.target.error);
+					reject(event.target.error);
+				};
+			}
 		});
 	}
 	
@@ -3548,6 +3566,11 @@ class EventFlowSystem {
 	 * @param {Object} message - Message object with field values
 	 * @returns {string} Text with placeholders replaced
 	 */
+	// Older flows can omit a message template. Show the same fallback in the editor and at run time.
+	getChatMessageTemplate(node) {
+		return node.config?.template || (node.actionType === 'relay' ? '[{source}] {username}: {message}' : 'Hello from {source}!');
+	}
+
 	replaceTemplateVars(text, message) {
 		if (!text) return text || '';
 		if (!message) return text;
@@ -4172,7 +4195,7 @@ class EventFlowSystem {
                 }
                 
                 // Process template using the shared replacement utility
-                let processedTemplate = this.replaceTemplateVars(config.template || 'Hello from {source}!', message);
+                let processedTemplate = this.replaceTemplateVars(this.getChatMessageTemplate(actionNode), message);
 
                 // Sanitize the message based on configured mode
                 const sanitizeMode = config.sanitizeMode || 'safe';
@@ -4268,7 +4291,7 @@ class EventFlowSystem {
                 }
                 
                 // Process relay template using the shared replacement utility
-                let relayTemplate = this.replaceTemplateVars(config.template || '[{source}] {username}: {message}', message);
+                let relayTemplate = this.replaceTemplateVars(this.getChatMessageTemplate(actionNode), message);
                 
                 // Sanitize the message
                 let sanitizedRelayMessage = this.sanitizeRelay ? this.sanitizeRelay(relayTemplate, false).trim() : relayTemplate.trim();

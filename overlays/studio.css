@@ -93,11 +93,23 @@ body[data-cols="4"] .thumb { height: 190px; }
 .presets-box .presets { padding-top: 8px; }
 fieldset { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 12px; padding: 4px 12px 10px; }
 legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.setup-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.setup-buttons [hidden] { display: none; }
+.setup-buttons button:last-child { color: var(--muted); border-color: transparent; background: transparent; }
+#form legend { max-width: 100%; display: flex; align-items: center; flex-wrap: wrap; column-gap: 12px; }
+#form legend a, #form legend button { font: 500 13px/1.8 system-ui, sans-serif; text-transform: none; letter-spacing: normal; }
+#form legend button { padding: 0; color: var(--muted); background: none; border: 0; cursor: pointer; }
+#form legend button:hover, .setup-buttons button:last-child:hover { color: var(--accent); text-decoration: underline; }
+#mic-test .mic-connected { color: var(--text); font-weight: 600; }
+#mic-test .mic-connected::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #159763; margin-right: 6px; }
 .fld { margin-top: 10px; }
 .fld > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .fld input[type=text], .fld input[type=password], .fld input[type=number], .fld select, .fld textarea { width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
 .fld textarea { min-height: 76px; resize: vertical; }
 .fld .help { font-size: 12px; color: var(--muted); margin-top: 3px; }
+@media (max-width: 360px) {
+    #f-ssninput, #f-sync { font-size: 13px; padding-inline: 5px; }
+}
 .fld .row { display: flex; align-items: center; }
 #mic-test .row { margin-top: 8px; }
 #mic-test .row[hidden] { display: none; }

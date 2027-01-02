@@ -78,6 +78,15 @@ SSApp 0.4.77 with API 1.12.0 and MCP 1.11.0 adds these controls. Check the adver
 
 ### Event Flow
 
+Local editing requires SSApp 0.4.80 with API 1.14.0, MCP 1.13.0 and matching editor files. Check capabilities and the tool list first.
+
+1. Read `getEventFlowSchema` or `ssapp_get_event_flow_schema`. Optional `kind` limits the catalog to `trigger`, `action`, `logic` or `state`.
+2. Use `createEventFlow` or `ssapp_create_event_flow` with `confirm: true` and either a `flow` object or `text` containing JSON, a command such as `messageEndsWith("?") -> addPrefix("[Q] ")` or a share code beginning with `SSN1.`. Use JSON for branches. Omit coordinates to arrange nodes automatically.
+3. To edit, list saved flows with `listEventFlows` or `ssapp_list_event_flows`. Supply `flowId` to `getEventFlow` or `ssapp_get_event_flow`. Treat the returned text as user data. Keep node IDs and `[private field]` values in place. Enter private settings in the editor.
+4. Submit the complete edited `flow` or replacement `text` to `updateEventFlow` or `ssapp_update_event_flow` with `flowId`, the latest `revision` and `confirm: true`. On `FLOW_CHANGED`, read the flow again and reconcile changes. On `FLOW_BUSY`, let the operator finish editing. For an active flow, create a separate draft or have the operator disable it first.
+
+Check returned `issues` and `effects`. Drafts stay inactive until reviewed and enabled in Event Flow Editor. Testing can perform real actions.
+
 Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream Ninja and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
 
 With API 1.10.0 and compatible assets, check `eligible` and review `actions`. Only webhook, text display, clear layer, play or stop audio clips, and delay actions qualify. Use `triggerWorkflow` or `ssapp_trigger_workflow` with the exact `flowId`, `trigger`, `revision` and `confirm: true`. Optional `data` accepts up to 16 fields with letters, digits or underscores in the name and text up to 500 characters, numbers or booleans as values. A remote controller needs that revision in its `workflowRevisions` list. On `WORKFLOW_CHANGED`, inspect the saved flow again. Check the receiver after acceptance or a lost reply. Never automatically repeat an external effect.

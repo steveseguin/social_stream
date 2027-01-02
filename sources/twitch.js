@@ -1906,8 +1906,16 @@
 						return;
 					}
 						
-					document.querySelector('[data-a-target="chat-input"]').focus();
-					simulateFocus(document.querySelector('[data-a-target="chat-input"]'));
+					const input = document.querySelector('[data-a-target="chat-input"]');
+					// Slate leaves a zero-width marker in an empty box. Let the sender
+					// retry focus if Twitch is still clearing the last post. Never submit a draft.
+					if (!input || (input.value || input.textContent || "").replace(/\uFEFF/g, "") ||
+						input.querySelector("img, [data-slate-void]")) {
+						sendResponse(false);
+						return;
+					}
+					input.focus();
+					simulateFocus(input);
 					
 					sendResponse(true);
 					return;

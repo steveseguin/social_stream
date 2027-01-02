@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Local Event Flow drafts
+
+Minimum SSApp 0.4.80 with API 1.14.0, MCP 1.13.0 and compatible Event Flow Editor files. Check for `getEventFlowSchema`, `listEventFlows`, `getEventFlow`, `createEventFlow` and `updateEventFlow`. [Draft editing](control-api.md#event-flow) requires local access. Saved drafts start inactive and updates require a matching revision.
+
 ## OBS controls and Co-host
 
 Minimum SSApp 0.4.78 with API 1.13.0 and MCP 1.12.0. Check capabilities for `getObsControls`, `switchObsScene` and `controlObsStream`. [OBS controls](control-api.md#obs-controls) use Flow Actions. Streaming requires the publishing grant. Compatible host files add optional `displayedViewers` to `getLiveControls`. Co-host has separate per-session desktop access and prompts before changes.

@@ -527,6 +527,11 @@
                             <td>Use plain integers for single counters (viewer, follower, subscriber) and objects for richer context. Some older events, such as Twitch DOM <code>community_highlight</code>, carry a string. Check the event-specific shape before reading object properties; new structured details belong in an object.</td>
                         </tr>
                         <tr>
+                            <td><code>data.meta.replyDestinations</code></td>
+                            <td>array of objects</td>
+                            <td>With <strong>Show destination count</strong> enabled, outgoing messages targeting multiple chats can include a list of <code>type</code> and <code>channel</code> pairs. The channel can be blank. The list identifies intended destinations and does not confirm delivery.</td>
+                        </tr>
+                        <tr>
                             <td><code>data.timestamp</code></td>
                             <td>number (optional)</td>
                             <td>Unix milliseconds. Sources convert supplied event times before sending the message; SSN supplies receipt time when no valid timestamp is available. Structured event times in <code>meta</code> also use Unix milliseconds, with missing or invalid times omitted or null. Duration fields keep their documented units.</td>
