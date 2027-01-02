@@ -131,6 +131,7 @@ Hype displays viewer/chatter counts. Tip Jar measures incoming goal events. Meta
 Poll collects votes and Waitlist queues viewers. Giveaways have private controls and audience displays. The root games page is Spam Power. Separate games live under `games/`.
 
 - **Pages** `poll.html`, `waitlist.html`, `giveaway.html`, `giveaway-control.html`, `giveaway-obs-entries.html`, `wordcloud.html`, `map.html`, `games.html`, `battle.html`.
+- **[Guess My Number](../../giveaway-points-guide.html#choose-your-number)** uses `shared/giveaway/popup.js` for the host's number, `background.js` for plain chat guesses and announcements, `shared/giveaway/service.js` for the winner and `shared/giveaway/managed.js` for the audience display.
 - **Illustrated chat games** [Game rules](../../chat-games.html#tabletop-games), [shared game display](../../../games/tabletop.js), [Backseat Manual host plate](../../../games/backseatmanual-host.html).
 - **Group votes** [Chat Chess](../../../games/chatchess.html) and [How Smart Is Chat?](../../../games/chatbrain.html) count each viewer's latest valid choice. [Rules and science benchmark](../../chat-games.html#group-votes).
 - **[Game Options](../../chat-games.html#game-timing)** [games/catalog.js](../../../games/catalog.js) lists quiz, turn, drawing, climbing and marble race controls shared by [the popup](../../../popup.js) and [games gallery](../../js/games-gallery.js). [Quiz rules](../../../games/quiz-kit.js), [Trivia](../../../games/trivia.js) and [Cliff Climb](../../../games/cliffclimb.js).

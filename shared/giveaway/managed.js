@@ -80,7 +80,12 @@
             stateLabel.textContent = state.open ? (state.config && state.config.ticketCost ? 'Enter: !ticket ' + giveawayId + ' 1' + (state.config.kind === 'coin' ? ' heads (or tails)' : '') : 'Type ' + state.keyword + ' to enter') : 'Entries closed';
             count.textContent = state.count + (state.count === 1 ? ' eligible entry' : ' eligible entries');
             if (state.config && state.config.kind === 'trivia') stateLabel.textContent = state.config.triviaQuestion + (state.open ? ' Answer with !answer ' + giveawayId + ' YOUR ANSWER' : ' - Entries closed');
-            if(state.number){stateLabel.textContent=state.open?'Guess '+state.number.low+'–'+state.number.high+': !guess '+giveawayId+' NUMBER':'Round closed';count.textContent=state.number.guesses.map(function(g){return g.name+': '+g.guess+' ('+g.hint+')';}).join(' · ') || 'One guess per viewer every 5 seconds.';}
+            if (state.number && state.config && state.config.kind === 'guessnumber') {
+                stateLabel.textContent = state.open ? 'Type a number in chat' + (state.config.membersOnly ? ' (members only)' : '') : 'Round closed';
+                if (state.status === 'locked') stateLabel.textContent = 'Game paused';
+                if (state.status === 'cancelled') stateLabel.textContent = 'Game cancelled';
+                count.textContent = state.winners.length ? 'The number was ' + state.number.guesses[0].guess + '.' : state.open ? 'First correct guess wins!' : '';
+            } else if(state.number){stateLabel.textContent=state.open?'Guess '+state.number.low+'–'+state.number.high+': !guess '+giveawayId+' NUMBER':'Round closed';count.textContent=state.number.guesses.map(function(g){return g.name+': '+g.guess+' ('+g.hint+')';}).join(' · ') || 'One guess per viewer every 5 seconds.';}
             var winner = state.winners[0];
             if (state.outcome) winner = {id:state.outcome,name:state.outcome.charAt(0).toUpperCase()+state.outcome.slice(1)};
             var newDraw = lastDraw !== null && state.draw !== lastDraw && winner;
@@ -102,6 +107,8 @@
                     finishTimer = setTimeout(function() { cancelReveal(); showResult(); }, 3200);
                 }
             }
+            if (!winner && state.config && state.config.kind === 'guessnumber')
+                result.textContent = state.open ? '1 to 100' : '';
             if (mode === 'wheel') {
                 fitWheel();
                 var visible = state.entrants.filter(function(entry) { return !winner || entry.id !== winner.id; }).slice(0, 119);
@@ -136,8 +143,13 @@
         });
         if (roomID !== 'test' && !urlParams.has('preview')) document.body.appendChild(iframe);
         if (urlParams.has('preview')) {
-            receive({event:'giveaway_state', meta:{giveaway:{epoch:'preview', revision:1, draw:0, open:true, keyword:'!enter', count:3,
-                entrants:[{id:'1',name:'Avery',platform:'youtube'},{id:'2',name:'Morgan',platform:'twitch'},{id:'3',name:'Sam',platform:'kick'}], winners:[]}}});
+            var preview = {epoch:'preview', revision:1, draw:0, open:true, keyword:'!enter', count:3,
+                entrants:[{id:'1',name:'Avery',platform:'youtube'},{id:'2',name:'Morgan',platform:'twitch'},{id:'3',name:'Sam',platform:'kick'}], winners:[]};
+            if (urlParams.get('kind') === 'guessnumber') {
+                preview.config = {kind:'guessnumber'};
+                preview.number = {low:1, high:100, guesses:[]};
+            }
+            receive({event:'giveaway_state', meta:{giveaway:preview}});
         }
         syncCanvasSize();
         // An optional websocket follows the normal overlay receive channel.

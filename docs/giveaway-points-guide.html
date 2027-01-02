@@ -45,6 +45,7 @@
                 <a href="#quickstart">Free giveaway</a>
                 <a href="#tickets">Tickets</a>
                 <a href="#prizes">Point prizes</a>
+                <a href="#choose-your-number">Guess My Number</a>
                 <a href="#games">Games</a>
                 <a href="#betting">Betting games</a>
                 <a href="#multiple">Several giveaways</a>
@@ -105,14 +106,36 @@
             <div class="guide-card">
                 <h2 id="games">Games with point rewards</h2>
 
-                <h3>Number Hunt</h3>
+                <h3 id="choose-your-number">Guess My Number</h3>
+                <p><strong>You pick the number.</strong> The first correct guess wins.</p>
                 <ol class="guide-steps">
-                    <li>Set the type to <strong>Number Hunt (host-controlled)</strong>, <strong>Points per ticket</strong> <code>0</code>, and <strong>Number of prizes</strong> <code>1</code>. Add a point prize if you want one.</li>
-                    <li>Social Stream Ninja picks a secret number from 1 to 100.</li>
-                    <li>Players guess with <code>!guess friday 50</code> (use your giveaway ID).</li>
+                    <li>In <strong>Giveaway Options</strong>, set <strong>Round type</strong> to <strong>Guess My Number (you pick)</strong>.</li>
+                    <li>Enter <strong>Your secret number</strong> from 1 to 100.</li>
+                    <li>Click <strong>Start &amp; announce</strong>.</li>
                 </ol>
-                <p>Wrong guesses narrow the range for everyone. The first right answer wins. One guess per viewer every 5 seconds.</p>
-                <p>Show it with the giveaway display or <code>games/numberhunt.html?session=YOUR_SESSION&amp;managed&amp;giveaway=friday</code>. The regular games don't award SSN points.</p>
+                <p>Viewers type just the number in chat, like <code>42</code>. SSN announces the rules at the start and the winner and number at the end.</p>
+                <p>To play again, enter a new number and click <strong>Start &amp; announce</strong>.</p>
+                <details class="guide-extra">
+                    <summary>Chat announcements and other giveaways</summary>
+                    <p>Announcements go to connected chats that support replies. To play silently, turn off <strong>Announce in chat</strong> before starting. This choice only affects Guess My Number.</p>
+                    <p>Only one Guess My Number round can be open at a time. Close any giveaway using a number from 1 to 100 as its entry keyword first.</p>
+                    <p>To draw from everyone who answers correctly, choose <strong>Trivia</strong> and enter a <strong>Question</strong> and <strong>Correct answer</strong>. With the default giveaway ID, viewers type <code>!answer default 42</code>. Click <strong>Draw winner</strong> when ready.</p>
+                </details>
+
+                <h3 id="number-hunt">Number Hunt</h3>
+                <p><strong>SSN picks a secret number from 1 to 100.</strong> The first viewer to guess it wins automatically.</p>
+                <ol class="guide-steps">
+                    <li>In <strong>Giveaway Options</strong>, set <strong>Round type</strong> to <strong>Number Hunt (random 1-100)</strong>.</li>
+                    <li>Leave <strong>Giveaway ID</strong> blank and click <strong>Open entries</strong>.</li>
+                    <li>Viewers type <code>!guess default 50</code> in chat to guess 50.</li>
+                </ol>
+                <p>Each wrong guess narrows the range. Viewers can guess again after 5 seconds.</p>
+
+                <details class="guide-extra">
+                    <summary>Custom giveaway IDs and OBS setup</summary>
+                    <p>If your ID is <code>friday</code>, viewers type <code>!guess friday 50</code> for Number Hunt.</p>
+                    <p>For Number Hunt, use the giveaway display or <code>games/numberhunt.html?session=YOUR_SESSION&amp;managed&amp;giveaway=friday</code> with your session and giveaway ID. The standalone game doesn't award SSN points.</p>
+                </details>
 
                 <h3>Coin Flip Pot</h3>
                 <ol class="guide-steps">

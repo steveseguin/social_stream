@@ -734,7 +734,7 @@ class PointsSystem {
                 if (!record.config || !Array.isArray(record.entries) || !Array.isArray(record.winners) || !Array.isArray(record.won) || !record.roundId || !record.session ||
                     !['draft','open','locked','cancelled','completed'].includes(record.status) || record.entries.length>10000) throw new Error('Invalid round in backup.');
                 const config=record.config, pointsGames=['predict','derby','jackpot','crash','slots','duel'];
-                if(!['giveaway','coin','number','trivia'].concat(pointsGames).includes(config.kind) || typeof config.keyword!=='string' || !['exact','word'].includes(config.match) ||
+                if(!['giveaway','coin','number','guessnumber','trivia'].concat(pointsGames).includes(config.kind) || typeof config.keyword!=='string' || !['exact','word'].includes(config.match) ||
                     !Number.isSafeInteger(config.ticketCost) || config.ticketCost<0 || config.ticketCost>10000 || !Number.isSafeInteger(config.maxTickets) || config.maxTickets<1 || config.maxTickets>10000 ||
                     !Number.isSafeInteger(config.prizePoints) || config.prizePoints<0 || config.prizePoints>1000000 || !Number.isSafeInteger(config.winnerCount) || config.winnerCount<1 || config.winnerCount>20)throw new Error('Invalid rules in backup.');
                 if (config.durationSeconds !== undefined && (!Number.isSafeInteger(config.durationSeconds) || config.durationSeconds < 0 || config.durationSeconds > 86400 ||
@@ -750,6 +750,10 @@ class PointsSystem {
                 }
                 if (config.kind === 'trivia' && (config.ticketCost || typeof config.triviaQuestion !== 'string' || !config.triviaQuestion.trim() || config.triviaQuestion.length > 300 ||
                     typeof config.triviaAnswer !== 'string' || !config.triviaAnswer.trim() || config.triviaAnswer.length > 160)) throw new Error('Invalid trivia rules in backup.');
+                if (config.kind === 'guessnumber' && (config.ticketCost || config.winnerCount !== 1 || typeof config.announce !== 'boolean' ||
+                    config.numberSecret !== undefined || (record.status !== 'draft' && record.status !== 'cancelled' &&
+                    (!Number.isSafeInteger(record.numberSecret) || record.numberSecret < 1 || record.numberSecret > 100 ||
+                    record.low !== 1 || record.high !== 100 || !Array.isArray(record.guesses))))) throw new Error('Invalid Guess My Number round in backup.');
                 const identities=new Set();
                 for(const entry of record.entries){
                     if (!entry || identities.has(entry.id) || entry.accountKey!==this.getUserKey(entry.name,entry.platform) || !Number.isSafeInteger(entry.tickets) || entry.tickets<1 ||

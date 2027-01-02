@@ -15510,8 +15510,11 @@ function isGiveawayAction(action) {
     return ["startgiveaway", "closegiveaway", "drawgiveaway", "resetgiveaway", "getgiveawaystate", "cancelgiveaway", "listgiveaways", "getgiveawayhistory", "entergiveaway", "buygiveawaytickets", "grantgiveawaytickets", "guessgiveaway", "getgiveawayentries", "removegiveawayentry"].indexOf(action) !== -1 || typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isAction(action);
 }
 function announceGiveawayResult(action, result) {
-    if (!getSettingFlag('giveawayAnnounce') || !result || !result.ok || result.duplicate || !result.giveaway) return;
+    if (!result || !result.ok || result.duplicate || !result.giveaway) return;
     var round = result.giveaway, text = '', prefix = 'Giveaway ' + round.giveawayId + ': ';
+    var guessNumber = round.config.kind === 'guessnumber';
+    if (guessNumber ? !round.config.announce : !getSettingFlag('giveawayAnnounce')) return;
+    if (guessNumber) prefix = 'Guess My Number! ';
     if (typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isGame(round.config.kind)) {
         text = SSNPointsGamesHost.announce(action, result);
         if (text) sendMessageToTabs({response:text,bot:true},false,null,false,false,false).catch(function(error) { console.warn('Game committed; announcement failed', error); });
@@ -15520,16 +15523,22 @@ function announceGiveawayResult(action, result) {
     if (action === 'startgiveaway' && result.previousStatus !== 'open') {
         var command = round.config.kind === 'number' ? '!guess ' + round.giveawayId + ' NUMBER' :
             round.config.ticketCost ? '!ticket ' + round.giveawayId + ' 1' + (round.config.kind === 'coin' ? ' heads (or tails)' : '') : round.keyword;
-        text = round.config.kind === 'trivia' ? round.config.triviaQuestion + ' Answer with !answer ' + round.giveawayId + ' YOUR ANSWER. Correct answers enter the draw.' : 'Entries open! Type ' + command + ' to enter.';
+        if (guessNumber) {
+            text = 'Type just a number from 1 to 100 in chat. First correct guess wins!';
+            if (round.config.prizePoints) text += ' Prize of ' + round.config.prizePoints + (round.config.prizePoints === 1 ? ' point.' : ' points.');
+        } else {
+            text = round.config.kind === 'trivia' ? round.config.triviaQuestion + ' Answer with !answer ' + round.giveawayId + ' YOUR ANSWER. Correct answers enter the draw.' : 'Entries open! Type ' + command + ' to enter.';
+        }
         if (round.endsAt) text += ' Draw in ' + round.config.durationSeconds + ' seconds.';
         if (round.config.ticketCost) text += ' ' + round.config.ticketCost + ' SSN points per ticket.';
         if (round.config.membersOnly) text += ' Members only.';
     } else if ((action === 'closegiveaway' || action === 'expiregiveaway') && result.previousStatus === 'open') {
-        text = 'Entries closed.';
+        text = guessNumber ? 'Game paused.' : 'Entries closed.';
     } else if (action === 'cancelgiveaway' && result.previousStatus !== 'cancelled') {
-        text = 'Cancelled. Reserved points refunded.';
+        text = guessNumber ? 'Game cancelled.' : 'Cancelled. Reserved points refunded.';
     } else if ((action === 'drawgiveaway' || action === 'guessgiveaway') && round.draw > result.previousDraw) {
-        text = round.outcome ? round.outcome + ' wins!' : 'Winner: ' + round.winners.slice(0, round.draw - result.previousDraw).map(function(winner) { return winner.name; }).join(', ') + '!';
+        if (guessNumber) text = 'Congratulations ' + round.winners[0].name + '! The winning number was ' + round.number.guesses[0].guess + '!';
+        else text = round.outcome ? round.outcome + ' wins!' : 'Winner: ' + round.winners.slice(0, round.draw - result.previousDraw).map(function(winner) { return winner.name; }).join(', ') + '!';
     }
     if (text) sendMessageToTabs({response:prefix + text,bot:true},false,null,false,false,false).catch(function(error) { console.warn('Giveaway committed; announcement failed', error); });
 }
@@ -15654,6 +15663,11 @@ async function processGiveawayEntry(message) {
         var answer = text.match(/^!answer\s+([a-zA-Z0-9_-]+)\s+([\s\S]+)$/i);
         var matches = answer ? rounds.filter(r=>r.open && r.giveawayId===answer[1] && r.config.kind==='trivia') : guess ? rounds.filter(r=>r.giveawayId===guess[1] && r.config.kind==='number') : ticket ? rounds.filter(r => r.giveawayId === ticket[1]) : rounds.filter(r => r.open && r.config.kind==='giveaway' && !r.config.ticketCost &&
             (r.config.match === 'exact' ? text.toLowerCase() === r.keyword.toLowerCase() : text.toLowerCase().split(/\s+/).includes(r.keyword.toLowerCase())));
+        var guessValue = guess ? Number(guess[2]) : undefined;
+        if (!matches.length && SSNGiveawayService.isPlainGuess(text)) {
+            matches = rounds.filter(r => r.open && r.config.kind === 'guessnumber');
+            guessValue = Number(text);
+        }
         if (matches.length !== 1) return;
         var round = matches[0];
         if(message.meta && Array.isArray(message.meta.giveawayHandled) && message.meta.giveawayHandled.includes(round.giveawayId))return;
@@ -15662,7 +15676,8 @@ async function processGiveawayEntry(message) {
         // has opened is refused by its receipt instead of buying again.
         var operationId = sourceKey ? 'chat:' + sourceKey : undefined;
         if (ticket && sourceKey && await giveawayGameHooks().seen(message)) return;
-        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(guess ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway', {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guess ? Number(guess[2]) : undefined,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId}, message);
+        var action = guessValue !== undefined ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway';
+        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(action, {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guessValue,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId}, message);
         if (ticket && !result.duplicate && !/^This operation ID was already used/.test(result.error || '') && typeof sendMessageToTabs === 'function') sendMessageToTabs({response:'@' + message.chatname + ' ' + (result.ok ? 'Tickets accepted for ' + round.giveawayId + '.' : /^The round changed/.test(result.error || '') ? 'That round just ended. No points spent.' : result.error.replace(/^The game was not open/, 'That game was not open')),type:message.type,tid:message.tid,bot:true},false,null,false,false,false);
     } catch (error) { console.warn('Giveaway entry failed', error); }
 }
