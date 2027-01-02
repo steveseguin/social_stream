@@ -16,17 +16,99 @@
         var lastNumberMode = '';
         var state = null, busy = false, refreshing = false, actionVersion = 0, statusError = false;
         var GAME_KINDS = ['predict', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
-        var GAME_HELP = {
-            predict: 'Viewers type !bet 50 1 to put 50 points on answer 1. When the result is known, pay out the winning answer below: its backers get their points back and share everyone else\'s.',
-            derby: 'Viewers type !bet 50 3 to put 50 points on racer 3. The winner is drawn at random and its backers share the whole pot.',
-            jackpot: 'Viewers type !bet 50 to put 50 points in the pot. One of them wins all of it, and a bigger bet is a bigger chance.',
-            crash: 'Viewers type !bet 50 2.5 to cash out at 2.5x. If the round climbs that far they are paid 2.5 times their bet; if it crashes first the bet is lost.',
-            slots: 'Viewers type !spin 10 to play 10 points. Three matching symbols pay from 2x to 50x.',
-            duel: 'Viewers type !duel @name 50, the other viewer types !accept, and an even flip decides who takes both stakes.'
-        };
+        var sample = document.getElementById('giveaway-game-help');
+        var theme = document.getElementById('giveaway-theme');
+        var styleSample = document.getElementById('giveaway-style-sample');
+        function updateStyleSample() {
+            if (styleSample.dataset.theme === theme.value) return;
+            styleSample.dataset.theme = theme.value;
+            styleSample.hidden = !theme.value || !theme.selectedOptions[0].closest('[data-illustrated]');
+            if (!styleSample.hidden) styleSample.firstElementChild.src = 'shared/giveaway/styles/' + theme.value + '.webp';
+        }
+        theme.addEventListener('change', updateStyleSample);
+        var keyword = document.getElementById('giveaway-keyword');
+        var price = document.getElementById('giveaway-cost');
+        var prizes = document.getElementById('giveaway-winners');
+        var bonus = document.getElementById('giveaway-prize');
+        var maxBet = document.getElementById('giveaway-maxbet');
+        var lanes = document.getElementById('giveaway-lanes');
+        var openGames = [];
         function gameKind() { return GAME_KINDS.indexOf(kindField.value) !== -1 ? kindField.value : ''; }
+        function gamePage(kind) {
+            return (window.SSNGamesCatalog || []).find(function(g) { return g.id === (kind === 'predict' ? 'predictions' : kind); });
+        }
         // Each points game keeps a round of its own, named after the game unless the host typed an ID.
         function giveawayId() { return idField.value.trim() || gameKind() || 'default'; }
+        function gameCommand(kind) { return kind === 'slots' ? '!spin' : kind === 'duel' ? '!duel' : '!bet'; }
+        // Show an example of the selected setup. Never read the host's answer or secret number.
+        function updateExample() {
+            var kind = kindField.value, id = giveawayId(), entry = '', rule = '', reply = '', hint = '';
+            if (kind === 'trivia') {
+                entry = '!answer ' + id + ' Paris';
+                rule = 'Ask a question like "What is the capital of France?" Correct answers enter a draw.';
+                if (price.valueAsNumber > 0) hint = 'Set Points per ticket to 0';
+            } else if (kind === 'number') {
+                entry = '!guess ' + id + ' 50';
+                rule = 'SSN picks the number. Each miss narrows the range. First correct guess wins.';
+            } else if (kind === 'guessnumber') {
+                entry = '42';
+                rule = 'You pick the number. First correct guess wins.';
+            } else if (kind === 'coin') {
+                entry = '!ticket ' + id + ' 1 heads';
+                rule = 'Bet points on heads or tails. The winning side splits the pot.';
+                if (price.valueAsNumber !== 1) hint = 'Set Points per ticket to 1';
+                else if (prizes.valueAsNumber !== 1) hint = 'Set Number of prizes to 1';
+                else if (bonus.valueAsNumber !== 0) hint = 'Set Point prize per winner to 0';
+            } else if (gameKind()) {
+                var command = gameCommand(kind);
+                var needsId = id !== kind || openGames.some(function(round) {
+                    return round.giveawayId !== id && gameCommand(round.config.kind) === command;
+                });
+                var amount = Math.min(kind === 'slots' ? 10 : 50, maxBet.validity.valid && maxBet.valueAsNumber || 100);
+                entry = command + ' ' + (needsId ? id + ' ' : '');
+                if (kind === 'duel') {
+                    entry += '@Avery ' + amount;
+                    reply = '!accept' + (needsId ? ' ' + id : '');
+                    rule = 'One viewer challenges another. A coin flip decides who wins both stakes.';
+                } else {
+                    entry += amount;
+                    if (kind === 'predict') {
+                        entry += ' 1';
+                        rule = 'Viewers bet on an answer. You pick the correct one. Its backers split the pot.';
+                    } else if (kind === 'derby') {
+                        entry += lanes.valueAsNumber === 2 ? ' 2' : ' 3';
+                        rule = 'Viewers bet on a racer. Backers of the winning racer split the pot.';
+                    } else if (kind === 'jackpot') {
+                        rule = 'One viewer wins the whole pot. Bigger bets improve the odds.';
+                    } else if (kind === 'crash') {
+                        entry += ' 2.5';
+                        rule = 'Viewers pick a multiplier. Reach it before the crash to win.';
+                    } else {
+                        rule = 'Each spin costs points. Three matching symbols win.';
+                    }
+                }
+                var page = gamePage(kind);
+                setExampleText('giveaway-game-display', 'For OBS, choose ' + (page ? page.title : kind) + ' under Interactive Games.');
+            } else if (price.valueAsNumber > 0) {
+                entry = '!ticket ' + id + ' 1';
+                rule = 'Each ticket costs ' + price.value + (price.valueAsNumber === 1 ? ' point' : ' points') + ' and adds a chance to win.';
+            } else {
+                entry = keyword.value.trim() || '!enter';
+                rule = 'Type the keyword to enter the draw. One entry per viewer.';
+            }
+            setExampleText('giveaway-guess-example', entry);
+            setExampleText('giveaway-sample-rule', rule);
+            setExampleText('giveaway-ticket-settings', kind === 'number' || kind === 'guessnumber' ? 'Point prize' :
+                'Tickets and point prizes' + (hint ? ' (' + hint + ')' : ''));
+            setExampleText('giveaway-style-preview', gameKind() ? '\u25b6 Preview giveaway style' : '\u25b6 Preview display');
+            var second = document.getElementById('giveaway-reply');
+            second.hidden = !reply;
+            if (reply && second.lastElementChild.textContent !== reply) second.lastElementChild.textContent = reply;
+        }
+        function setExampleText(id, text) {
+            var el = document.getElementById(id);
+            if (el.textContent !== text) el.textContent = text;
+        }
         function validateGiveawayId(report) {
             var valid = /^[a-zA-Z0-9_-]{1,64}$/.test(giveawayId());
             idField.setCustomValidity(valid ? '' : getTranslation('giveaway-id-invalid', 'Use up to 64 characters: A-Z, a-z, 0-9, - or _. No spaces.'));
@@ -48,6 +130,7 @@
             var selected = kindField.value === 'guessnumber';
             var mismatch = live && selected !== hostNumber;
             conflict.hidden = !mismatch;
+            sample.hidden = !!mismatch;
             if (mismatch) {
                 var label = Array.prototype.find.call(kindField.options, function(option) { return option.value === roundType; });
                 conflict.textContent = 'This ID is in use. Select ' + (label ? label.textContent : roundType) + ' or change the Giveaway ID.';
@@ -95,28 +178,23 @@
             updateOutcomes(current);
         }
         function updateFields() {
+            updateStyleSample();
             var kind = kindField.value;
             var game = GAME_KINDS.indexOf(kind) !== -1, repeat = document.querySelector('[data-setting="giveawayRepeatWinners"]').closest('div');
             var hostNumber = kind === 'guessnumber', numberGame = hostNumber || kind === 'number';
-            var numberHelp = document.getElementById('giveaway-number-help');
             // Saved settings can restore the round type without a change event.
             var numberMode = numberGame ? kind : '';
             if (numberMode !== lastNumberMode) {
                 lastNumberMode = numberMode;
-                numberHelp.hidden = kind !== 'number';
                 if (!hostNumber) secretField.value = '';
                 document.querySelector('[data-setting="giveawayAnnounce"]').closest('div').hidden = hostNumber;
-                tickets.querySelector('summary').textContent = numberGame ? 'Point prize' : 'Tickets and point prizes';
                 ['giveaway-cost', 'giveaway-limit', 'giveaway-winners'].forEach(function(id) {
                     document.getElementById(id).parentElement.style.display = numberGame ? 'none' : '';
                 });
                 tickets.querySelector('p').hidden = numberGame;
                 updateButtons();
             }
-            if (kind === 'number') {
-                var example = document.getElementById('giveaway-guess-example'), command = '!guess ' + giveawayId() + ' 50';
-                if (example.textContent !== command) example.textContent = command;
-            }
+            updateExample();
             document.getElementById('giveaway-trivia-options').hidden = kind !== 'trivia';
             document.getElementById('giveaway-keyword').parentElement.style.display = kind === 'trivia' || numberGame || game ? 'none' : '';
             document.getElementById('giveaway-match').parentElement.style.display = kind === 'trivia' || numberGame || game ? 'none' : '';
@@ -124,13 +202,13 @@
             document.querySelector('label[for="giveaway-duration"]').textContent = game ? 'Betting time (seconds, 0 = you close it)' : 'Auto-draw after (seconds)';
             document.getElementById('giveaway-game-options').hidden = !game;
             document.querySelectorAll('#giveaway-game-options [data-giveaway-for]').forEach(function(row) { row.style.display = row.getAttribute('data-giveaway-for').split(' ').indexOf(kind) === -1 ? 'none' : ''; });
-            document.getElementById('giveaway-game-help').textContent = game ? GAME_HELP[kind] + ' Show it on stream with the page of the same name under Select Game.' : '';
             tickets.style.display = game ? 'none' : '';
             repeat.style.display = game || numberGame ? 'none' : '';
             if (repeat.nextElementSibling && repeat.nextElementSibling.tagName === 'P') repeat.nextElementSibling.style.display = game || numberGame ? 'none' : '';
             idField.placeholder = game ? kind : 'default';
         }
         kindField.addEventListener('change', updateFields);
+        [idField, keyword, price, prizes, bonus, maxBet, lanes].forEach(function(field) { field.addEventListener('input', updateExample); });
         guessAnnounce.addEventListener('change', function() {
             try { localStorage.setItem('giveawayGuessAnnounce', String(guessAnnounce.checked)); } catch (_) {}
             updateButtons();
@@ -149,6 +227,7 @@
         outcomes.style.display = 'none';
         document.querySelector('[data-giveaway-action="getgiveawaystate"]').parentElement.insertAdjacentElement('afterend', outcomes);
         updateFields();
+        updateButtons();
         function updateOutcomes(current) {
             var live = current && current.config.kind === 'predict' && (current.open || current.status === 'locked') && current.count ? current : null;
             var key = live ? live.roundId + '|' + live.config.options.join('|') : '';
@@ -219,6 +298,8 @@
             chrome.runtime.sendMessage({cmd:'listgiveaways'}, function(response) {
                 refreshing = false;
                 if (busy || version !== actionVersion || requestedId !== giveawayId() || !response || !response.ok) return;
+                openGames = response.giveaways.filter(function(round) { return round.open && GAME_KINDS.indexOf(round.config.kind) !== -1; });
+                if (gameKind()) updateExample();
                 var current = response.giveaways.find(function(round) { return round.giveawayId === requestedId; });
                 if (current && (!state || state.roundId !== current.roundId || state.revision !== current.revision)) show({ok:true,giveaway:current});
             });
@@ -297,14 +378,28 @@
                 });
             });
         });
-        document.getElementById('giveaway-preview').addEventListener('click', function() {
+        function previewDisplay(styleOnly) {
+            var game = gameKind();
+            if (game && !styleOnly) {
+                var page = gamePage(game);
+                if (page && page.demo) window.open(new URL(page.path + '?demo', location.href).href, '_blank', 'noopener');
+                return;
+            }
             var preview = new URL('giveaway.html', location.href);
             preview.searchParams.set('session', 'test');
             preview.searchParams.set('managed', '');
-            preview.searchParams.set('preview', '');
-            if (kindField.value === 'guessnumber') preview.searchParams.set('kind', 'guessnumber');
-            preview.searchParams.set('presentation', document.getElementById('giveaway-presentation').value);
-            preview.searchParams.set('theme', document.getElementById('giveaway-theme').value);
+            var presentation = document.getElementById('giveaway-presentation').value;
+            preview.searchParams.set('preview', game && presentation !== 'gift' && presentation !== 'tickets' ? 'style' : 'round');
+            if (!game) {
+                preview.searchParams.set('kind', kindField.value);
+                if (kindField.value === 'giveaway') {
+                    if (price.valueAsNumber > 0) preview.searchParams.set('tickets', '1');
+                    else if (styleOnly && keyword.value.trim()) preview.searchParams.set('keyword', keyword.value.trim());
+                }
+                if (idField.validity.valid) preview.searchParams.set('giveaway', giveawayId());
+            }
+            preview.searchParams.set('presentation', presentation);
+            preview.searchParams.set('theme', theme.value);
             preview.searchParams.set('title', document.getElementById('giveaway-title').value || 'Giveaway');
             preview.searchParams.set('backdrop', document.getElementById('giveaway-backdrop').value);
             var font = document.getElementById('giveaway-font-family').value;
@@ -312,7 +407,10 @@
             if (font) preview.searchParams.set('fontfamily', font);
             if (size) preview.searchParams.set('fontsize', size);
             window.open(preview.href, '_blank', 'noopener');
-        });
+        }
+        document.getElementById('giveaway-preview').addEventListener('click', function() { previewDisplay(false); });
+        document.getElementById('giveaway-style-preview').addEventListener('click', function() { previewDisplay(true); });
+        styleSample.addEventListener('click', function() { previewDisplay(true); });
         document.getElementById('giveaway-manage').addEventListener('click',function() {
             if (!validateGiveawayId(true)) return;
             var url = new URL('giveaway-control.html',location.href); url.searchParams.set('giveaway',giveawayId());

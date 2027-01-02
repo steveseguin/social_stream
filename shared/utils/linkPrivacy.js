@@ -204,6 +204,12 @@
 			else fallback();
 		});
 		if (el.tagName === 'A') action('Open link', function () { hide(); el.click(); });
+		if (el.tagName === 'A' && typeof root.ssappPinOverlay === 'function' && typeof root.getPinnableOverlayLabel === 'function') {
+			var id = el.parentElement.id;
+			if (root.getPinnableOverlayLabel(id) && el.parentElement.raw === links.get(el).url) {
+				action('Pin overlay...', function () { hide(); root.ssappPinOverlay(id); });
+			}
+		}
 		action(shown === el ? 'Hide' : 'Reveal (10 seconds)', function () { toggle(el); });
 		(el.closest('dialog[open]') || document.body).appendChild(menu);
 		var rect = el.getBoundingClientRect();

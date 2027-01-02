@@ -848,6 +848,7 @@ class EventFlowEditor {
     init() {
         this.createEditorLayout(); // Now this.logicNodeTypes will be defined
         this.initEventListeners();
+        this.transfer = new EventFlowTransfer(this);
         this.loadFlowList();
     }
 
@@ -862,7 +863,11 @@ class EventFlowEditor {
                         </div>
                         <div class="flow-list" id="flow-list"></div>
                         <p id="flow-search-empty" role="status" hidden>No matching flows</p>
-                        <button id="new-flow-btn" class="btn"><span style="color: #4CAF50; margin-right: 5px;">+</span>Create New Flow</button>
+                        <div id="flow-recovery"></div>
+                        <div class="flow-start">
+                            <button id="new-flow-btn" class="btn"><span style="color:#4CAF50">+</span>New Flow</button>
+                            <button id="paste-flow-btn" class="btn" title="Paste a flow or selection (Ctrl/Cmd+V on the canvas)">📋 Paste</button>
+                        </div>
                         <div class="flow-import-export" style="display: flex; gap: 5px; margin-top: 10px;">
                             <button id="import-flow-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📥 Import</button>
                             <button id="export-all-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📤 Export All</button>
@@ -971,6 +976,14 @@ class EventFlowEditor {
 						<div class="flow-controls">
 							<button id="save-flow-btn" class="btn btn-primary">Save Flow</button>
 							<button id="duplicate-flow-btn" class="btn">Duplicate</button>
+                            <div class="flow-more">
+                                <button class="btn" id="flow-more-btn" aria-label="More flow actions" title="More flow actions" aria-expanded="false" aria-controls="flow-more-list">•••</button>
+                                <div id="flow-more-list" hidden>
+                                    <button class="btn" id="flow-copy-btn">Copy for sharing</button>
+                                    <button class="btn" id="nodes-copy-btn" title="Shift-click nodes to select more. Ctrl/Cmd+C copies the selection.">Copy selected nodes</button>
+                                    <button class="btn" id="flow-arrange-btn">Arrange nodes</button>
+                                </div>
+                            </div>
 							<label class="flow-active-toggle">
 								<input type="checkbox" id="flow-active">
 								<span class="slider round"></span>
@@ -989,8 +1002,9 @@ class EventFlowEditor {
                         <button class="flow-help-dismiss" id="flow-help-dismiss" aria-label="Dismiss help banner">×</button>
                     </div>
                     <p id="flow-output-help" class="property-help" style="padding:8px 16px; margin:0;" role="status"></p>
+                    <div id="flow-edit-status" role="status" hidden></div>
                     <div class="flow-canvas-container">
-                        <div class="flow-canvas" id="flow-canvas"></div>
+                        <div class="flow-canvas" id="flow-canvas" tabindex="0" aria-label="Flow canvas. Shift-click to select multiple nodes. Ctrl or Command plus V to paste."></div>
                     </div>
                 </div>
                 <div class="node-properties" id="node-properties">
@@ -1071,7 +1085,7 @@ class EventFlowEditor {
 				this.currentFlow.name = e.target.value;
 				
 				// Only mark as unsaved if the name has actually changed
-				if (this.currentFlow.id && this.currentFlow.name !== this.originalFlowName) {
+				if (this.currentFlow.name !== this.originalFlowName) {
 					this.markUnsavedChanges(true);
 				}
 			}
@@ -1335,6 +1349,7 @@ class EventFlowEditor {
     }
     
 	markUnsavedChanges(hasChanges) {
+        if (this.transfer) this.transfer.edited();
 		this.unsavedChanges = hasChanges;
 		const flowNameInput = document.getElementById('flow-name');
 		const saveButton = document.getElementById('save-flow-btn');
@@ -1360,17 +1375,20 @@ class EventFlowEditor {
             const item = document.createElement('div');
             item.className = `flow-item ${this.currentFlow && this.currentFlow.id === flow.id ? 'selected-flow' : ''}`;
             item.dataset.id = flow.id;
+            item.title = flow.name || 'Unnamed Flow';
+            // Keep the copy number visible when the name is clipped.
+            const [, name, suffix] = item.title.match(/^([\s\S]*?)( \(\d+\))?$/);
             item.dataset.order = flow.order; // Store order for reference if needed
             item.draggable = true;
 
             item.innerHTML = `
                 <span class="drag-handle">⠿</span>
-                <div class="flow-item-name">${this.escapeHtml(flow.name || 'Unnamed Flow')}</div>
+                <div class="flow-item-name"><span>${this.escapeHtml(name)}</span>${suffix || ''}</div>
                 <div class="flow-item-controls">
                     <span class="flow-item-status ${flow.active ? 'active' : 'inactive'}" title="${flow.active ? 'Active' : 'Inactive'}">
                         ${flow.active ? '✓' : '◯'}
                     </span>
-                    <span class="flow-item-export" data-id="${this.escapeHtml(flow.id)}" title="Export Flow" style="cursor: pointer; margin: 0 5px;">📤</span>
+                    <span class="flow-item-export" data-id="${this.escapeHtml(flow.id)}" title="Export Flow" style="cursor: pointer;">📤</span>
                     <span class="flow-item-delete" data-id="${this.escapeHtml(flow.id)}" title="Delete Flow">×</span>
                 </div>
             `;
@@ -1410,7 +1428,8 @@ class EventFlowEditor {
         search.hidden = flows.length < 2;
         if (search.hidden) search.value = '';
         this.filterFlowList();
-        this.toggleFlowHelpBanner(flows.length === 0);
+        this.toggleFlowHelpBanner(flows.length === 0 && !this.unsavedChanges);
+        if (this.transfer) this.transfer.showRecovery();
 
         flowListEl.querySelectorAll('.flow-item-delete').forEach(button => {
             button.addEventListener('click', (e) => {
@@ -1531,6 +1550,7 @@ class EventFlowEditor {
         if (!flow) return;
 
         this.currentFlow = JSON.parse(JSON.stringify(flow)); // Deep copy
+        if (!this.currentFlow.connections) this.currentFlow.connections = [];
         document.getElementById('flow-name').value = this.currentFlow.name || '';
         document.getElementById('flow-active').checked = this.currentFlow.active;
 
@@ -1733,6 +1753,7 @@ class EventFlowEditor {
     }
 
     async saveCurrentFlow(options = {}) {
+        if (this.transfer && this.currentFlow && this.currentFlow.active && !this.transfer.canRun()) return false;
         const suppressErrorAlert = options.suppressErrorAlert === true;
         if (!this.currentFlow) {
             if (!suppressErrorAlert) alert('No flow is currently active to save.');
@@ -1743,6 +1764,8 @@ class EventFlowEditor {
             // Capture exactly what was on screen at this click, even if another write is pending.
             const draft = this.currentFlow;
             const snapshot = JSON.parse(JSON.stringify(draft));
+            const reviewed = snapshot.active && snapshot.reviewBeforeRun;
+            if (reviewed) delete snapshot.reviewBeforeRun;
             const name = snapshot.name;
             const input = document.getElementById('flow-name');
             const autoName = ['', 'New Flow', 'New Flow*'].includes((name || '').trim()) || (input && !input.value.trim());
@@ -1760,6 +1783,9 @@ class EventFlowEditor {
                     if (input) input.value = saved.name;
                 }
                 this.originalFlowName = saved.name || '';
+                if (reviewed && JSON.stringify({ ...draft, reviewBeforeRun: undefined }) === JSON.stringify(saved)) {
+                    delete draft.reviewBeforeRun;
+                }
                 this.markUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(saved));
 
                 const nodes = saved.nodes || [];
@@ -1838,9 +1864,9 @@ class EventFlowEditor {
         }
     }
 
-    async exportFlow(flowId) {
+    async exportFlow(flowId, recovery = null) {
         try {
-            const flow = await this.eventFlowSystem.getFlowById(flowId);
+            const flow = recovery || await this.eventFlowSystem.getFlowById(flowId);
             if (!flow) {
                 alert('Flow not found');
                 return;
@@ -1855,21 +1881,22 @@ class EventFlowEditor {
             };
 
             // Create downloadable JSON
-            const jsonStr = JSON.stringify(exportData, null, 2);
+            const jsonStr = JSON.stringify(recovery || exportData, null, 2);
             const blob = new Blob([jsonStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             
             // Create download link
             const a = document.createElement('a');
             a.href = url;
-            a.download = `flow_${flow.name.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.json`;
+            const fileName = typeof flow.name === 'string' && flow.name || 'Untitled flow';
+            a.download = `flow_${fileName.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.json`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
             // Show success notification
-            this.showNotification(`Flow "${flow.name}" exported successfully!`, 'success');
+            this.showNotification(`Flow "${fileName}" exported successfully!`, 'success');
         } catch (error) {
             console.error('Error exporting flow:', error);
             alert('Failed to export flow. Check console for details.');
@@ -1878,8 +1905,10 @@ class EventFlowEditor {
 
     async exportAllFlows() {
         try {
-            const flows = await this.eventFlowSystem.getAllFlows();
-            if (!flows || flows.length === 0) {
+            const flows = (await this.eventFlowSystem.getAllFlows()).concat(
+                (this.eventFlowSystem.unreadableFlows || []).map(entry => entry.flow)
+            );
+            if (!flows.length) {
                 alert('No flows to export');
                 return;
             }
@@ -1915,65 +1944,13 @@ class EventFlowEditor {
         }
     }
 
-    async importFlows() {
-        try {
-            // Create file input
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.json';
-            input.multiple = true;
-
-            input.onchange = async (e) => {
-                const files = e.target.files;
-                if (!files || files.length === 0) return;
-
-                let totalImported = 0;
-                let totalFailed = 0;
-
-                for (const file of files) {
-                    try {
-                        const text = await file.text();
-                        const data = JSON.parse(text);
-
-                        // Check if it's a single flow or multiple flows
-                        if (data.flows && Array.isArray(data.flows)) {
-                            // Multiple flows export
-                            for (const flow of data.flows) {
-                                const success = await this.importSingleFlow(flow);
-                                if (success) totalImported++;
-                                else totalFailed++;
-                            }
-                        } else {
-                            // Single flow export
-                            const success = await this.importSingleFlow(data);
-                            if (success) totalImported++;
-                            else totalFailed++;
-                        }
-                    } catch (error) {
-                        console.error('Error importing file:', file.name, error);
-                        totalFailed++;
-                    }
-                }
-
-                // Refresh flow list
-                await this.loadFlowList();
-                
-                // Notify background to reload
-                this.notifyParentToReloadFlows();
-
-                // Show results
-                let message = `Import complete! `;
-                if (totalImported > 0) message += `${totalImported} flow(s) imported. `;
-                if (totalFailed > 0) message += `${totalFailed} flow(s) failed.`;
-                
-                this.showNotification(message, totalFailed > 0 ? 'warning' : 'success');
-            };
-
-            input.click();
-        } catch (error) {
-            console.error('Error in import process:', error);
-            alert('Failed to import flows. Check console for details.');
-        }
+    importFlows() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.multiple = true;
+        input.onchange = () => this.transfer.importFiles(input.files);
+        input.click();
     }
 
     async importSingleFlow(flowData, returnFlow = false) {
@@ -1987,6 +1964,7 @@ class EventFlowEditor {
 
             // Clear ID to force new one
             delete cleanFlow.id;
+            if (typeof cleanFlow.name !== 'string' || !cleanFlow.name.trim()) cleanFlow.name = 'Untitled flow';
 
             // Check for duplicate names
             const flows = await this.eventFlowSystem.getAllFlows();
@@ -2104,7 +2082,7 @@ class EventFlowEditor {
 
 		const nodeEl = document.createElement('div');
 		// Add 'logic' class for general styling of logic nodes if node.type is 'logic'
-		nodeEl.className = `node ${node.type}`; 
+		nodeEl.className = 'node ' + (['trigger', 'logic', 'action', 'state'].includes(node.type) ? node.type : 'unknown');
 		if (this.selectedNode === node.id) {
 			nodeEl.classList.add('selected');
 		}
@@ -2222,10 +2200,16 @@ class EventFlowEditor {
 				 }
 				// Don't return for input points - allow drag to continue
 			}
+            if (this.transfer && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+                this.transfer.toggleNode(node.id);
+                return;
+            }
 			this.selectNode(node.id);
 
 			if (!e.target.classList.contains('connection-point') && !e.target.classList.contains('state-reference-point') && !e.target.classList.contains('node-delete')) {
 				this.draggedNode = node.id;
+                this.dragStartX = node.x;
+                this.dragStartY = node.y;
 				const rect = nodeEl.getBoundingClientRect();
 				this.dragOffset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
 				document.addEventListener('mousemove', this.handleNodeDragMove);
@@ -2259,7 +2243,7 @@ class EventFlowEditor {
         }
         const typeDef = typesArray.find(t => t.id === node[subtypeField]);
         if (forCanvas && typeDef && typeDef.canvasTitle) return typeDef.canvasTitle;
-        return typeDef ? typeDef.name : 'Unknown Node';
+        return typeDef ? typeDef.name : 'Unknown node (' + node[subtypeField] + ')';
     }
 
     getUserMemoryNodeName(targetNodeId) {
@@ -2327,11 +2311,11 @@ class EventFlowEditor {
             switch (node.triggerType) {
                 case 'musicTrackChanged': return 'When the selected music track changes';
                 case 'musicPlaybackChanged': return 'When playback changes';
-                case 'messageContains': return `Text: "${(node.config.text || '').substring(0,15)}${(node.config.text || '').length > 15 ? '...' : ''}"`;
-                case 'messageStartsWith': return `Text: "${(node.config.text || '').substring(0,15)}${(node.config.text || '').length > 15 ? '...' : ''}"`;
-                case 'messageEndsWith': return `Text: "${(node.config.text || '').substring(0,15)}${(node.config.text || '').length > 15 ? '...' : ''}"`;
-                case 'messageEquals': return `Text: "${(node.config.text || '').substring(0,15)}${(node.config.text || '').length > 15 ? '...' : ''}"`;
-                case 'messageRegex': return `Pattern: "${(node.config.pattern || '').substring(0,15)}${(node.config.pattern || '').length > 15 ? '...' : ''}"`;
+                case 'messageContains':
+                case 'messageStartsWith':
+                case 'messageEndsWith':
+                case 'messageEquals': return `Text: "${String(node.config.text ?? '').substring(0,15)}${(node.config.text || '').length > 15 ? '...' : ''}"`;
+                case 'messageRegex': return `Pattern: "${String(node.config.pattern ?? '').substring(0,15)}${(node.config.pattern || '').length > 15 ? '...' : ''}"`;
                 case 'messageLength': return `Length ${node.config.comparison || 'gt'} ${node.config.length || 100}`;
                 case 'wordCount': return `Words ${node.config.comparison || 'gt'} ${node.config.count || 5}`;
                 case 'containsEmoji': return 'Has emoji';
@@ -2392,33 +2376,33 @@ class EventFlowEditor {
                 }
                 // New dedicated event triggers
                 case 'eventNewFollower': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All sources';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All sources';
                     return `New follower (${sources})`;
                 }
                 case 'eventNewSubscriber': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All sources';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All sources';
                     return `New subscriber (${sources})`;
                 }
                 case 'eventResub': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All sources';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All sources';
                     return `Resub (${sources})`;
                 }
                 case 'eventGiftSub': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All sources';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All sources';
                     return `Gift sub (${sources})`;
                 }
                 case 'eventDonation': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All';
                     const minAmt = node.config.minAmount > 0 ? ` ≥$${node.config.minAmount}` : '';
                     return `Donation event${minAmt} (${sources})`;
                 }
                 case 'eventRaid': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All';
                     const minViewers = node.config.minViewers > 0 ? ` ≥${node.config.minViewers} viewers` : '';
                     return `Raid${minViewers} (${sources})`;
                 }
                 case 'eventCheer': {
-                    const sources = node.config.sources?.length ? node.config.sources.join(', ') : 'All';
+                    const sources = Array.isArray(node.config.sources) && node.config.sources.length ? node.config.sources.join(', ') : 'All';
                     const minBits = node.config.minBits > 0 ? ` ≥${node.config.minBits} bits` : '';
                     return `Cheer${minBits} (${sources})`;
                 }
@@ -2447,22 +2431,22 @@ class EventFlowEditor {
                 case 'blockMessage': return 'Block message (async continue)';
                 case 'returnMessage': return 'Return message (async continue)';
                 case 'continueAsync': return 'Fork to background';
-                case 'modifyMessage': return `New: "${(node.config.newMessage || '').substring(0,15)}${(node.config.newMessage || '').length > 15 ? '...' : ''}"`;
-                case 'addPrefix': return `Prefix: "${(node.config.prefix || '').substring(0,15)}${(node.config.prefix || '').length > 15 ? '...' : ''}"`;
-                case 'addSuffix': return `Suffix: "${(node.config.suffix || '').substring(0,15)}${(node.config.suffix || '').length > 15 ? '...' : ''}"`;
-                case 'findReplace': return `Find: "${(node.config.find || '').substring(0,10)}..." → "${(node.config.replace || '').substring(0,10)}..."`;
+                case 'modifyMessage': return `New: "${String(node.config.newMessage ?? '').substring(0,15)}${(node.config.newMessage || '').length > 15 ? '...' : ''}"`;
+                case 'addPrefix': return `Prefix: "${String(node.config.prefix ?? '').substring(0,15)}${(node.config.prefix || '').length > 15 ? '...' : ''}"`;
+                case 'addSuffix': return `Suffix: "${String(node.config.suffix ?? '').substring(0,15)}${(node.config.suffix || '').length > 15 ? '...' : ''}"`;
+                case 'findReplace': return `Find: "${String(node.config.find ?? '').substring(0,10)}..." → "${String(node.config.replace ?? '').substring(0,10)}..."`;
                 case 'removeText': 
                     switch(node.config.removeType) {
                         case 'removeFirst': return `Remove first ${node.config.count || 1} char(s)`;
                         case 'removeCommand': return 'Remove first word';
-                        case 'removeUntil': return `Remove until "${(node.config.untilText || '').substring(0,10)}..."`;
-                        case 'removePrefix': return `Remove prefix "${(node.config.prefix || '').substring(0,10)}..."`;
+                        case 'removeUntil': return `Remove until "${String(node.config.untilText ?? '').substring(0,10)}..."`;
+                        case 'removePrefix': return `Remove prefix "${String(node.config.prefix ?? '').substring(0,10)}..."`;
                         case 'trimWhitespace': return 'Trim whitespace';
                         default: return 'Remove text';
                     }
                 case 'setProperty': {
                     const prop = node.config.property || 'nameColor';
-                    const value = node.config.value || '';
+                    const value = String(node.config.value || '');
                     const shortValue = value.length > 15 ? value.substring(0, 15) + '...' : value;
                     return `${prop} = ${shortValue}`;
                 }
@@ -2479,7 +2463,7 @@ class EventFlowEditor {
                 case 'sendMessage': return `Send to: ${node.config.destination || 'All'}`;
                 case 'relay': return `Relay to: ${node.config.destination || 'All'}`;
 				case 'printThermal': {
-					const text = node.config.text || '{username}';
+					const text = String(node.config.text || '{username}');
 					return `Print ${node.config.fontSize || 18}pt: "${text.substring(0, 18)}${text.length > 18 ? '...' : ''}"`;
 				}
                 case 'reflectionFilter': {
@@ -2502,7 +2486,7 @@ class EventFlowEditor {
                     return `${node.config.sourceName || 'Source'}${target}: ${visibility}`;
                 }
                 case 'obsSetText': {
-                    const text = node.config.text || '';
+                    const text = String(node.config.text || '');
                     return `${node.config.sourceName || 'Text source'}: "${text.substring(0, 18)}${text.length > 18 ? '...' : ''}"`;
                 }
                 case 'obsMediaControl': {
@@ -2526,7 +2510,7 @@ class EventFlowEditor {
                 case 'spotifyResume': return 'Resume playback';
                 case 'spotifyVolume': return `Volume: ${node.config.volume || 50}%`;
                 case 'spotifyQueue': {
-                    const query = node.config.query || '';
+                    const query = String(node.config.query || '');
                     const useMsg = node.config.useMessageText;
                     if (useMsg) return 'Queue: (from chat message)';
                     if (!query) return 'Queue: Not configured';
@@ -2534,7 +2518,7 @@ class EventFlowEditor {
                 }
                 case 'spotifyToggle': return 'Toggle play/pause';
                 case 'spotifyNowPlaying': {
-                    const format = node.config.format || '';
+                    const format = String(node.config.format || '');
                     if (!format) return 'Announce current track';
                     return `Announce: "${format.substring(0,25)}${format.length > 25 ? '...' : ''}"`;
                 }
@@ -2555,7 +2539,7 @@ class EventFlowEditor {
 					if (node.config.sourceType === 'local' && node.config.localAssetName) {
 						return `${node.config.localAssetName} (${node.config.duration ?? 10000}ms)`;
 					}
-                    const url = node.config.mediaUrl || '';
+                    const url = String(node.config.mediaUrl || '');
                     const duration = node.config.duration ?? 10000;
                     const shortUrl = url.length > 25 ? url.substring(0, 25) + '...' : url;
                     return `${shortUrl} (${duration}ms)`;
@@ -2574,7 +2558,7 @@ class EventFlowEditor {
                     return `Avatar at ${pos} (${duration}ms)`;
                 }
                 case 'showText': {
-                    const text = node.config.text || '';
+                    const text = String(node.config.text || '');
                     const shortText = text.length > 20 ? text.substring(0, 20) + '...' : text;
                     return `"${shortText}"`;
                 }
@@ -2587,7 +2571,7 @@ class EventFlowEditor {
                 case 'ttsSpeak': {
                     if (Array.isArray(node.config.chatVoiceRules) && node.config.useChatVoiceRules !== false) return 'Chat voices by person or role';
                     if (node.config.useMessageText) return 'Speak: (chat message)';
-                    const text = node.config.text || '';
+                    const text = String(node.config.text || '');
                     if (!text) return 'Speak: Not configured';
                     return `Speak: "${text.substring(0,20)}${text.length > 20 ? '...' : ''}"`;
                 }
@@ -3101,6 +3085,9 @@ class EventFlowEditor {
 		}
 
 		// Create a temporary copy of the flow for testing
+        if (this.transfer && !document.getElementById('test-all-active-flows').checked && !this.transfer.canRun(true)) {
+            return { success: false, message: 'Test cancelled' };
+        }
 		const testFlow = JSON.parse(JSON.stringify(this.currentFlow));
 		
 		// Ensure it's active for testing
@@ -3408,7 +3395,7 @@ class EventFlowEditor {
 		resultsEl.innerHTML = html;
 	}
 
-    createNode(type, subtype, x, y) {
+    buildNode(type, subtype, x, y) {
         const id = `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
         const node = { id, type, x: Math.round(x), y: Math.round(y), config: {} };
 
@@ -3664,6 +3651,12 @@ class EventFlowEditor {
                     node.config = {};
             }
         }
+        return node;
+    }
+
+    createNode(type, subtype, x, y) {
+        const node = this.buildNode(type, subtype, x, y);
+        const id = node.id;
         this.currentFlow.nodes.push(node);
         this.renderNode(node);
         this.selectNode(id);
@@ -3911,8 +3904,7 @@ class EventFlowEditor {
     }
 
     selectNode(nodeId) {
-        const previouslySelected = document.querySelector('.node.selected');
-        if (previouslySelected) previouslySelected.classList.remove('selected');
+        document.querySelectorAll('#flow-canvas .node.selected').forEach(el => el.classList.remove('selected'));
         this.selectedNode = nodeId; // Store ID
         if (!nodeId) {
             this.renderNodePropertiesPlaceholder();
@@ -3965,6 +3957,7 @@ class EventFlowEditor {
 					<a class="node-guide-link" href="${this.escapeHtml(this.resolveGuideTarget('node-reference'))}#${encodeURIComponent(node.type + '-' + node[subtypeField])}" target="_blank" rel="noopener">Node help</a>
 					<label class="property-label" for="node-subtype-prop">Type</label>
 					<select class="property-input" id="node-subtype-prop" data-nodetype="${node.type}">
+                        ${typeArray.some(opt => opt.id === node[subtypeField]) ? '' : '<option selected disabled>' + this.escapeHtml(node[subtypeField]) + '</option>'}
 						${typeArray.map(opt => `<option value="${opt.id}" ${node[subtypeField] === opt.id ? 'selected' : ''}>${opt.name}</option>`).join('')}
 					</select></div>`;
 
@@ -3979,11 +3972,11 @@ class EventFlowEditor {
 			case 'messageStartsWith':
 			case 'messageEndsWith':
 			case 'messageEquals':
-				html += `<div class="property-group"><label class="property-label">Text to Match</label><input type="text" class="property-input" id="prop-text" value="${node.config.text || ''}"></div>`;
+				html += `<div class="property-group"><label class="property-label">Text to Match</label><input type="text" class="property-input" id="prop-text" value="${this.escapeHtml(node.config.text || '')}"></div>`;
 				break;
 			case 'messageRegex':
-				html += `<div class="property-group"><label class="property-label">Regex Pattern</label><input type="text" class="property-input" id="prop-pattern" value="${node.config.pattern || ''}"></div>
-						 <div class="property-group"><label class="property-label">Regex Flags</label><input type="text" class="property-input" id="prop-flags" value="${node.config.flags || 'i'}"></div>`;
+				html += `<div class="property-group"><label class="property-label">Regex Pattern</label><input type="text" class="property-input" id="prop-pattern" value="${this.escapeHtml(node.config.pattern || '')}"></div>
+						 <div class="property-group"><label class="property-label">Regex Flags</label><input type="text" class="property-input" id="prop-flags" value="${this.escapeHtml(node.config.flags || 'i')}"></div>`;
 				break;
 			case 'messageLength':
 				html += `<div class="property-group"><label class="property-label">Comparison</label><select class="property-input" id="prop-comparison">
@@ -3991,7 +3984,7 @@ class EventFlowEditor {
 						   <option value="lt" ${node.config.comparison === 'lt' ? 'selected' : ''}>Less than</option>
 						   <option value="eq" ${node.config.comparison === 'eq' ? 'selected' : ''}>Equals</option>
 						 </select></div>
-						 <div class="property-group"><label class="property-label">Length</label><input type="number" class="property-input" id="prop-length" value="${node.config.length || 100}" min="0"></div>`;
+						 <div class="property-group"><label class="property-label">Length</label><input type="number" class="property-input" id="prop-length" value="${this.escapeHtml(node.config.length || 100)}" min="0"></div>`;
 				break;
 			case 'wordCount':
 				html += `<div class="property-group"><label class="property-label">Comparison</label><select class="property-input" id="prop-comparison">
@@ -3999,7 +3992,7 @@ class EventFlowEditor {
 						   <option value="lt" ${node.config.comparison === 'lt' ? 'selected' : ''}>Less than</option>
 						   <option value="eq" ${node.config.comparison === 'eq' ? 'selected' : ''}>Equals</option>
 						 </select></div>
-						 <div class="property-group"><label class="property-label">Word Count</label><input type="number" class="property-input" id="prop-count" value="${node.config.count || 5}" min="0"></div>`;
+						 <div class="property-group"><label class="property-label">Word Count</label><input type="number" class="property-input" id="prop-count" value="${this.escapeHtml(node.config.count || 5)}" min="0"></div>`;
 				break;
 			case 'containsEmoji':
 				html += `<p class="property-help">Triggers when the message contains any emoji character.</p>`;
@@ -4016,7 +4009,7 @@ class EventFlowEditor {
 			case 'timeInterval':
 				html += `<div class="property-group">
 					<label class="property-label">Interval (seconds)</label>
-					<input type="number" class="property-input" id="prop-interval" value="${node.config.interval || 60}" min="1">
+					<input type="number" class="property-input" id="prop-interval" value="${this.escapeHtml(node.config.interval || 60)}" min="1">
 				</div>
 				<p class="property-help">Triggers at regular intervals.</p>`;
 				break;
@@ -4037,11 +4030,11 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Note (e.g., C4, D#5, or leave empty for any)</label>
-					<input type="text" class="property-input" id="prop-note" value="${node.config.note || ''}" placeholder="C4">
+					<input type="text" class="property-input" id="prop-note" value="${this.escapeHtml(node.config.note || '')}" placeholder="C4">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Channel (1-16)</label>
-					<input type="number" class="property-input" id="prop-channel" value="${node.config.channel || 1}" min="1" max="16">
+					<input type="number" class="property-input" id="prop-channel" value="${this.escapeHtml(node.config.channel || 1)}" min="1" max="16">
 				</div>
 				<p class="property-help">Triggers on MIDI ${node.triggerType === 'midiNoteOn' ? 'Note On' : 'Note Off'} events.</p>`;
 				// Populate MIDI devices asynchronously
@@ -4056,11 +4049,11 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Controller Number (0-127, or leave empty for any)</label>
-					<input type="number" class="property-input" id="prop-controller" value="${node.config.controller || ''}" min="0" max="127" placeholder="1">
+					<input type="number" class="property-input" id="prop-controller" value="${this.escapeHtml(node.config.controller || '')}" min="0" max="127" placeholder="1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Channel (1-16)</label>
-					<input type="number" class="property-input" id="prop-channel" value="${node.config.channel || 1}" min="1" max="16">
+					<input type="number" class="property-input" id="prop-channel" value="${this.escapeHtml(node.config.channel || 1)}" min="1" max="16">
 				</div>
 				<p class="property-help">Triggers on MIDI Control Change events.</p>`;
 				this.populateMIDIInputDevices('prop-deviceId', node.config.deviceId);
@@ -4102,15 +4095,15 @@ class EventFlowEditor {
 						 </select></div>`;
 				
 				if (isCustomSource) {
-					html += `<div class="property-group"><label class="property-label">Custom Source</label><input type="text" class="property-input" id="prop-source-custom" value="${node.config.source || ''}" placeholder="Enter custom source"></div>`;
+					html += `<div class="property-group"><label class="property-label">Custom Source</label><input type="text" class="property-input" id="prop-source-custom" value="${this.escapeHtml(node.config.source || '')}" placeholder="Enter custom source"></div>`;
 				}
 				break;
 			case 'fromChannelName':
-				html += `<div class="property-group"><label class="property-label">Channel Name</label><input type="text" class="property-input" id="prop-channelName" value="${node.config.channelName || ''}" placeholder="Enter channel name"></div>
+				html += `<div class="property-group"><label class="property-label">Channel Name</label><input type="text" class="property-input" id="prop-channelName" value="${this.escapeHtml(node.config.channelName || '')}" placeholder="Enter channel name"></div>
 						 <div class="property-help">Match messages from a specific channel name or host username</div>`;
 				break;
 			case 'fromUser':
-				html += `<div class="property-group"><label class="property-label">Username</label><input type="text" class="property-input" id="prop-username" value="${node.config.username || ''}"></div>`;
+				html += `<div class="property-group"><label class="property-label">Username</label><input type="text" class="property-input" id="prop-username" value="${this.escapeHtml(node.config.username || '')}"></div>`;
 				break;
 			case 'userInGroup':
 				html += '<div class="property-group">' + this.renderChatGroupField(node.config.group, false) + '</div>';
@@ -4184,7 +4177,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group" id="custom-event-group" style="${isCustomEvent ? '' : 'display: none;'}">
 						<label class="property-label">Custom Event Name</label>
-						<input type="text" class="property-input" id="prop-eventType" value="${isCustomEvent ? (node.config.eventType || '') : ''}" placeholder="e.g., reaction">
+						<input type="text" class="property-input" id="prop-eventType" value="${this.escapeHtml(isCustomEvent ? (node.config.eventType || '') : '')}" placeholder="e.g., reaction">
 						<div class="property-help">Enter the exact event type from the message object</div>
 					</div>
 					<div class="property-group" style="background: #fff3e0; color: #333; padding: 10px; border-radius: 4px;">
@@ -4265,7 +4258,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Minimum Amount (optional)</label>
 						<input type="number" class="property-input" id="prop-minAmount"
-							value="${node.config.minAmount || 0}" min="0" step="0.01">
+							value="${this.escapeHtml(node.config.minAmount || 0)}" min="0" step="0.01">
 						<div class="property-help">Set to 0 to trigger on any matched event amount</div>
 					</div>
 					<div class="property-group" style="background: #fff8e1; color: #333; padding: 10px; border-radius: 4px;">
@@ -4289,7 +4282,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Minimum Viewers (optional)</label>
 						<input type="number" class="property-input" id="prop-minViewers"
-							value="${node.config.minViewers || 0}" min="0">
+							value="${this.escapeHtml(node.config.minViewers || 0)}" min="0">
 						<div class="property-help">Set to 0 to trigger on any raid</div>
 					</div>
 					<div class="property-group" style="background: #ede7f6; color: #333; padding: 10px; border-radius: 4px;">
@@ -4311,7 +4304,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Minimum Bits (optional)</label>
 						<input type="number" class="property-input" id="prop-minBits"
-							value="${node.config.minBits || 0}" min="0">
+							value="${this.escapeHtml(node.config.minBits || 0)}" min="0">
 						<div class="property-help">Set to 0 to trigger on any cheer</div>
 					</div>
 					<div class="property-group" style="background: #e1f5fe; color: #333; padding: 10px; border-radius: 4px;">
@@ -4542,7 +4535,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group" id="custom-property-group" style="${isCustomProp ? '' : 'display: none;'}">
 						<label class="property-label">Custom Property Name</label>
-						<input type="text" class="property-input" id="prop-property" value="${isCustomProp ? (node.config.property || '') : ''}" placeholder="e.g., customField">
+						<input type="text" class="property-input" id="prop-property" value="${this.escapeHtml(isCustomProp ? (node.config.property || '') : '')}" placeholder="e.g., customField">
 						<div class="property-help">Enter a field or nested path, such as meta.commerce.recipient or meta.commerce.quantity</div>
 					</div>
 					<div class="property-group">
@@ -4553,7 +4546,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group">
 						<label class="property-label">Compare Value</label>
-						<input type="text" class="property-input" id="prop-value" value="${node.config.value ?? 0}" placeholder="e.g. 10, youtube, donation">
+						<input type="text" class="property-input" id="prop-value" value="${this.escapeHtml(node.config.value ?? 0)}" placeholder="e.g. 10, youtube, donation">
 						<div class="property-help">Use numbers for &gt;/&lt; comparisons, or text for = / != matches.</div>
 					</div>
 					<div class="property-group" style="background: #e3f2fd; color: #333; padding: 10px; border-radius: 4px;">
@@ -4588,7 +4581,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Max Triggers Per Minute</label>
 						<input type="number" class="property-input" id="prop-maxPerMinute" 
-							value="${node.config.maxPerMinute || 0}" min="0" step="1">
+							value="${this.escapeHtml(node.config.maxPerMinute || 0)}" min="0" step="1">
 						<div class="property-help">Rate limit (0 = unlimited)</div>
 					</div>
 					
@@ -4726,7 +4719,7 @@ class EventFlowEditor {
 							<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
 								<label><input type="radio" name="prop-lastActivity-mode" value="within" ${lastActivityMode === 'within' ? 'checked' : ''}> Within</label>
 								<label><input type="radio" name="prop-lastActivity-mode" value="older" ${lastActivityMode === 'older' ? 'checked' : ''}> Older than</label>
-								<input type="number" class="property-input" id="prop-lastActivity-value" value="${lastActivityAmount}" min="0" step="1" style="width: 90px;">
+								<input type="number" class="property-input" id="prop-lastActivity-value" value="${this.escapeHtml(lastActivityAmount)}" min="0" step="1" style="width: 90px;">
 								<select class="property-input" id="prop-lastActivity-unit" style="width: 120px;">
 									<option value="minutes" ${lastActivityUnit === 'minutes' ? 'selected' : ''}>Minutes</option>
 									<option value="hours" ${lastActivityUnit === 'hours' ? 'selected' : ''}>Hours</option>
@@ -4757,7 +4750,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Counter Name</label>
 						<input type="text" class="property-input" id="prop-counterName" 
-							value="${node.config.counterName || 'default'}" placeholder="e.g., donations, messages">
+							value="${this.escapeHtml(node.config.counterName || 'default')}" placeholder="e.g., donations, messages">
 						<div class="property-help">Unique identifier for this counter</div>
 					</div>
 					
@@ -4775,7 +4768,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Trigger At Count</label>
 						<input type="number" class="property-input" id="prop-threshold" 
-							value="${node.config.threshold || 10}" min="1" step="1">
+							value="${this.escapeHtml(node.config.threshold || 10)}" min="1" step="1">
 						<div class="property-help">Fire when counter reaches this value</div>
 					</div>
 					
@@ -4810,7 +4803,7 @@ class EventFlowEditor {
 					<div class="property-group" id="counter-property-group" style="${node.config.countType === 'property' || node.config.countType === 'value' ? '' : 'display: none;'}">
 						<label class="property-label">Property Name</label>
 						<input type="text" class="property-input" id="prop-propertyName" 
-							value="${node.config.propertyName || 'hasDonation'}" placeholder="e.g., hasDonation, amount">
+							value="${this.escapeHtml(node.config.propertyName || 'hasDonation')}" placeholder="e.g., hasDonation, amount">
 						<div class="property-help">Which property to check/sum</div>
 					</div>
 					
@@ -4837,14 +4830,14 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Pool Name</label>
 						<input type="text" class="property-input" id="prop-poolName" 
-							value="${node.config.poolName || 'default'}" placeholder="e.g., giveaway, raffle">
+							value="${this.escapeHtml(node.config.poolName || 'default')}" placeholder="e.g., giveaway, raffle">
 						<div class="property-help">Unique identifier for this pool</div>
 					</div>
 					
 					<div class="property-group">
 						<label class="property-label">Maximum Users</label>
 						<input type="number" class="property-input" id="prop-maxUsers" 
-							value="${node.config.maxUsers || 10}" min="1" step="1">
+							value="${this.escapeHtml(node.config.maxUsers || 10)}" min="1" step="1">
 						<div class="property-help">Trigger when pool reaches this many users</div>
 					</div>
 					
@@ -4860,7 +4853,7 @@ class EventFlowEditor {
 					<div class="property-group" id="pool-keyword-group" style="${node.config.requireEntry !== false ? '' : 'display: none;'}">
 						<label class="property-label">Entry Keyword</label>
 						<input type="text" class="property-input" id="prop-entryKeyword" 
-							value="${node.config.entryKeyword || '!enter'}" placeholder="e.g., !enter, !join">
+							value="${this.escapeHtml(node.config.entryKeyword || '!enter')}" placeholder="e.g., !enter, !join">
 						<div class="property-help">Keyword users must type to enter pool</div>
 					</div>
 					
@@ -4914,7 +4907,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Accumulator Name</label>
 						<input type="text" class="property-input" id="prop-accumulatorName" 
-							value="${node.config.accumulatorName || 'default'}" placeholder="e.g., donations, points">
+							value="${this.escapeHtml(node.config.accumulatorName || 'default')}" placeholder="e.g., donations, points">
 						<div class="property-help">Unique identifier for this accumulator</div>
 					</div>
 					
@@ -4933,7 +4926,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Property Name</label>
 						<input type="text" class="property-input" id="prop-propertyName" 
-							value="${node.config.propertyName || 'amount'}" placeholder="e.g., amount, donoValue">
+							value="${this.escapeHtml(node.config.propertyName || 'amount')}" placeholder="e.g., amount, donoValue">
 						<div class="property-help">Message property to accumulate</div>
 					</div>
 					
@@ -4946,7 +4939,7 @@ class EventFlowEditor {
 								<option value="lte" ${node.config.triggerMode === 'lte' ? 'selected' : ''}>≤ Less or equal</option>
 							</select>
 							<input type="number" class="property-input" id="prop-threshold" 
-								value="${node.config.threshold || 100}" min="0" step="1" style="width: 100px;">
+								value="${this.escapeHtml(node.config.threshold || 100)}" min="0" step="1" style="width: 100px;">
 						</div>
 						<div class="property-help">Trigger when accumulated value meets condition</div>
 					</div>
@@ -5017,17 +5010,17 @@ class EventFlowEditor {
 				html += `<p class="property-help">Forks execution: the rest of this flow continues asynchronously in the background while other flows can proceed. Does not return or block the message - use this when you want parallel processing without affecting message display.</p>`;
 				break;
 			case 'modifyMessage':
-				html += `<div class="property-group"><label class="property-label">New Message Content</label><textarea class="property-input" id="prop-newMessage" rows="3">${node.config.newMessage || ''}</textarea><div class="property-help">Placeholders like {username}, {message}, etc. can be used.</div></div>`;
+				html += `<div class="property-group"><label class="property-label">New Message Content</label><textarea class="property-input" id="prop-newMessage" rows="3">${this.escapeHtml(node.config.newMessage || '')}</textarea><div class="property-help">Placeholders like {username}, {message}, etc. can be used.</div></div>`;
 				break;
 			case 'addPrefix':
-				html += `<div class="property-group"><label class="property-label">Prefix Text</label><input type="text" class="property-input" id="prop-prefix" value="${node.config.prefix || ''}"><div class="property-help">Text to add before the message. Supports {username}, {source} placeholders.</div></div>`;
+				html += `<div class="property-group"><label class="property-label">Prefix Text</label><input type="text" class="property-input" id="prop-prefix" value="${this.escapeHtml(node.config.prefix || '')}"><div class="property-help">Text to add before the message. Supports {username}, {source} placeholders.</div></div>`;
 				break;
 			case 'addSuffix':
-				html += `<div class="property-group"><label class="property-label">Suffix Text</label><input type="text" class="property-input" id="prop-suffix" value="${node.config.suffix || ''}"><div class="property-help">Text to add after the message. Supports {username}, {source} placeholders.</div></div>`;
+				html += `<div class="property-group"><label class="property-label">Suffix Text</label><input type="text" class="property-input" id="prop-suffix" value="${this.escapeHtml(node.config.suffix || '')}"><div class="property-help">Text to add after the message. Supports {username}, {source} placeholders.</div></div>`;
 				break;
 			case 'findReplace':
-				html += `<div class="property-group"><label class="property-label">Find Text</label><input type="text" class="property-input" id="prop-find" value="${node.config.find || ''}"></div>
-						 <div class="property-group"><label class="property-label">Replace With</label><input type="text" class="property-input" id="prop-replace" value="${node.config.replace || ''}"></div>
+				html += `<div class="property-group"><label class="property-label">Find Text</label><input type="text" class="property-input" id="prop-find" value="${this.escapeHtml(node.config.find || '')}"></div>
+						 <div class="property-group"><label class="property-label">Replace With</label><input type="text" class="property-input" id="prop-replace" value="${this.escapeHtml(node.config.replace || '')}"></div>
 						 <div class="property-group"><label class="property-label"><input type="checkbox" id="prop-caseSensitive" ${node.config.caseSensitive ? 'checked' : ''}> Case Sensitive</label></div>`;
 				break;
 			case 'removeText':
@@ -5047,19 +5040,19 @@ class EventFlowEditor {
 				if (node.config.removeType === 'removeFirst') {
 					html += `<div class="property-group">
 								<label class="property-label">Number of Characters</label>
-								<input type="number" class="property-input" id="prop-count" value="${node.config.count || 1}" min="1">
+								<input type="number" class="property-input" id="prop-count" value="${this.escapeHtml(node.config.count || 1)}" min="1">
 								<div class="property-help">How many characters to remove from the start</div>
 							</div>`;
 				} else if (node.config.removeType === 'removeUntil') {
 					html += `<div class="property-group">
 								<label class="property-label">Remove Until (and including)</label>
-								<input type="text" class="property-input" id="prop-untilText" value="${node.config.untilText || ''}">
+								<input type="text" class="property-input" id="prop-untilText" value="${this.escapeHtml(node.config.untilText || '')}">
 								<div class="property-help">Remove everything up to and including this text</div>
 							</div>`;
 				} else if (node.config.removeType === 'removePrefix') {
 					html += `<div class="property-group">
 								<label class="property-label">Prefix to Remove</label>
-								<input type="text" class="property-input" id="prop-prefix" value="${node.config.prefix || ''}">
+								<input type="text" class="property-input" id="prop-prefix" value="${this.escapeHtml(node.config.prefix || '')}">
 								<div class="property-help">Only removes if message starts with this exact text</div>
 							</div>`;
 				}
@@ -5118,7 +5111,7 @@ class EventFlowEditor {
                     <div class="property-group" id="custom-property-name" style="${isCustom ? '' : 'display: none;'}">
                         <label class="property-label">Custom Property Name</label>
                         <input type="text" class="property-input" id="prop-property" 
-                            value="${isCustom ? (node.config.property || '') : ''}" 
+                            value="${this.escapeHtml(isCustom ? (node.config.property || '') : '')}"
                             placeholder="e.g., customBadge, priority">
                         <div class="property-help">Enter the exact property name</div>
                     </div>
@@ -5146,10 +5139,10 @@ class EventFlowEditor {
                     html += `
                         <div style="display: flex; gap: 10px; align-items: center;">
                             <input type="color" class="property-input" id="prop-value-color" 
-                                value="${node.config.value?.startsWith('#') ? node.config.value : '#FF0000'}" 
+                                value="${typeof node.config.value === 'string' && node.config.value.startsWith('#') ? this.escapeHtml(node.config.value) : '#FF0000'}"
                                 style="width: 60px; height: 35px;">
                             <input type="text" class="property-input" id="prop-value" 
-                                value="${node.config.value || '#FF0000'}" 
+                                value="${this.escapeHtml(node.config.value || '#FF0000')}"
                                 placeholder="#FF0000 or red or {source}_color"
                                 style="flex: 1;">
                         </div>
@@ -5175,7 +5168,7 @@ class EventFlowEditor {
                 } else {
                     html += `
                         <input type="text" class="property-input" id="prop-value" 
-                            value="${node.config.value || ''}" 
+                            value="${this.escapeHtml(node.config.value || '')}"
                             placeholder="${propType === 'url' ? 'https://example.com/image.png' : 'Enter value or use {username}, {source}, etc.'}">
                         <div class="property-help">Can use template variables: {username}, {source}, {message}, {type}</div>
                         ${propType === 'url' ? '<div class="property-help"><a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a></div>' : ''}`;
@@ -5282,13 +5275,13 @@ class EventFlowEditor {
 								${sendDestinations.map(p => `<option value="${p.value}" ${currentSendDestination === p.value ? 'selected' : ''}>${p.label}</option>`).join('')}
 							</select>
 							<input type="text" class="property-input" id="prop-destination-custom" 
-								   value="${isCustomSend ? node.config.destination : ''}" 
+								   value="${this.escapeHtml(isCustomSend ? node.config.destination : '')}"
 								   style="display: ${currentSendDestination === 'custom' ? 'block' : 'none'}; margin-top: 5px;"
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Send generated messages (e.g., "Thank you" for donations, announcements, bot responses).</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${node.config.template || 'Thank you {username}!'}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${node.config.timeout || 0}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || 'Thank you {username}!')}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-group">
                     <label class="property-label">Sanitization Mode</label>
                     <select class="property-input" id="prop-sanitizeMode">
@@ -5345,13 +5338,13 @@ class EventFlowEditor {
 								${relayPlatforms.map(p => `<option value="${p.value}" ${currentDestination === p.value ? 'selected' : ''}>${p.label}</option>`).join('')}
 							</select>
 							<input type="text" class="property-input" id="prop-destination-custom" 
-								   value="${isCustomRelayDest ? node.config.destination : ''}" 
+								   value="${this.escapeHtml(isCustomRelayDest ? node.config.destination : '')}"
 								   style="display: ${currentDestination === 'custom' ? 'block' : 'none'}; margin-top: 5px;"
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Relays chat messages to other platforms. Source is always excluded to prevent loops.</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${node.config.template || '[{source}] {username}: {message}'}</textarea></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${node.config.timeout || 0}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || '[{source}] {username}: {message}')}</textarea></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-help">Behavior: Relayed chats are injected to target platform(s) and are tagged as reflections when read back by the extension. They won’t be re‑relayed. To control whether those reflections appear in the dock/overlays, add a <strong>Reflection Filter</strong> node to this flow. The filter doesn’t change what gets relayed; it only decides if the “echo” is shown after it comes back.</div>
                 <div class="property-help">Destinations: Default <strong>All Platforms (Excluding Source)</strong> prevents echo loops. When targeting a specific platform, the origin tab is still excluded (using the source tab ID) to avoid posting back to origin.</div>`;
                 break;
@@ -5374,7 +5367,7 @@ class EventFlowEditor {
                         </div>
                         <div class="property-group" id="reflection-window-group" style="${policy === 'allow-first' ? '' : 'display:none;'}">
                             <label class="property-label">First-Only Window (ms)</label>
-                            <input type="number" class="property-input" id="prop-windowMs" value="${windowMs}" min="100" step="100">
+                            <input type="number" class="property-input" id="prop-windowMs" value="${this.escapeHtml(windowMs)}" min="100" step="100">
                             <div class="property-help">How long to treat the first matching reflection as allowed before blocking repeats.</div>
                         </div>
                         <div class="property-group">
@@ -5384,7 +5377,7 @@ class EventFlowEditor {
                                 <option value="allow" ${sourceMode === 'allow' ? 'selected' : ''}>Allow Only Listed</option>
                                 <option value="block" ${sourceMode === 'block' ? 'selected' : ''}>Block Listed</option>
                             </select>
-                            <input type="text" class="property-input" id="prop-sourceTypes" value="${sourceTypesText}" placeholder="Comma-separated types (e.g., youtube,twitch)">
+                            <input type="text" class="property-input" id="prop-sourceTypes" value="${this.escapeHtml(sourceTypesText)}" placeholder="Comma-separated types (e.g., youtube,twitch)">
                             <div class="property-help">Type values match message.type (youtube, twitch, kick, discord, etc.).</div>
                         </div>
                         <div class="property-group">
@@ -5403,12 +5396,12 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Text appearance</label>
 						<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
-							<label>Size (pt)<input type="number" class="property-input" id="prop-fontSize" value="${node.config.fontSize ?? 18}" min="6" max="96" step="1"></label>
-							<label>Line spacing<input type="number" class="property-input" id="prop-lineHeight" value="${node.config.lineHeight ?? 1.15}" min="0.8" max="3" step="0.05"></label>
+							<label>Size (pt)<input type="number" class="property-input" id="prop-fontSize" value="${this.escapeHtml(node.config.fontSize ?? 18)}" min="6" max="96" step="1"></label>
+							<label>Line spacing<input type="number" class="property-input" id="prop-lineHeight" value="${this.escapeHtml(node.config.lineHeight ?? 1.15)}" min="0.8" max="3" step="0.05"></label>
 							<label>Font<input type="text" class="property-input" id="prop-fontFamily" value="${this.escapeHtml(node.config.fontFamily || 'monospace')}"></label>
 							<label>Weight<select class="property-input" id="prop-fontWeight"><option value="bold" ${!['normal', 'selected'].includes(node.config.fontWeight) ? 'selected' : ''}>All bold</option><option value="normal" ${node.config.fontWeight === 'normal' ? 'selected' : ''}>Normal</option><option value="selected" ${node.config.fontWeight === 'selected' ? 'selected' : ''}>Selected text</option></select></label>
 							<label>Alignment<select class="property-input" id="prop-textAlign"><option value="left" ${node.config.textAlign === 'left' ? 'selected' : ''}>Left</option><option value="center" ${node.config.textAlign !== 'left' && node.config.textAlign !== 'right' ? 'selected' : ''}>Center</option><option value="right" ${node.config.textAlign === 'right' ? 'selected' : ''}>Right</option></select></label>
-							<label>Copies<input type="number" class="property-input" id="prop-copies" value="${node.config.copies ?? 1}" min="1" max="99" step="1"></label>
+							<label>Copies<input type="number" class="property-input" id="prop-copies" value="${this.escapeHtml(node.config.copies ?? 1)}" min="1" max="99" step="1"></label>
 						</div>
 						<div class="property-help">To bold just the supporter, choose Selected text and enter <code>**{username}**</code> above <code>{subtitle}</code>. Commerce events use {subtitle} for product names; {meta.commerce.quantity} prints a known quantity.</div>
 					</div>
@@ -5420,7 +5413,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group">
 						<label class="property-label">Fixed label length override (mm)</label>
-						<input type="number" class="property-input" id="prop-labelHeight" value="${node.config.labelHeight ?? 0}" min="0" max="4000" step="0.1">
+						<input type="number" class="property-input" id="prop-labelHeight" value="${this.escapeHtml(node.config.labelHeight ?? 0)}" min="0" max="4000" step="0.1">
 						<div class="property-help">0 uses the global setting or content-sized receipt paper. For die-cut labels, enter their exact feed-direction length; fixed labels do not add extra feed.</div>
 					</div>
 					<div class="property-help">Use <strong>Donation / Tip</strong> for tips and paid gifts, or <strong>Event Type: Purchase</strong> for sales. Check <code>meta.thermalPrintResult.success</code> in later nodes. Test Flow sends a physical label. <a href="../docs/thermal-printer-guide.html" target="_blank" rel="noopener">Printer guide</a></div>`;
@@ -5429,7 +5422,7 @@ class EventFlowEditor {
 				html += `<div class="property-group"><label class="property-label">URL</label><input type="password" data-private-copy autocomplete="off" class="property-input" id="prop-url" value="${this.escapeHtml(node.config.url || '')}"></div>
 						 <div class="property-group"><label class="property-label">Method</label><select class="property-input" id="prop-method">${['POST', 'GET', 'PUT', 'DELETE', 'PATCH'].map(m => `<option value="${m}" ${node.config.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
 						 <div class="property-group"><label class="property-label"><input type="checkbox" class="property-input" id="prop-includeMessage" ${node.config.includeMessage !== false ? 'checked' : ''}> Include full message object as JSON body</label></div>
-						 <div class="property-group" id="webhook-body-group" style="${node.config.includeMessage !== false ? 'display: none;' : ''};"><label class="property-label">Custom Body (JSON)</label><textarea class="property-input" id="prop-body" rows="5">${node.config.body || '{}'}</textarea><div class="property-help">Used if "Include full message" is unchecked. Event Flow template variables work in JSON string values, such as <code>{username}</code>, <code>{message}</code>, <code>{source}</code>, and <code>{chatimg}</code>.</div></div>
+						 <div class="property-group" id="webhook-body-group" style="${node.config.includeMessage !== false ? 'display: none;' : ''};"><label class="property-label">Custom Body (JSON)</label><textarea class="property-input" id="prop-body" rows="5">${this.escapeHtml(node.config.body || '{}')}</textarea><div class="property-help">Used if "Include full message" is unchecked. Event Flow template variables work in JSON string values, such as <code>{username}</code>, <code>{message}</code>, <code>{source}</code>, and <code>{chatimg}</code>.</div></div>
 						 <div class="property-group"><label class="property-label"><input type="checkbox" class="property-input" id="prop-syncMode" ${node.config.syncMode ? 'checked' : ''}> Synchronous mode (await webhook)</label><div class="property-help">When enabled, the flow waits for the webhook to finish. With "Block on error" enabled, a non-2xx or network error blocks this message; otherwise it proceeds and attaches any response.</div></div>
 						 <div class="property-group"><label class="property-label"><input type="checkbox" class="property-input" id="prop-blockOnFailure" ${node.config.blockOnFailure ? 'checked' : ''}> Block on error (4xx/5xx or network)</label><div class="property-help">If "Synchronous mode" is OFF, the message is never blocked by webhook results. If ON, failures block the message when this is enabled.</div></div>`;
 				break;
@@ -5441,13 +5434,13 @@ class EventFlowEditor {
                 <p class="property-help">Uses the captured viewer. Failure stops dependent actions without hiding chat. Test runs do not charge or enter real rounds. <a href="../docs/giveaway-points-guide.html" target="_blank" rel="noopener">Guide</a></p>`;
                 break;
 			case 'addPoints':
-				html += `<div class="property-group"><label class="property-label">Amount to Add</label><input type="number" class="property-input" id="prop-amount" value="${node.config.amount || 100}" min="0"></div>`;
+				html += `<div class="property-group"><label class="property-label">Amount to Add</label><input type="number" class="property-input" id="prop-amount" value="${this.escapeHtml(node.config.amount || 100)}" min="0"></div>`;
 				break;
 			case 'showAiEventOverlay':
                 html += `<div class="property-group"><label class="property-label" for="prop-profile">Saved overlay</label><input class="property-input" id="prop-profile" value="${this.escapeHtml(node.config.profile || 'default')}" placeholder="Overlay ID"></div><div class="property-group"><label class="property-label" for="prop-variation">Variation (optional)</label><input class="property-input" id="prop-variation" value="${this.escapeHtml(node.config.variation || '')}" placeholder="Approved phrase"></div><p id="ai-event-flow-status" class="property-help" role="status">Loading saved overlays…</p><p class="property-help"><a href="${this.escapeHtml(this.resolveGuideTarget('ai-event-overlay'))}" target="_blank" rel="noopener">AI overlay setup and rewards guide</a></p>`;
                 break;
 			case 'spendPoints':
-				html += `<div class="property-group"><label class="property-label">Amount to Spend</label><input type="number" class="property-input" id="prop-amount" value="${node.config.amount || 100}" min="0"></div>`;
+				html += `<div class="property-group"><label class="property-label">Amount to Spend</label><input type="number" class="property-input" id="prop-amount" value="${this.escapeHtml(node.config.amount || 100)}" min="0"></div>`;
 				break;
 			
 			// --- Logic Node Cases ---
@@ -5465,7 +5458,7 @@ class EventFlowEditor {
 			case 'RANDOM':
 				html += `<div class="property-group">
 					<label class="property-label">Probability (%)</label>
-					<input type="number" class="property-input" id="prop-probability" value="${node.config?.probability ?? 50}" min="0" max="100">
+					<input type="number" class="property-input" id="prop-probability" value="${this.escapeHtml(node.config?.probability ?? 50)}" min="0" max="100">
 				</div>
 				<p class="property-help">This gate randomly passes or blocks the input signal based on the probability. For example, 25% means the signal will pass through roughly 1 in 4 times.</p>`;
 				break;
@@ -5489,7 +5482,7 @@ class EventFlowEditor {
 			case 'GATE':
 				html += `<div class="property-group">
 					<label class="property-label">Variable Name</label>
-					<input type="text" class="property-input" id="prop-name" value="${node.config?.name || 'Switch 1'}" placeholder="e.g., Scene Active, Cooldown">
+					<input type="text" class="property-input" id="prop-name" value="${this.escapeHtml(node.config?.name || 'Switch 1')}" placeholder="e.g., Scene Active, Cooldown">
 					<div class="property-help">Give this switch a meaningful name</div>
 				</div>
 				<div class="property-group">
@@ -5505,7 +5498,7 @@ class EventFlowEditor {
 			case 'QUEUE':
 				html += `<div class="property-group">
 					<label class="property-label">Max Queue Size</label>
-					<input type="number" class="property-input" id="prop-maxSize" value="${node.config?.maxSize || 10}" min="1">
+					<input type="number" class="property-input" id="prop-maxSize" value="${this.escapeHtml(node.config?.maxSize || 10)}" min="1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Overflow Strategy</label>
@@ -5517,11 +5510,11 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Processing Delay (ms)</label>
-					<input type="number" class="property-input" id="prop-processingDelayMs" value="${node.config?.processingDelayMs || 1000}" min="0">
+					<input type="number" class="property-input" id="prop-processingDelayMs" value="${this.escapeHtml(node.config?.processingDelayMs || 1000)}" min="0">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Message TTL (ms)</label>
-					<input type="number" class="property-input" id="prop-ttlMs" value="${node.config?.ttlMs || 60000}" min="1000">
+					<input type="number" class="property-input" id="prop-ttlMs" value="${this.escapeHtml(node.config?.ttlMs || 60000)}" min="1000">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Auto Dequeue</label>
@@ -5533,11 +5526,11 @@ class EventFlowEditor {
 			case 'SEMAPHORE':
 				html += `<div class="property-group">
 					<label class="property-label">Max Concurrent</label>
-					<input type="number" class="property-input" id="prop-maxConcurrent" value="${node.config?.maxConcurrent || 1}" min="1">
+					<input type="number" class="property-input" id="prop-maxConcurrent" value="${this.escapeHtml(node.config?.maxConcurrent || 1)}" min="1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Timeout (ms, 0 = no timeout)</label>
-					<input type="number" class="property-input" id="prop-timeoutMs" value="${node.config?.timeoutMs || 30000}" min="0">
+					<input type="number" class="property-input" id="prop-timeoutMs" value="${this.escapeHtml(node.config?.timeoutMs || 30000)}" min="0">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Queue on Overflow</label>
@@ -5549,7 +5542,7 @@ class EventFlowEditor {
 			case 'LATCH':
 				html += `<div class="property-group">
 					<label class="property-label">Auto Reset (ms, 0 = manual reset)</label>
-					<input type="number" class="property-input" id="prop-autoResetMs" value="${node.config?.autoResetMs || 0}" min="0">
+					<input type="number" class="property-input" id="prop-autoResetMs" value="${this.escapeHtml(node.config?.autoResetMs || 0)}" min="0">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Reset on Flow Reload</label>
@@ -5561,11 +5554,11 @@ class EventFlowEditor {
 			case 'THROTTLE':
 				html += `<div class="property-group">
 					<label class="property-label">Messages Per Second</label>
-					<input type="number" class="property-input" id="prop-messagesPerSecond" value="${node.config?.messagesPerSecond || 1}" min="0.1" step="0.1">
+					<input type="number" class="property-input" id="prop-messagesPerSecond" value="${this.escapeHtml(node.config?.messagesPerSecond || 1)}" min="0.1" step="0.1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Burst Size</label>
-					<input type="number" class="property-input" id="prop-burstSize" value="${node.config?.burstSize || 1}" min="1">
+					<input type="number" class="property-input" id="prop-burstSize" value="${this.escapeHtml(node.config?.burstSize || 1)}" min="1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Drop Strategy</label>
@@ -5580,7 +5573,7 @@ class EventFlowEditor {
 			case 'SEQUENCER':
 				html += `<div class="property-group">
 					<label class="property-label">Sequence Delay (ms)</label>
-					<input type="number" class="property-input" id="prop-sequenceDelayMs" value="${node.config?.sequenceDelayMs || 1000}" min="0">
+					<input type="number" class="property-input" id="prop-sequenceDelayMs" value="${this.escapeHtml(node.config?.sequenceDelayMs || 1000)}" min="0">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Reset on Timeout</label>
@@ -5588,7 +5581,7 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Timeout (ms)</label>
-					<input type="number" class="property-input" id="prop-timeoutMs" value="${node.config?.timeoutMs || 60000}" min="1000">
+					<input type="number" class="property-input" id="prop-timeoutMs" value="${this.escapeHtml(node.config?.timeoutMs || 60000)}" min="1000">
 				</div>
 				<p class="property-help">Enforces sequential execution with delays. Good for step-by-step processes.</p>`;
 				break;
@@ -5596,12 +5589,12 @@ class EventFlowEditor {
 			case 'COUNTER':
 				html += `<div class="property-group">
 					<label class="property-label">Variable Name</label>
-					<input type="text" class="property-input" id="prop-name" value="${node.config?.name || 'Counter 1'}" placeholder="e.g., Hello Count, Points">
+					<input type="text" class="property-input" id="prop-name" value="${this.escapeHtml(node.config?.name || 'Counter 1')}" placeholder="e.g., Hello Count, Points">
 					<div class="property-help">Give this counter a meaningful name</div>
 				</div>
 				<div class="property-group">
 					<label class="property-label">Trigger at Count</label>
-					<input type="number" class="property-input" id="prop-targetCount" value="${node.config?.targetCount || 5}">
+					<input type="number" class="property-input" id="prop-targetCount" value="${this.escapeHtml(node.config?.targetCount || 5)}">
 					<div class="property-help">Activates connected nodes when this number is reached</div>
 				</div>
 				<div class="property-group">
@@ -5667,7 +5660,7 @@ class EventFlowEditor {
 						 </div>
 						 <div class="property-group">
 							<label class="property-label">Duration (ms, 0 for manual close)</label>
-							<input type="number" class="property-input" id="prop-duration" value="${node.config.duration ?? 10000}" min="0">
+							<input type="number" class="property-input" id="prop-duration" value="${this.escapeHtml(node.config.duration ?? 10000)}" min="0">
 							<div class="property-help">How long the media stays on screen. 0 means it stays until the next 'play_media' action or manual intervention.</div>
 						</div>
 						<div class="property-group">
@@ -5675,19 +5668,19 @@ class EventFlowEditor {
 							<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 								<div>
 									<label style="display:block; font-size: 12px; opacity: 0.8;">Width (%)</label>
-									<input type="number" class="property-input" id="prop-width" value="${(node.config.width ?? 100)}" min="0" max="100">
+									<input type="number" class="property-input" id="prop-width" value="${this.escapeHtml(node.config.width ?? 100)}" min="0" max="100">
 								</div>
 								<div>
 									<label style="display:block; font-size: 12px; opacity: 0.8;">Height (%)</label>
-									<input type="number" class="property-input" id="prop-height" value="${(node.config.height ?? 100)}" min="0" max="100">
+									<input type="number" class="property-input" id="prop-height" value="${this.escapeHtml(node.config.height ?? 100)}" min="0" max="100">
 								</div>
 								<div>
 									<label style="display:block; font-size: 12px; opacity: 0.8;">X (%)</label>
-									<input type="number" class="property-input" id="prop-x" value="${(node.config.x ?? 0)}" min="0" max="100">
+									<input type="number" class="property-input" id="prop-x" value="${this.escapeHtml(node.config.x ?? 0)}" min="0" max="100">
 								</div>
 								<div>
 									<label style="display:block; font-size: 12px; opacity: 0.8;">Y (%)</label>
-									<input type="number" class="property-input" id="prop-y" value="${(node.config.y ?? 0)}" min="0" max="100">
+									<input type="number" class="property-input" id="prop-y" value="${this.escapeHtml(node.config.y ?? 0)}" min="0" max="100">
 								</div>
 							</div>
 							<div style="display:flex; gap: 16px; margin-top: 8px;">
@@ -5721,7 +5714,7 @@ class EventFlowEditor {
 			case 'showAvatar':
 				html += `<div class="property-group">
 						 <label class="property-label">Avatar URL (optional)</label>
-						 <input type="url" class="property-input" id="prop-avatarUrl" value="${node.config.avatarUrl || ''}" placeholder="Leave empty to use message avatar">
+						 <input type="url" class="property-input" id="prop-avatarUrl" value="${this.escapeHtml(node.config.avatarUrl || '')}" placeholder="Leave empty to use message avatar">
 						 <div class="property-help">Leave empty to use the sender's avatar. <a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a>.</div>
 					 </div>
 					 <div class="property-group">
@@ -5729,19 +5722,19 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Width (%)</label>
-								<input type="number" class="property-input" id="prop-width" value="${(node.config.width ?? 15)}" min="1" max="100">
+								<input type="number" class="property-input" id="prop-width" value="${this.escapeHtml(node.config.width ?? 15)}" min="1" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Height (%)</label>
-								<input type="number" class="property-input" id="prop-height" value="${(node.config.height ?? 15)}" min="1" max="100">
+								<input type="number" class="property-input" id="prop-height" value="${this.escapeHtml(node.config.height ?? 15)}" min="1" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">X (%)</label>
-								<input type="number" class="property-input" id="prop-x" value="${(node.config.x ?? 5)}" min="0" max="100">
+								<input type="number" class="property-input" id="prop-x" value="${this.escapeHtml(node.config.x ?? 5)}" min="0" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Y (%)</label>
-								<input type="number" class="property-input" id="prop-y" value="${(node.config.y ?? 5)}" min="0" max="100">
+								<input type="number" class="property-input" id="prop-y" value="${this.escapeHtml(node.config.y ?? 5)}" min="0" max="100">
 							</div>
 						</div>
 						<div style="display:flex; gap: 16px; margin-top: 8px;">
@@ -5760,15 +5753,15 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Border Radius (%)</label>
-								<input type="number" class="property-input" id="prop-borderRadius" value="${(node.config.borderRadius ?? 50)}" min="0" max="50">
+								<input type="number" class="property-input" id="prop-borderRadius" value="${this.escapeHtml(node.config.borderRadius ?? 50)}" min="0" max="50">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Border Width (px)</label>
-								<input type="number" class="property-input" id="prop-borderWidth" value="${(node.config.borderWidth ?? 3)}" min="0" max="20">
+								<input type="number" class="property-input" id="prop-borderWidth" value="${this.escapeHtml(node.config.borderWidth ?? 3)}" min="0" max="20">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Border Color</label>
-								<input type="color" class="property-input" id="prop-borderColor" value="${node.config.borderColor || '#ffffff'}">
+								<input type="color" class="property-input" id="prop-borderColor" value="${this.escapeHtml(node.config.borderColor || '#ffffff')}">
 							</div>
 							<div>
 								<label style="display:flex; align-items:center; gap:6px; margin-top: 16px;">
@@ -5781,7 +5774,7 @@ class EventFlowEditor {
 					</div>
 					<div class="property-group">
 						<label class="property-label">Duration (ms, 0 = stay until cleared)</label>
-						<input type="number" class="property-input" id="prop-duration" value="${node.config.duration ?? 5000}" min="0" step="100">
+						<input type="number" class="property-input" id="prop-duration" value="${this.escapeHtml(node.config.duration ?? 5000)}" min="0" step="100">
 					</div>
 					<div class="property-group">
 						<label style="display:flex; align-items:center; gap:6px;">
@@ -5794,7 +5787,7 @@ class EventFlowEditor {
 			case 'showText':
 				html += `<div class="property-group">
 						 <label class="property-label">Text</label>
-						 <textarea class="property-input" id="prop-text" rows="3" style="resize: vertical;">${node.config.text || 'Hello {username}!'}</textarea>
+						 <textarea class="property-input" id="prop-text" rows="3" style="resize: vertical;">${this.escapeHtml(node.config.text || 'Hello {username}!')}</textarea>
 						 <div class="property-help">Use placeholders: {username}, {message}, {source}, {donation}</div>
 					 </div>
 					 <div class="property-group">
@@ -5802,15 +5795,15 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">X (%)</label>
-								<input type="number" class="property-input" id="prop-x" value="${(node.config.x ?? 50)}" min="0" max="100">
+								<input type="number" class="property-input" id="prop-x" value="${this.escapeHtml(node.config.x ?? 50)}" min="0" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Y (%)</label>
-								<input type="number" class="property-input" id="prop-y" value="${(node.config.y ?? 50)}" min="0" max="100">
+								<input type="number" class="property-input" id="prop-y" value="${this.escapeHtml(node.config.y ?? 50)}" min="0" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Max Width (%)</label>
-								<input type="number" class="property-input" id="prop-width" value="${(node.config.width ?? 80)}" min="1" max="100">
+								<input type="number" class="property-input" id="prop-width" value="${this.escapeHtml(node.config.width ?? 80)}" min="1" max="100">
 							</div>
 						</div>
 					</div>
@@ -5819,7 +5812,7 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Size (px)</label>
-								<input type="number" class="property-input" id="prop-fontSize" value="${(node.config.fontSize ?? 48)}" min="8" max="200">
+								<input type="number" class="property-input" id="prop-fontSize" value="${this.escapeHtml(node.config.fontSize ?? 48)}" min="8" max="200">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Weight</label>
@@ -5835,7 +5828,7 @@ class EventFlowEditor {
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Family</label>
-								<input type="text" class="property-input" id="prop-fontFamily" value="${node.config.fontFamily || 'Arial'}">
+								<input type="text" class="property-input" id="prop-fontFamily" value="${this.escapeHtml(node.config.fontFamily || 'Arial')}">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Align</label>
@@ -5852,15 +5845,15 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Text Color</label>
-								<input type="color" class="property-input" id="prop-color" value="${node.config.color || '#ffffff'}">
+								<input type="color" class="property-input" id="prop-color" value="${this.escapeHtml(node.config.color || '#ffffff')}">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Outline Color</label>
-								<input type="color" class="property-input" id="prop-outlineColor" value="${node.config.outlineColor || '#000000'}">
+								<input type="color" class="property-input" id="prop-outlineColor" value="${this.escapeHtml(node.config.outlineColor || '#000000')}">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Outline Width (px)</label>
-								<input type="number" class="property-input" id="prop-outlineWidth" value="${(node.config.outlineWidth ?? 2)}" min="0" max="20">
+								<input type="number" class="property-input" id="prop-outlineWidth" value="${this.escapeHtml(node.config.outlineWidth ?? 2)}" min="0" max="20">
 							</div>
 						</div>
 					</div>
@@ -5869,15 +5862,15 @@ class EventFlowEditor {
 						<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: center;">
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Background</label>
-								<input type="text" class="property-input" id="prop-backgroundColor" value="${node.config.backgroundColor || 'rgba(0,0,0,0.5)'}" placeholder="rgba(0,0,0,0.5) or transparent">
+								<input type="text" class="property-input" id="prop-backgroundColor" value="${this.escapeHtml(node.config.backgroundColor || 'rgba(0,0,0,0.5)')}" placeholder="rgba(0,0,0,0.5) or transparent">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Padding (px)</label>
-								<input type="number" class="property-input" id="prop-padding" value="${(node.config.padding ?? 20)}" min="0" max="100">
+								<input type="number" class="property-input" id="prop-padding" value="${this.escapeHtml(node.config.padding ?? 20)}" min="0" max="100">
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Border Radius (px)</label>
-								<input type="number" class="property-input" id="prop-borderRadius" value="${(node.config.borderRadius ?? 10)}" min="0" max="50">
+								<input type="number" class="property-input" id="prop-borderRadius" value="${this.escapeHtml(node.config.borderRadius ?? 10)}" min="0" max="50">
 							</div>
 						</div>
 					</div>
@@ -5900,13 +5893,13 @@ class EventFlowEditor {
 							</div>
 							<div>
 								<label style="display:block; font-size: 12px; opacity: 0.8;">Animation Duration (ms)</label>
-								<input type="number" class="property-input" id="prop-animationDuration" value="${(node.config.animationDuration ?? 500)}" min="0" max="5000" step="100">
+								<input type="number" class="property-input" id="prop-animationDuration" value="${this.escapeHtml(node.config.animationDuration ?? 500)}" min="0" max="5000" step="100">
 							</div>
 						</div>
 					</div>
 					<div class="property-group">
 						<label class="property-label">Duration (ms, 0 = stay until cleared)</label>
-						<input type="number" class="property-input" id="prop-duration" value="${node.config.duration ?? 5000}" min="0" step="100">
+						<input type="number" class="property-input" id="prop-duration" value="${this.escapeHtml(node.config.duration ?? 5000)}" min="0" step="100">
 					</div>
 					<div class="property-group">
 						<label style="display:flex; align-items:center; gap:6px;">
@@ -5939,7 +5932,7 @@ class EventFlowEditor {
 			case 'triggerOBSScene':
 				html += `<div class="property-group">
 							 <label class="property-label">OBS Scene Name</label>
-							 <input type="text" class="property-input" id="prop-sceneName" value="${node.config.sceneName || ''}">
+							 <input type="text" class="property-input" id="prop-sceneName" value="${this.escapeHtml(node.config.sceneName || '')}">
 							 <div class="property-help">The exact name of the OBS scene to switch to.</div>
 						 </div>`;
 				break;
@@ -5947,7 +5940,7 @@ class EventFlowEditor {
 			case 'delay':
 				html += `<div class="property-group">
 							 <label class="property-label">Delay Time (milliseconds)</label>
-							 <input type="number" class="property-input" id="prop-delayMs" value="${node.config.delayMs || 1000}" min="0" step="100">
+							 <input type="number" class="property-input" id="prop-delayMs" value="${this.escapeHtml(node.config.delayMs || 1000)}" min="0" step="100">
 							 <div class="property-help">Delays the message by the specified time before continuing. 1000ms = 1 second.</div>
 						 </div>`;
 				break;
@@ -5958,7 +5951,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Scene Name</label>
 						<input type="text" class="property-input" id="prop-sceneName" 
-							value="${node.config.sceneName || ''}" placeholder="e.g., Game Scene, Starting Soon">
+							value="${this.escapeHtml(node.config.sceneName || '')}" placeholder="e.g., Game Scene, Starting Soon">
 						<div class="property-help">The exact name of the OBS scene to switch to</div>
 					</div>
 					<div class="property-group" style="background: #2196F3; color: #fff; padding: 10px; border-radius: 4px;">
@@ -5977,19 +5970,19 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Source Name</label>
 						<input type="text" class="property-input" id="prop-sourceName"
-							value="${node.config.sourceName || ''}" placeholder="e.g., Webcam, Alert Box">
+							value="${this.escapeHtml(node.config.sourceName || '')}" placeholder="e.g., Webcam, Alert Box">
 						<div class="property-help">The exact name of the OBS source to toggle</div>
 					</div>
 					<div class="property-group">
 						<label class="property-label">Scene Name (optional)</label>
 						<input type="text" class="property-input" id="prop-sceneName"
-							value="${node.config.sceneName || ''}" placeholder="Leave blank for current scene">
+							value="${this.escapeHtml(node.config.sceneName || '')}" placeholder="Leave blank for current scene">
 						<div class="property-help">Use this to target a scene that is not currently active</div>
 					</div>
 					<div class="property-group">
 						<label class="property-label">Group Name (optional)</label>
 						<input type="text" class="property-input" id="prop-groupName"
-							value="${node.config.groupName || ''}" placeholder="e.g., Alerts Group">
+							value="${this.escapeHtml(node.config.groupName || '')}" placeholder="e.g., Alerts Group">
 						<div class="property-help">Use this when the source is inside an OBS group</div>
 					</div>
 					<div class="property-group">
@@ -6073,7 +6066,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Volume (dB)</label>
 						<input type="number" class="property-input" id="prop-volumeDb"
-							value="${node.config.volumeDb ?? 0}" min="-100" max="26" step="0.1">
+							value="${this.escapeHtml(node.config.volumeDb ?? 0)}" min="-100" max="26" step="0.1">
 						<div class="property-help">OBS accepts -100 dB (silent) through +26 dB. 0 dB is unchanged gain.</div>
 					</div>
 					<div class="property-group" style="background: #0d47a1; color: #fff; padding: 10px; border-radius: 4px;">
@@ -6101,13 +6094,13 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Source Name</label>
 						<input type="text" class="property-input" id="prop-sourceName" 
-							value="${node.config.sourceName || ''}" placeholder="e.g., Webcam, Game Capture">
+							value="${this.escapeHtml(node.config.sourceName || '')}" placeholder="e.g., Webcam, Game Capture">
 						<div class="property-help">The source that has the filter</div>
 					</div>
 					<div class="property-group">
 						<label class="property-label">Filter Name</label>
 						<input type="text" class="property-input" id="prop-filterName" 
-							value="${node.config.filterName || ''}" placeholder="e.g., Color Correction, Blur">
+							value="${this.escapeHtml(node.config.filterName || '')}" placeholder="e.g., Color Correction, Blur">
 						<div class="property-help">The exact name of the filter to toggle</div>
 					</div>
 					<div class="property-group">
@@ -6135,7 +6128,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Audio Source Name</label>
 						<input type="text" class="property-input" id="prop-sourceName" 
-							value="${node.config.sourceName || ''}" placeholder="e.g., Mic/Aux, Desktop Audio">
+							value="${this.escapeHtml(node.config.sourceName || '')}" placeholder="e.g., Mic/Aux, Desktop Audio">
 						<div class="property-help">The exact name of the audio source</div>
 					</div>
 					<div class="property-group">
@@ -6316,10 +6309,10 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Volume Level</label>
 						<input type="range" class="property-input" id="prop-volume"
-							value="${node.config.volume ?? 50}" min="0" max="100" step="5"
+							value="${this.escapeHtml(node.config.volume ?? 50)}" min="0" max="100" step="5"
 							oninput="document.getElementById('volume-display').textContent = this.value + '%'">
 						<div style="text-align: center; margin-top: 5px;">
-							<span id="volume-display">${node.config.volume ?? 50}%</span>
+							<span id="volume-display">${this.escapeHtml(node.config.volume ?? 50)}%</span>
 						</div>
 						<div class="property-help">Set the playback volume (0-100%)</div>
 					</div>
@@ -6336,7 +6329,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Song Search Query</label>
 						<input type="text" class="property-input" id="prop-query"
-							value="${node.config.query || ''}" placeholder="e.g., Never Gonna Give You Up">
+							value="${this.escapeHtml(node.config.query || '')}" placeholder="e.g., Never Gonna Give You Up">
 						<div class="property-help">Enter a song name, artist, or both. The top search result will be added to the queue.</div>
 					</div>
 					<div class="property-group">
@@ -6455,7 +6448,7 @@ class EventFlowEditor {
 				html += `
 					<div class="property-group">
 						<label class="property-label">Text to Speak</label>
-						<textarea class="property-input" id="prop-text" rows="3" placeholder="Enter text to speak...">${node.config.text || ''}</textarea>
+						<textarea class="property-input" id="prop-text" rows="3" placeholder="Enter text to speak...">${this.escapeHtml(node.config.text || '')}</textarea>
 						<div class="property-help">The text that will be spoken aloud</div>
 					</div>
 					<div class="property-group">
@@ -6526,10 +6519,10 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Volume Level</label>
 						<input type="range" class="property-input" id="prop-volume"
-							value="${node.config.volume ?? 100}" min="0" max="100" step="5"
+							value="${this.escapeHtml(node.config.volume ?? 100)}" min="0" max="100" step="5"
 							oninput="document.getElementById('tts-volume-display').textContent = this.value + '%'">
 						<div style="text-align: center; margin-top: 5px;">
-							<span id="tts-volume-display">${node.config.volume ?? 100}%</span>
+							<span id="tts-volume-display">${this.escapeHtml(node.config.volume ?? 100)}%</span>
 						</div>
 						<div class="property-help">Set the TTS volume (0-100%)</div>
 					</div>
@@ -6548,19 +6541,19 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Note (e.g., C4, D#5)</label>
-					<input type="text" class="property-input" id="prop-note" value="${node.config.note || 'C4'}" placeholder="C4">
+					<input type="text" class="property-input" id="prop-note" value="${this.escapeHtml(node.config.note || 'C4')}" placeholder="C4">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Velocity (0-127)</label>
-					<input type="number" class="property-input" id="prop-velocity" value="${node.config.velocity ?? 127}" min="0" max="127">
+					<input type="number" class="property-input" id="prop-velocity" value="${this.escapeHtml(node.config.velocity ?? 127)}" min="0" max="127">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Duration (ms)</label>
-					<input type="number" class="property-input" id="prop-duration" value="${node.config.duration || 100}" min="1">
+					<input type="number" class="property-input" id="prop-duration" value="${this.escapeHtml(node.config.duration || 100)}" min="1">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Channel (1-16)</label>
-					<input type="number" class="property-input" id="prop-channel" value="${node.config.channel || 1}" min="1" max="16">
+					<input type="number" class="property-input" id="prop-channel" value="${this.escapeHtml(node.config.channel || 1)}" min="1" max="16">
 				</div>
 				<p class="property-help">Sends a MIDI note to the selected output device.</p>`;
 				this.populateMIDIOutputDevices('prop-deviceId', node.config.deviceId);
@@ -6574,15 +6567,15 @@ class EventFlowEditor {
 				</div>
 				<div class="property-group">
 					<label class="property-label">Controller Number (0-127)</label>
-					<input type="number" class="property-input" id="prop-controller" value="${node.config.controller || 1}" min="0" max="127">
+					<input type="number" class="property-input" id="prop-controller" value="${this.escapeHtml(node.config.controller || 1)}" min="0" max="127">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Value (0-127)</label>
-					<input type="number" class="property-input" id="prop-value" value="${node.config.value || 64}" min="0" max="127">
+					<input type="number" class="property-input" id="prop-value" value="${this.escapeHtml(node.config.value || 64)}" min="0" max="127">
 				</div>
 				<div class="property-group">
 					<label class="property-label">Channel (1-16)</label>
-					<input type="number" class="property-input" id="prop-channel" value="${node.config.channel || 1}" min="1" max="16">
+					<input type="number" class="property-input" id="prop-channel" value="${this.escapeHtml(node.config.channel || 1)}" min="1" max="16">
 				</div>
 				<p class="property-help">Sends a MIDI Control Change message to the selected output device.</p>`;
 				this.populateMIDIOutputDevices('prop-deviceId', node.config.deviceId);
@@ -6627,7 +6620,7 @@ class EventFlowEditor {
 							<option value="">Select ON/OFF Switch...</option>
 							${this.currentFlow?.nodes
 								?.filter(n => n.type === 'state' && n.stateType === 'GATE')
-								?.map(n => `<option value="${n.id}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${n.config?.name || 'Unnamed Gate'}</option>`)
+								?.map(n => `<option value="${this.escapeHtml(n.id)}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${this.escapeHtml(n.config?.name || 'Unnamed Gate')}</option>`)
 								?.join('') || ''}
 						</select>
 						${!this.currentFlow?.nodes?.some(n => n.type === 'state' && n.stateType === 'GATE') ? 
@@ -6651,7 +6644,7 @@ class EventFlowEditor {
 							<option value="">Select State Node...</option>
 							${this.currentFlow?.nodes
 								?.filter(n => n.type === 'state')
-								?.map(n => `<option value="${n.id}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${n.config?.name || 'Unnamed'} (${n.stateType})</option>`)
+								?.map(n => `<option value="${this.escapeHtml(n.id)}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${this.escapeHtml(n.config?.name || 'Unnamed')} (${this.escapeHtml(n.stateType)})</option>`)
 								?.join('') || ''}
 						</select>
 						<div class="property-help">Resets the selected state node to its initial configuration</div>
@@ -6670,7 +6663,7 @@ class EventFlowEditor {
 							<option value="">Select Counter...</option>
 							${this.currentFlow?.nodes
 								?.filter(n => n.type === 'state' && n.stateType === 'COUNTER')
-								?.map(n => `<option value="${n.id}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${n.config?.name || 'Unnamed Counter'}</option>`)
+								?.map(n => `<option value="${this.escapeHtml(n.id)}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${this.escapeHtml(n.config?.name || 'Unnamed Counter')}</option>`)
 								?.join('') || ''}
 						</select>
 						${!this.currentFlow?.nodes?.some(n => n.type === 'state' && n.stateType === 'COUNTER') ? 
@@ -6680,7 +6673,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Set Value To</label>
 						<input type="number" class="property-input" id="prop-value" 
-							value="${node.config.value || 0}">
+							value="${this.escapeHtml(node.config.value || 0)}">
 						<div class="property-help">Example: Set to 0 to reset the counter</div>
 					</div>`;
 				break;
@@ -6697,7 +6690,7 @@ class EventFlowEditor {
 							<option value="">Select Counter...</option>
 							${this.currentFlow?.nodes
 								?.filter(n => n.type === 'state' && n.stateType === 'COUNTER')
-								?.map(n => `<option value="${n.id}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${n.config?.name || 'Unnamed Counter'}</option>`)
+								?.map(n => `<option value="${this.escapeHtml(n.id)}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${this.escapeHtml(n.config?.name || 'Unnamed Counter')}</option>`)
 								?.join('') || ''}
 						</select>
 						${!this.currentFlow?.nodes?.some(n => n.type === 'state' && n.stateType === 'COUNTER') ? 
@@ -6707,7 +6700,7 @@ class EventFlowEditor {
 					<div class="property-group">
 						<label class="property-label">Change Amount</label>
 						<input type="number" class="property-input" id="prop-delta" 
-							value="${node.config.delta || 1}">
+							value="${this.escapeHtml(node.config.delta || 1)}">
 						<div class="property-help">Examples: 1 to add one, -1 to subtract one, 10 to add ten points</div>
 					</div>`;
 				break;
@@ -6720,7 +6713,7 @@ class EventFlowEditor {
 							<option value="">Select Counter Node...</option>
 							${this.currentFlow?.nodes
 								?.filter(n => n.type === 'state' && n.stateType === 'COUNTER')
-								?.map(n => `<option value="${n.id}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${n.config?.name || 'Unnamed Counter'}</option>`)
+								?.map(n => `<option value="${this.escapeHtml(n.id)}" ${node.config.targetNodeId === n.id ? 'selected' : ''}>${this.escapeHtml(n.config?.name || 'Unnamed Counter')}</option>`)
 								?.join('') || ''}
 						</select>
 						<div class="property-help">Adds {counterValue}, {counterTarget}, and {counterRemaining} to the message for downstream nodes</div>
@@ -6740,7 +6733,7 @@ class EventFlowEditor {
 					})}
 						 <div class="property-group">
 							<label class="property-label" for="prop-volume">Volume (0 = silent, 1 = full volume)</label>
-							<input type="number" class="property-input" id="prop-volume" value="${node.config.volume ?? 1.0}" min="0" max="1" step="0.1">
+							<input type="number" class="property-input" id="prop-volume" value="${this.escapeHtml(node.config.volume ?? 1.0)}" min="0" max="1" step="0.1">
 						</div>
                         <details class="property-group audio-playback-options"><summary>Playback options</summary>
                             ${node.config.audioEntrance || this.currentFlow.nodes.some(n => n.stateType === 'USER_MEMORY') ? `
@@ -6762,7 +6755,7 @@ class EventFlowEditor {
 				break;
 
 			default:
-				html += `<p class="property-help">This node type (${node[subtypeField]}) has no specific configurable properties.</p>`;
+				html += `<p class="property-help">This node type (${this.escapeHtml(node[subtypeField])}) has no specific configurable properties.</p>`;
 		}
 
 		propertiesContent.innerHTML = html;
@@ -7923,7 +7916,7 @@ class EventFlowEditor {
             if (nodeData && nodeEl) { // Ensure both data and element exist
                 nodeData.x = parseInt(nodeEl.style.left, 10);
                 nodeData.y = parseInt(nodeEl.style.top, 10);
-                this.markUnsavedChanges(true); // Mark changes at the end of drag
+                if (this.dragStartX !== nodeData.x || this.dragStartY !== nodeData.y) this.markUnsavedChanges(true);
             }
         }
         this.draggedNode = null;

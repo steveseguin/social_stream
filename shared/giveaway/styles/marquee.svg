@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 126">
+  <defs>
+    <linearGradient id="edge" x2=".03" y2="1">
+      <stop stop-color="#ffe186"/><stop offset=".25" stop-color="#fff9c6"/><stop offset=".57" stop-color="#dc8226"/><stop offset=".82" stop-color="#ffdf73"/><stop offset="1" stop-color="#ab3110"/>
+    </linearGradient>
+    <g id="wing">
+      <path fill="url(#edge)" stroke="#591527" stroke-width="4" d="M15 31H228v70H97L62 81h71L44 69l-18-17h99L30 45Z"/>
+      <path stroke="#8e400d" stroke-width="6" d="M55 51h165M97 77h121"/>
+      <path stroke="#fffacf" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 17" d="M42 40h173m-149 23h149M102 88h116"/>
+    </g>
+    <g id="star" stroke-linejoin="round">
+      <path stroke="#7a320d" stroke-width="10" fill="url(#edge)" d="m0-52 17 34 38 6-28 27 7 39L0 35l-34 19 7-39-28-27 38-6Z"/>
+      <path fill="#ffed9b" d="M0 6v-57l16 34zm0 0 55-18-28 27zm0 0 34 48-34-19Zm0 0-34 48 7-39Zm0 0-55-18 38-6"/>
+      <path stroke="#fffcd3" stroke-width="3" fill="none" d="m0-52 17 34 38 6-28 27 7 39L0 35l-34 19 7-39-28-27 38-6Z"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(500) scale(-1 1)"/>
+  <use href="#star" transform="translate(168 64) rotate(-13) scale(.65)"/>
+  <use href="#star" transform="translate(332 64) rotate(13) scale(.65)"/>
+  <use href="#star" transform="translate(250 61)"/>
+</svg>

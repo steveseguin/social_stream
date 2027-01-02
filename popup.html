@@ -15534,16 +15534,19 @@ details.wrapper[open] > .collapsible-text {
                             <div class="options_group giveaway">
                                 <div class="textInputContainer"><input id="giveaway-id" class="textInput" type="text" placeholder="default" maxlength="64" data-textparam14="giveaway" /><label for="giveaway-id">Giveaway ID</label></div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">&#9881;</span>Entry setup</h3>
-                                <div class="textInputContainer"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (random 1-100)</option><option value="guessnumber">Guess My Number (you pick)</option><option value="predict">Prediction (points bet)</option><option value="derby">Derby (points bet)</option><option value="jackpot">Jackpot (points bet)</option><option value="crash">Crash (points bet)</option><option value="slots">Slots (points bet)</option><option value="duel">Duels (points bet)</option></select><label for="giveaway-kind">Round type</label></div>
+                                <div class="textInputContainer popup-field-link"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (random 1-100)</option><option value="guessnumber">Guess My Number (you pick)</option><option value="predict">Prediction (points bet)</option><option value="derby">Derby (points bet)</option><option value="jackpot">Jackpot (points bet)</option><option value="crash">Crash (points bet)</option><option value="slots">Slots (points bet)</option><option value="duel">Duels (points bet)</option></select><label for="giveaway-kind">Round type</label><a class="popup-launch-link studio-link" id="giveaway-compare" href="https://socialstream.ninja/docs/giveaway-gallery.html" target="_blank" rel="noopener noreferrer">Compare giveaways</a></div>
                                 <p id="giveaway-round-conflict" role="status" hidden></p>
-                                <div id="giveaway-number-help" hidden>
-                                    <p><strong>SSN picks the number.</strong> The first correct guess wins.</p>
-                                    <p>Viewers can start with <code id="giveaway-guess-example"></code> in chat.</p>
-                                    <p>To pick your own number, select <strong>Guess My Number</strong> above.</p>
+                                <div id="giveaway-game-help" hidden>
+                                    <div class="popup-chat-sample" role="group" aria-label="Example chat messages">
+                                        <span class="popup-control-icon" aria-hidden="true">&#128172;</span><strong>Robin</strong>
+                                        <span id="giveaway-guess-example"></span>
+                                        <span id="giveaway-reply" hidden><strong>Avery</strong> <span></span></span>
+                                    </div>
+                                    <div id="giveaway-sample-rule"></div>
+                                    <button id="giveaway-preview" type="button" class="popup-launch-link">&#9654; Play demo</button>
                                 </div>
                                 <div id="giveaway-guess-options" hidden>
                                     <div class="textInputContainer"><input id="giveaway-secret" class="textInput" type="number" inputmode="numeric" autocomplete="off" min="1" max="100" step="1" /><label for="giveaway-secret">Your secret number (1-100)</label></div>
-                                    <p>Viewers type just the number in chat. First correct guess wins.</p>
                                     <p id="giveaway-guess-rules" hidden></p>
                                 </div>
                                 <div id="giveaway-trivia-options" hidden>
@@ -15551,7 +15554,7 @@ details.wrapper[open] > .collapsible-text {
                                     <div class="textInputContainer" title="Matches the whole answer, ignoring capitalization and extra spaces. Only correct answers earn an entry."><input id="giveaway-answer" class="textInput" type="text" maxlength="160" data-textsetting="giveawayAnswer" /><label for="giveaway-answer">Correct answer</label></div>
                                 </div>
                                 <div id="giveaway-game-options" hidden>
-                                    <p id="giveaway-game-help"></p>
+                                    <p id="giveaway-game-display"></p>
                                     <div class="textInputContainer" data-giveaway-for="predict"><input id="giveaway-prediction" class="textInput" type="text" maxlength="160" data-textsetting="giveawayPrediction" /><label for="giveaway-prediction">Question</label></div>
                                     <div class="textInputContainer" data-giveaway-for="predict" title="Two to six answers, up to 40 characters each. Viewers bet on an answer by its number."><input id="giveaway-options" class="textInput" type="text" maxlength="260" placeholder="Yes, No" data-textsetting="giveawayOptions" /><label for="giveaway-options">Answers, separated by commas</label></div>
                                     <div class="textInputContainer" title="The most points one viewer can put on a round, a spin or a duel."><input id="giveaway-maxbet" class="textInput" type="number" min="1" max="10000" value="100" data-numbersetting="giveawayMaxBet" /><label for="giveaway-maxbet">Biggest bet (points)</label></div>
@@ -15571,8 +15574,8 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div><label class="switch"><input type="checkbox" data-setting="giveawayMembersOnly" aria-label="Only members can enter" /><span class="slider round"></span></label><span>Only members can enter</span></div>
                                 <div><label class="switch"><input type="checkbox" data-setting="giveawayRepeatWinners" aria-label="Allow repeat winners" /><span class="slider round"></span></label><span>Allow repeat winners</span></div>
-                                <p>One free entry per viewer. Rules lock after the first entry; new rounds keep past winners in history.</p>
-                                <details class="popup-settings-subsection"><summary>Tickets and point prizes</summary>
+                                <p>Rules lock after the first entry. Past winners stay in history.</p>
+                                <details class="popup-settings-subsection"><summary id="giveaway-ticket-settings">Tickets and point prizes</summary>
                                     <div class="textInputContainer"><input id="giveaway-cost" class="textInput" type="number" min="0" max="10000" value="0" data-numbersetting="giveawayCost" /><label for="giveaway-cost">Points per ticket (0 = free)</label></div>
                                     <div class="textInputContainer"><input id="giveaway-limit" class="textInput" type="number" min="1" max="10000" value="100" data-numbersetting="giveawayLimit" /><label for="giveaway-limit">Tickets per viewer, maximum</label></div>
                                     <div class="textInputContainer"><input id="giveaway-prize" class="textInput" type="number" min="0" max="1000000" value="0" data-numbersetting="giveawayPrize" /><label for="giveaway-prize">Point prize per winner (0 = none)</label></div>
@@ -15596,13 +15599,21 @@ details.wrapper[open] > .collapsible-text {
                                 <a class="popup-guide-link" href="https://socialstream.ninja/docs/giveaway-points-guide.html" target="_blank" rel="noopener">Giveaway, points and recovery guide</a>
                                 <h3><span class="popup-control-icon" aria-hidden="true">&#127912;</span>Presentation</h3>
                                 <div class="textInputContainer">
-                                    <select id="giveaway-presentation" class="textInput" data-optionparam14="presentation"><option value="card">Winner card</option><option value="reel">Name reel</option><option value="wheel">Community wheel</option></select>
+                                    <select id="giveaway-presentation" class="textInput" data-optionparam14="presentation"><option value="card">Winner card</option><option value="reel">Name reel</option><option value="wheel">Community wheel</option><option value="tickets">Ticket Rush</option><option value="gift">Gift Unwrap</option></select>
                                     <label for="giveaway-presentation">Giveaway display</label>
                                 </div>
-                                <div class="textInputContainer">
-                                    <select id="giveaway-theme" class="textInput" data-optionparam14="theme"><option value="midnight">Midnight</option><option value="classic">Classic</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="casino">Casino</option><option value="mono">Mono</option></select>
+                                <div class="textInputContainer popup-field-link">
+                                    <select id="giveaway-theme" class="textInput" data-optionparam14="theme">
+                                        <optgroup label="Standard"><option value="midnight">Midnight</option><option value="classic">Classic</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="casino">Casino</option><option value="mono">Mono</option></optgroup>
+                                        <optgroup label="Fantasy" data-illustrated><option value="hoard">Dragon's Hoard</option><option value="hellfire">Hellfire</option><option value="oracle">Oracle</option><option value="onecut">One Cut</option><option value="deepbite">Deep Bite</option></optgroup>
+                                        <optgroup label="Cozy" data-illustrated><option value="foxglove">Foxglove</option><option value="rosewater">Rosewater</option><option value="boba">Boba Break</option><option value="luckycat">Lucky Cat</option><option value="capsule">Capsule Drop</option></optgroup>
+                                        <optgroup label="Arcade" data-illustrated><option value="pixelvault">Pixel Loot</option><option value="mixtape">Mixtape</option><option value="foil">Foil Pull</option><option value="nightdrive">Night Drive</option><option value="liftoff">Liftoff</option></optgroup>
+                                        <optgroup label="Broadcast" data-illustrated><option value="grandprix">Grand Prix</option><option value="marquee">Marquee</option><option value="aurora">Aurora</option><option value="wire">Newsroom</option><option value="mainevent">Main Event</option></optgroup>
+                                    </select>
                                     <label for="giveaway-theme">Style</label>
+                                    <a class="popup-launch-link studio-link" id="giveaway-styles" href="https://socialstream.ninja/docs/giveaway-gallery.html#styles" target="_blank" rel="noopener noreferrer">Browse styles</a>
                                 </div>
+                                <button type="button" id="giveaway-style-sample" aria-label="Preview selected style" hidden><img alt=""></button>
                                 <div class="textInputContainer" data-keywords="font family typeface Merienda">
                                     <select id="giveaway-font-family" class="textInput" data-optionparam14="fontfamily" data-overlay-fonts>
                                         <option value="">Theme default</option>
@@ -15621,7 +15632,7 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div class="textInputContainer"><input id="giveaway-title" class="textInput" type="text" placeholder="Giveaway" data-textparam14="title" /><label for="giveaway-title">Display title</label></div>
                                 <div class="textInputContainer"><select id="giveaway-backdrop" class="textInput" data-optionparam14="backdrop"><option value="transparent">Transparent (OBS)</option><option value="panel">Themed panel</option></select><label for="giveaway-backdrop">Background</label></div>
-                                <div><button type="button" id="giveaway-preview" class="tts-test-button">&#9654; Preview display</button></div>
+                                <div><button type="button" id="giveaway-style-preview" class="tts-test-button">&#9654; Preview display</button></div>
                                 <details><summary>Advanced and integrations</summary>
                                     <p>Keep SSN running: the host owns the pool, so all open giveaway displays show the same result. Saved rounds remain after restarting SSN, with entries closed for review. Each session has its own giveaways. Preview uses sample names only.</p>
                                     <p>API / Stream Deck actions: <code>startgiveaway</code>, <code>closegiveaway</code>, <code>drawgiveaway</code>, <code>resetgiveaway</code>, <code>getgiveawaystate</code>.</p>
@@ -19733,7 +19744,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/packs.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=settings2">
+        <link rel="stylesheet" href="popup-ui.css?v=giveaway4">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
@@ -19756,7 +19767,7 @@ details.wrapper[open] > .collapsible-text {
 <script src="shared/monetization/board-controls.js?v=privacy2"></script>
 <script src="shared/monetization/whatnot-orders.js"></script>
 <script src="shared/monetization/popup.js?v=privacy2"></script>
-<script src="shared/giveaway/popup.js"></script>
+<script src="shared/giveaway/popup.js?v=illustrated2"></script>
 <script src="shared/audience-room/popup.js"></script>
 <script src="shared/aiEventOverlay/popup.js?v=privacy2"></script>
 <link rel="stylesheet" href="shared/aiEventOverlay/popup.css">

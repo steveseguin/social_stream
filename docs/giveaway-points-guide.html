@@ -42,6 +42,7 @@
         <div class="container">
             <nav class="guide-jump-links" aria-label="On this page">
                 <a href="guides.html">All guides</a>
+                <a href="giveaway-gallery.html">Compare giveaways</a>
                 <a href="#quickstart">Free giveaway</a>
                 <a href="#tickets">Tickets</a>
                 <a href="#prizes">Point prizes</a>
@@ -119,7 +120,6 @@
                     <summary>Chat announcements and other giveaways</summary>
                     <p>Announcements go to connected chats that support replies. To play silently, turn off <strong>Announce in chat</strong> before starting. This choice only affects Guess My Number.</p>
                     <p>Only one Guess My Number round can be open at a time. Close any giveaway using a number from 1 to 100 as its entry keyword first.</p>
-                    <p>To draw from everyone who answers correctly, choose <strong>Trivia</strong> and enter a <strong>Question</strong> and <strong>Correct answer</strong>. With the default giveaway ID, viewers type <code>!answer default 42</code>. Click <strong>Draw winner</strong> when ready.</p>
                 </details>
 
                 <h3 id="number-hunt">Number Hunt</h3>
@@ -137,7 +137,16 @@
                     <p>For Number Hunt, use the giveaway display or <code>games/numberhunt.html?session=YOUR_SESSION&amp;managed&amp;giveaway=friday</code> with your session and giveaway ID. The standalone game doesn't award SSN points.</p>
                 </details>
 
-                <h3>Coin Flip Pot</h3>
+                <h3 id="trivia">Trivia</h3>
+                <p>Everyone who answers correctly gets one entry in the draw.</p>
+                <ol class="guide-steps">
+                    <li>Choose <strong>Trivia</strong>. Enter a <strong>Question</strong> and <strong>Correct answer</strong>.</li>
+                    <li>Leave <strong>Giveaway ID</strong> blank. Set <strong>Points per ticket</strong> to <code>0</code> and click <strong>Open entries</strong>.</li>
+                    <li>For "What is the capital of France?" viewers type <code>!answer default Paris</code>.</li>
+                    <li>Click <strong>Draw winner</strong> or set an auto-draw timer before opening entries.</li>
+                </ol>
+
+                <h3 id="coin">Coin Flip Pot</h3>
                 <ol class="guide-steps">
                     <li>Set the type to <strong>Coin Flip Pot</strong>, <strong>Points per ticket</strong> <code>1</code>, <strong>Number of prizes</strong> <code>1</code>, and <strong>Point prize per winner</strong> <code>0</code>.</li>
                     <li>Viewers bet with <code>!ticket friday 3 heads</code> or <code>!ticket friday 3 tails</code>.</li>
