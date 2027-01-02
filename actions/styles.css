@@ -1676,7 +1676,7 @@ dialog.flow-transfer {
     min-width: 0;
     box-sizing: border-box;
     padding: 9px;
-    background: var(--background-base);
+    background-color: var(--background-base);
     color: var(--text-primary);
     border: 1px solid var(--border-interactive);
     border-radius: var(--radius-md);
@@ -1798,12 +1798,12 @@ dialog.flow-transfer {
         border-radius: var(--radius-md);
         box-shadow: var(--shadow-lg);
     }
-    #editor-container .flow-editor-container {
+    .editor-body #editor-container .flow-editor-container {
         display: grid;
         grid-template-columns: minmax(252px, 30%) minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
     }
-    #editor-container .flow-sidebar, #editor-container .node-properties {
+    .editor-body #editor-container .flow-sidebar, .editor-body #editor-container .node-properties {
         grid-area: 1 / 1;
         width: 100%;
         padding: 12px;
@@ -1834,13 +1834,13 @@ dialog.flow-transfer {
     .flow-help-banner-actions .btn { padding: 7px 9px; }
 }
 @media (max-width: 620px) {
-    #editor-container .flow-editor-container {
+    .editor-body #editor-container .flow-editor-container {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(240px, 1fr) minmax(170px, 36%);
         overflow-y: auto;
     }
     #editor-container .flow-editor { grid-area: 1 / 1; }
-    #editor-container .flow-sidebar, #editor-container .node-properties {
+    .editor-body #editor-container .flow-sidebar, .editor-body #editor-container .node-properties {
         grid-area: 2 / 1;
         border-top: 1px solid var(--border-color);
         border-right: none;
@@ -1869,3 +1869,4 @@ dialog.flow-transfer {
     .flow-builder input, .flow-builder select { margin-top: 0; padding: 6px 8px; }
     .flow-map { max-height: 35vh; }
 }
+.flow-library .flow-builder select { padding-right: 26px; background-position: right 7px center; }

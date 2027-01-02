@@ -47,14 +47,15 @@ class EventFlowTemplates {
             title.textContent = name;
             back.hidden = accept.hidden = false;
             build.hidden = true;
-            content.replaceChildren();
+            content.textContent = '';
         };
         const browse = () => {
             title.textContent = 'Templates';
             back.hidden = accept.hidden = true;
             build.hidden = false;
             summary.textContent = map.textContent = '';
-            content.replaceChildren(search, results);
+            content.textContent = '';
+            content.append(search, results);
             search.focus();
         };
         const options = Array.from(document.getElementById('template-select').options);
@@ -69,7 +70,7 @@ class EventFlowTemplates {
         });
         search.oninput = () => {
             const words = search.value.trim().toLowerCase().split(/\s+/);
-            results.replaceChildren();
+            results.textContent = '';
             for (const { flow, terms } of entries) {
                 if (!words.every(word => terms.includes(word))) continue;
                 const button = this.transfer.button(results, flow.name, () => {

@@ -192,11 +192,11 @@ class EventFlowFormat {
         if (type === 'array') value.forEach((item, i) => this.validate(item, field.items, path + '[' + i + ']'));
         if (type === 'object' && field.properties) {
             for (const [key, item] of Object.entries(value)) {
-                if (!Object.hasOwn(field.properties, key)) throw new Error('Unknown setting "' + key + '" for ' + path + '.');
+                if (!Object.prototype.hasOwnProperty.call(field.properties, key)) throw new Error('Unknown setting "' + key + '" for ' + path + '.');
                 this.validate(item, field.properties[key], path + '.' + key);
             }
             for (const key of field.required || []) {
-                if (!Object.hasOwn(value, key) || (value[key] === '' && key !== 'replace')) throw new Error(path + ' needs "' + key + '".');
+                if (!Object.prototype.hasOwnProperty.call(value, key) || (value[key] === '' && key !== 'replace')) throw new Error(path + ' needs "' + key + '".');
             }
         }
     }
@@ -210,7 +210,7 @@ class EventFlowFormat {
             const match = /^(\w+)\s*\(/.exec(source.slice(cursor));
             if (!match) throw new Error('Expected a node name and parentheses at character ' + (cursor + 1) + '.');
             const id = match[1];
-            const type = Object.keys(catalog).find(group => Object.hasOwn(catalog[group], id));
+            const type = Object.keys(catalog).find(group => Object.prototype.hasOwnProperty.call(catalog[group], id));
             if (!type) throw new Error('Unknown node "' + id + '". See Copy format guide for available names.');
             const spec = catalog[type][id];
             if (spec.args === null) throw new Error('Use JSON for "' + id + '".');
