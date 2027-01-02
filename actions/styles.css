@@ -1613,6 +1613,11 @@ select.property-input {
 .flow-start .btn { flex: 1; padding: 8px 5px; white-space: nowrap; }
 #paste-flow-btn { border-color: var(--border-interactive); }
 .flow-editor-header { flex-wrap: wrap; gap: 8px; }
+#flow-output-help:empty, .flow-guides-toggle, #close-node-properties { display: none; }
+#flow-output-help { overflow: auto; max-height: 18vh; overflow-wrap: anywhere; }
+.flow-more:focus-within { z-index: 31; }
+.flow-transfer textarea { font-variant-ligatures: none; }
+.flow-active-toggle input:focus-visible + .slider { outline: 2px solid var(--text-primary); outline-offset: 3px; }
 .flow-editor-header #flow-name { flex: 1; min-width: 120px; }
 .flow-editor-header .flow-controls { flex-wrap: wrap; gap: 8px; }
 .flow-controls .btn { padding: 8px 12px; }
@@ -1736,8 +1741,10 @@ dialog.flow-transfer {
 .flow-map span {
     position: absolute;
     display: grid;
-    place-content: center;
-    height: 36px;
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    height: 44px;
     padding: 0 5px;
     border-radius: var(--radius-md);
     background: var(--background-dialog);
@@ -1748,8 +1755,103 @@ dialog.flow-transfer {
     text-align: center;
     overflow: hidden;
 }
+.flow-map b, .flow-map small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-map b { font-weight: 600; }
+.flow-map small { font-weight: 400; color: inherit; opacity: .88; font-size: 12px; }
 .flow-map .trigger { background: #233147; border-color: #485565; }
 .flow-map .action { background: #1b3b2d; border-color: #35664a; }
 .flow-map .logic { background: #452e1a; border-color: #946236; }
 .flow-map .state { background: #39294c; border-color: #765296; }
 .flow-map .unknown { border: 1px dashed #ffc285; }
+
+/* Let the palette and inspector share a column when the canvas would be squeezed. */
+@media (max-width: 960px) {
+    .editor-container .editor-header { position: relative; z-index: 40; gap: 8px; padding: 8px 12px; }
+    .editor-header .editor-title { margin-right: auto; font-size: 1.1rem; }
+    .editor-header .btn { white-space: nowrap; padding: 8px 10px; }
+    .editor-header .flow-guides-toggle { display: inline-flex; }
+    .flow-guides-toggle[aria-expanded="false"] + .editor-guide-links { display: none; }
+    .flow-guides-toggle + .editor-guide-links {
+        position: absolute;
+        top: 100%;
+        right: 12px;
+        width: min(350px, 94vw);
+        padding: 14px;
+        max-height: 65vh;
+        overflow: auto;
+        background: var(--background-dialog);
+        border: 1px solid var(--border-interactive);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-lg);
+    }
+    #editor-container .flow-editor-container {
+        display: grid;
+        grid-template-columns: minmax(252px, 30%) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+    #editor-container .flow-sidebar, #editor-container .node-properties {
+        grid-area: 1 / 1;
+        width: 100%;
+        padding: 12px;
+        border-right: 1px solid var(--border-color);
+        border-left: none;
+        min-height: 0;
+    }
+    #editor-container:not(.show-node-properties) .node-properties,
+    #editor-container.show-node-properties .flow-sidebar { display: none; }
+    #editor-container .node-properties h3 {
+        position: sticky;
+        top: -12px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: .94rem;
+        background: var(--background-surface);
+        padding: 8px 0;
+        margin-bottom: 8px;
+    }
+    #close-node-properties { display: inline-block; font-size: .82rem; }
+    #editor-container .flow-editor { grid-area: 1 / 2; min-width: 0; min-height: 0; }
+    .flow-editor-header { padding: 8px 12px; gap: 6px; }
+    .flow-editor-header .flow-controls { gap: 6px; }
+    .flow-controls .btn { padding: 7px 9px; }
+    .flow-help-banner { padding: 10px 24px 10px 12px; margin: 8px 12px 0; gap: 8px; }
+    .flow-help-banner-actions .btn { padding: 7px 9px; }
+}
+@media (max-width: 620px) {
+    #editor-container .flow-editor-container {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(240px, 1fr) minmax(170px, 36%);
+        overflow-y: auto;
+    }
+    #editor-container .flow-editor { grid-area: 1 / 1; }
+    #editor-container .flow-sidebar, #editor-container .node-properties {
+        grid-area: 2 / 1;
+        border-top: 1px solid var(--border-color);
+        border-right: none;
+    }
+    .editor-container .editor-header { flex-wrap: wrap; padding: 6px 8px; }
+    .editor-header .editor-title { font-size: 1rem; }
+    .editor-header .editor-actions { gap: 6px; }
+    .editor-header .btn, .flow-controls .btn, .flow-help-banner-actions .btn { font-size: 13px; padding: 7px; }
+    .flow-editor-header { padding: 6px 8px; }
+    .flow-editor-header #flow-name { max-width: none; font-size: 1rem; padding: 6px 8px; }
+    .flow-editor-header .flow-controls { width: 100%; }
+    .flow-active-toggle { margin-left: auto; font-size: 13px; gap: 5px; }
+    #flow-more-list { right: -24px; }
+    .flow-library-results { max-height: 42vh; }
+    .flow-transfer header, .flow-transfer footer { padding: 10px 12px; }
+    .flow-transfer footer small { width: 100%; }
+    .flow-transfer footer .btn { padding: 8px 9px; font-size: 13px; }
+    .flow-summary, .flow-map { margin: 10px 12px 0; }
+    .flow-library:not(:empty) { padding: 0 12px; }
+    .flow-builder { gap: 6px 10px; }
+}
+@media (max-height: 620px) {
+    .flow-transfer header, .flow-transfer footer { padding-top: 8px; padding-bottom: 8px; }
+    .flow-transfer footer { margin-top: 8px; }
+    .flow-builder { row-gap: 6px; }
+    .flow-builder input, .flow-builder select { margin-top: 0; padding: 6px 8px; }
+    .flow-map { max-height: 35vh; }
+}

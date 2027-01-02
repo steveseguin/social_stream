@@ -257,6 +257,33 @@ class EventFlowTransfer {
         return { graph, width, height: rows.length * height, size: step - 12 };
     }
 
+    previewValue(node) {
+        const config = node.config || {};
+        if (node.type === 'trigger') {
+            switch (node.triggerType) {
+                case 'messageEquals': case 'messageContains': case 'messageStartsWith': case 'messageEndsWith': return config.text;
+                case 'userRole': return config.role;
+                case 'apiTrigger': return config.trigger;
+                case 'fromSource': return config.source;
+                case 'fromUser': return config.username;
+                case 'timeInterval': return config.interval && config.interval + ' s';
+            }
+        }
+        if (node.type === 'action') {
+            switch (node.actionType) {
+                case 'sendMessage': case 'relay': return (config.destination || 'All') + ' - ' + (config.template || '');
+                case 'addPrefix': return config.prefix;
+                case 'addSuffix': return config.suffix;
+                case 'modifyMessage': return config.newMessage;
+                case 'showText': return config.text;
+                case 'ttsSpeak': return config.useMessageText || config.chatVoiceRules ? '' : config.text;
+                case 'delay': return config.delayMs + ' ms';
+                case 'obsChangeScene': return config.sceneName;
+            }
+        }
+        return '';
+    }
+
     drawMap(parent, flow, missing) {
         const visible = { nodes: flow.nodes, connections: flow.connections.filter(wire => !missing.has(wire)) };
         const { graph, width, height, size } = this.layout(visible, parent.clientWidth || 480);
@@ -272,12 +299,21 @@ class EventFlowTransfer {
             const chip = document.createElement('span');
             chip.className = this.known(node) ? node.type : 'unknown';
             chip.style.left = (x + 6) + 'px';
-            chip.style.top = y + 'px';
+            chip.style.top = (y - 4) + 'px';
             chip.style.width = size + 'px';
             // Use the actual type, even if a label hides it.
             const title = this.editor.getNodeTitle({ ...node, label: '' }, true);
-            chip.textContent = title;
+            const detail = this.previewValue(node);
+            const label = document.createElement('b');
+            label.textContent = title;
+            chip.appendChild(label);
             chip.title = title + (node.label ? ' (' + node.label + ')' : '');
+            if (typeof detail === 'string' && detail.trim()) {
+                const value = document.createElement('small');
+                value.textContent = detail;
+                chip.title += '\n' + detail;
+                chip.appendChild(value);
+            }
             sheet.appendChild(chip);
             const memory = graph.get(node.config?.targetNodeId);
             if (memory?.node.stateType === 'USER_MEMORY' && this.editor.isUserMemoryReferenceNode(node)) {
@@ -289,8 +325,8 @@ class EventFlowTransfer {
             for (const target of next) {
                 const line = document.createElementNS(svg.namespaceURI, 'path');
                 const start = x + 6 + size / 2, end = target.x + 6 + size / 2;
-                line.setAttribute('d', 'M' + start + ' ' + (y + 36) + ' C' + start + ' ' + (y + 54) +
-                    ' ' + end + ' ' + (target.y - 18) + ' ' + end + ' ' + target.y);
+                line.setAttribute('d', 'M' + start + ' ' + (y + 40) + ' C' + start + ' ' + (y + 51) +
+                    ' ' + end + ' ' + (target.y - 15) + ' ' + end + ' ' + (target.y - 4));
                 svg.appendChild(line);
             }
         }
@@ -314,7 +350,10 @@ class EventFlowTransfer {
         document.body.appendChild(dialog);
         dialog.showModal();
         input.focus();
-        if (readOnly) input.select();
+        if (readOnly) {
+            input.select();
+            input.scrollTop = 0;
+        }
         return { dialog, input, summary, footer };
     }
 
@@ -524,6 +563,7 @@ class EventFlowTransfer {
         this.editor.selectNode(selected.size === 1 ? selected.values().next().value : null);
         this.canvas.querySelectorAll('.node').forEach(el => el.classList.toggle('selected', selected.has(el.dataset.id)));
         if (selected.size > 1) {
+            this.editor.container.classList.add('show-node-properties');
             const panel = document.getElementById('node-properties-content');
             panel.textContent = selected.size + ' nodes selected. ';
             this.button(panel, 'Copy nodes', () => this.copySelection());

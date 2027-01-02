@@ -745,6 +745,7 @@ document.addEventListener("DOMContentLoaded", function () {
 					var opt = document.createElement("option");
 					opt.value = o[0];
 					opt.textContent = o[1];
+					if ((field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) && o[0] === "app") opt.textContent += " (best for OBS)";
 					if (field.key === "font" && o[0]) { opt.style.fontFamily = SSO.fontStack(o[0]); }
 					sel.appendChild(opt);
 				});
@@ -866,14 +867,6 @@ document.addEventListener("DOMContentLoaded", function () {
 			var help = document.createElement("div");
 			help.className = "help";
 			help.textContent = field.help;
-			if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
-				var setup = document.createElement("a");
-				setup.href = "../docs/animated-stream-backgrounds.html#obs-microphone";
-				setup.target = "_blank"; setup.rel = "noopener";
-				setup.textContent = "OBS setup";
-				help.appendChild(document.createTextNode(" "));
-				help.appendChild(setup);
-			}
 			wrap.appendChild(help);
 		}
 		if (field.key === "ssninput" || (def.id === "listening" && field.key === "sync")) {
@@ -925,9 +918,9 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (def.id === "listening") help.firstChild.nodeValue = "Use Open or OBS Interact to start direct mic or shared audio.";
 			return;
 		}
-		help.firstChild.nodeValue = source === "app" ? "In SSApp, choose File > Overlay microphone > Start sharing." :
-			source === "obs" ? "Use your local OBS WebSocket password." :
-			source === "share" ? "Choose a tab or screen and include audio." : "Use OBS Interact to start. For automatic reconnects, choose SSApp microphone.";
+		help.textContent = source === "app" ? "In SSApp, open File > Overlay microphone and click Start sharing." :
+			source === "obs" ? "Use your OBS WebSocket password. Choose the mixer input after connecting." :
+			source === "share" ? "Choose a tab or screen and include audio." : "For OBS, try SSApp microphone. For direct access, use Interact in OBS.";
 		var result = "", calibration;
 		var meter = document.createElement("meter");
 		meter.setAttribute("aria-label","Input level");
@@ -986,6 +979,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				calibration = null;
 				tune.textContent = "Calibrate";
 				tools.hidden = true;
+				status.classList.remove("mic-connected");
 				status.textContent = result = "";
 				return;
 			}
@@ -997,7 +991,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				tune.textContent = "Calibrate";
 				result = "";
 			} else if (calibration) result = measure(meter.value);
-			var message = waiting ? (source === "app" ? "Waiting for SSApp..." : "Choose an active OBS input.") : result || "Live preview";
+			var message = waiting ? (source === "app" ? "Waiting for SSApp..." : "Choose an active OBS input.") :
+				result || (source === "app" ? "Connected to SSApp" : "Preview only. Start the input separately in OBS.");
+			status.classList.toggle("mic-connected", source === "app" && !waiting);
 			if (status.textContent !== message) status.textContent = message;
 			try {
 				var viewer = $("preview").contentWindow.SSO;
@@ -1010,8 +1006,108 @@ document.addEventListener("DOMContentLoaded", function () {
 	window.addEventListener("pagehide",function () { setupMic({}); });
 	window.addEventListener("pageshow",function (event) { if (event.persisted && $("mic-test")) update(true); });
 
+	// One explicit save per design in this browser. Session details and custom
+	// connection parameters stay with the open editor, outside the saved setup.
+	function setupButtons() {
+		var key = "setup:" + def.id;
+		var bar = document.createElement("div");
+		bar.className = "setup-buttons";
+		function action(label, tip, click) {
+			var button = document.createElement("button");
+			button.type = "button";
+			button.className = "btn small";
+			button.textContent = label;
+			button.title = tip;
+			button.onclick = click;
+			bar.appendChild(button);
+			return button;
+		}
+		action("Save setup", "Save this design and its OBS size in this browser", function () {
+			if (SSO.store.get(key) && !confirm("Replace your saved " + def.name + " setup in this browser?")) return;
+			var saved = new URLSearchParams(SSO.buildQuery(def, cfg));
+			if (ssnSession) saved.delete("session");
+			saved.delete("password");
+			if (sizeTouched) {
+				var s = currentSize();
+				saved.set("w", s[0]);
+				saved.set("h", s[1]);
+			}
+			SSO.store.set(key, saved.toString());
+			if (SSO.store.get(key) !== saved.toString()) return toast("Could not save here. Bookmark this editor page instead.");
+			refresh();
+			toast("Setup saved in this browser. Copy link to update OBS.");
+		});
+		var load = action("Load saved", "Load your last save for this design", function () {
+			var saved = new URLSearchParams(SSO.store.get(key) || "");
+			if (saved.get("t") !== def.id) return refresh();
+			if (!confirm("Load your saved " + def.name + " setup and replace the current edits?")) return;
+			var next = SSO.readConfig(def, saved);
+			if (ssnSession) { next.session = cfg.session; next.password = cfg.password; }
+			cfg = next;
+			sizeTouched = saved.has("w") && saved.has("h");
+			size = sizeTouched ? [Number(saved.get("w")), Number(saved.get("h"))] : [0, 0];
+			buildForm();
+			update(true);
+			toast("Setup loaded. Copy link to update OBS.");
+		});
+		var forget = action("Forget", "Remove this saved setup without changing the editor", function () {
+			if (!confirm("Delete the saved " + def.name + " setup from this browser?")) return;
+			SSO.store.remove(key);
+			refresh();
+			toast(load.hidden ? "Saved setup deleted." : "Could not delete the saved setup.");
+		});
+		function refresh() {
+			load.hidden = forget.hidden = !SSO.store.get(key);
+		}
+		refresh();
+		$("desc").after(bar);
+		window.addEventListener("storage", refresh);
+	}
+
+	function sectionActions(legend, group, fields) {
+		var hasInput = fields.some(function (field) {
+			return field.key === "ssninput" || (def.id === "listening" && field.key === "sync");
+		});
+		if (hasInput) {
+			var guide = document.createElement("a");
+			guide.href = "../docs/overlay-microphone.html";
+			guide.target = "_blank"; guide.rel = "noopener";
+			guide.textContent = group === "Microphone" ? "Setup guide" : "Mic setup";
+			guide.setAttribute("aria-label","Microphone setup guide");
+			legend.appendChild(guide);
+		}
+		var editable = fields.filter(function (field) {
+			return field.type !== "password" && field.key !== "session" && !(pinataParty && field.key === "playon");
+		});
+		if (!editable.length) return;
+		var reset = document.createElement("button");
+		reset.type = "button";
+		reset.textContent = "Reset";
+		reset.title = "Reset " + group + " to defaults";
+		reset.setAttribute("aria-label", reset.title);
+		reset.onclick = function () {
+			if (!confirm("Reset " + group + " to defaults? Your saved setup will stay the same.")) return;
+			// Rebuild just these controls. A colour reset must not stop a mic test.
+			if (hasInput) setupMic({});
+			var defaults = SSO.readConfig(def, "");
+			editable.forEach(function (field) { cfg[field.key] = defaults[field.key]; });
+			editable.forEach(function (field) {
+				var row = legend.parentNode.querySelector('[data-key="' + field.key + '"]');
+				if (row) row.replaceWith(control(field));
+			});
+			refreshVisibility();
+			update(true);
+			toast(group + " reset.");
+		};
+		legend.appendChild(reset);
+	}
+
 	function buildForm() {
 		setupMic({});
+		if (pinataParty && document.querySelector(".pinata-trigger")) {
+			$("form").before($("playback"));
+			document.querySelector(".pinata-trigger").remove();
+		}
 		var form = $("form");
 		form.innerHTML = "";
 		var groups = {};
@@ -1024,7 +1120,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		order.forEach(function (g) {
 			var fs = document.createElement("fieldset");
 			var lg = document.createElement("legend");
-			lg.textContent = g;
+			var label = document.createElement("span");
+			label.textContent = g;
+			lg.appendChild(label);
+			if (!still) sectionActions(lg, g, groups[g]);
 			fs.appendChild(lg);
 			groups[g].forEach(function (f) { fs.appendChild(control(f)); });
 			if (g === "Sound" && window.SSNSound && SSNSound.audioLink && groups[g].some(function (f) { return f.listen === "music" || f.listen === "ambience"; })) {
@@ -1348,9 +1447,10 @@ document.addEventListener("DOMContentLoaded", function () {
 			playback.hidden = false;
 		}
 		if ((settings.ssnmic && settings.ssninput === "app") || (def.id === "listening" && settings.sync === "app")) {
-			alertHint = " In SSApp, start sharing under <b>File &gt; Overlay microphone</b>.";
+			alertHint = " Keep the <b>Overlay microphone</b> window open in SSApp. Copy the link again after changes.";
 		} else if (settings.ssnmic) {
-			alertHint = " Use <b>Open</b> or <b>Interact</b> in OBS, then move the pointer over the overlay to start audio.";
+			alertHint = " In OBS, right-click the source, choose <b>Interact</b> and move the pointer over the overlay. Click <b>" +
+				(settings.ssninput === "obs" ? "Connect OBS" : settings.ssninput === "share" ? "Share audio" : "Start microphone") + "</b>.";
 		} else if (!trigger && def.fields.some(function (f) { return f.live; })) {
 			// The alert box can fill in viewer details for a hosted animation.
 			alertHint += " In <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b>, paste this link into the alert's <b>Media</b> box.";
@@ -1981,6 +2081,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}, 100);
 	});
 
+	if (!still) setupButtons();
 	buildForm();
 	update(true);
 });

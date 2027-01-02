@@ -73,7 +73,8 @@
 		var current = null, raf, last = 0, lastPeak = -Infinity, quietSince = 0, armed = true;
 		var panel = document.createElement("div"), button = document.createElement("button");
 		var timer, password, picker = document.createElement("select");
-		var label = inline && !onLevel ? "Test input" : obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
+		var label = inline && !onLevel ? "Test input (preview only)" : obs ? "Connect OBS" : share ? "Share audio" : "Start microphone";
+		if (inline && !onLevel) button.title = "Tests the editor preview only. Copy the updated link into OBS.";
 		panel.style.cssText = "position:fixed;left:6px;bottom:6px;max-width:calc(100% - 12px);z-index:2147483647;opacity:0;pointer-events:none;display:flex;align-items:center;gap:4px";
 		button.type = "button"; button.textContent = label;
 		button.style.cssText = picker.style.cssText = "min-width:0;max-width:100%;padding:5px 8px;border:1px solid #fff9;border-radius:5px;background:#14131d;color:white;font:600 13px system-ui;cursor:pointer;pointer-events:inherit";
@@ -464,15 +465,15 @@
 		var hint = document.createElement("small");
 		hint.textContent = "Use OBS Interact to start audio. ";
 		var guide = document.createElement("a");
-		guide.href = "animated-stream-backgrounds.html#obs-microphone";
+		guide.href = "overlay-microphone.html";
 		guide.target = "_blank"; guide.rel = "noopener";
-		guide.textContent = "OBS mic setup";
+		guide.textContent = "Microphone setup";
 		guide.style.textDecoration = "underline";
 		hint.appendChild(guide);
 		parent.appendChild(hint);
 		function toggle() {
-			hint.hidden = !mode.value;
-			hint.firstChild.nodeValue = source.value === "app" ? "SSApp > File > Overlay microphone. " : "Use OBS Interact to start audio. ";
+			hint.firstChild.nodeValue = !mode.value ? "" : source.value === "app" ? "SSApp > File > Overlay microphone. " :
+				source.value === "mic" ? "For OBS, try SSApp microphone. " : "Use OBS Interact to start audio. ";
 			voice.parentNode.hidden = voice.disabled = !mode.value || source.value === "obs";
 			[source,gain,gate].forEach(function (field) {
 				field.parentNode.hidden = field.disabled = !mode.value;

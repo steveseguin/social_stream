@@ -6249,16 +6249,9 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 			try {
 				if (message.tid && message.chatmessage) {
 					const normalized = sanitizeMessageForTracking(message.chatmessage, false);
-					const post = getStoredMessage(message.tid, normalized);
-					const origin = post?.origin;
-					if (post?.destinations && !message.event && !message.hasDonation && getSettingFlag("showreplydestinations")) {
-						const sender = window.ssnCaptions?.whoSent(message);
-						const broadcaster = message.meta?.isOwner || (message.type === "twitch" && message.sourceName &&
-							String(message.username || message.chatname).toLowerCase() === message.sourceName.toLowerCase());
-						if (sender === "own" || (sender !== "other" && broadcaster)) {
-							message.meta = { ...message.meta, replyDestinations: post.destinations };
-							delete post.destinations;
-						}
+					const origin = getStoredMessageOrigin(message.tid, normalized);
+					if (origin && !message.event && !message.hasDonation && getSettingFlag("showreplydestinations")) {
+						addReplyDestinations(message, normalized);
 					}
 					if (origin) {
 						message.reflectionOrigin = origin;
@@ -9837,7 +9830,22 @@ function isDisplayedDockReply(message) {
 	const entry = entries.find(item => item.dockText && item.dockText === text && now - item.timestamp <= 10000);
 	if (!entry || !window.ssnCaptions || window.ssnCaptions.whoSent(message) !== "own") return false;
 	delete entry.dockText;
+	delete entry.destinations;
 	return true;
+}
+
+function addReplyDestinations(message, text) {
+	// Repeated posts can target different chats. Match each returning copy in send order.
+	const entry = messageStore[message.tid].find(item => item.destinations && item.message === text);
+	if (!entry) return;
+	const sender = window.ssnCaptions?.whoSent(message);
+	const broadcaster = message.meta?.isOwner || (message.type === "twitch" && typeof message.sourceName === "string" &&
+		message.sourceName && String(message.username || message.chatname).toLowerCase() === message.sourceName.toLowerCase());
+	if (sender !== "own" && (sender === "other" || !broadcaster)) return;
+	if (entry.destinations.length > 1) {
+		message.meta = { ...message.meta, replyDestinations: entry.destinations };
+	}
+	delete entry.destinations;
 }
 
 function checkExactDuplicateAlreadyRelayed(msg, sanitized = true, tabid = false, save = true) {
@@ -17889,17 +17897,16 @@ async function processIncomingRequest(request, UUID = false) {
 			const firstHost = getCachedCommaList(getSettingTextValue("hostnamesext"))[0] || "";
 			const name = firstHost.split(":")[0].trim() || "Host";
 			const reply = { type: "socialstream", host: true, chatname: filterXSS(name), chatmessage: request.response, textonly: true };
-			if (picked && Array.from(picked.values()).every(tab => isWebsocketSourceTabUrl(tab.url))) {
-				// Show one copy when the first selected source accepts the post.
-				request[displayedDockReply] = destinations => {
+			const waitForSource = picked && Array.from(picked.values()).every(tab => isWebsocketSourceTabUrl(tab.url));
+			if (waitForSource || (!radioSend && getSettingFlag("showreplydestinations"))) {
+				const show = destinations => {
 					if (reply.id || streamID !== pickerSession) return;
 					reply.id = ++messageCounter;
-					if (destinations) reply.meta = { replyDestinations: destinations };
+					if (destinations?.length > 1) reply.meta = { replyDestinations: destinations };
 					sendDataP2P(reply);
 				};
-			} else if (!radioSend && getSettingFlag("showreplydestinations")) {
-				// Wait for routing so the local copy counts only the selected chats.
-				request[displayedDockReply] = reply;
+				// For WebSocket selections, wait until the first source accepts the post.
+				request[displayedDockReply] = { show, waitForSource };
 			} else {
 				sendDataP2P({ id: ++messageCounter, ...reply });
 				request[displayedDockReply] = true;
@@ -20190,7 +20197,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 				data.onTyped(false);
 				return;
 			}
-			if (typeof data[displayedDockReply] === "function") data[displayedDockReply](data[replyDestinations]);
+			if (data[displayedDockReply]?.waitForSource) data[displayedDockReply].show(data[replyDestinations]);
 		} else if (relayMessageToWebsocketSourceTab(tab.id, message, messageOrigin, data.youtubeReplyVideoId)) {
 			relayTabContext.storeMessage(message);
 		} else {
@@ -20272,6 +20279,8 @@ async function getReplyDestinations(tabs, picked) {
 	const labels = await Promise.all(tabs.map(async tab => {
 		try {
 			const target = picked?.get(tab.id);
+			if (tab.url.startsWith("https://ragchew.site/") && target?.type !== "ragchew") return;
+			if (isWebsocketSourceTabUrl(tab.url) && new URL(tab.url).searchParams.get("streaminfo") === "1") return;
 			const socket = getWebsocketSourcePlatformFromUrl(tab.url);
 			const type = target?.type || socket || tab.virtualSourceTarget || (tab.youtubeOwnerSender && "youtube") ||
 				(await getSourceType(tab.id)) || getLegacySSAppRelaySourceType(tab);
@@ -20512,6 +20521,8 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 		} catch (e) {}
 	}
 
+	const countReplies = !relayMode && (messageOrigin === "host" || messageOrigin === "chatbot") && getSettingFlag("showreplydestinations");
+	const replySession = countReplies && streamID;
 	let processedAnyTab = false;
 	let pickerFailed = false;
 	try {
@@ -20558,18 +20569,15 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 
 		var published = {};
 
-		const countReplies = !relayMode && (messageOrigin === "host" || messageOrigin === "chatbot") && getSettingFlag("showreplydestinations");
 		const prepare = countReplies ? async selected => {
 			const destinations = await getReplyDestinations(selected, picked);
-			if (destinations) routingData = { ...routingData, [replyDestinations]: destinations };
+			if (streamID !== replySession || !isExtensionOn || settings.disablehost) return;
+			routingData = { ...routingData, [replyDestinations]: destinations || [] };
 			const reply = data[displayedDockReply];
-			if (reply && typeof reply === "object" && !reply.id) {
-				reply.id = ++messageCounter;
-				if (destinations) reply.meta = { replyDestinations: destinations };
-				sendDataP2P(reply);
-			}
+			if (reply?.show && !reply.waitForSource) reply.show(destinations);
 		} : null;
 		const processTab = async tab => {
+			if (countReplies && (streamID !== replySession || !isExtensionOn || settings.disablehost)) return;
 			processedAnyTab = true;
 			const options = {
 				now: now,
@@ -20700,7 +20708,7 @@ function sanitizeMessageForTracking(msg, sanitized = true) {
 		return "";
 	}
 }
-function getStoredMessage(tabId, normalizedMessage) {
+function getStoredMessageOrigin(tabId, normalizedMessage) {
 	try {
 		if (!tabId || !normalizedMessage) {
 			return null;
@@ -20719,7 +20727,7 @@ function getStoredMessage(tabId, normalizedMessage) {
 		for (let i = entries.length - 1; i >= 0; i--) {
 			const entry = entries[i];
 			if (entry.message === normalizedMessage) {
-				return entry;
+				return entry.origin || null;
 			}
 		}
 	} catch (e) {
@@ -21385,7 +21393,9 @@ async function generalFakeChat(
 	const normalizedTimeout = typeof overrideTimeout === "number" ? overrideTimeout : 0;
 	const youtubeReplyVideoId = throttleOptions ? throttleOptions.youtubeReplyVideoId : undefined;
 	const twitchPopout = throttleOptions?.twitchPopout === true;
-	const resolvedProfile = resolveThrottleProfile(tabId, throttleProfile, normalizedTimeout);
+	// Even with throttling disabled, two sends must not type in the same Twitch editor at once.
+	const resolvedProfile = resolveThrottleProfile(tabId, throttleProfile, normalizedTimeout) ||
+		(twitchPopout ? { key: "twitchPopout", minInterval: 0, maxQueue: 0 } : null);
 	const queueOptions = throttleOptions
 		? {
 				...throttleOptions,

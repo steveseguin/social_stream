@@ -1015,7 +1015,7 @@ class EventFlowEditor {
                 </div>
                 <div class="flow-editor">
                     <div class="flow-editor-header">
-						<input type="text" id="flow-name" placeholder="Flow Name">
+						<input type="text" id="flow-name" aria-label="Flow name" placeholder="Flow Name">
 						<div class="flow-controls">
 							<button id="save-flow-btn" class="btn btn-primary">Save Flow</button>
 							<button id="duplicate-flow-btn" class="btn">Duplicate</button>
@@ -1047,11 +1047,11 @@ class EventFlowEditor {
                     <p id="flow-output-help" class="property-help" style="padding:8px 16px; margin:0;" role="status"></p>
                     <div id="flow-edit-status" role="status" hidden></div>
                     <div class="flow-canvas-container">
-                        <div class="flow-canvas" id="flow-canvas" tabindex="0" aria-label="Flow canvas. Shift-click to select multiple nodes. Ctrl or Command plus V to paste."></div>
+                        <div class="flow-canvas" id="flow-canvas" tabindex="0" aria-label="Flow canvas. Tab to a node and press Enter to edit. Shift-click to select multiple nodes. Ctrl or Command plus V to paste."></div>
                     </div>
                 </div>
                 <div class="node-properties" id="node-properties">
-                    <h3>Node Properties</h3>
+                    <h3>Node Properties<button class="flow-link" id="close-node-properties" type="button">Back to flows</button></h3>
                     <div class="node-properties-content" id="node-properties-content">
                         <p>Select a node to view properties</p>
                     </div>
@@ -1086,6 +1086,32 @@ class EventFlowEditor {
     }
 
     initEventListeners() {
+        document.getElementById('close-node-properties').onclick = () => {
+            const node = this.container.querySelector('.node.selected');
+            this.selectNode(null);
+            (node || document.getElementById('flow-canvas')).focus({ preventScroll: true });
+        };
+        const guides = document.querySelector('.editor-header .editor-guide-links');
+        if (guides) {
+            const toggle = document.createElement('button');
+            toggle.className = 'btn flow-guides-toggle';
+            toggle.type = 'button';
+            toggle.textContent = 'Guides';
+            guides.id = 'flow-guides';
+            toggle.setAttribute('aria-controls', guides.id);
+            toggle.setAttribute('aria-expanded', 'false');
+            guides.before(toggle);
+            toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+            guides.parentNode.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.focus();
+                }
+            });
+            document.addEventListener('click', event => {
+                if (event.target !== toggle && toggle.getAttribute('aria-expanded') === 'true') toggle.setAttribute('aria-expanded', 'false');
+            });
+        }
         document.getElementById('flow-search').addEventListener('input', () => this.filterFlowList());
         document.getElementById('new-flow-btn').addEventListener('click', () => this.createNewFlow());
         document.getElementById('save-flow-btn').addEventListener('click', () => this.saveCurrentFlow());
@@ -2094,7 +2120,7 @@ class EventFlowEditor {
 
     renderFlow() {
         const outputHelp = document.getElementById('flow-output-help');
-        if (outputHelp) outputHelp.textContent = this.currentFlow && this.currentFlow.description || 'Media and sounds appear in the Flow Actions overlay. Listen previews locally. Use a template to start, then Tab to a node and press Enter to edit it.';
+        if (outputHelp) outputHelp.textContent = this.currentFlow?.description || '';
         const canvas = document.getElementById('flow-canvas');
         canvas.innerHTML = '';
         if (!this.currentFlow || !this.currentFlow.nodes) return;
@@ -2219,7 +2245,7 @@ class EventFlowEditor {
 				event.preventDefault();
 				event.stopPropagation();
 				this.selectNode(node.id);
-				const control = document.querySelector('#node-properties-content input, #node-properties-content select, #node-properties-content button');
+				const control = document.querySelector('#node-properties-content input:not([type=hidden]), #node-properties-content select, #node-properties-content button');
 				if (control) control.focus();
 			}
 		});
@@ -2503,7 +2529,10 @@ class EventFlowEditor {
                     const pinConfig = node.config || {};
                     return modeMap[pinConfig.mode] || modeMap.pin;
                 }
-                case 'sendMessage': return `Send to: ${node.config.destination || 'All'}`;
+                case 'sendMessage': {
+                    const text = String(node.config.template || 'Hello from {source}!');
+                    return (node.config.destination || 'All') + ' - ' + (text.length > 42 ? text.slice(0, 41) + '...' : text);
+                }
                 case 'relay': return `Relay to: ${node.config.destination || 'All'}`;
 				case 'printThermal': {
 					const text = String(node.config.text || '{username}');
@@ -3949,7 +3978,8 @@ class EventFlowEditor {
     selectNode(nodeId) {
         document.querySelectorAll('#flow-canvas .node.selected').forEach(el => el.classList.remove('selected'));
         this.selectedNode = nodeId; // Store ID
-        if (!nodeId) {
+        this.container.classList.toggle('show-node-properties', nodeId != null);
+        if (nodeId == null) {
             this.renderNodePropertiesPlaceholder();
             return;
         }

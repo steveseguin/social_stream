@@ -1033,6 +1033,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showonlymods` | Only show messages from moderators | dock / param1 / dock |
 | `showonlyvips` | Only show messages from VIPs | dock / param1 / dock |
 | `showqueue` | Show Spotify request queue | spotify / param22 / spotify |
+| `showreplydestinations` | Show destination count | global / setting |
 | `showsessiondetails` | Show session ID and password | global / setting |
 | `showsource` | Show source icon (e.g, ) / Show platform icons / Show source platform | leaderboard / param19 / leaderboard • overlay / param2 / overlay • waitlist / param5 / waitlist |
 | `showsourcename` | Show source name as text next to icon | dock / param1 / dock |
