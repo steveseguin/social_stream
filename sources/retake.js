@@ -45,7 +45,7 @@
 		
 		if (!element.childNodes || !element.childNodes.length){
 			if (element.textContent){
-				return escapeHtml(element.textContent) || "";
+				return settings.textonlymode ? element.textContent : (escapeHtml(element.textContent) || "");
 			} else {
 				return "";
 			}
@@ -55,7 +55,7 @@
 			if (node.childNodes.length){
 				resp += getAllContentNodes(node)
 			} else if ((node.nodeType === 3) && node.textContent && (node.textContent.trim().length > 0)){
-				resp += escapeHtml(node.textContent)+" ";
+				resp += (settings.textonlymode ? node.textContent : escapeHtml(node.textContent))+" ";
 			} else if (node.nodeType === 1){
 				// Capture contract: textonly=true means a literal chatmessage string, not HTML.
 				// Do not add formatting tags or HTML-encode it; viewer-typed <i> / &amp; stays literal.
@@ -69,7 +69,8 @@
 				}
 			}
 		});
-		return resp.replaceAll("&nbsp;"," ").replaceAll("  "," ");
+		// Preserve viewer-typed entity strings in literal text mode.
+		return (settings.textonlymode ? resp : resp.replaceAll("&nbsp;"," ")).replaceAll("  "," ");
 	}
 	
 	var settings = {};
