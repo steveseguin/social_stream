@@ -1872,6 +1872,12 @@
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		try {
 			if ("getSource" == request){sendResponse("youtube");	return;	}
+			if (request === "hasYouTubeGiveawayInput") {
+				const input = document.querySelector('yt-live-chat-text-input-field-renderer div#input[contenteditable]') ||
+					document.querySelector("div#input");
+				sendResponse(input && input.isContentEditable && input.getAttribute("aria-disabled") !== "true" ? "ready" : "unavailable");
+				return;
+			}
 			if ("focusChat" == request) {
 				const editableInput = document.querySelector('yt-live-chat-text-input-field-renderer div#input[contenteditable]');
 				if (editableInput) {

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+  <defs>
+    <radialGradient id="a"><stop stop-color="#fff682"/><stop offset=".48" stop-color="#68ffaf" stop-opacity=".75"/><stop offset="1" stop-color="#16b7ba" stop-opacity="0"/></radialGradient>
+    <path id="p" d="M0-3h1v2h2v1H1v2H0V0h-2v-1h2z" fill="#fffbb5"/>
+    <g id="coin">
+      <path fill="#341538" d="M0 2h2V0h4v1h1v1h1v5H6v1H2V7H1V6H0z"/>
+      <path fill="#e67813" d="M1 2h1V1h4v1h1v4H6v1H2V6H1z"/>
+      <path fill="#ffde37" d="M1 3h1V1h3v1h1v3H5v1H2V5H1z"/>
+      <path fill="#fffbab" d="M2 2h2v1H2zM1 3h1v2H1z"/>
+      <path fill="#ca591a" d="M3 3h1v2H3z"/>
+    </g>
+    <g id="strap" fill="#f6a322">
+      <path d="M0 0h5v12H0zM0 15h5v13H0z"/>
+      <path fill="#ffea69" d="M0 0h4v2H2v8H0zM0 15h3v11H0z"/>
+      <path fill="#883528" d="M2 4h1v1H2zm0 4h1v1H2zm0 10h1v1H2zm0 5h1v1H2z"/>
+    </g>
+  </defs>
+  <circle cx="24" cy="20" r="24" fill="url(#a)"/>
+  <path fill="#18112c" d="M4 21h1v-4h2v-2h3v-1h28v1h3v2h2v4h1v6h-1v3h2v13h-2v2H5v-2H3V30h2v-3H4z"/>
+  <path fill="#8d3c31" d="M6 20h1v-2h2v-2h30v2h2v2h1v6H6zM5 31h38v11H5z"/>
+  <path fill="#cc6431" d="M7 20h34v2H7zM9 17h30v2H9zM5 32h38v3H5zm0 4h38v2H5z"/>
+  <path fill="#60223a" d="M6 22h36v1H6zm0 3h36v1H6zM5 39h38v2H5z"/>
+  <path fill="#ffd843" d="M7 17h34v1H7zm-1 8h36v2H6zM5 30h38v2H5zm0 11h38v2H5z"/>
+  <use href="#strap" x="9" y="15"/><use href="#strap" x="34" y="15"/>
+  <path fill="#fffab0" d="M5 28h38v2H5zM6 25h14v1H6zm21 0h15v1H27zM5 30h10v1H5z"/>
+  <path fill="#1b1232" d="M18 25h12v12H18z"/>
+  <path fill="#ed8423" d="M19 26h10v10H19z"/>
+  <path fill="#ffdf43" d="M19 26h9v8h-9z"/>
+  <path fill="#fffaae" d="M19 26h9v1h-8v6h-1z"/>
+  <path fill="#281438" d="M22 28h4v3h-1v2h-2v-2h-1z"/>
+  <path fill="#191235" d="M15 5h2V3h14v2h2v2h2v4h-2v2h-2v2h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2V7h2z"/>
+  <path fill="#21b8c3" d="M15 8h2V6h2V5h10v1h2v2h2v2h-2v2h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2v-2h-2z"/>
+  <path fill="#51ffbd" d="M15 8h2V6h2V5h10v1h2v2h2v1H15zM20 10h8v2h-1v2h-2v2h-2v-2h-2v-2h-1z"/>
+  <path fill="#fff" d="M17 7h2V5h5v1h-3v2h-4zM14 9h18v1H14zM21 11h2v3h-1v-1h-1z"/>
+  <use href="#coin" x="3" y="6"/><use href="#coin" x="39" y="10"/><use href="#coin" x="0" y="39"/><use href="#coin" x="37" y="39"/><use href="#coin" x="31" y="38"/>
+  <use href="#p" x="5" y="19"/><use href="#p" x="13" y="4"/><use href="#p" x="37" y="5"/><use href="#p" x="43" y="26"/><use href="#p" x="16" y="31"/><use href="#p" x="37" y="39"/>
+</svg>

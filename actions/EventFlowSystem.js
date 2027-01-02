@@ -1,6 +1,7 @@
 class EventFlowSystem {
     constructor(options = {}) {
         this.flows = [];
+        this.unreadableFlows = [];
         this.db = null;
         this.dbName = options.dbName || 'eventFlowDB';
         this.storeName = options.storeName || 'flowSettings';
@@ -1536,6 +1537,29 @@ class EventFlowSystem {
         });
     }
     
+    // Keep malformed records out of every runtime consumer, including MIDI and the desktop scheduler.
+    // Empty node lists are legitimate saved drafts. Missing lists are not flow records.
+    flowReadError(flow) {
+        if (!flow || !Array.isArray(flow.nodes)) return 'No flow nodes found.';
+        const ids = new Set();
+        for (const [index, node] of flow.nodes.entries()) {
+            if (!node || typeof node.type !== 'string' || !node.type) return 'Node ' + (index + 1) + ' needs a type.';
+            if (!(typeof node.id === 'string' && node.id.trim()) && !Number.isFinite(node.id)) {
+                return 'Node ' + (index + 1) + ' needs an ID.';
+            }
+            if (ids.has(node.id)) return 'Node ' + (index + 1) + ' needs a unique ID.';
+            ids.add(node.id);
+            if (node.config != null && (typeof node.config !== 'object' || Array.isArray(node.config))) {
+                return 'Check the settings for node ' + (index + 1) + '.';
+            }
+        }
+        if (flow.connections != null && (!Array.isArray(flow.connections) ||
+            flow.connections.some(wire => !wire || typeof wire !== 'object' || Array.isArray(wire)))) {
+            return 'Use a list of connections with "from" and "to" entries.';
+        }
+        return '';
+    }
+
     cloneFlowWithFreshNodeIds(flow) {
         const newFlow = JSON.parse(JSON.stringify(flow));
         const idMap = new Map();
@@ -1548,7 +1572,7 @@ class EventFlowSystem {
         }
 
         (newFlow.nodes || []).forEach((node, index) => {
-            if (!node || !node.id) return;
+            if (!node || node.id == null) return;
 
             const oldId = node.id;
             let attempt = 0;
@@ -1569,7 +1593,7 @@ class EventFlowSystem {
         }));
 
         (newFlow.nodes || []).forEach(node => {
-            if (!node || !node.config || !node.config.targetNodeId) return;
+            if (!node || !node.config || node.config.targetNodeId == null) return;
             node.config.targetNodeId = idMap.get(node.config.targetNodeId) || node.config.targetNodeId;
         });
 
@@ -1596,11 +1620,9 @@ class EventFlowSystem {
     
     async importFlow(flowData) {
         try {
-            const flow = this.cloneFlowWithFreshNodeIds(
-                typeof flowData === 'string' ? JSON.parse(flowData) : flowData
-            );
-            
-            return this.saveFlow(flow);
+            const source = typeof flowData === 'string' ? JSON.parse(flowData) : flowData;
+            if (this.flowReadError(source)) return null;
+            return await this.saveFlow(this.cloneFlowWithFreshNodeIds(source));
         } catch (e) {
             console.error('Error importing flow:', e);
             return null;
@@ -1608,11 +1630,17 @@ class EventFlowSystem {
     }
     
     async enableAllFlows(enabled) {
+        let skipped = 0;
         for (const flow of this.flows) {
+            if (enabled && flow.reviewBeforeRun) {
+                skipped++;
+                continue;
+            }
             flow.active = enabled;
             await this.saveFlow(flow);
         }
         
+        if (skipped) return { success: true, message: skipped + ' drafts still need review in the editor.' };
         return { success: true, message: `All flows ${enabled ? 'enabled' : 'disabled'}` };
     }
     
@@ -1620,6 +1648,7 @@ class EventFlowSystem {
         const flow = await this.getFlowById(flowId);
         if (!flow) return { success: false, message: "Flow not found" };
         
+        if (flow.reviewBeforeRun) return { success: false, message: 'Review this draft in the editor before enabling it.' };
         flow.active = !flow.active;
         await this.saveFlow(flow);
         
@@ -1644,10 +1673,15 @@ class EventFlowSystem {
 				const request = store.getAll();
 				
 				request.onsuccess = async () => {
-					let flowsFromDB = request.result.map(flow => {
+					this.unreadableFlows = [];
+					const flowsFromDB = request.result.filter(flow => {
+						const reason = this.flowReadError(flow);
+						if (reason) this.unreadableFlows.push({ flow, reason });
+						return !reason;
+					}).map(flow => {
 						return {
 							...flow,
-							active: flow.active !== false, // Default to active if not specified
+							active: !flow.reviewBeforeRun && flow.active !== false, // Drafts require approval in the editor
 							// Ensure 'order' is a number for sorting, default to a high value for unsorted items
 							order: (typeof flow.order === 'number' && !isNaN(flow.order)) ? flow.order : Infinity 
 						};
@@ -1686,6 +1720,8 @@ class EventFlowSystem {
 		}
     
 	async saveFlow(flowData) {
+		const reason = this.flowReadError(flowData);
+		if (reason) throw new Error(reason);
 		const db = await this.ensureDB();
 		
 		if (!flowData.id) {
@@ -1798,6 +1834,7 @@ class EventFlowSystem {
             request.onsuccess = () => {
                 this.cleanupStateNodes(flowId);
                 this.flows = this.flows.filter(flow => flow.id !== flowId);
+                this.unreadableFlows = this.unreadableFlows.filter(entry => entry.flow.id !== flowId);
                 this.deletePersistentUserMemoriesForFlow(flowId);
                 // Re-order remaining flows
                 this.flows.sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -1822,7 +1859,7 @@ class EventFlowSystem {
     
     async getAllFlows() {
         // Ensure flows are loaded and sorted before returning
-        if (this.flows.length === 0 && this.db) { // If db is initialized but flows array is empty
+        if (this.flows.length === 0 && this.db && !this.unreadableFlows.length) { // If db is initialized but flows array is empty
             await this.loadFlows();
         }
         // The internal this.flows should always be sorted by 'order' due to loadFlows and saveFlow

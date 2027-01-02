@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="dotL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="2.5" fill="#0d0c0f"/></pattern>
+<pattern id="dotS" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="1.4" fill="#0d0c0f"/></pattern>
+<path id="tailA" d="M132 138C112 114 90 102 65 107C45 111 28 102 12 79L17 103L6 107C22 135 45 145 69 138C91 132 105 146 122 170Z"/>
+<path id="tailB" d="M126 154C103 148 84 155 66 172C50 187 32 188 9 177L22 196L8 207C34 221 61 215 79 197C94 182 108 180 128 186Z"/>
+<path id="knot" d="M137 86L109 72L82 75L95 83L79 98L108 94L132 110Z"/>
+<path id="torso" d="M114 172L92 188L84 230L92 270L84 309L112 313L224 313L232 307L224 270L238 228L246 190L228 166Z"/>
+<path id="farArm" d="M228 170L256 183L279 211L288 244L266 261L240 253L226 232Z"/>
+<path id="nearArm" d="M114 175L88 185L68 211L61 244L73 273L98 289L129 289L160 273L151 256L141 237L147 210L139 183Z"/>
+<path id="forearm" d="M138 240L209 203L225 227L158 271Z"/>
+<path id="hood" d="M128 106L125 79L137 55L159 40L184 37L205 46L218 63L223 83L226 101L230 111L223 121L218 142L200 156L166 158L138 142Z"/>
+<path id="wrap" d="M114 142L139 130L168 144L199 147L223 133L238 146L234 168L209 187L171 194L133 184L111 163Z"/>
+<path id="handTop" d="M215 199L230 188L250 191L261 203L257 218L241 226L222 222Z"/>
+<path id="handLow" d="M210 230L226 224L245 229L249 244L239 257L220 257L209 245Z"/>
+<path id="blade" d="M242 180C270 128 296 72 307 11C314 40 307 67 299 92C289 125 275 156 257 187Z"/>
+<path id="hilt" d="M241 187L255 193L226 269L211 262Z"/>
+<path id="guard" d="M232 174L266 188L262 197L228 183Z"/>
+</defs>
+
+<g id="ink-splash-back" fill="#0d0c0f">
+<path fill-rule="evenodd" d="M8 276L46 264L32 257L88 246L244 240L304 254L285 262L313 272L290 280L307 291L265 296L279 304L232 314L92 314L54 305L73 299L22 295L43 286ZM34 277L72 272L80 274L48 280ZM46 291L82 286L88 289L60 294ZM254 268L291 270L286 273L252 272ZM248 285L283 284L276 288L247 289Z"/>
+<path d="M29 48L41 37L50 43L66 35L58 48L67 58L51 57L43 70L40 56L25 58Z"/>
+<path d="M68 23L76 19L80 25L74 31L67 29Z"/>
+<path d="M17 66L23 63L26 68L21 72Z"/>
+<path d="M49 20L54 18L56 22L52 25Z"/>
+<path d="M22 232L31 227L37 233L31 241L22 240Z"/>
+<path d="M43 241L48 239L50 243L46 246Z"/>
+<path d="M11 249L15 247L17 251L13 253Z"/>
+<path d="M297 222L306 217L311 224L305 232L297 230Z"/>
+<path d="M291 238L296 236L298 240L294 243Z"/>
+</g>
+
+<g id="setting-sun">
+<circle cx="190" cy="138" r="122" fill="#db192d"/>
+<path d="M300 85A150 150 0 0 1 137 248A200 200 0 0 0 300 85Z" fill="url(#dotS)"/>
+<path d="M300 85A122 122 0 0 1 137 248A150 150 0 0 0 300 85Z" fill="url(#dotL)"/>
+</g>
+
+<g id="slash-trail">
+<path d="M311 18C264 -4 148 -8 66 96C143 20 246 12 299 52Z" fill="#0d0c0f"/>
+<path d="M307 21C258 2 156 1 88 72C154 20 246 10 298 43Z" fill="#f5ead3"/>
+<path d="M292 27C246 9 184 9 138 33C186 17 244 17 288 35Z" fill="#0d0c0f"/>
+<path d="M280 28C250 18 218 16 188 20C220 19 250 22 279 31Z" fill="#f5ead3"/>
+</g>
+
+<g id="cream-keyline" fill="#f5ead3" stroke="#f5ead3" stroke-width="11">
+<use href="#tailA"/><use href="#tailB"/><use href="#knot"/><use href="#torso"/><use href="#farArm"/><use href="#nearArm"/><use href="#hood"/><use href="#wrap"/><use href="#handTop"/><use href="#hilt"/>
+</g>
+
+<g id="scarf-tails">
+<g fill="#db192d" stroke="#0d0c0f" stroke-width="5"><use href="#tailB"/><use href="#tailA"/></g>
+<g id="scarf-tail-shadows" fill="#0d0c0f">
+<path d="M122 168C105 146 91 132 69 138C49 143 31 137 17 121C35 131 52 133 68 128C91 121 109 135 125 155Z"/>
+<path d="M118 132C100 118 84 115 67 118C51 121 38 117 27 108C42 113 53 113 66 110C86 107 103 115 118 132Z"/>
+<path d="M126 186C108 180 94 182 79 197C62 213 39 219 17 209C39 211 55 206 70 192C88 174 106 171 127 175Z"/>
+<path d="M113 160C95 158 84 164 71 177C60 188 46 193 32 192C46 189 56 183 66 173C81 158 96 153 113 160Z"/>
+</g>
+<g id="scarf-tail-glints" fill="#f5ead3">
+<path d="M91 110C79 106 69 108 59 112C70 111 80 111 91 114Z"/>
+<path d="M42 113C33 110 27 104 22 97C26 108 33 114 42 116Z"/>
+<path d="M62 181C55 188 47 190 38 189C47 194 57 191 64 184Z"/>
+</g>
+</g>
+
+<g id="hood-ties" stroke-width="3">
+<use href="#knot" fill="#0d0c0f" stroke="#0d0c0f"/>
+<path d="M130 91L108 80L94 79L104 84L96 91L109 87L130 99Z" fill="#3b3a40"/>
+<path d="M120 84L108 77L95 77L108 80Z" fill="#f5ead3"/>
+</g>
+
+<g id="far-arm">
+<use href="#farArm" fill="#0d0c0f" stroke="#0d0c0f" stroke-width="3"/>
+<path d="M248 185L257 190L275 213L281 240L268 226L260 207Z" fill="#3b3a40"/>
+<path d="M258 187L278 212L285 240L274 215Z" fill="#f5ead3"/>
+<path d="M250 224L263 233L270 250L263 254L248 249Z" fill="#3b3a40"/>
+</g>
+
+<g id="body">
+<use href="#torso" fill="#0d0c0f" stroke="#0d0c0f" stroke-width="3"/>
+<g id="tunic-facets" fill="#3b3a40">
+<path d="M150 192L172 199L190 222L164 229L151 218Z"/>
+<path d="M214 189L236 176L239 195L224 205L204 208Z"/>
+<path d="M166 273L208 246L207 259L196 268Z"/>
+<path d="M210 251L219 260L216 268L206 268Z"/>
+</g>
+<g id="tunic-trim" fill="#f5ead3">
+<path d="M146 187L154 190L197 244L190 249Z"/>
+<path d="M226 178L232 176L199 218L194 212Z"/>
+</g>
+<path d="M150 194L188 242L183 244L150 204Z" fill="#0d0c0f"/>
+<g id="sash">
+<path d="M92 277L225 270L231 294L90 303Z" fill="#db192d" stroke="#0d0c0f" stroke-width="4"/>
+<path d="M130 294L181 284L228 282L230 292L160 298L92 302Z" fill="#0d0c0f"/>
+<path d="M164 279L214 274L222 275L190 280Z" fill="#f5ead3"/>
+<path d="M190 272L208 269L214 282L207 293L190 290L184 281Z" fill="#db192d" stroke="#0d0c0f" stroke-width="4"/>
+<path d="M194 283L210 280L205 289L193 287Z" fill="#0d0c0f"/>
+</g>
+</g>
+
+<g id="head">
+<use href="#hood" fill="#0d0c0f" stroke="#0d0c0f" stroke-width="3"/>
+<g id="hood-facets" fill="#3b3a40">
+<path d="M165 46L184 42L202 50L213 65L217 77L202 85L192 64Z"/>
+<path d="M135 78L146 60L159 51L153 70L164 79L146 76L141 99L133 101Z"/>
+<path d="M159 113L183 121L207 117L198 133L174 139L160 128Z"/>
+<path d="M214 114L226 108L219 119L214 134L207 138Z"/>
+</g>
+<g id="hood-glints" fill="#f5ead3">
+<path d="M183 41L203 49L214 65L218 78L208 65L199 54Z"/>
+<path d="M132 78L142 59L157 46L147 61L137 80Z"/>
+<path d="M164 116L184 122L204 119L184 126Z"/>
+<path d="M226 107L228 111L221 119L217 131L218 117Z"/>
+</g>
+<g id="hood-creases" fill="#0d0c0f">
+<path d="M170 46L187 64L198 85L181 68Z"/>
+<path d="M160 126L180 130L201 124L181 134Z"/>
+</g>
+<g id="narrowed-eyes">
+<path d="M147 79L172 84L201 96L222 80L227 102L210 111L183 116L154 107Z" fill="#f5ead3"/>
+<path d="M147 79L172 84L201 96L222 80L223 88L202 103L171 93L150 88Z" fill="#0d0c0f"/>
+<path d="M156 88L200 101L194 111L177 111L163 102Z" fill="#0d0c0f"/>
+<path d="M166 97L194 104L189 108L177 108Z" fill="#f5ead3"/>
+<path d="M179 99L187 101L186 109L179 109Z" fill="#0d0c0f"/>
+<path d="M205 101L223 88L225 97L219 105L209 107Z" fill="#0d0c0f"/>
+<path d="M209 103L222 95L218 102L211 105Z" fill="#f5ead3"/>
+<path d="M214 99L218 96L217 103L213 105Z" fill="#0d0c0f"/>
+<path d="M151 98L161 105L176 113L155 107Z" fill="#3b3a40"/>
+</g>
+</g>
+
+<g id="scarf-wrap">
+<use href="#wrap" fill="#db192d" stroke="#0d0c0f" stroke-width="5"/>
+<g id="wrap-shadows" fill="#0d0c0f">
+<path d="M113 163L134 173L170 181L208 173L236 152L234 168L209 187L171 194L133 184Z"/>
+<path d="M121 146L143 153L171 161L201 157L229 143L203 164L170 169L140 161Z"/>
+</g>
+<g id="wrap-folds" fill="#db192d">
+<path d="M130 176L151 181L172 186L204 180L172 191L146 185Z"/>
+<path d="M211 176L230 162L229 167L212 180Z"/>
+</g>
+<path d="M125 142L139 135L166 149L190 151L166 153L140 142Z" fill="#f5ead3"/>
+<path d="M207 149L223 138L229 142L216 149Z" fill="#f5ead3"/>
+</g>
+
+<g id="near-sleeve">
+<use href="#nearArm" fill="#0d0c0f" stroke="#0d0c0f" stroke-width="3"/>
+<g id="sleeve-facets" fill="#3b3a40">
+<path d="M109 181L132 186L139 207L124 222L107 207L91 210Z"/>
+<path d="M85 196L94 194L82 219L80 247L70 243L73 215Z"/>
+<path d="M95 223L109 218L122 237L132 259L112 252L98 263L89 248Z"/>
+<path d="M105 269L122 264L143 268L127 281L104 281Z"/>
+</g>
+<g id="sleeve-glints" fill="#f5ead3">
+<path d="M104 181L89 188L72 212L65 242L69 212L87 185Z"/>
+<path d="M66 249L77 270L98 284L80 277Z"/>
+<path d="M139 187L145 210L139 236L150 256L157 271L146 258L135 237L141 210Z"/>
+<path d="M112 184L129 188L134 201L124 192Z"/>
+</g>
+<g id="sleeve-brush-creases" fill="#0d0c0f">
+<path d="M107 184L113 199L128 216L111 205Z"/>
+<path d="M98 226L107 239L124 253L105 246Z"/>
+<path d="M112 224L120 240L133 259L117 243Z"/>
+</g>
+</g>
+
+<g id="bandaged-forearm">
+<use href="#forearm" fill="#f5ead3" stroke="#0d0c0f" stroke-width="5"/>
+<path d="M153 262L219 220L225 227L158 271Z" fill="#3b3a40"/>
+<g id="bandage-bands" fill="#0d0c0f">
+<path d="M152 232L157 230L174 259L168 263Z"/>
+<path d="M169 223L174 221L190 249L185 252Z"/>
+<path d="M186 214L191 212L207 238L201 241Z"/>
+<path d="M156 231L170 246L181 255L176 257Z"/>
+<path d="M190 213L203 226L213 234L209 236Z"/>
+</g>
+</g>
+
+<g id="katana">
+<use href="#blade" fill="#f5ead3" stroke="#0d0c0f" stroke-width="5"/>
+<path d="M245 179C271 130 295 76 306 24C305 48 299 69 291 89C280 120 266 150 250 182Z" fill="#3b3a40"/>
+<path d="M249 176C270 139 287 101 298 62C289 102 272 142 253 179Z" fill="#0d0c0f"/>
+<path d="M256 159C270 133 281 108 290 82C282 109 272 135 259 160Z" fill="#f5ead3"/>
+<path d="M300 47L310 53L309 56L299 51Z" fill="#0d0c0f"/>
+<use href="#hilt" fill="#0d0c0f" stroke="#0d0c0f" stroke-width="3"/>
+<path d="M214 260L228 266L226 271L210 265Z" fill="#db192d" stroke="#0d0c0f" stroke-width="2.5"/>
+<use href="#guard" fill="#db192d" stroke="#0d0c0f" stroke-width="4.5"/>
+<path d="M235 178L260 188L259 190L234 181Z" fill="#f5ead3"/>
+</g>
+
+<g id="gripping-hands">
+<use href="#handLow" fill="#0d0c0f" stroke="#f5ead3" stroke-width="2"/>
+<g fill="#3b3a40">
+<path d="M225 228L242 232L244 236L224 233Z"/>
+<path d="M223 237L245 240L244 244L222 242Z"/>
+<path d="M221 246L242 248L238 253L221 251Z"/>
+</g>
+<path d="M229 228L242 231L244 236L238 232Z" fill="#f5ead3"/>
+<use href="#handTop" fill="#0d0c0f" stroke="#f5ead3" stroke-width="2"/>
+<g fill="#3b3a40">
+<path d="M232 192L248 195L254 201L232 197Z"/>
+<path d="M231 201L256 205L255 210L230 206Z"/>
+<path d="M229 211L252 214L241 221L229 217Z"/>
+<path d="M219 201L226 196L225 215L222 216Z"/>
+</g>
+<path d="M238 192L249 194L257 203L247 198Z" fill="#f5ead3"/>
+<path d="M245 206L255 207L254 210L246 209Z" fill="#f5ead3"/>
+</g>
+
+<g id="ink-flecks-front" fill="#0d0c0f">
+<path d="M270 148L275 145L277 150L273 153Z"/>
+<path d="M286 133L290 131L292 135L288 137Z"/>
+<path d="M281 164L289 160L293 166L287 172L281 170Z"/>
+<path d="M60 224L65 221L67 225L63 228Z"/>
+</g>
+</svg>

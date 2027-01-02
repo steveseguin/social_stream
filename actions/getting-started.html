@@ -36,6 +36,7 @@
             <a href="#first">How flows work</a>
             <a href="#build">Build your first flow</a>
             <a href="#test">Test it</a>
+            <a href="#paste">Paste and share</a>
             <a href="#recipes">Download examples</a>
             <a href="node-reference.html">Node reference</a>
             <a href="event-flow-guide.html">Event Flow guide</a>
@@ -73,7 +74,7 @@
             <li><strong>Desktop app</strong> &middot; Choose <strong>Event Flow Editor</strong> in the top menu.</li>
             <li><strong>Chrome extension</strong> &middot; Open the popup and choose <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</li>
         </ul>
-        <p>Click <strong>Create New Flow</strong> on the left. Above the dotted area, replace <strong>New Flow</strong> with <strong>Tag questions</strong>. Switch <strong>Active</strong> off so incoming messages won't use this flow while you work on it.</p>
+        <p>Click <strong>New Flow</strong> on the left. Above the dotted area, replace <strong>New Flow</strong> with <strong>Tag questions</strong>. Switch <strong>Active</strong> off so incoming messages won't use this flow while you work on it.</p>
         <figure>
             <a href="img/start-editor.png"><img src="img/start-editor.png" width="1200" height="548" alt="Event Flow Editor with Create New Flow on the left, Tag questions and Active off above the empty canvas, and Node Properties on the right. Open the full-size screenshot."></a>
             <figcaption>Choose nodes on the left, arrange them on the dotted canvas in the middle and edit the selected node on the right.</figcaption>
@@ -114,11 +115,22 @@
         <p><a href="examples/tag-questions.json" download>Download the finished Tag questions flow</a> to compare it with yours. Follow the <a href="#recipes">import steps below</a>.</p>
     </section>
 
+    <section id="paste">
+        <h2>Paste and share flows</h2>
+        <p>Click <strong>Paste</strong> and paste the JSON for a flow or a few nodes. Check the preview, then choose <strong>Open draft</strong>. The draft starts with <strong>Active</strong> off. Review the actions before testing. Click <strong>Save Flow</strong> to keep it.</p>
+        <p>To add nodes to an existing flow, open it first and choose <strong>Insert nodes</strong> in the preview. Shift-click to select several nodes on the canvas. Copy and paste them with Ctrl+C and Ctrl+V (Command on Mac). This copies their settings and the connections between them.</p>
+        <ul>
+            <li><strong>Sharing a flow?</strong> Open the three-dot menu and choose <strong>Copy for sharing</strong>. Check the text for private information before you copy it. Regular node copies and file exports keep private settings.</li>
+            <li><strong>Writing a flow?</strong> Choose <strong>Paste</strong>, then <strong>Copy format guide</strong> for an example and the supported node types. You can give this to an AI assistant. Use <strong>Copy details</strong> to share any errors.</li>
+            <li><strong>Nodes overlap?</strong> Choose <strong>Arrange nodes</strong> in the three-dot menu. Use <strong>Undo</strong> to restore the previous layout.</li>
+        </ul>
+    </section>
+
     <section id="recipes">
         <h2>Try a ready-made flow</h2>
         <ol>
             <li>Choose an example below and download its <code>.json</code> file.</li>
-            <li>In the editor, click <strong>Import</strong> on the left, select the file, then open the new entry under <strong>Flows</strong>.</li>
+            <li>In the editor, click <strong>Import</strong> and select the file. If you have unsaved edits, the new flow waits under <strong>Flows</strong>.</li>
             <li>Start at a trigger and follow the lines. Click any block to see its settings. To learn what it does, click <strong>Node help</strong> beside <strong>Type</strong>.</li>
         </ol>
         <p class="hint">The examples on this page start with <strong>Active</strong> off. <strong>Test Flow</strong> can still run real actions. Review the actions before testing, especially those that post to chat, moderate viewers or control OBS.</p>
@@ -293,6 +305,7 @@
 
     <h2>Where to go next</h2>
     <p>Choose <strong>Start with a template</strong> in the editor for more examples. Check <strong>Active</strong> after loading a template and save any changes. Use <strong>Export All</strong> to back up your flows.</p>
+    <p>If a saved flow cannot load, expand the warning under <strong>Flows</strong> to export a copy before deleting it.</p>
     <nav aria-label="More help">
         <a href="#example">Back to the first flow</a>
         <a href="node-reference.html">Look up a node</a>

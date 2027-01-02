@@ -15509,6 +15509,7 @@ function giveawayGameHooks() {
 function isGiveawayAction(action) {
     return ["startgiveaway", "closegiveaway", "drawgiveaway", "resetgiveaway", "getgiveawaystate", "cancelgiveaway", "listgiveaways", "getgiveawayhistory", "entergiveaway", "buygiveawaytickets", "grantgiveawaytickets", "guessgiveaway", "getgiveawayentries", "removegiveawayentry"].indexOf(action) !== -1 || typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isAction(action);
 }
+const giveawayAnnouncement = Symbol("giveawayAnnouncement");
 function announceGiveawayResult(action, result) {
     if (!result || !result.ok || result.duplicate || !result.giveaway) return;
     var round = result.giveaway, text = '', prefix = 'Giveaway ' + round.giveawayId + ': ';
@@ -15540,7 +15541,7 @@ function announceGiveawayResult(action, result) {
         if (guessNumber) text = 'Congratulations ' + round.winners[0].name + '! The winning number was ' + round.number.guesses[0].guess + '!';
         else text = round.outcome ? round.outcome + ' wins!' : 'Winner: ' + round.winners.slice(0, round.draw - result.previousDraw).map(function(winner) { return winner.name; }).join(', ') + '!';
     }
-    if (text) sendMessageToTabs({response:prefix + text,bot:true},false,null,false,false,false).catch(function(error) { console.warn('Giveaway committed; announcement failed', error); });
+    if (text) sendMessageToTabs({ response: prefix + text, bot: true, [giveawayAnnouncement]: true }).catch(function(error) { console.warn('Giveaway committed; announcement failed', error); });
 }
 async function handleGiveawayAction(action, value, actor) {
     // With host controls off nothing is done. A viewer's paid command or duel reply still goes through the usual path below, where
@@ -20236,6 +20237,32 @@ async function sendTimedAutoReply(tab, data, options, ruleId, timeout) {
 	}
 }
 
+// YouTube and Studio can open the same chat at different URLs. Keep separate
+// browser sessions and roles, and leave signed-in API senders on their own route.
+async function selectGiveawayYouTubeSenders(tabs) {
+	const chats = new Map();
+	for (const tab of tabs) {
+		if (!tab || tab.youtubeOwnerSender || !/^https:\/\/(?:(?:www|studio|m)\.)?youtube\.com\/live_chat\?/i.test(tab.url)) continue;
+		const videoId = getYouTubeReplyVideoId(tab.url);
+		if (!videoId) continue;
+		const session = !tab.customSession || tab.customSession === "AUTO" ? "default-youtube" : tab.customSession;
+		const key = JSON.stringify([videoId, session, getTabAccountRole(tab)]);
+		if (!chats.has(key)) chats.set(key, { videoId, windows: [] });
+		chats.get(key).windows.push(tab);
+	}
+
+	const senders = new Map();
+	await Promise.all(Array.from(chats.values(), async ({ videoId, windows }) => {
+		if (windows.every(tab => tab.url === windows[0].url)) return; // Already handled by claimPublishedUrl.
+		// Probing must not focus the input or clear a draft. An older source may not answer.
+		const inputs = await Promise.all(windows.map(tab => getWebsocketReplyTarget(tab.id, "hasYouTubeGiveawayInput")));
+		const preferred = inputs.indexOf("ready");
+		const chosen = preferred >= 0 ? preferred : inputs.findIndex(status => status !== "unavailable");
+		windows.forEach((tab, index) => senders.set(tab, index === chosen ? videoId : false));
+	}));
+	return senders;
+}
+
 async function sendMessageToTabs(data, reverse = false, metadata = null, relayMode = false, antispam = false, overrideTimeout = 0, autoReplyId = null, picked = null) {
 	if (!chrome.debugger || !isExtensionOn || settings.disablehost) {
 		return false;
@@ -20334,6 +20361,11 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 
 		const roleRoutingReverse = reverse || !!chatbotDestinationRoles.length;
 		tabs = filterRelayCandidateTabs(tabs, routingData, roleRoutingReverse);
+		let giveawaySenders;
+		if (isSSAPP && data[giveawayAnnouncement]) {
+			giveawaySenders = await selectGiveawayYouTubeSenders(tabs);
+			tabs = tabs.filter(tab => giveawaySenders.get(tab) !== false);
+		}
 
 		var published = {};
 
@@ -20377,7 +20409,9 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 				}
 				return;
 			}
-			await dispatchRelayMessageToTab(tab, routingData, options);
+			// Keep the queued post on the selected video even if the window navigates.
+			const videoId = giveawaySenders?.get(tab);
+			await dispatchRelayMessageToTab(tab, videoId ? { ...routingData, youtubeReplyVideoId: videoId } : routingData, options);
 		};
 
 		const hasSpecificTids = hasExplicitRelayTabTargets(routingData, roleRoutingReverse);

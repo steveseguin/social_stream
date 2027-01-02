@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none">
+<defs>
+<linearGradient id="gMilk" x1="160" y1="135" x2="160" y2="288" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFC4DF"/><stop offset=".45" stop-color="#FF97C4"/><stop offset="1" stop-color="#EE3F88"/></linearGradient>
+<linearGradient id="gSplash" x1="160" y1="150" x2="160" y2="308" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFD3E7"/><stop offset=".55" stop-color="#FFA9CF"/><stop offset="1" stop-color="#FF7DB3"/></linearGradient>
+<linearGradient id="gDome" x1="110" y1="56" x2="215" y2="104" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F1E5FF"/><stop offset="1" stop-color="#D3B5FA"/></linearGradient>
+<linearGradient id="gRim" x1="160" y1="100" x2="160" y2="122" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9BEFB"/></linearGradient>
+<linearGradient id="gStraw" x1="164" y1="0" x2="188" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A566F2"/><stop offset="1" stop-color="#7434CF"/></linearGradient>
+<linearGradient id="gBerry" x1="-16" y1="-24" x2="14" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF4B78"/><stop offset=".6" stop-color="#EC1650"/><stop offset="1" stop-color="#C90846"/></linearGradient>
+<linearGradient id="gHeart" x1="-14" y1="-25" x2="10" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5A8C"/><stop offset=".55" stop-color="#EE1A57"/><stop offset="1" stop-color="#C4074A"/></linearGradient>
+<linearGradient id="gMint" x1="20" y1="-18" x2="26" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8FF2CB"/><stop offset="1" stop-color="#35CF9B"/></linearGradient>
+<radialGradient id="gPearl" cx="-3" cy="-4" r="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5B2C66"/><stop offset=".5" stop-color="#2E1138"/><stop offset="1" stop-color="#1A0722"/></radialGradient>
+
+<path id="sSplash" d="M60 307C34 308 13 300 13 284C13 271 22 265 33 262C21 246 12 222 14 196C15 180 20 168 27 158C32 152 40 155 39 163C37 180 42 192 50 200C51 190 54 180 61 174C67 169 74 174 72 182C69 200 76 214 90 224L226 224C244 214 254 200 254 180C254 172 264 169 268 177C272 184 272 194 270 202C282 192 290 176 289 159C289 150 300 147 303 156C311 182 306 226 287 253C300 257 308 268 307 281C306 299 288 307 266 307C240 307 220 308 200 308C150 308 100 307 60 307Z"/>
+<path id="sBody" d="M84 116L236 116L218 276C216.500 288 209 294 198 294L122 294C111 294 103.500 288 102 276Z"/>
+<path id="sDome" d="M92 104C93 71 122 54 160 54C198 54 227 71 228 104Z"/>
+<rect id="sRim" x="76" y="100" width="168" height="22" rx="11"/>
+<path id="sStraw" d="M164 14C164 8.700 188 8.700 188 14L188 165L164 165Z"/>
+<path id="sLiquid" d="M94 156C116 150 130 158 150 150C176 140 200 146 228 133L211 275C210 283 205 287 197 287L123 287C115 287 110 283 109 275Z"/>
+<path id="sBerry" d="M0 30C-10 30-28 10-28-8C-28-22-16-27 0-22C16-27 28-22 28-8C28 10 10 30 0 30Z"/>
+<path id="sCalyx" d="M0-8C-4-11-6-14-7-17C-11-13-17-12-23-14C-19-17-17-20-15-23C-18-25-20-27-21-31C-13-32-7-30-3-26C-3-31-2-35 1-39L6-37C4-33 4-30 4-26C8-30 14-32 21-31C20-27 18-25 15-23C17-20 19-17 23-14C17-12 11-13 7-17C6-14 4-11 0-8Z"/>
+<path id="sLeaf" d="M0 0C2-8 7-13 13-14C15-17 20-19 25-17C29-18 34-16 36-12C42-10 46-5 49 1C44 5 41 8 36 9C33 13 28 15 23 13C18 15 13 13 10 9C5 8 2 5 0 0Z"/>
+<path id="sHeart" d="M0 24C-8 17-27 6-27-9C-27-19-20-25-12-25C-6-25-2-22 0-17C2-22 6-25 12-25C20-25 27-19 27-9C27 6 8 17 0 24Z"/>
+<path id="sDrop" d="M0-12C5-5 9 0 9 5C9 10 5 13 0 13C-5 13-9 10-9 5C-9 0-5-5 0-12Z"/>
+<path id="sSpark" d="M0-9C1.200-2.600 2.600-1.200 9 0C2.600 1.200 1.200 2.600 0 9C-1.200 2.600-2.600 1.200-9 0C-2.600-1.200-1.200-2.600 0-9Z"/>
+
+<clipPath id="cLiquid"><use href="#sLiquid"/></clipPath>
+<clipPath id="cStraw"><use href="#sStraw"/></clipPath>
+<clipPath id="cStrawTop"><path d="M140 0L230 0L230 59L140 59Z"/></clipPath>
+<clipPath id="cDome"><use href="#sDome"/></clipPath>
+
+<g id="berry" stroke-linejoin="round" stroke-linecap="round">
+<use href="#sBerry" fill="url(#gBerry)"/>
+<path d="M28-8C28 10 10 30 0 30C-5 30-11 25-16 19C4 22 18 8 19-23C25-21 28-16 28-8Z" fill="#8F0546" opacity=".5"/>
+<path d="M-22-5C-22-9-20-11-17-11C-18-6-18-1-16 4C-19 4-22 0-22-5Z" fill="#FFFFFF" opacity=".9"/>
+<g fill="#FFE09A"><ellipse cx="-10" cy="0" rx="1.700" ry="2.700" transform="rotate(12 -10 0)"/><ellipse cx="3" cy="0" rx="1.700" ry="2.700"/><ellipse cx="16" cy="-3" rx="1.700" ry="2.700" transform="rotate(-12 16 -3)"/><ellipse cx="-4" cy="11" rx="1.700" ry="2.700"/><ellipse cx="10" cy="10" rx="1.700" ry="2.700" transform="rotate(-14 10 10)"/><ellipse cx="1" cy="21" rx="1.600" ry="2.400"/></g>
+<use href="#sBerry" stroke="#4A1248" stroke-width="3.600"/>
+<use href="#sCalyx" fill="#4FDDAA" stroke="#4A1248" stroke-width="3.200"/>
+<path d="M-14-28C-9-28-5-25-2-21M15-28C10-28 6-25 3-21" stroke="#C6FFE6" stroke-width="2"/>
+</g>
+
+<g id="leaf" stroke-linejoin="round" stroke-linecap="round">
+<use href="#sLeaf" fill="url(#gMint)"/>
+<path d="M0 0C16-3 34-2 49 1C44 5 41 8 36 9C33 13 28 15 23 13C18 15 13 13 10 9C5 8 2 5 0 0Z" fill="#12A67E" opacity=".65"/>
+<path d="M5-.500C18-3 30-2 41 0M16-2L22-9M27-2L32-7M17-1L23 6M28-1L32 4" stroke="#0B7A66" stroke-width="1.800"/>
+<path d="M8-8C10-10 12-11 15-11" stroke="#FFFFFF" stroke-width="2.200"/>
+<use href="#sLeaf" stroke="#4A1248" stroke-width="3.400"/>
+</g>
+
+<g id="pearl">
+<circle r="10.500" fill="url(#gPearl)"/>
+<path d="M7.500 2C6.500 6 3 8.300-1 8.200C3 6.800 5.500 5 7.500 2Z" fill="#B26BC9"/>
+<ellipse cx="-3.500" cy="-4.500" rx="3.300" ry="2.200" transform="rotate(-35 -3.500 -4.500)" fill="#FFFFFF"/>
+</g>
+
+<g id="ice" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-12-14L12-14Q15-14 15-11L15 11Q15 14 12 14L-12 14Q-15 14-15 11L-15-11Q-15-14-12-14Z" fill="#F7EEFF" fill-opacity=".86"/>
+<path d="M15-11L15 11Q15 14 12 14L-12 14Q-15 14-15 11L-9 7L8 7L8-9L14-13Z" fill="#C59AF2" opacity=".55"/>
+<path d="M-9 4L-9-8L2-8" stroke="#FFFFFF" stroke-width="3"/>
+<path d="M-12-14L12-14Q15-14 15-11L15 11Q15 14 12 14L-12 14Q-15 14-15 11L-15-11Q-15-14-12-14Z" stroke="#8C3F94" stroke-width="2.200"/>
+</g>
+
+<g id="drop" stroke-linejoin="round" stroke-linecap="round">
+<use href="#sDrop" fill="#FFA3CB"/>
+<path d="M4-5C7-1 9 2 9 5C9 10 5 13 0 13C-2 13-4 12.500-5.500 11.500C2 11 5 5 4-5Z" fill="#EC4A8E" opacity=".65"/>
+<path d="M-4.500 5C-4.500 3-3.500 1-2 -1" stroke="#FFFFFF" stroke-width="2.600"/>
+<use href="#sDrop" stroke="#4A1248" stroke-width="3.200"/>
+</g>
+
+<g id="straw">
+<use href="#sStraw" fill="url(#gStraw)"/>
+<g clip-path="url(#cStraw)">
+<path d="M164 38L188 28L188 39L164 49ZM164 60L188 50L188 61L164 71ZM164 82L188 72L188 83L164 93ZM164 104L188 94L188 105L164 115ZM164 126L188 116L188 127L164 137ZM164 148L188 138L188 149L164 159Z" fill="#E6D1FF"/>
+<path d="M181.500 10L188 10L188 165L181.500 165Z" fill="#4B1696" opacity=".38"/>
+<path d="M167.500 20L171 20L171 165L167.500 165Z" fill="#FFFFFF" opacity=".75"/>
+</g>
+<use href="#sStraw" stroke="#4A1248" stroke-width="3.600" stroke-linejoin="round"/>
+<ellipse cx="176" cy="14" rx="12" ry="4" fill="#5A2299" stroke="#4A1248" stroke-width="3"/>
+</g>
+
+<g id="cutShape" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<use href="#sSplash"/>
+<g transform="rotate(9 160 190)"><use href="#sBody"/><use href="#sDome"/><use href="#sRim"/><use href="#sStraw" transform="rotate(6 176 110)"/></g>
+<use href="#sHeart" transform="translate(104 37) rotate(-12)"/>
+<g transform="translate(46 108) rotate(-24) scale(.98)"><use href="#sBerry"/><use href="#sCalyx"/></g>
+<g transform="translate(283 83) rotate(20) scale(.85)"><use href="#sBerry"/><use href="#sCalyx"/></g>
+<g transform="translate(240 262) rotate(12) scale(1.200)"><use href="#sBerry"/><use href="#sCalyx"/></g>
+<use href="#sLeaf" transform="translate(256 286) rotate(-32)"/>
+<use href="#sLeaf" transform="translate(258 291) rotate(4) scale(.95)"/>
+<use href="#sDrop" transform="translate(45 39) rotate(-22)"/>
+<use href="#sDrop" transform="translate(255 37) rotate(24) scale(.85)"/>
+</g>
+</defs>
+
+<g id="sticker-cut-edge">
+<use href="#cutShape" transform="translate(0 2.500)" fill="#B78BDD" stroke="#B78BDD" opacity=".5"/>
+<use href="#cutShape" fill="#FFFFFF" stroke="#FFFFFF"/>
+</g>
+
+<g id="milk-splash" stroke-linecap="round" stroke-linejoin="round">
+<use href="#sSplash" fill="url(#gSplash)"/>
+<path d="M303 156C311 182 306 226 287 253C300 257 308 268 307 281C306 299 288 307 266 307L60 307C34 308 15 300 13 287C32 300 62 299 92 298L230 298C262 298 282 286 276 262C272 250 300 226 303 156Z" fill="#E8408A" opacity=".5"/>
+<path d="M50 200C56 218 68 232 90 240L90 224C76 214 69 200 72 182C64 192 62 206 66 216C59 212 54 207 50 200Z" fill="#E8408A" opacity=".4"/>
+<path d="M22 196C22 184 25 174 30 166M23 208C24 217 27 226 31 234M294 164C295 174 293 184 289 192M261 181C262 190 260 198 257 204M22 281C24 275 29 271 35 270" stroke="#FFFFFF" stroke-width="4"/>
+<use href="#sSplash" stroke="#4A1248" stroke-width="3.800"/>
+</g>
+
+<g id="boba-cup" transform="rotate(9 160 190)" stroke-linecap="round" stroke-linejoin="round">
+<g id="cup-back">
+<use href="#sBody" fill="#F3E8FF"/>
+<use href="#sDome" fill="url(#gDome)"/>
+</g>
+<use href="#straw" transform="rotate(6 176 110)"/>
+
+<g id="strawberry-milk">
+<use href="#sLiquid" fill="url(#gMilk)"/>
+<g clip-path="url(#cLiquid)">
+<path d="M90 236C112 226 128 246 150 238C174 229 194 246 224 230L224 292L96 292Z" fill="#C9146A" opacity=".42"/>
+<path d="M90 157C116 150 130 158 150 150C176 140 200 146 230 132L230 140C202 153 178 147 152 157C130 165 116 157 90 164Z" fill="#FFEAF4"/>
+</g>
+<path d="M94 156C116 150 130 158 150 150C176 140 200 146 228 133" stroke="#A33A86" stroke-width="2.400"/>
+</g>
+
+<g id="ice-cubes">
+<use href="#ice" transform="translate(119 156) rotate(-14)"/>
+<use href="#ice" transform="translate(154 157) rotate(13) scale(.92)"/>
+<use href="#ice" transform="translate(205 148) rotate(-20)"/>
+</g>
+
+<g id="tapioca-pearls" clip-path="url(#cLiquid)">
+<use href="#pearl" transform="translate(121 241)"/>
+<use href="#pearl" transform="translate(201 240)"/>
+<use href="#pearl" transform="translate(133 258)"/>
+<use href="#pearl" transform="translate(155 255)"/>
+<use href="#pearl" transform="translate(177 257)"/>
+<use href="#pearl" transform="translate(198 260)"/>
+<use href="#pearl" transform="translate(121 275)"/>
+<use href="#pearl" transform="translate(144 276)"/>
+<use href="#pearl" transform="translate(166 275)"/>
+<use href="#pearl" transform="translate(188 277)"/>
+</g>
+
+<g id="cup-glass">
+<path d="M228 124L211 275C210 283 205 287 197 287L184 287C194 284 198 278 199 270L215 124Z" fill="#7A2BB8" opacity=".22"/>
+<path d="M97 170C98 166 102 166 102.500 170L110 249C110 254 106 255 105 250Z" fill="#FFFFFF" opacity=".92"/>
+<path d="M107 262L107.800 269" stroke="#FFFFFF" stroke-width="4"/>
+<path d="M221 172L215 226" stroke="#FFFFFF" stroke-width="3" opacity=".75"/>
+<use href="#sBody" stroke="#4A1248" stroke-width="4.400"/>
+</g>
+
+<g id="happy-face">
+<ellipse cx="118" cy="220" rx="10.500" ry="6.800" fill="#F02F78"/>
+<ellipse cx="202" cy="220" rx="10.500" ry="6.800" fill="#F02F78"/>
+<path d="M113 218L116 216.500M197 218L200 216.500" stroke="#FFD5E7" stroke-width="2.400"/>
+<ellipse cx="132" cy="202" rx="7.200" ry="8.400" fill="#3A0D3D"/>
+<ellipse cx="188" cy="202" rx="7.200" ry="8.400" fill="#3A0D3D"/>
+<g fill="#FFFFFF"><circle cx="129.800" cy="198.800" r="2.800"/><circle cx="185.800" cy="198.800" r="2.800"/><circle cx="134.700" cy="205.600" r="1.300"/><circle cx="190.700" cy="205.600" r="1.300"/></g>
+<path d="M148 208Q160 212 172 208C172 220 167 226 160 226C153 226 148 220 148 208Z" fill="#4A1248" stroke="#3A0D3D" stroke-width="3"/>
+<path d="M152.500 220C155 216 165 216 167.500 220C165.500 223.500 163 225 160 225C157 225 154.500 223.500 152.500 220Z" fill="#FF5C8F"/>
+</g>
+
+<g id="dome-lid">
+<g clip-path="url(#cDome)">
+<path d="M88 50L232 50L232 106L88 106Z" fill="#FFFFFF" opacity=".3"/>
+<path d="M207 62C222 72 228 86 228 104L210 104C213 88 212 74 207 62Z" fill="#9A5CE0" opacity=".34"/>
+<path d="M103 94C105 78 117 68 134 64C138 63 140 68 136 70C122 75 114 83 112 94C111 98 102 98 103 94Z" fill="#FFFFFF"/>
+<path d="M146 62L151 61.500" stroke="#FFFFFF" stroke-width="5"/>
+</g>
+<use href="#sDome" stroke="#4A1248" stroke-width="4"/>
+<ellipse cx="181.500" cy="58" rx="19" ry="5.500" transform="rotate(8 181.500 58)" fill="#B98AEF" stroke="#4A1248" stroke-width="3.200"/>
+<g clip-path="url(#cStrawTop)"><use href="#straw" transform="rotate(6 176 110)"/></g>
+<path d="M163.500 57C168 62 190 66 199.500 61.500" stroke="#4A1248" stroke-width="3.400"/>
+<use href="#sRim" fill="url(#gRim)"/>
+<path d="M80 114C92 117 228 117 240 114C238 119 235 122 231 122L89 122C85 122 82 119 80 114Z" fill="#A56BE6" opacity=".55"/>
+<path d="M90 107L150 107M159 107L167 107" stroke="#FFFFFF" stroke-width="4"/>
+<use href="#sRim" stroke="#4A1248" stroke-width="4.200"/>
+</g>
+</g>
+
+<g id="front-milk-wave" stroke-linecap="round" stroke-linejoin="round">
+<path d="M62 300C62 290 70 285 78 288C85 278 100 282 104 291C114 286 126 289 130 297C142 291 156 294 162 300C176 296 200 296 218 302L214 305L66 305Z" fill="#FFB4D5"/>
+<path d="M62 300C62 290 70 285 78 288C85 278 100 282 104 291C114 286 126 289 130 297C142 291 156 294 162 300C176 296 200 296 218 302" stroke="#4A1248" stroke-width="3.400"/>
+<path d="M85 290C88 286 93 286 96 289M113 294C116 292 119 293 121 295" stroke="#FFFFFF" stroke-width="3"/>
+</g>
+
+<g id="mint-and-pearl-left">
+<use href="#leaf" transform="translate(74 287) scale(-.92 .92) rotate(20)"/>
+<use href="#pearl" transform="translate(35 289) scale(.9)"/>
+</g>
+
+<g id="base-strawberry-and-mint">
+<use href="#leaf" transform="translate(256 286) rotate(-32)"/>
+<use href="#leaf" transform="translate(258 291) rotate(4) scale(.95)"/>
+<use href="#berry" transform="translate(240 262) rotate(12) scale(1.200)"/>
+</g>
+
+<g id="flying-strawberries">
+<use href="#berry" transform="translate(46 108) rotate(-24) scale(.98)"/>
+<use href="#berry" transform="translate(283 83) rotate(20) scale(.85)"/>
+</g>
+
+<g id="floating-heart" transform="translate(104 37) rotate(-12)" stroke-linecap="round" stroke-linejoin="round">
+<use href="#sHeart" fill="url(#gHeart)"/>
+<path d="M20-22C25-19 27-15 27-9C27 6 8 17 0 24C-4 20-10 16-16 11C4 14 21 0 20-22Z" fill="#8F0546" opacity=".45"/>
+<path d="M-20-8C-20-14-17-18-11-18" stroke="#FFFFFF" stroke-width="4.600"/>
+<circle cx="-18" cy="-.500" r="2.200" fill="#FFFFFF"/>
+<use href="#sHeart" stroke="#4A1248" stroke-width="3.800"/>
+</g>
+
+<g id="milk-drops-and-sparkles">
+<use href="#drop" transform="translate(45 39) rotate(-22)"/>
+<use href="#drop" transform="translate(255 37) rotate(24) scale(.85)"/>
+<use href="#sSpark" transform="translate(19 62)" fill="#9B5CF0"/>
+<use href="#sSpark" transform="translate(292 32) scale(1.100)" fill="#35CF9B"/>
+<use href="#sSpark" transform="translate(274 138) scale(.8)" fill="#9B5CF0"/>
+</g>
+</svg>

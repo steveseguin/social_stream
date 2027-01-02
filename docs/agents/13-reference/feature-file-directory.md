@@ -131,7 +131,7 @@ Hype displays viewer/chatter counts. Tip Jar measures incoming goal events. Meta
 Poll collects votes and Waitlist queues viewers. Giveaways have private controls and audience displays. The root games page is Spam Power. Separate games live under `games/`.
 
 - **Pages** `poll.html`, `waitlist.html`, `giveaway.html`, `giveaway-control.html`, `giveaway-obs-entries.html`, `wordcloud.html`, `map.html`, `games.html`, `battle.html`.
-- **[Giveaway gallery](../../giveaway-gallery.html)** compares round types. The chat examples in `shared/giveaway/popup.js` link to sample rounds in `shared/giveaway/managed.js` and the points game demos in `games/catalog.js`.
+- **[Giveaway gallery](../../giveaway-gallery.html)** compares round types and [display styles](../../giveaway-gallery.html#styles). The popup links to sample rounds in `shared/giveaway/managed.js` and points game demos in `games/catalog.js`. Illustrated designs use `shared/giveaway/illustrated.css` and `shared/giveaway/styles/`.
 - **[Guess My Number](../../giveaway-points-guide.html#choose-your-number)** uses `shared/giveaway/popup.js` for the host's number, `background.js` for plain chat guesses and announcements, `shared/giveaway/service.js` for the winner and `shared/giveaway/managed.js` for the audience display.
 - **Illustrated chat games** [Game rules](../../chat-games.html#tabletop-games), [shared game display](../../../games/tabletop.js), [Backseat Manual host plate](../../../games/backseatmanual-host.html).
 - **Group votes** [Chat Chess](../../../games/chatchess.html) and [How Smart Is Chat?](../../../games/chatbrain.html) count each viewer's latest valid choice. [Rules and science benchmark](../../chat-games.html#group-votes).

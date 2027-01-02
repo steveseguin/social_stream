@@ -468,6 +468,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `giveaway-compare` | [Compare giveaways](../../giveaway-gallery.html) | giveaway / Round type |
 | `giveaway-preview` | Play demo | giveaway / Round type |
 | `giveaway-style-preview` | Preview display | giveaway / Presentation |
+| `giveaway-styles` | [Browse styles](../../giveaway-gallery.html#styles) | giveaway / Presentation |
+| `giveaway-style-sample` | Preview selected style | giveaway / Presentation / Illustrated |
 | `giveaway-secret` | Your secret number (1-100) | giveaway / Guess My Number, current round only |
 | `giveaway-guess-announce` | Announce in chat | giveaway / Guess My Number only |
 | `giveawayLanes` | Racers (2 to 8) | giveaway / numbersetting |

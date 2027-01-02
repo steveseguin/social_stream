@@ -415,6 +415,8 @@ body .textInputContainer.popup-field-link .textInput + label { grid-column:1; }
 .popup-chat-sample .popup-control-icon { margin:0; }
 .popup-chat-sample > span:last-child { grid-column:2 / -1; }
 #giveaway-sample-rule, #giveaway-game-display { margin:6px 0; line-height:1.4; }
+#giveaway-style-sample { width:100%; max-width:420px; padding:0; overflow:hidden; }
+#giveaway-style-sample img { display:block; width:100%; height:auto; }
 .giveaway-actions { display:flex; flex-wrap:wrap; gap:6px; }
 #giveaway-id[aria-invalid="true"] { outline:2px solid var(--danger-text); outline-offset:2px; }
 #giveaway-control-status.giveaway-error { color:var(--danger-text); font-weight:600; }

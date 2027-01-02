@@ -17,6 +17,15 @@
         var state = null, busy = false, refreshing = false, actionVersion = 0, statusError = false;
         var GAME_KINDS = ['predict', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
         var sample = document.getElementById('giveaway-game-help');
+        var theme = document.getElementById('giveaway-theme');
+        var styleSample = document.getElementById('giveaway-style-sample');
+        function updateStyleSample() {
+            if (styleSample.dataset.theme === theme.value) return;
+            styleSample.dataset.theme = theme.value;
+            styleSample.hidden = !theme.value || !theme.selectedOptions[0].closest('[data-illustrated]');
+            if (!styleSample.hidden) styleSample.firstElementChild.src = 'shared/giveaway/styles/' + theme.value + '.webp';
+        }
+        theme.addEventListener('change', updateStyleSample);
         var keyword = document.getElementById('giveaway-keyword');
         var price = document.getElementById('giveaway-cost');
         var prizes = document.getElementById('giveaway-winners');
@@ -169,6 +178,7 @@
             updateOutcomes(current);
         }
         function updateFields() {
+            updateStyleSample();
             var kind = kindField.value;
             var game = GAME_KINDS.indexOf(kind) !== -1, repeat = document.querySelector('[data-setting="giveawayRepeatWinners"]').closest('div');
             var hostNumber = kind === 'guessnumber', numberGame = hostNumber || kind === 'number';
@@ -378,7 +388,8 @@
             var preview = new URL('giveaway.html', location.href);
             preview.searchParams.set('session', 'test');
             preview.searchParams.set('managed', '');
-            preview.searchParams.set('preview', game ? 'style' : 'round');
+            var presentation = document.getElementById('giveaway-presentation').value;
+            preview.searchParams.set('preview', game && presentation !== 'gift' && presentation !== 'tickets' ? 'style' : 'round');
             if (!game) {
                 preview.searchParams.set('kind', kindField.value);
                 if (kindField.value === 'giveaway') {
@@ -387,8 +398,8 @@
                 }
                 if (idField.validity.valid) preview.searchParams.set('giveaway', giveawayId());
             }
-            preview.searchParams.set('presentation', document.getElementById('giveaway-presentation').value);
-            preview.searchParams.set('theme', document.getElementById('giveaway-theme').value);
+            preview.searchParams.set('presentation', presentation);
+            preview.searchParams.set('theme', theme.value);
             preview.searchParams.set('title', document.getElementById('giveaway-title').value || 'Giveaway');
             preview.searchParams.set('backdrop', document.getElementById('giveaway-backdrop').value);
             var font = document.getElementById('giveaway-font-family').value;
@@ -399,6 +410,7 @@
         }
         document.getElementById('giveaway-preview').addEventListener('click', function() { previewDisplay(false); });
         document.getElementById('giveaway-style-preview').addEventListener('click', function() { previewDisplay(true); });
+        styleSample.addEventListener('click', function() { previewDisplay(true); });
         document.getElementById('giveaway-manage').addEventListener('click',function() {
             if (!validateGiveawayId(true)) return;
             var url = new URL('giveaway-control.html',location.href); url.searchParams.set('giveaway',giveawayId());

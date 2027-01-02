@@ -258,7 +258,7 @@
                         cctx.translate(cx, cy);
                         cctx.rotate(j * angle + angle / 2);
 
-                        var textX = radius - 60;
+                        var textX = theme.rimPointer ? radius * 0.59 : radius - 60;
                         cctx.fillStyle = theme.labelColor;
                         cctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
                         cctx.shadowBlur = 6;
@@ -326,12 +326,20 @@
             function drawPointer(c, cx, cy, radius) {
                 var pointerLength = Math.max(26, canvas.width * 0.1);
                 var pointerWidth = pointerLength / 2;
+                var tip = cx + radius - 5;
+                var base = cx + radius - pointerLength;
+                if (theme.rimPointer) {
+                    // Illustrated wheels have a raised rim outside the disc. Keep the names clear.
+                    tip = cx + radius - Math.min(12, radius * 0.1);
+                    base = cx + radius + 15;
+                    pointerWidth = 29;
+                }
                 c.beginPath();
-                c.moveTo(cx + radius - 5, cy);
-                c.lineTo(cx + radius - pointerLength, cy - pointerWidth / 2);
-                c.lineTo(cx + radius - pointerLength, cy + pointerWidth / 2);
+                c.moveTo(tip, cy);
+                c.lineTo(base, cy - pointerWidth / 2);
+                c.lineTo(base, cy + pointerWidth / 2);
                 c.closePath();
-                var grad = c.createLinearGradient(cx + radius - pointerLength, cy, cx + radius - 5, cy);
+                var grad = c.createLinearGradient(base, cy, tip, cy);
                 grad.addColorStop(0, theme.pointer[0]);
                 grad.addColorStop(0.5, theme.pointer[1]);
                 grad.addColorStop(1, theme.pointer[2]);
