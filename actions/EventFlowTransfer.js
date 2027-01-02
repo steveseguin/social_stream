@@ -9,6 +9,8 @@ class EventFlowTransfer {
             trigger: editor.triggerTypes, action: editor.actionTypes,
             logic: editor.logicNodeTypes, state: editor.stateNodeTypes
         };
+        this.format = new EventFlowFormat(this);
+        document.getElementById('browse-flows-btn').onclick = () => new EventFlowTemplates(this).open();
         const more = document.getElementById('flow-more-btn');
         const menu = document.getElementById('flow-more-list');
         const setMenu = open => {
@@ -328,32 +330,22 @@ class EventFlowTransfer {
     }
 
     guide() {
-        const lines = [
-            'Social Stream Ninja Event Flow format',
-            'Return one line of JSON with name, nodes and connections. No coordinates are needed.',
-            'Use unique node IDs. Connect nodes explicitly with from and to. Use config.targetNodeId for state references, not a wire to USER_MEMORY.',
-            'Use the listed types and configuration fields. Ask about missing requirements. Leave credentials and private URLs blank.',
-            'Example', JSON.stringify({ name: 'Tag questions', nodes: [
-                { id: 'a', type: 'trigger', triggerType: 'messageEndsWith', config: { text: '?' } },
-                { id: 'b', type: 'action', actionType: 'addPrefix', config: { prefix: '[Q] ' } }
-            ], connections: [{ from: 'a', to: 'b' }] })
-        ];
-        for (const [type, options] of Object.entries(this.types)) {
-            lines.push('\nType "' + type + '" with ' + type + 'Type and example config');
-            for (const option of options) {
-                if (option.id === 'customJs') continue;
-                const node = this.editor.buildNode(type, option.id, 0, 0);
-                if (option.id === 'webhook') node.config.url = '';
-                lines.push(option.id + ' ' + JSON.stringify(node.config));
-            }
+        return JSON.stringify(this.format.guide());
+    }
+
+    async parse(text) {
+        let data = await this.format.parse(text);
+        if (data && Array.isArray(data.flows)) {
+            if (data.flows.length !== 1) throw new Error('Use Import to restore a file with multiple flows.');
+            data = data.flows[0];
         }
-        return lines.join('\n');
+        return this.prepare(data);
     }
 
     paste(text = '') {
         const { dialog, input, summary, footer } = this.dialog('Paste', text);
         const map = dialog.querySelector('.flow-map');
-        input.placeholder = 'Paste a flow or part of one';
+        input.placeholder = 'Paste JSON, a share code or a command such as\nmessageEndsWith("?") -> addPrefix("[Q] ")';
         this.button(dialog.querySelector('header'), 'Copy format guide', () => this.copy(this.guide(), 'Format guide copied.'));
         const hint = document.createElement('small');
         footer.prepend(hint);
@@ -373,7 +365,9 @@ class EventFlowTransfer {
             summary.appendChild(issue);
             this.button(summary, 'Copy details', () => this.copy(message, 'Details copied.'));
         };
-        input.oninput = () => {
+        let revision = 0;
+        input.oninput = async () => {
+            const current = ++revision;
             incoming = null;
             summary.textContent = map.textContent = hint.textContent = '';
             open.disabled = true;
@@ -381,12 +375,8 @@ class EventFlowTransfer {
             dialog.classList.remove('has-preview');
             if (!input.value.trim()) return;
             try {
-                let data = this.read(input.value);
-                if (data && Array.isArray(data.flows)) {
-                    if (data.flows.length !== 1) throw new Error('Use Import to restore a file with multiple flows.');
-                    data = data.flows[0];
-                }
-                const flow = this.prepare(data);
+                const flow = await this.parse(input.value);
+                if (current !== revision || !dialog.open) return;
                 const { issues, missing, effects } = this.inspect(flow);
                 const heading = document.createElement('strong');
                 heading.textContent = flow.name;
@@ -413,7 +403,7 @@ class EventFlowTransfer {
                 insert.hidden = !this.editor.currentFlow.nodes.length || !!issues.length;
                 hint.textContent = insert.hidden ? 'Opens with Active off.' : 'No changes until saved.';
             } catch (error) {
-                report(error.message);
+                if (current === revision && dialog.open) report(error.message);
             }
         };
         input.oninput();
@@ -553,22 +543,42 @@ class EventFlowTransfer {
         } else this.copy(text, 'Nodes copied.');
     }
 
-    share() {
-        const { name, nodes, connections } = this.editor.currentFlow;
-        if (!nodes.length) return this.editor.showNotification('Add a node before sharing.', 'warning');
-        // Keep backups lossless. Share a separate, reviewable copy with private destinations removed.
+    // Backups and local node copy stay lossless. Sharing and desktop inspection use a separate copy.
+    shareData({ name, nodes, connections }, mask = '') {
         let removed = false;
         const text = JSON.stringify({ name, active: false, nodes, connections }, (key, value) => {
             if (value && (/password|secret|token|api[_-]?key|^auth|headers|localAsset|deviceId|printerName|^code$|customCondition|^body$|^url$/i.test(key)
                 || (typeof value === 'string' && /(?:https?|file|wss?):\/\/|[a-z]:[\\/]|^\\\\|^\/(?:Users|home)\/|\bBearer\s/i.test(value)))) {
                 removed = true;
-                return '';
+                return !mask && key === 'headers' ? {} : mask;
             }
             return value;
         });
+        return { text, removed };
+    }
+
+    share() {
+        const flow = this.editor.currentFlow;
+        if (!flow.nodes.length) return this.editor.showNotification('Add a node before sharing.', 'warning');
+        const { text, removed } = this.shareData(flow);
         const { dialog, footer, summary } = this.dialog('Copy for sharing', text, true);
         summary.textContent = (removed ? 'Some fields were removed. ' : '') + 'Check the remaining text before sharing.';
-        this.button(footer, 'Copy', async () => {
+        if (typeof CompressionStream !== 'undefined') {
+            const code = this.button(footer, 'Copy share code', async () => {
+                code.disabled = true;
+                try {
+                    const encoded = await this.format.encode(text);
+                    if (!dialog.open) return;
+                    dialog.close();
+                    await this.copy(encoded, 'Share code copied.');
+                } catch (error) {
+                    summary.textContent = error instanceof RangeError ? error.message : 'Could not create a share code. Copy JSON instead.';
+                }
+            });
+            code.className = 'btn';
+            code.title = 'Copy this same flow as a single line to paste into Event Flow';
+        }
+        this.button(footer, 'Copy JSON', async () => {
             dialog.close();
             await this.copy(text, 'Flow copied.');
         }).className = 'btn btn-primary';

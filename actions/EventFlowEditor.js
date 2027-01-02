@@ -1,6 +1,46 @@
 // Predefined flow templates for quick setup
 // Node positions are arranged top-to-bottom to match visual flow direction
 const FLOW_TEMPLATES = {
+    'tag-questions': {
+        name: 'Tag questions', active: false,
+        description: 'Add [Q] to messages ending in a question mark.',
+        nodes: [
+            { id: 'question', type: 'trigger', triggerType: 'messageEndsWith', config: { text: '?' } },
+            { id: 'tag', type: 'action', actionType: 'addPrefix', config: { prefix: '[Q] ' } }
+        ],
+        connections: [{ from: 'question', to: 'tag' }]
+    },
+    'hello-reply': {
+        name: 'Reply to !hello', active: false,
+        description: 'Reply in chat using the viewer\'s name.',
+        nodes: [
+            { id: 'hello', type: 'trigger', triggerType: 'messageEquals', config: { text: '!hello' } },
+            { id: 'reply', type: 'action', actionType: 'sendMessage', config: { template: 'Hello {chatname}!', destination: 'reply', sanitizeMode: 'safe' } }
+        ],
+        connections: [{ from: 'hello', to: 'reply' }]
+    },
+    'flag-links': {
+        name: 'Flag links', active: false,
+        description: 'Label messages containing a link while keeping them visible.',
+        nodes: [
+            { id: 'link', type: 'trigger', triggerType: 'containsLink', config: {} },
+            { id: 'tag', type: 'action', actionType: 'addPrefix', config: { prefix: '[Link] ' } }
+        ],
+        connections: [{ from: 'link', to: 'tag' }]
+    },
+    'feature-mod': {
+        name: 'Feature a moderator announcement', active: false,
+        description: 'When a moderator starts a message with !announce, remove the command and feature the message.',
+        nodes: [
+            { id: 'command', type: 'trigger', triggerType: 'messageStartsWith', config: { text: '!announce ' } },
+            { id: 'moderator', type: 'trigger', triggerType: 'userRole', config: { role: 'mod' } },
+            { id: 'both', type: 'logic', logicType: 'AND', config: {} },
+            { id: 'strip', type: 'action', actionType: 'removeText', config: { removeType: 'removeCommand' } },
+            { id: 'feature', type: 'action', actionType: 'featureMessage', config: {} }
+        ],
+        connections: [{ from: 'command', to: 'both' }, { from: 'moderator', to: 'both' },
+            { from: 'both', to: 'strip' }, { from: 'strip', to: 'feature' }]
+    },
     'platform-ban-sound': {
         name: 'Platform ban command + sound', active: false,
         description: 'Use !getout <username> in a supported platform chat. Only that channel\'s moderators and broadcaster can trigger it. The sound plays after a confirmed ban.',
@@ -90,11 +130,11 @@ const FLOW_TEMPLATES = {
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
     'song-request': {
-        name: 'Song Request (!sr)',
+        name: 'Song Request (!sr)', active: false,
         description: 'Queue Spotify tracks from chat with !sr command',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'messageStartsWith', x: 100, y: 50, config: { text: '!sr ' } },
-            { id: 'action_1', type: 'action', actionType: 'spotifyQueue', x: 100, y: 230, config: { extractFromMessage: true, announceResult: true } }
+            { id: 'action_1', type: 'action', actionType: 'spotifyQueue', x: 100, y: 230, config: { useMessageText: true } }
         ],
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
@@ -112,7 +152,7 @@ const FLOW_TEMPLATES = {
         description: 'Read chat messages aloud with text-to-speech',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'anyMessage', x: 100, y: 50, config: {} },
-            { id: 'action_1', type: 'action', actionType: 'ttsSpeak', x: 100, y: 230, config: { text: '{username} says {message}', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_1', type: 'action', actionType: 'ttsSpeak', x: 100, y: 230, config: { text: '{username} says {message}', voice: '' } }
         ],
         connections: [{ from: 'trigger_1', to: 'action_1' }]
     },
@@ -122,7 +162,7 @@ const FLOW_TEMPLATES = {
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'hasDonation', x: 185, y: 50, config: {} },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 230, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '💰 {username} donated!', x: 50, y: 50, width: 50, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20, borderRadius: 10, animation: 'bounceIn', animationDuration: 500, duration: 5000 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '💰 {username} donated!', x: 50, y: 50, width: 50, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20, borderRadius: 10, animation: 'bounce', animationDuration: 500, duration: 5000 } }
         ],
         connections: [
             { from: 'trigger_1', to: 'action_1' },
@@ -256,14 +296,14 @@ const FLOW_TEMPLATES = {
 
     // === ADVANCED TEMPLATES ===
     'song-request-filtered': {
-        name: 'Safe Song Requests',
+        name: 'Safe Song Requests', active: false,
         description: 'Song requests with bad words filter',
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'messageStartsWith', x: 185, y: 50, config: { text: '!sr ' } },
             { id: 'logic_1', type: 'logic', logicType: 'CHECK_BAD_WORDS', x: 185, y: 230, config: {} },
             { id: 'action_1', type: 'action', actionType: 'blockMessage', x: 50, y: 410, config: {} },
             { id: 'logic_2', type: 'logic', logicType: 'NOT', x: 320, y: 410, config: {} },
-            { id: 'action_2', type: 'action', actionType: 'spotifyQueue', x: 320, y: 590, config: { extractFromMessage: true, announceResult: true } }
+            { id: 'action_2', type: 'action', actionType: 'spotifyQueue', x: 320, y: 590, config: { useMessageText: true } }
         ],
         connections: [
             { from: 'trigger_1', to: 'logic_1' },
@@ -278,8 +318,8 @@ const FLOW_TEMPLATES = {
         nodes: [
             { id: 'trigger_1', type: 'trigger', triggerType: 'eventType', x: 185, y: 50, config: { eventType: 'raid' } },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 230, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '🎉 RAID! Welcome {username} and their community!', x: 10, y: 40, width: 80, fontSize: 42, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FF6B6B', backgroundColor: 'rgba(0,0,0,0.9)', padding: 25, borderRadius: 15, animation: 'bounceIn', animationDuration: 500, duration: 10000 } },
-            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 185, y: 410, config: { text: 'Welcome raiders from {username}!', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 230, config: { text: '🎉 RAID! Welcome {username} and their community!', x: 10, y: 40, width: 80, fontSize: 42, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FF6B6B', backgroundColor: 'rgba(0,0,0,0.9)', padding: 25, borderRadius: 15, animation: 'bounce', animationDuration: 500, duration: 10000 } },
+            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 185, y: 410, config: { text: 'Welcome raiders from {username}!', voice: '' } }
         ],
         connections: [
             { from: 'trigger_1', to: 'action_1' },
@@ -310,8 +350,8 @@ const FLOW_TEMPLATES = {
             { id: 'trigger_2', type: 'trigger', triggerType: 'compareProperty', x: 320, y: 50, config: { property: 'donoValue', operator: 'gte', value: 10 } },
             { id: 'logic_1', type: 'logic', logicType: 'AND', x: 185, y: 230, config: {} },
             { id: 'action_1', type: 'action', actionType: 'playAudioClip', x: 50, y: 410, config: { audioUrl: './audio/chime.wav', volume: 0.35 } },
-            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 410, config: { text: '🎉 BIG DONATION! {username} donated {hasDonation}!', x: 20, y: 30, width: 60, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(139,0,0,0.9)', padding: 30, borderRadius: 15, animation: 'bounceIn', animationDuration: 500, duration: 10000 } },
-            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 320, y: 590, config: { text: 'Wow! {username} just donated {hasDonation}! Thank you so much!', voice: '', rate: 1, pitch: 1, volume: 1 } }
+            { id: 'action_2', type: 'action', actionType: 'showText', x: 320, y: 410, config: { text: '🎉 BIG DONATION! {username} donated {hasDonation}!', x: 20, y: 30, width: 60, fontSize: 48, fontFamily: 'Arial', fontWeight: 'bold', textAlign: 'center', color: '#FFD700', backgroundColor: 'rgba(139,0,0,0.9)', padding: 30, borderRadius: 15, animation: 'bounce', animationDuration: 500, duration: 10000 } },
+            { id: 'action_3', type: 'action', actionType: 'ttsSpeak', x: 320, y: 590, config: { text: 'Wow! {username} just donated {hasDonation}! Thank you so much!', voice: '' } }
         ],
         connections: [
             { from: 'trigger_1', to: 'logic_1' },
@@ -872,8 +912,11 @@ class EventFlowEditor {
                             <button id="import-flow-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📥 Import</button>
                             <button id="export-all-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📤 Export All</button>
                         </div>
-                        <label for="template-select">Start with a template</label>
-                        <select id="template-select" class="btn" style="width: 100%; margin-top: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer;">
+                        <div class="flow-template-heading">
+                            <label for="template-select">Templates</label>
+                            <button type="button" id="browse-flows-btn" class="flow-link">Browse &amp; build</button>
+                        </div>
+                        <select id="template-select" class="btn" style="width: 100%; margin-top: 4px; padding: 8px 12px; font-size: 14px; cursor: pointer;">
                             <option value="">📋 Load Template...</option>
                             <optgroup label="Alerts (Flow Actions overlay)">
                                 <option value="obs-go-live">Discord go-live alert</option>

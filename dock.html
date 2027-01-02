@@ -1074,6 +1074,20 @@
 			.icon.hl-source-type {
 				vertical-align: middle;
 			}
+			.reply-destinations {
+				display: inline-block;
+				align-self: center;
+				flex: none;
+				margin-inline: .25em .4em;
+				padding: 0 .32em;
+				border: 1px solid currentColor;
+				border-radius: .45em;
+				font-size: .76em;
+				line-height: 1.15;
+				vertical-align: .1em;
+				opacity: .8;
+				cursor: help;
+			}
 			.channel-source-icon.large-channel-icon {
 				max-width: 48px !important;
 				max-height: 36px !important;
@@ -3988,11 +4002,32 @@
 			}
 			var dockIcons = urlParams.has("sourceicons") && window.SSNSourceIcons ? SSNSourceIcons.read(urlParams.get("sourceicons")) : null;
 
-			function renderPlatformIcon(type, onAvatar) {
+			function chatSourceLabel(type, channel, video) {
+				const parts = [type === "socialstream" ? "Social Stream Ninja" : window.SSNSourceIcons ? SSNSourceIcons.platformLabel(type) : type];
+				for (const value of [channel, video]) {
+					if (typeof value !== "string" || !value.trim() || parts.includes(value.trim())) continue;
+					parts.push(value.trim().slice(0, 120));
+				}
+				return parts.join(" · ");
+			}
+
+			function renderReplyDestinations(data) {
+				const targets = data.meta?.replyDestinations;
+				if (!(data.reflection || (data.host && data.type === "socialstream")) || !Array.isArray(targets) || targets.length < 2) return "";
+				const labels = targets.filter(item => typeof item?.type === "string" && /^[\w-]{1,48}$/.test(item.type))
+					.map(item => chatSourceLabel(item.type, item.channel));
+				if (labels.length < 2) return "";
+				const title = "Targeted " + labels.length + " chats\n" + labels.join("\n");
+				return '<span class="reply-destinations" title="' + escapeAttributeValue(title) + '" aria-label="' + escapeAttributeValue(title) + '">' + labels.length + '</span>';
+			}
+
+			function renderPlatformIcon(type, onAvatar, message) {
 				if (dockIcons && dockIcons.only && !dockIcons.only.includes(type)) return "";
 				var original = "./sources/images/" + type + ".png";
 				var src = original;
-				var attributes = "";
+				const channel = message.sourceName || message.meta?.streamUsername || message.meta?.channelId;
+				const title = chatSourceLabel(type, channel, message.videoid);
+				var attributes = ' title="' + escapeAttributeValue(title) + '"';
 				if (dockIcons) {
 					var entry = dockIcons.sources[type] || {};
 					var style = entry.style || dockIcons.style;
@@ -13619,7 +13654,7 @@
 
 					if (showType && showsource) {
 						var sourceNameText = showSourceName ? '<span class="source-name">' + escapeHtml(showType.charAt(0).toUpperCase() + showType.slice(1)) + '</span>' : '';
-						showType = renderPlatformIcon(showType, largeavatar) + sourceNameText;
+						showType = renderPlatformIcon(showType, largeavatar, data) + sourceNameText;
 					} else {
 						showType = "";
 					}
@@ -13827,6 +13862,8 @@
 					} else {
 						chatname = '<div dir="' + textDirection + '" class="hl-name' + splitMode + '">' + chatbadges + "</div>";
 					}
+
+					if (data.meta?.replyDestinations && !specialMessage) chatname = renderReplyDestinations(data) + chatname;
 
 					var larger = "";
 					if (stylizeEmoji) {

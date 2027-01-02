@@ -6249,7 +6249,17 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 			try {
 				if (message.tid && message.chatmessage) {
 					const normalized = sanitizeMessageForTracking(message.chatmessage, false);
-					const origin = getStoredMessageOrigin(message.tid, normalized);
+					const post = getStoredMessage(message.tid, normalized);
+					const origin = post?.origin;
+					if (post?.destinations && !message.event && !message.hasDonation && getSettingFlag("showreplydestinations")) {
+						const sender = window.ssnCaptions?.whoSent(message);
+						const broadcaster = message.meta?.isOwner || (message.type === "twitch" && message.sourceName &&
+							String(message.username || message.chatname).toLowerCase() === message.sourceName.toLowerCase());
+						if (sender === "own" || (sender !== "other" && broadcaster)) {
+							message.meta = { ...message.meta, replyDestinations: post.destinations };
+							delete post.destinations;
+						}
+					}
 					if (origin) {
 						message.reflectionOrigin = origin;
 						if (origin === "host") {
@@ -9817,6 +9827,7 @@ function normalizeMessageForTracking(msg, textonly = false) {
 
 const messageStore = {};
 const displayedDockReply = Symbol("displayedDockReply");
+const replyDestinations = Symbol("replyDestinations");
 
 function isDisplayedDockReply(message) {
 	const entries = messageStore[message.tid];
@@ -12258,6 +12269,129 @@ async function desktopDockRequest(action) {
 	return null;
 }
 
+// Local tools can prepare drafts. Running a saved workflow still uses desktopWorkflow's allowlist.
+async function desktopEventFlow(action, value = {}) {
+	const editor = window.flowEditor;
+	const transfer = editor?.transfer;
+	const system = window.eventFlowSystem;
+	if (!transfer?.format || transfer.system !== system) return null;
+	const ok = payload => ({ ok: true, payload });
+	const fail = (code, message) => ({ ok: false, error: { code, message } });
+	if (action === "getEventFlowSchema") return ok(transfer.format.guide(value?.kind));
+	await system.initPromise;
+	const mask = "[private field]";
+	const describe = flow => ({
+		flowId: flow.id, name: JSON.parse(transfer.shareData({ name: flow.name }, mask).text).name,
+		active: flow.active !== false, nodes: flow.nodes.length, connections: flow.connections?.length || 0
+	});
+	if (action === "listEventFlows") return ok({ flows: system.flows.map(describe) });
+
+	// Order is normalized in memory on load. Reordering the list does not change the graph.
+	const snapshot = flow => JSON.stringify({ ...flow, order: undefined });
+	const current = system.flows.find(item => item.id === value.flowId);
+	const before = current && snapshot(current);
+	const changed = () => fail("FLOW_CHANGED", "Read the saved flow again before editing.");
+	if (action !== "createEventFlow" && !current) return fail("FLOW_NOT_FOUND", "Check the saved flow ID.");
+	if (action === "getEventFlow") {
+		const { text, removed } = transfer.shareData(current, mask);
+		return ok({ ...describe(current), revision: await desktopRevision(before), masked: removed,
+			flow: { ...JSON.parse(text), active: current.active !== false }, issues: transfer.inspect({ ...current, connections: current.connections || [] }).issues });
+	}
+	if (value.confirm !== true) return fail("CONFIRMATION_REQUIRED", "Confirm the draft change.");
+	if (transfer.writingDraft) return fail("FLOW_BUSY", "Another draft is being saved.");
+	const editing = () => editor.currentFlow?.id === current?.id &&
+		(editor.unsavedChanges || editor.pendingFlowSaves.has(editor.currentFlow));
+	const refresh = async () => {
+		await editor.loadFlowList();
+		if (current && editor.currentFlow?.id === current.id && !editing()) await editor.loadFlow(current.id);
+	};
+	transfer.writingDraft = true;
+	try {
+		if (current) {
+			if (current.active !== false) return fail("FLOW_ACTIVE", "Disable this flow in the editor or create a separate draft.");
+			if (editing()) return fail("FLOW_BUSY", "Save or discard the open edits first.");
+			if (await desktopRevision(before) !== value.revision) return changed();
+		}
+		let draft;
+		try {
+			draft = value.text ? await transfer.parse(value.text) : transfer.prepare(value.flow);
+			if (!current) {
+				// A copy of an inspected flow must not pick up the original's private settings.
+				draft = JSON.parse(JSON.stringify(draft), (key, item) => item === mask ? (key === "headers" ? {} : "") : item);
+			}
+			const types = transfer.format.catalog();
+			for (const [index, node] of draft.nodes.entries()) {
+				const kind = node[node.type + "Type"];
+				const spec = types[node.type]?.[kind];
+				if (!transfer.known(node)) throw new Error("Unknown type on node " + (index + 1) + ". Check the format guide.");
+				// Keep unmodified settings from older editors. Check new settings against the live palette.
+				const old = current?.nodes.find(n => n.id === node.id && n.type === node.type && n[n.type + "Type"] === kind);
+				if (spec) {
+					for (const [key, item] of Object.entries(node.config)) {
+						if (old && JSON.stringify(old.config?.[key]) === JSON.stringify(item)) continue;
+						if (item === mask && old) continue;
+						if (!Object.hasOwn(spec.config.properties, key)) throw new Error("Unknown setting " + key + " on node " + (index + 1) + ".");
+						transfer.format.validate(item, spec.config.properties[key], kind + "." + key);
+					}
+				}
+			}
+		} catch (error) {
+			return fail("INVALID_FLOW", error.message);
+		}
+		const graph = { name: draft.name, nodes: draft.nodes, connections: draft.connections, active: false, reviewBeforeRun: true };
+		let saved;
+		if (current) {
+			const { text, removed } = transfer.shareData(current, mask);
+			if (removed) {
+				// Restore masked values only at the original field on the same node, even after a reorder.
+				const restore = (original, visible, updated) => {
+					if (visible === mask && original !== visible) {
+						if (updated !== mask) throw new Error("PRIVATE_FIELD");
+						return original;
+					}
+					if (visible && typeof visible === "object") {
+						for (const key of Object.keys(visible)) {
+							const restored = restore(original[key], visible[key], updated?.[key]);
+							if (updated && typeof updated === "object" && Object.hasOwn(updated, key)) updated[key] = restored;
+						}
+					}
+					return updated;
+				};
+				const visible = JSON.parse(text);
+				graph.name = restore(current.name, visible.name, graph.name);
+				current.nodes.forEach((node, index) => {
+					const target = graph.nodes.find(item => item.id === node.id && item.type === node.type &&
+						item[item.type + "Type"] === node[node.type + "Type"]);
+					restore(node, visible.nodes[index], target);
+				});
+			}
+			const copy = system.cloneFlowWithFreshNodeIds(graph, new Set(current.nodes.map(n => n.id)));
+			const matches = record => record && snapshot(record) === before && !editing() &&
+				system.flows.includes(current) && snapshot(current) === before;
+			if (!matches(current)) return changed();
+			saved = await system.saveFlow({ ...current, ...copy, id: current.id }, matches);
+		} else {
+			saved = await editor.importSingleFlow(graph, true);
+		}
+		if (!saved) return fail("FLOW_SAVE_FAILED", "Could not save the draft.");
+		await refresh();
+		editor.notifyParentToReloadFlows();
+		const { issues, effects } = transfer.inspect(saved);
+		return ok({ ...describe(saved), revision: await desktopRevision(snapshot(saved)), issues, effects });
+	} catch (error) {
+		if (error.message === "FLOW_CHANGED") {
+			// Another editor may have saved to IndexedDB before this window heard about it.
+			await system.reloadFlows();
+			await refresh();
+			return changed();
+		}
+		if (error.message === "PRIVATE_FIELD") return fail("PRIVATE_FIELD", "Keep masked fields on the same nodes. Edit private settings in the editor.");
+		return fail("FLOW_SAVE_FAILED", "Check the saved drafts in Event Flow Editor.");
+	} finally {
+		transfer.writingDraft = false;
+	}
+}
+
 async function desktopShowControl({ action, value, operations }) {
 	if (!isSSAPP || !loadedFirst) return null;
 	if (action === "getSpeechStatus") {
@@ -12268,6 +12402,9 @@ async function desktopShowControl({ action, value, operations }) {
 			captions: status ? { state: status.state, received: status.received, skippedPosts: status.skippedPosts,
 				failedPosts: status.failedPosts, dockOnly: targets.dockOnly, chatCount: targets.chats.length,
 				overlayCount: targets.overlays.length } : null } };
+	}
+	if (["getEventFlowSchema", "listEventFlows", "getEventFlow", "createEventFlow", "updateEventFlow"].includes(action)) {
+		return desktopEventFlow(action, value);
 	}
 	if (action === "getWorkflowTriggers") return isExtensionOn ? desktopWorkflow(action, value) : null;
 	const enabled = isExtensionOn && !settings.disablehost;
@@ -17754,11 +17891,15 @@ async function processIncomingRequest(request, UUID = false) {
 			const reply = { type: "socialstream", host: true, chatname: filterXSS(name), chatmessage: request.response, textonly: true };
 			if (picked && Array.from(picked.values()).every(tab => isWebsocketSourceTabUrl(tab.url))) {
 				// Show one copy when the first selected source accepts the post.
-				request[displayedDockReply] = () => {
+				request[displayedDockReply] = destinations => {
 					if (reply.id || streamID !== pickerSession) return;
 					reply.id = ++messageCounter;
+					if (destinations) reply.meta = { replyDestinations: destinations };
 					sendDataP2P(reply);
 				};
+			} else if (!radioSend && getSettingFlag("showreplydestinations")) {
+				// Wait for routing so the local copy counts only the selected chats.
+				request[displayedDockReply] = reply;
 			} else {
 				sendDataP2P({ id: ++messageCounter, ...reply });
 				request[displayedDockReply] = true;
@@ -19579,6 +19720,7 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 			const sanitized = checkExactDuplicateAlreadyRelayed(value, false, false, true);
 			if (sanitized || data[displayedDockReply]) {
 				const entry = handleMessageStore(tab.id, sanitized, now, relayMode, messageOrigin, data && data.captionIds);
+				if (entry && data[replyDestinations]) entry.destinations = data[replyDestinations];
 				if (entry && data[displayedDockReply]) entry.dockText = normalizeMessageForTracking(value, true);
 				if (entry && typeof data.onChatCommandStored === "function") data.onChatCommandStored(entry);
 				return entry;
@@ -19593,7 +19735,15 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 }
 
 async function relayAttachAndChatToTab(tab, message, relayTabContext, options = {}) {
-	relayTabContext.storeMessage(message);
+	const entry = relayTabContext.storeMessage(message);
+	if (options.twitchPopout) {
+		const onTyped = relayTabContext.throttleOptions.onTyped;
+		relayTabContext.throttleOptions.twitchPopout = true;
+		relayTabContext.throttleOptions.onTyped = result => {
+			if (result === false) forgetChatCommandPost(tab.id, entry);
+			if (onTyped) onTyped(result);
+		};
+	}
 	await attachAndChat(tab.id, message, !!options.middle, options.keypress !== false, !!options.backspace, !!options.delayedPress, options.overrideTimeout || 0, options.chatFunction, relayTabContext.throttleProfile, relayTabContext.throttleOptions, options.modifierKey, !!options.primingEnter, options.pointerFocusSelectors || null);
 	relayTabContext.markAutoIfNeeded();
 }
@@ -19898,6 +20048,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 
 	if (url.startsWith("https://www.twitch.tv/popout/")) {
 		await relayAttachAndChatToTab(tab, limitMessageForPlatform(data.response, "twitch"), relayTabContext, {
+			twitchPopout: true,
 			middle: false,
 			keypress: true,
 			backspace: false,
@@ -20039,7 +20190,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 				data.onTyped(false);
 				return;
 			}
-			if (typeof data[displayedDockReply] === "function") data[displayedDockReply]();
+			if (typeof data[displayedDockReply] === "function") data[displayedDockReply](data[replyDestinations]);
 		} else if (relayMessageToWebsocketSourceTab(tab.id, message, messageOrigin, data.youtubeReplyVideoId)) {
 			relayTabContext.storeMessage(message);
 		} else {
@@ -20115,7 +20266,40 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 	});
 }
 
-async function processRelayTabBatch(tabs, published, validator, processor, picked = null) {
+// Reuse the Dock picker's public labels. Never put tab titles, URLs or session IDs in chat.
+async function getReplyDestinations(tabs, picked) {
+	if (tabs.length < 2) return;
+	const labels = await Promise.all(tabs.map(async tab => {
+		try {
+			const target = picked?.get(tab.id);
+			const socket = getWebsocketSourcePlatformFromUrl(tab.url);
+			const type = target?.type || socket || tab.virtualSourceTarget || (tab.youtubeOwnerSender && "youtube") ||
+				(await getSourceType(tab.id)) || getLegacySSAppRelaySourceType(tab);
+			if (!type || type === "lora" || type === "netlogger") return;
+			const platform = type === "youtubeshorts" ? "youtube" : type;
+			let channel = tab.youtubeOwnerSender?.videoId;
+			if (socket === "youtube") channel = target?.audienceId || await getWebsocketYouTubeVideoId(tab.id);
+			if (socket === "twitch" || socket === "kick") {
+				const active = await getWebsocketReplyTarget(tab.id, socket === "twitch" ? "getTwitchReplyChannel" : "getKickReplyChannel");
+				channel = active?.channel;
+			}
+			const label = dockChatLabel(platform, new URL(tab.url), channel);
+			if (!label.type) return;
+			if (platform === "generic") label.channel = "";
+			return label;
+		} catch (_) {}
+	}));
+	const distinct = new Map();
+	labels.forEach((label, index) => {
+		if (!label) return;
+		const channel = label.type === "youtube" ? label.channel : label.channel.toLowerCase();
+		distinct.set(channel ? label.type + ":" + channel : index, label);
+	});
+	if (distinct.size > 1) return Array.from(distinct.values());
+}
+
+async function processRelayTabBatch(tabs, published, validator, processor, picked = null, prepare = null) {
+	const selected = prepare ? [] : null;
 	await Promise.allSettled(
 		tabs.map(async tab => {
 			try {
@@ -20130,12 +20314,17 @@ async function processRelayTabBatch(tabs, published, validator, processor, picke
 				if (!claimPublishedUrl(published, audienceId ? JSON.stringify([tab.url, audienceId]) : tab.url)) {
 					return;
 				}
-				await processor(tab);
+				if (selected) selected.push(tab);
+				else await processor(tab);
 			} catch (e) {
 				chrome.runtime.lastError;
 			}
 		})
 	);
+	if (selected) {
+		await prepare(selected);
+		await Promise.allSettled(selected.map(processor));
+	}
 }
 
 function getYouTubeReplyVideoId(url) {
@@ -20362,13 +20551,24 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 		const roleRoutingReverse = reverse || !!chatbotDestinationRoles.length;
 		tabs = filterRelayCandidateTabs(tabs, routingData, roleRoutingReverse);
 		let giveawaySenders;
-		if (isSSAPP && data[giveawayAnnouncement]) {
+		if (typeof giveawayAnnouncement !== "undefined" && data[giveawayAnnouncement] && isSSAPP) {
 			giveawaySenders = await selectGiveawayYouTubeSenders(tabs);
 			tabs = tabs.filter(tab => giveawaySenders.get(tab) !== false);
 		}
 
 		var published = {};
 
+		const countReplies = !relayMode && (messageOrigin === "host" || messageOrigin === "chatbot") && getSettingFlag("showreplydestinations");
+		const prepare = countReplies ? async selected => {
+			const destinations = await getReplyDestinations(selected, picked);
+			if (destinations) routingData = { ...routingData, [replyDestinations]: destinations };
+			const reply = data[displayedDockReply];
+			if (reply && typeof reply === "object" && !reply.id) {
+				reply.id = ++messageCounter;
+				if (destinations) reply.meta = { replyDestinations: destinations };
+				sendDataP2P(reply);
+			}
+		} : null;
 		const processTab = async tab => {
 			processedAnyTab = true;
 			const options = {
@@ -20417,13 +20617,13 @@ async function sendMessageToTabs(data, reverse = false, metadata = null, relayMo
 		const hasSpecificTids = hasExplicitRelayTabTargets(routingData, roleRoutingReverse);
 		const needsValidation = routingData.destination || relayMode || chatbotDestinationRoles.length || relayRoleAllowList.length || relayRoleBlockList.length;
 
-		await processRelayTabBatch(tabs, published, !hasSpecificTids || needsValidation ? tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }) : null, processTab, picked);
+		await processRelayTabBatch(tabs, published, !hasSpecificTids || needsValidation ? tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }) : null, processTab, picked, prepare);
 
 		// If no platform match was found, fall back to matching a custom destination against the tab URL.
 		// Not for caption posts: those go to the picked chat type or nowhere.
 		if (routingData.destination && !processedAnyTab && messageOrigin !== "caption") {
 			published = {};
-			await processRelayTabBatch(tabs, published, tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { destinationMode: "url", chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }), processTab, picked);
+			await processRelayTabBatch(tabs, published, tab => isValidTab(tab, routingData, reverse, published, now, overrideTimeout, relayMode, { destinationMode: "url", chatbotDestinationRoles, relayRoleAllowList, relayRoleBlockList }), processTab, picked, prepare);
 		}
 	} catch (error) {
 		//console.log('Error in sendMessageToTabs:', error);
@@ -20500,7 +20700,7 @@ function sanitizeMessageForTracking(msg, sanitized = true) {
 		return "";
 	}
 }
-function getStoredMessageOrigin(tabId, normalizedMessage) {
+function getStoredMessage(tabId, normalizedMessage) {
 	try {
 		if (!tabId || !normalizedMessage) {
 			return null;
@@ -20519,7 +20719,7 @@ function getStoredMessageOrigin(tabId, normalizedMessage) {
 		for (let i = entries.length - 1; i >= 0; i--) {
 			const entry = entries[i];
 			if (entry.message === normalizedMessage) {
-				return entry.origin || null;
+				return entry;
 			}
 		}
 	} catch (e) {
@@ -21184,6 +21384,7 @@ async function generalFakeChat(
 ) {
 	const normalizedTimeout = typeof overrideTimeout === "number" ? overrideTimeout : 0;
 	const youtubeReplyVideoId = throttleOptions ? throttleOptions.youtubeReplyVideoId : undefined;
+	const twitchPopout = throttleOptions?.twitchPopout === true;
 	const resolvedProfile = resolveThrottleProfile(tabId, throttleProfile, normalizedTimeout);
 	const queueOptions = throttleOptions
 		? {
@@ -21209,6 +21410,7 @@ async function generalFakeChat(
 				modifierKey,
 				primingEnter,
 				pointerFocusSelectors,
+				twitchPopout,
 				youtubeReplyVideoId,
 				onTyped,
 				canSendCommand
@@ -21233,13 +21435,14 @@ async function generalFakeChat(
 		modifierKey,
 		primingEnter,
 		pointerFocusSelectors,
+		twitchPopout,
 		youtubeReplyVideoId,
 		onTyped,
 		canSendCommand
 	});
 }
 
-async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, youtubeReplyVideoId, youtubeOwnerSender, onTyped, canSendCommand }) {
+async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, twitchPopout = false, youtubeReplyVideoId, youtubeOwnerSender, onTyped, canSendCommand }) {
 	// Whether the text was typed and entered. Every early way out below leaves it false.
 	let typed = false;
 	let told = false;
@@ -21286,6 +21489,11 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 		let isFocused = await focusChatForSend(tabId, pointerFocusSelectors);
 		if (!isFocused) {
 			await new Promise(resolve => setTimeout(resolve, 150));
+			isFocused = await focusChatForSend(tabId, pointerFocusSelectors);
+		}
+		if (!isFocused && twitchPopout) {
+			// The last post can still be in Twitch's editor. Only retry focus, never Enter.
+			await new Promise(resolve => setTimeout(resolve, 450));
 			isFocused = await focusChatForSend(tabId, pointerFocusSelectors);
 		}
 		if (!isFocused) {

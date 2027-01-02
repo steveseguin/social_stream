@@ -1663,6 +1663,38 @@ dialog.flow-transfer {
     box-shadow: var(--shadow-lg);
     user-select: text;
 }
+.flow-template-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.flow-template-heading label { margin: 0; }
+.flow-library:not(:empty) { padding: 0 20px; }
+.flow-library input, .flow-library select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 9px;
+    background: var(--background-base);
+    color: var(--text-primary);
+    border: 1px solid var(--border-interactive);
+    border-radius: var(--radius-md);
+    font: inherit;
+}
+.flow-library-results { margin-top: 12px; max-height: 48vh; overflow-y: auto; }
+.flow-library-results button {
+    display: block;
+    width: 100%;
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    color: var(--text-primary);
+    font-size: inherit;
+}
+.flow-library-results button:is(:hover, :focus-visible) { background: var(--background-base); color: #70ddce; text-decoration: none; }
+.flow-builder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.flow-builder label { color: var(--text-secondary); font-size: 14px; }
+.flow-builder select, .flow-builder input { margin-top: 4px; }
+.flow-builder label:nth-child(3), .flow-builder label:nth-child(4) { grid-column-start: 1; }
+.flow-builder label:nth-child(3) { grid-column-end: -1; }
+@media (max-width: 460px) { .flow-builder { grid-template-columns: minmax(0, 1fr); } }
 .flow-transfer::backdrop { background: rgba(0,0,0,.62); }
 .flow-transfer header, .flow-transfer footer { flex-wrap: wrap; padding: 14px 20px; }
 .flow-transfer header { justify-content: space-between; }
@@ -1698,6 +1730,7 @@ dialog.flow-transfer {
     overflow: auto;
 }
 .flow-map div { position: relative; margin: auto; }
+.flow-map svg { display: block; }
 .flow-map path { fill: none; stroke: #40bcac; stroke-width: 2px; }
 .flow-map path[stroke-dasharray] { stroke: #c084fc; }
 .flow-map span {

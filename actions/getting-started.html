@@ -117,17 +117,20 @@
 
     <section id="paste">
         <h2>Paste and share flows</h2>
-        <p>Click <strong>Paste</strong> and paste the JSON for a flow or a few nodes. Check the preview, then choose <strong>Open draft</strong>. The draft starts with <strong>Active</strong> off. Review the actions before testing. Click <strong>Save Flow</strong> to keep it.</p>
+        <p>Click <strong>Paste</strong> and enter a command, a share code beginning with <code>SSN1.</code>, or JSON for a flow or a few nodes. Check the preview, then choose <strong>Open draft</strong>. The draft starts with <strong>Active</strong> off. Review the actions before testing. Click <strong>Save Flow</strong> to keep it.</p>
+        <p>Try <code>messageEndsWith("?") -&gt; addPrefix("[Q] ")</code> to tag questions. Use double quotes around text. Each arrow connects two nodes. Use JSON for branches or multiple triggers.</p>
         <p>To add nodes to an existing flow, open it first and choose <strong>Insert nodes</strong> in the preview. Shift-click to select several nodes on the canvas. Copy and paste them with Ctrl+C and Ctrl+V (Command on Mac). This copies their settings and the connections between them.</p>
         <ul>
-            <li><strong>Sharing a flow?</strong> Open the three-dot menu and choose <strong>Copy for sharing</strong>. Check the text for private information before you copy it. Regular node copies and file exports keep private settings.</li>
-            <li><strong>Writing a flow?</strong> Choose <strong>Paste</strong>, then <strong>Copy format guide</strong> for an example and the supported node types. You can give this to an AI assistant. Use <strong>Copy details</strong> to share any errors.</li>
+            <li><strong>Sharing a flow?</strong> Open the three-dot menu and choose <strong>Copy for sharing</strong>. Check the preview for private information, then choose <strong>Copy share code</strong> for a single line or <strong>Copy JSON</strong> for editable text. Anyone with the code can read the flow. Regular node copies and file exports keep private settings.</li>
+            <li><strong>Writing a flow?</strong> Choose <strong>Paste</strong>, then <strong>Copy format guide</strong> for examples, node names, arguments and settings in JSON. You can give this to an AI assistant. Use <strong>Copy details</strong> to share any errors.</li>
             <li><strong>Nodes overlap?</strong> Choose <strong>Arrange nodes</strong> in the three-dot menu. Use <strong>Undo</strong> to restore the previous layout.</li>
         </ul>
     </section>
 
     <section id="recipes">
         <h2>Try a ready-made flow</h2>
+        <p>Choose <strong>Browse &amp; build</strong> under <strong>Templates</strong>. Search for a template or choose <strong>Build a flow</strong> to pick a trigger, an optional role and an action. Choose <strong>Open draft</strong> to edit the result.</p>
+        <p>To use one of the downloads on this page, follow these steps.</p>
         <ol>
             <li>Choose an example below and download its <code>.json</code> file.</li>
             <li>In the editor, click <strong>Import</strong> and select the file. If you have unsaved edits, the new flow waits under <strong>Flows</strong>.</li>
@@ -244,7 +247,7 @@
                 <div>
                     <h4>2. Load the template in Social Stream Ninja</h4>
                     <p>In the desktop app, click <strong>Event Flow Editor</strong> at the top. In the extension, expand <strong>Alerts &rarr; Flow actions</strong> and click <strong>Open Event Flow Editor</strong>.</p>
-                    <p>If you imported the example, open it under <strong>Flows</strong>. Otherwise, open <strong>Load Template</strong> under <strong>Start with a template</strong> and choose <strong>Discord go-live alert</strong> in the <strong>Alerts (Flow Actions overlay)</strong> group.</p>
+                    <p>If you imported the example, open it under <strong>Flows</strong>. Otherwise, open <strong>Load Template</strong> under <strong>Templates</strong> and choose <strong>Discord go-live alert</strong> in the <strong>Alerts (Flow Actions overlay)</strong> group.</p>
                     <p><strong>Missing template?</strong> <a href="examples/obs-go-live.json" download>Download the Discord go-live alert</a>, click <strong>Import</strong>, select the JSON file and open it under <strong>Flows</strong>.</p>
                     <p>You should see two connected blocks. Leave <strong>Active</strong> off for now.</p>
                 </div>
@@ -304,7 +307,7 @@
     </section>
 
     <h2>Where to go next</h2>
-    <p>Choose <strong>Start with a template</strong> in the editor for more examples. Check <strong>Active</strong> after loading a template and save any changes. Use <strong>Export All</strong> to back up your flows.</p>
+    <p>Check <strong>Active</strong> after loading a template and save any changes. Use <strong>Export All</strong> to back up your flows.</p>
     <p>If a saved flow cannot load, expand the warning under <strong>Flows</strong> to export a copy before deleting it.</p>
     <nav aria-label="More help">
         <a href="#example">Back to the first flow</a>
