@@ -1090,7 +1090,16 @@ document.addEventListener("DOMContentLoaded", function () {
 			// Rebuild just these controls. A colour reset must not stop a mic test.
 			if (hasInput) setupMic({});
 			var defaults = SSO.readConfig(def, "");
-			editable.forEach(function (field) { cfg[field.key] = defaults[field.key]; });
+			editable.forEach(function (field) {
+				if (pinataParty && cfg.playon === "manual" && (field.key === "name" || field.key === "amount")) {
+					cfg[field.key] = "";
+				} else {
+					cfg[field.key] = defaults[field.key];
+				}
+			});
+			if (pinataParty && (cfg.playon === "manual" || cfg.playon === "donation")) {
+				pinataText[cfg.playon] = { name: cfg.name, amount: cfg.amount };
+			}
 			editable.forEach(function (field) {
 				var row = legend.parentNode.querySelector('[data-key="' + field.key + '"]');
 				if (row) row.replaceWith(control(field));
