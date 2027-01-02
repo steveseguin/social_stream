@@ -246,7 +246,7 @@ class EventFlowFormat {
             nodes.push(node);
             const rest = source.slice(++cursor);
             if (!rest.trim()) break;
-            const arrow = /^\s*->\s*/.exec(rest);
+            const arrow = /^\s*(?:->|\u2192)\s*/.exec(rest);
             if (!arrow || arrow[0].length === rest.length) throw new Error('Connect nodes with -> followed by a node name and parentheses.');
             cursor += arrow[0].length;
         }

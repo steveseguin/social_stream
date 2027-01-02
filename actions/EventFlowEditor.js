@@ -1630,6 +1630,13 @@ class EventFlowEditor {
         this.markUnsavedChanges(false);
         this.renderFlow();
         this.selectNode(null);
+        // A previous flow may have left the viewport far from this graph.
+        const view = document.querySelector('.flow-canvas-container');
+        const nodes = this.currentFlow.nodes;
+        if (nodes.length && !nodes.some(node => node.x >= view.scrollLeft && node.x < view.scrollLeft + view.clientWidth &&
+            node.y >= view.scrollTop && node.y < view.scrollTop + view.clientHeight)) {
+            this.transfer.reveal([nodes.find(n => n.type === 'trigger') || nodes[0]]);
+        }
     }
 
     createNewFlow() {
@@ -2374,6 +2381,12 @@ class EventFlowEditor {
         return checkUpstream(connection.from);
     }
     
+    chatMessageSummary(node) {
+        const target = node.config?.destination || (node.actionType === 'relay' ? 'All except source' : 'Default routing');
+        const label = target === 'reply' ? 'Reply' : target === 'all' ? 'All' : target === 'all-except-source' ? 'All except source' : target;
+        return label + ' - ' + this.eventFlowSystem.getChatMessageTemplate(node);
+    }
+
     getNodeDescription(node) {
         if (!node.config) node.config = {}; // Ensure config exists
         if (node.type === 'trigger') {
@@ -2530,8 +2543,8 @@ class EventFlowEditor {
                     return modeMap[pinConfig.mode] || modeMap.pin;
                 }
                 case 'sendMessage': {
-                    const text = String(node.config.template || 'Hello from {source}!');
-                    return (node.config.destination || 'All') + ' - ' + (text.length > 42 ? text.slice(0, 41) + '...' : text);
+                    const text = this.chatMessageSummary(node);
+                    return text.length > 60 ? text.slice(0, 59) + '...' : text;
                 }
                 case 'relay': return `Relay to: ${node.config.destination || 'All'}`;
 				case 'printThermal': {
@@ -5340,7 +5353,8 @@ class EventFlowEditor {
 				];
 				
 				const isCustomSend = node.config.destination && !sendDestinations.find(p => p.value === node.config.destination);
-				const currentSendDestination = isCustomSend ? 'custom' : (node.config.destination || 'reply');
+				if (!node.config.destination) sendDestinations.unshift({ value: '', label: 'Default routing' });
+                const currentSendDestination = isCustomSend ? 'custom' : (node.config.destination || '');
 				
 				html += `<div class="property-group">
 							<label class="property-label">Send To</label>
@@ -5353,8 +5367,8 @@ class EventFlowEditor {
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Send generated messages (e.g., "Thank you" for donations, announcements, bot responses).</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || 'Thank you {username}!')}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(this.eventFlowSystem.getChatMessageTemplate(node))}</textarea><div class="property-help">Use {username}, {message}, {source} placeholders</div></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout ?? 1000)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-group">
                     <label class="property-label">Sanitization Mode</label>
                     <select class="property-input" id="prop-sanitizeMode">
@@ -5416,8 +5430,8 @@ class EventFlowEditor {
 								   placeholder="Enter custom destination (e.g., 'youtube', 'channel_name')">
                     <div class="property-help">Relays chat messages to other platforms. Source is always excluded to prevent loops.</div>
                 </div>
-                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(node.config.template || '[{source}] {username}: {message}')}</textarea></div>
-                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout || 0)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
+                <div class="property-group"><label class="property-label">Message Template</label><textarea class="property-input" id="prop-template" rows="3">${this.escapeHtml(this.eventFlowSystem.getChatMessageTemplate(node))}</textarea></div>
+                <div class="property-group"><label class="property-label">Timeout (ms)</label><input type="number" class="property-input" id="prop-timeout" value="${this.escapeHtml(node.config.timeout ?? 1000)}"><div class="property-help">Delay before sending (0 for immediate).</div></div>
                 <div class="property-help">Behavior: Relayed chats are injected to target platform(s) and are tagged as reflections when read back by the extension. They won’t be re‑relayed. To control whether those reflections appear in the dock/overlays, add a <strong>Reflection Filter</strong> node to this flow. The filter doesn’t change what gets relayed; it only decides if the “echo” is shown after it comes back.</div>
                 <div class="property-help">Destinations: Default <strong>All Platforms (Excluding Source)</strong> prevents echo loops. When targeting a specific platform, the origin tab is still excluded (using the source tab ID) to avoid posting back to origin.</div>`;
                 break;

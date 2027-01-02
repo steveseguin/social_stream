@@ -1616,7 +1616,6 @@ select.property-input {
 #flow-output-help:empty, .flow-guides-toggle, #close-node-properties { display: none; }
 #flow-output-help { overflow: auto; max-height: 18vh; overflow-wrap: anywhere; }
 .flow-more:focus-within { z-index: 31; }
-.flow-transfer textarea { font-variant-ligatures: none; }
 .flow-active-toggle input:focus-visible + .slider { outline: 2px solid var(--text-primary); outline-offset: 3px; }
 .flow-editor-header #flow-name { flex: 1; min-width: 120px; }
 .flow-editor-header .flow-controls { flex-wrap: wrap; gap: 8px; }
@@ -1699,12 +1698,25 @@ dialog.flow-transfer {
 .flow-builder select, .flow-builder input { margin-top: 4px; }
 .flow-builder label:nth-child(3), .flow-builder label:nth-child(4) { grid-column-start: 1; }
 .flow-builder label:nth-child(3) { grid-column-end: -1; }
-@media (max-width: 460px) { .flow-builder { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 460px) {
+    .flow-builder { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .flow-builder label { font-size: 13px; }
+    .flow-builder select, .flow-builder input { padding: 8px 5px; }
+}
+@media (max-width: 365px) { .flow-builder { grid-template-columns: minmax(0, 1fr); } }
 .flow-transfer::backdrop { background: rgba(0,0,0,.62); }
 .flow-transfer header, .flow-transfer footer { flex-wrap: wrap; padding: 14px 20px; }
 .flow-transfer header { justify-content: space-between; }
 .flow-transfer h3 { margin: 0; }
-.flow-transfer footer { border-top: 1px solid var(--border-color); justify-content: flex-end; margin-top: 16px; }
+.flow-transfer footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--background-surface);
+    border-top: 1px solid var(--border-color);
+    justify-content: flex-end;
+    margin-top: 16px;
+}
 .flow-transfer small { color: var(--text-secondary); font-size: 13px; }
 .flow-transfer footer small { margin-right: auto; }
 .flow-transfer textarea {
@@ -1720,12 +1732,14 @@ dialog.flow-transfer {
     padding: 12px;
     border-radius: var(--radius-md);
     font: 14px/1.5 var(--font-monospace);
+    font-variant-ligatures: none;
 }
 .flow-transfer textarea:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .flow-transfer.has-preview textarea { height: 88px; }
 .flow-summary, .flow-map { margin: 12px 20px 0; overflow-wrap: anywhere; }
 .flow-summary:empty, .flow-map:empty { display: none; }
 .flow-summary strong { margin-right: 12px; }
+.flow-summary > small { display: inline-block; }
 .flow-warning { white-space: pre-line; color: #ffc285; }
 .flow-map {
     max-height: 32vh;

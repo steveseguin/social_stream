@@ -3566,6 +3566,11 @@ class EventFlowSystem {
 	 * @param {Object} message - Message object with field values
 	 * @returns {string} Text with placeholders replaced
 	 */
+	// Older flows can omit a message template. Show the same fallback in the editor and at run time.
+	getChatMessageTemplate(node) {
+		return node.config?.template || (node.actionType === 'relay' ? '[{source}] {username}: {message}' : 'Hello from {source}!');
+	}
+
 	replaceTemplateVars(text, message) {
 		if (!text) return text || '';
 		if (!message) return text;
@@ -4190,7 +4195,7 @@ class EventFlowSystem {
                 }
                 
                 // Process template using the shared replacement utility
-                let processedTemplate = this.replaceTemplateVars(config.template || 'Hello from {source}!', message);
+                let processedTemplate = this.replaceTemplateVars(this.getChatMessageTemplate(actionNode), message);
 
                 // Sanitize the message based on configured mode
                 const sanitizeMode = config.sanitizeMode || 'safe';
@@ -4286,7 +4291,7 @@ class EventFlowSystem {
                 }
                 
                 // Process relay template using the shared replacement utility
-                let relayTemplate = this.replaceTemplateVars(config.template || '[{source}] {username}: {message}', message);
+                let relayTemplate = this.replaceTemplateVars(this.getChatMessageTemplate(actionNode), message);
                 
                 // Sanitize the message
                 let sanitizedRelayMessage = this.sanitizeRelay ? this.sanitizeRelay(relayTemplate, false).trim() : relayTemplate.trim();

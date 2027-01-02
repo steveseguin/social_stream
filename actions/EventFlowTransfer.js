@@ -169,6 +169,7 @@ class EventFlowTransfer {
         const issues = [];
         const missing = new Set();
         const effects = new Set();
+        const notes = [];
         flow.connections.forEach((wire, index) => {
             if (!nodes.has(wire.from) || !nodes.has(wire.to)) {
                 missing.add(wire);
@@ -202,6 +203,13 @@ class EventFlowTransfer {
             if (['messageContains', 'messageStartsWith', 'messageEndsWith', 'messageEquals'].includes(kind) && typeof config.text !== 'string') {
                 issues.push('Node ' + (index + 1) + ' needs a text value in quotes.');
             }
+            if (kind === 'sendMessage' || kind === 'relay') {
+                if (config.template && typeof config.template !== 'string') {
+                    issues.push('Use text in quotes for config.template on node ' + (index + 1) + '.');
+                } else if (!config.template) {
+                    notes.push('Node ' + (index + 1) + ' uses the default message. Set config.template to change it.');
+                }
+            }
             if (kind === 'webhook' && !config.url) issues.push('Enter a webhook URL on node ' + (index + 1) + '.');
             if (kind === 'customJs' || config.customCondition) effects.add('run custom code');
             if (kind === 'webhook') effects.add('call a webhook');
@@ -211,7 +219,7 @@ class EventFlowTransfer {
                 effects.add('run real actions');
             }
         });
-        return { issues, missing, effects: Array.from(effects) };
+        return { issues, notes, missing, effects: Array.from(effects) };
     }
 
     // Group nodes by depth for both the preview and the canvas. Only explicit wires set dependencies.
@@ -271,13 +279,13 @@ class EventFlowTransfer {
         }
         if (node.type === 'action') {
             switch (node.actionType) {
-                case 'sendMessage': case 'relay': return (config.destination || 'All') + ' - ' + (config.template || '');
+                case 'sendMessage': case 'relay': return this.editor.chatMessageSummary(node);
                 case 'addPrefix': return config.prefix;
                 case 'addSuffix': return config.suffix;
                 case 'modifyMessage': return config.newMessage;
                 case 'showText': return config.text;
                 case 'ttsSpeak': return config.useMessageText || config.chatVoiceRules ? '' : config.text;
-                case 'delay': return config.delayMs + ' ms';
+                case 'delay': return config.delayMs == null ? '' : config.delayMs + ' ms';
                 case 'obsChangeScene': return config.sceneName;
             }
         }
@@ -286,11 +294,12 @@ class EventFlowTransfer {
 
     drawMap(parent, flow, missing) {
         const visible = { nodes: flow.nodes, connections: flow.connections.filter(wire => !missing.has(wire)) };
-        const { graph, width, height, size } = this.layout(visible, parent.clientWidth || 480);
         const sheet = document.createElement('div');
+        // An empty map is hidden, so measure its available width after adding the sheet.
+        parent.appendChild(sheet);
+        const { graph, width, height, size } = this.layout(visible, parent.clientWidth || 480);
         sheet.style.width = width + 'px';
         sheet.style.height = height + 'px';
-        parent.appendChild(sheet);
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('width', width);
         svg.setAttribute('height', height);
@@ -416,14 +425,14 @@ class EventFlowTransfer {
             try {
                 const flow = await this.parse(input.value);
                 if (current !== revision || !dialog.open) return;
-                const { issues, missing, effects } = this.inspect(flow);
+                const { issues, notes, missing, effects } = this.inspect(flow);
                 const heading = document.createElement('strong');
                 heading.textContent = flow.name;
                 const counts = document.createElement('small');
                 const nodes = flow.nodes.length, links = flow.connections.length - missing.size;
                 counts.textContent = nodes + (nodes === 1 ? ' node' : ' nodes') + ' · ' + links + (links === 1 ? ' connection' : ' connections');
                 summary.append(heading, counts);
-                if (issues.length) report(issues.join('\n'));
+                if (issues.length || notes.length) report([...issues, ...notes].join('\n'));
                 else if (!links) {
                     const tip = document.createElement('div');
                     tip.textContent = nodes === 1 ? 'Connect this node in the editor.' : 'Connect these nodes in the editor.';
