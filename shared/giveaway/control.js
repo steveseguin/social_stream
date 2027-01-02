@@ -12,8 +12,16 @@
             drawgiveaway: [current && current.status === 'completed', 'Draw winner', '\u2713 Draw complete'],
             cancelgiveaway: [current && current.status === 'cancelled', 'Cancel and refund', '\u25a0 Cancelled']
         };
+        var hostNumber = current && current.config.kind === 'guessnumber';
+        if (hostNumber) {
+            labels.startgiveaway = [current.open, current.config.announce ? 'Resume & announce' : 'Resume', 'Game open'];
+            labels.closegiveaway = [current.status === 'locked', 'Pause', 'Paused'];
+            labels.cancelgiveaway = [current.status === 'cancelled', 'Cancel game', 'Cancelled'];
+        }
         document.querySelectorAll('[data-action]').forEach(function(button) {
             var label = labels[button.dataset.action];
+            if (button.dataset.action === 'drawgiveaway') button.hidden = !!current && (hostNumber || current.config.kind === 'number');
+            if (button.dataset.action === 'startgiveaway') button.hidden = !!hostNumber && current.status !== 'locked';
             button.classList.toggle('giveaway-current', !!(label && label[0]));
             if (label) button.textContent = label[label[0] ? 2 : 1];
         });
@@ -55,9 +63,23 @@
         state = s;
         updateButtons();
         statusError = false;
+        if (s.config.kind === 'number' || s.config.kind === 'guessnumber') {
+            var range = s.number ? s.number.low + ' to ' + s.number.high : '1 to 100';
+            var roundStatus = s.config.kind === 'guessnumber' && s.status === 'locked' ? 'paused' : s.status;
+            status.textContent = s.giveawayId + ' - ' + roundStatus + ' - ' + s.count + (s.count === 1 ? ' player.' : ' players.');
+            if (s.winners.length) status.textContent += ' ' + s.winners[0].name + ' won!';
+            var rules = 'SSN picks the number. The first correct guess wins. Viewers type !guess ' + s.giveawayId + ' NUMBER in chat. Guess from ' + range + ' once every 5 seconds.';
+            if (s.config.kind === 'guessnumber') {
+                rules = s.status === 'draft' ? 'Set your secret number in Giveaway Options.' : 'Guess My Number. Type just a number from 1 to 100 in chat. First correct guess wins.';
+                if (s.winners.length) status.textContent += ' The number was ' + s.number.guesses[0].guess + '.';
+            }
+            document.getElementById('rules').textContent = rules + (s.config.prizePoints ? ' Prize of ' + s.config.prizePoints + (s.config.prizePoints === 1 ? ' point.' : ' points.') : '');
+            showOutcomes(s);
+            return;
+        }
         status.textContent = s.giveawayId + ': ' + s.status + ' — ' + s.count + ' viewers, ' + s.ticketCount + ' tickets.' + (s.outcome ? ' ' + s.outcome + ' wins.' : '');
         if (s.open && s.endsAt) status.textContent += ' Draw in ' + Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000)) + 's.';
-        document.getElementById('rules').textContent = s.config.kind === 'trivia' ? s.config.triviaQuestion + ' Answer with !answer ' + s.giveawayId + ' YOUR ANSWER. Correct answers earn one entry per viewer.' : s.config.kind === 'number' ? '!guess ' + s.giveawayId + ' NUMBER — guess ' + (s.number ? s.number.low + '–' + s.number.high : '1–100') + '; one guess per viewer every 5 seconds; ' + s.config.prizePoints + ' point prize. The first correct guess wins automatically.' :
+        document.getElementById('rules').textContent = s.config.kind === 'trivia' ? s.config.triviaQuestion + ' Answer with !answer ' + s.giveawayId + ' YOUR ANSWER. Correct answers earn one entry per viewer.' :
             s.config.kind === 'coin' ? '!ticket ' + s.giveawayId + ' COUNT heads (or tails) — 1 point per stake. Winners split the pot.' :
             s.config.ticketCost ? '!ticket ' + s.giveawayId + ' COUNT — ' + s.config.ticketCost + ' points per ticket; maximum ' + s.config.maxTickets + ' per viewer; ' + s.config.prizePoints + ' point prize per winner.' :
                 s.keyword + ' — one free entry per viewer; ' + s.config.prizePoints + ' point prize per winner.';

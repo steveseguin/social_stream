@@ -18,6 +18,9 @@
             fail(name + ' must be a whole number from ' + min + ' to ' + max + '.');
         return value;
     }
+    function isPlainGuess(text) {
+        return /^(?:[1-9]\d?|100)$/.test(text);
+    }
     function identifier(value) {
         value = String(value || 'default');
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(value))
@@ -54,7 +57,7 @@
             fail('Choose exact or word matching.');
         var kind = value.kind || 'giveaway';
         ['membersOnly','removeWinner'].forEach(function(key){if(value[key]!==undefined && typeof value[key]!=='boolean')fail(key+' must be true or false.');});
-        if (['giveaway', 'coin', 'number', 'trivia'].indexOf(kind) < 0 && GAMES.indexOf(kind) < 0)
+        if (['giveaway', 'coin', 'number', 'guessnumber', 'trivia'].indexOf(kind) < 0 && GAMES.indexOf(kind) < 0)
             fail('Unknown game type.');
         var question = String(value.triviaQuestion || '').trim(), answer = String(value.triviaAnswer || '').trim();
         if (kind === 'trivia' && (!question || question.length > 300 || !answer || answer.length > 160))
@@ -68,6 +71,7 @@
             prizePoints: integer(value.prizePoints === undefined ? 0 : value.prizePoints, 0, LIMIT, 'Point prize'),
             winnerCount: integer(value.winnerCount === undefined ? 1 : value.winnerCount, 1, 20, 'Winner count'), kind: kind,
             durationSeconds: duration, triviaQuestion: kind === 'trivia' ? question : '', triviaAnswer: kind === 'trivia' ? answer : '' };
+        if (kind === 'guessnumber') result.announce = value.announce === true;
         // The points games carry a few rules of their own. Older game types keep exactly the settings they always had.
         if (GAMES.indexOf(kind) >= 0) {
             var options = Array.isArray(value.options) ? value.options : String(value.options || '').split(/[,\n|]/);
@@ -141,7 +145,7 @@
                     { id: e.id, name: e.name, platform: e.platform, tickets: e.tickets };
             }),
             winners: round.winners.slice().reverse().slice(0, 20), outcome: round.outcome || null,
-            number: round.config.kind === 'number' ? { low: round.low || 1, high: round.high || 100, guesses: round.guesses || [] } : null };
+            number: round.config.kind === 'number' || round.config.kind === 'guessnumber' ? { low: round.low || 1, high: round.high || 100, guesses: round.guesses || [] } : null };
         if (game) state.game = gameState(round);
         return state;
     }
@@ -418,6 +422,8 @@
             actor ? (typeof actor.chatname === 'string' && actor.type ? ['wallet', this.points.getUserKey(actor.chatname, actor.type)] : [actor.type, actor.userid || actor.username || actor.chatname, actor.chatname]) : null];
         if (value.answer !== undefined || value.endsAt !== undefined) fingerprintParts.push(value.answer || null, value.endsAt || null);
         if (value.outcome !== undefined || value.target !== undefined || value.to !== undefined) fingerprintParts.push('game', value.outcome || null, value.target || null, value.to || null);
+        var newNumberRound = action === 'startgiveaway' && value.newRound === true && value.config && value.config.kind === 'guessnumber';
+        if (newNumberRound) fingerprintParts.push('newRound');
         var fingerprint = JSON.stringify(fingerprintParts);
         // A receipt names the request it answered. For a viewer's message brought by chat or by a saved flow, the operation ID
         // already says which message and which action it is, so the same operation is the same request if its action,
@@ -472,6 +478,12 @@
             if (action === 'getgiveawaystate')
                 return { ok: true, giveaway: snapshot(round) };
             var previousStatus = round.status, previousDraw = round.winners.length;
+            function resetRound() {
+                if (round.entries.some(function (e) { return e.reserved > 0; }) || (round.duels || []).length)
+                    fail('Cancel and refund this paid round before creating a new one.');
+                tx.records.put(Object.assign({}, round, { id: 'archive:' + round.roundId }));
+                round = { id: key, session: self.session, version: 1, giveawayId: id, roundId: unique(), generation:(round.generation || 1)+1, revision: 0, config: round.config, entries: [], winners: [], won: [], status: 'draft', createdAt: Date.now() };
+            }
             if (action === 'expiregiveaway') {
                 if (round.status !== 'open' || !round.endsAt || round.endsAt !== value.endsAt || Date.now() < round.endsAt)
                     return {ok:true, duplicate:true, giveaway:snapshot(round)};
@@ -479,11 +491,21 @@
                 action = 'closegiveaway';
             }
             if (action === 'startgiveaway') {
+                // Keep the last result visible if the next game fails validation. Both writes commit together.
+                if (newNumberRound) {
+                    if (!value.roundId || (round.status !== 'completed' && round.status !== 'cancelled'))
+                        fail('The round changed. Refresh before trying again.');
+                    resetRound();
+                }
                 if (['completed', 'cancelled'].indexOf(round.status) >= 0 || round.winners.length)
                     fail('Create a new round before opening entries again.');
                 var nextInput = Object.assign({}, value.config || round.config);
                 if (nextInput.kind === 'trivia' && nextInput.triviaAnswer === undefined) nextInput.triviaAnswer = round.config.triviaAnswer;
                 var next = config(nextInput);
+                if (round.status !== 'draft' && next.kind !== round.config.kind && (next.kind === 'guessnumber' || round.config.kind === 'guessnumber'))
+                    fail('This giveaway ID is in use. Choose a new ID or start a new round.');
+                if (next.kind === 'guessnumber' && round.status !== 'draft' && nextInput.numberSecret !== undefined)
+                    fail('This round already has a number. Start a new round to change it.');
                 var rulesBefore = '';
                 try { rulesBefore = JSON.stringify(config(round.config)); } catch (_) {}
                 if (round.entries.length && JSON.stringify(next) !== rulesBefore)
@@ -504,14 +526,19 @@
                     round.roundId = unique();
                     round.generation = (round.generation || 1) + 1;
                 }
-                if (next.kind === 'giveaway' && !next.ticketCost) {
-                    // Check in this transaction so simultaneous starts cannot share a keyword.
+                if ((next.kind === 'giveaway' && !next.ticketCost) || next.kind === 'guessnumber') {
+                    // Check in this transaction so simultaneous starts cannot claim the same chat message.
                     var prefix = 'summary:giveaway:' + JSON.stringify([self.session]).slice(0, -1) + ',';
                     var rounds = await tx.get(tx.records.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')));
                     for (var i = 0; i < rounds.length; i++) {
                         var other = rounds[i].state;
-                        if (other.giveawayId !== id && other.open && other.config.kind === 'giveaway' && !other.config.ticketCost &&
-                            other.keyword.toLowerCase() === next.keyword.toLowerCase())
+                        if (other.giveawayId === id || !other.open) continue;
+                        var free = other.config.kind === 'giveaway' && !other.config.ticketCost;
+                        if (next.kind === 'guessnumber' && (other.config.kind === 'guessnumber' || (free && isPlainGuess(other.keyword))))
+                            fail('Close giveaway "' + other.giveawayId + '" first. It already accepts numbers in chat.');
+                        if (next.kind === 'giveaway' && other.config.kind === 'guessnumber' && isPlainGuess(next.keyword))
+                            fail('Guess My Number is open. Choose a different keyword or close that game first.');
+                        if (next.kind === 'giveaway' && free && other.keyword.toLowerCase() === next.keyword.toLowerCase())
                             fail('Giveaway "' + other.giveawayId + '" already uses this keyword. Close its entries or choose another keyword.');
                     }
                 }
@@ -519,6 +546,8 @@
                     fail('Coin Flip Pot uses one point per stake, no extra prize, and one outcome.');
                 if (next.kind === 'number' && (next.ticketCost || next.winnerCount !== 1))
                     fail('Number Hunt is free to enter and has one winner.');
+                if (next.kind === 'guessnumber' && (next.ticketCost || next.winnerCount !== 1))
+                    fail('Guess My Number is free to enter and has one winner.');
                 if (next.kind === 'jackpot' && (!next.ticketCost || next.winnerCount !== 1))
                     fail('A jackpot needs a ticket price and has one winner.');
                 // A bonus is new points. A round that restarts itself would hand them out with nobody watching.
@@ -526,8 +555,9 @@
                     fail('A self-running jackpot cannot add bonus points. Set the bonus to 0, or start each round yourself.');
                 if (GAMES.indexOf(next.kind) >= 0 && next.kind !== 'jackpot' && (next.ticketCost !== 1 || next.prizePoints || next.winnerCount !== 1))
                     fail('This game uses one point per stake, no extra prize, and one result.');
-                if (next.kind === 'number' && !round.numberSecret) {
-                    round.numberSecret = random(100) + 1;
+                // Keep the secret on the host. A reset copies the rules, never the answer.
+                if ((next.kind === 'number' || next.kind === 'guessnumber') && !round.numberSecret) {
+                    round.numberSecret = next.kind === 'guessnumber' ? integer(nextInput.numberSecret, 1, 100, 'Your number') : random(100) + 1;
                     round.low = 1;
                     round.high = 100;
                     round.guesses = [];
@@ -548,10 +578,7 @@
                     round.status = 'locked';
             }
             else if (action === 'resetgiveaway') {
-                if (round.entries.some(function (e) { return e.reserved > 0; }) || (round.duels || []).length)
-                    fail('Cancel and refund this paid round before creating a new one.');
-                tx.records.put(Object.assign({}, round, { id: 'archive:' + round.roundId }));
-                round = { id: key, session: self.session, version: 1, giveawayId: id, roundId: unique(), generation:(round.generation || 1)+1, revision: 0, config: round.config, entries: [], winners: [], won: [], status: 'draft', createdAt: Date.now() };
+                resetRound();
             }
             else if (action === 'removegiveawayentry') {
                 if (round.winners.length || !['open', 'locked'].includes(round.status))
@@ -705,13 +732,15 @@
                     (playKind === 'jackpot' || STAKED.indexOf(playKind) >= 0);
                 // Check room and funds for one ticket before expanding an all-in bet to the affordable quantity.
                 var count = allIn ? 1 : integer(value.count === undefined ? 1 : value.count, 1, 10000, 'Ticket count');
+                if (playKind === 'guessnumber' && action !== 'guessgiveaway')
+                    fail('Enter Guess My Number with a number from 1 to 100.');
                 if (round.config.kind === 'number' && action !== 'guessgiveaway')
                     fail('Enter Number Hunt with a guess.');
                 if (action === 'guessgiveaway') {
-                    if (round.config.kind !== 'number')
-                        fail('This is not a Number Hunt round.');
+                    if (playKind !== 'number' && playKind !== 'guessnumber')
+                        fail('This is not a number guessing round.');
                     integer(value.guess, round.low, round.high, 'Guess');
-                    if (entry && Date.now() - entry.lastGuessAt < 5000)
+                    if (playKind === 'number' && entry && Date.now() - entry.lastGuessAt < 5000)
                         fail('Wait 5 seconds between guesses.');
                     count = entry ? 0 : 1;
                 }
@@ -773,7 +802,8 @@
                 if (action === 'guessgiveaway') {
                     entry.lastGuessAt = Date.now();
                     var answer = value.guess === round.numberSecret;
-                    round.guesses.unshift({ name: entry.name, guess: value.guess, hint: answer ? 'Correct' : value.guess < round.numberSecret ? 'Higher' : 'Lower' });
+                    var hint = playKind === 'guessnumber' ? 'Incorrect' : value.guess < round.numberSecret ? 'Higher' : 'Lower';
+                    round.guesses.unshift({ name: entry.name, guess: value.guess, hint: answer ? 'Correct' : hint });
                     round.guesses = round.guesses.slice(0, 6);
                     if (answer) {
                         if (round.config.prizePoints) {
@@ -784,10 +814,10 @@
                         round.winners.push({ id: entry.id, name: entry.name, platform: entry.platform, drawnAt: Date.now(), points: round.config.prizePoints });
                         round.status = 'completed';
                     }
-                    else if (value.guess < round.numberSecret)
-                        round.low = value.guess + 1;
-                    else
-                        round.high = value.guess - 1;
+                    else if (playKind === 'number') {
+                        if (value.guess < round.numberSecret) round.low = value.guess + 1;
+                        else round.high = value.guess - 1;
+                    }
                 }
             }
             else if (action === 'drawgiveaway') {
@@ -796,6 +826,8 @@
                 round.endsAt = null;
                 if (round.config.kind === 'number')
                     fail('Number Hunt awards its prize automatically to the first correct guess.');
+                if (round.config.kind === 'guessnumber')
+                    fail('The first correct guess wins Guess My Number automatically.');
                 if (round.status !== 'open' && round.status !== 'locked')
                     fail('This round is not ready to draw.');
                 if (round.config.kind === 'slots' || round.config.kind === 'duel')
@@ -958,5 +990,6 @@
         }, true);
     };
     root.SSNGiveawayService = Service;
+    root.SSNGiveawayService.isPlainGuess = isPlainGuess;
     root.SSNGiveawayService.operationId = unique;
 })(typeof window !== 'undefined' ? window : globalThis);

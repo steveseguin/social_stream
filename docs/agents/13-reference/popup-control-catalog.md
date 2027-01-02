@@ -462,7 +462,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `giveawayCost` | Points per ticket (0 = free) | giveaway / numbersetting |
 | `giveawayDuration` | Auto-draw after (seconds) | giveaway / numbersetting |
 | `giveawayKeyword` | Entry keyword | giveaway / textsetting |
-| `giveawayKind` | Round type | giveaway / optionsetting |
+| `giveawayKind` | Round type, including [Guess My Number](../../giveaway-points-guide.html#choose-your-number) | giveaway / optionsetting |
+| `giveaway-secret` | Your secret number (1-100) | giveaway / Guess My Number, current round only |
+| `giveaway-guess-announce` | Announce in chat | giveaway / Guess My Number only |
 | `giveawayLanes` | Racers (2 to 8) | giveaway / numbersetting |
 | `giveawayLimit` | Tickets per viewer, maximum | giveaway / numbersetting |
 | `giveawayLoop` | Start the next round automatically | giveaway / setting |
@@ -1363,7 +1365,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | giveaway-action | `drawgiveaway` | Draw winner | giveaway |
 | giveaway-action | `getgiveawaystate` | Refresh status | giveaway |
 | giveaway-action | `resetgiveaway` | New round | giveaway |
-| giveaway-action | `startgiveaway` | Open entries | giveaway |
+| giveaway-action | `startgiveaway` | Open entries / Start & announce / Start giveaway | giveaway |
 | nc-op | `disconnect` | Disconnect | global |
 | nc-op | `pair` | Connect a room | global |
 | nc-op | `pause` | Pause | global |

@@ -15534,7 +15534,18 @@ details.wrapper[open] > .collapsible-text {
                             <div class="options_group giveaway">
                                 <div class="textInputContainer"><input id="giveaway-id" class="textInput" type="text" placeholder="default" maxlength="64" data-textparam14="giveaway" /><label for="giveaway-id">Giveaway ID</label></div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">&#9881;</span>Entry setup</h3>
-                                <div class="textInputContainer"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (host-controlled)</option><option value="predict">Prediction (points bet)</option><option value="derby">Derby (points bet)</option><option value="jackpot">Jackpot (points bet)</option><option value="crash">Crash (points bet)</option><option value="slots">Slots (points bet)</option><option value="duel">Duels (points bet)</option></select><label for="giveaway-kind">Round type</label></div>
+                                <div class="textInputContainer"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (random 1-100)</option><option value="guessnumber">Guess My Number (you pick)</option><option value="predict">Prediction (points bet)</option><option value="derby">Derby (points bet)</option><option value="jackpot">Jackpot (points bet)</option><option value="crash">Crash (points bet)</option><option value="slots">Slots (points bet)</option><option value="duel">Duels (points bet)</option></select><label for="giveaway-kind">Round type</label></div>
+                                <p id="giveaway-round-conflict" role="status" hidden></p>
+                                <div id="giveaway-number-help" hidden>
+                                    <p><strong>SSN picks the number.</strong> The first correct guess wins.</p>
+                                    <p>Viewers can start with <code id="giveaway-guess-example"></code> in chat.</p>
+                                    <p>To pick your own number, select <strong>Guess My Number</strong> above.</p>
+                                </div>
+                                <div id="giveaway-guess-options" hidden>
+                                    <div class="textInputContainer"><input id="giveaway-secret" class="textInput" type="number" inputmode="numeric" autocomplete="off" min="1" max="100" step="1" /><label for="giveaway-secret">Your secret number (1-100)</label></div>
+                                    <p>Viewers type just the number in chat. First correct guess wins.</p>
+                                    <p id="giveaway-guess-rules" hidden></p>
+                                </div>
                                 <div id="giveaway-trivia-options" hidden>
                                     <div class="textInputContainer"><input id="giveaway-question" class="textInput" type="text" maxlength="300" data-textsetting="giveawayQuestion" /><label for="giveaway-question">Question</label></div>
                                     <div class="textInputContainer" title="Matches the whole answer, ignoring capitalization and extra spaces. Only correct answers earn an entry."><input id="giveaway-answer" class="textInput" type="text" maxlength="160" data-textsetting="giveawayAnswer" /><label for="giveaway-answer">Correct answer</label></div>
@@ -15570,6 +15581,7 @@ details.wrapper[open] > .collapsible-text {
                                 </details>
                                 <h3><span class="popup-control-icon" aria-hidden="true">&#127918;</span>Run giveaway</h3>
                                 <div title="Send giveaway start, close, cancellation, and winner messages to connected chats that support replies."><label class="switch"><input type="checkbox" data-setting="giveawayAnnounce" aria-label="Announce in chat" /><span class="slider round"></span></label><span>Announce in chat</span></div>
+                                <div hidden title="Send the rules and winner to connected chats that support replies. Only applies to Guess My Number."><label class="switch"><input type="checkbox" id="giveaway-guess-announce" checked aria-label="Announce in chat" /><span class="slider round"></span></label><span>Announce in chat</span></div>
                                 <div class="giveaway-actions">
                                     <button type="button" data-giveaway-action="startgiveaway">&#9654; Open entries</button>
                                     <button type="button" data-giveaway-action="closegiveaway">&#9208; Close entries</button>
