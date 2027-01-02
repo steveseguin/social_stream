@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko" data-site-root="../../" data-site-language="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/ko/docs/cohost-controls.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:url" content="https://socialstream.ninja/ko/docs/cohost-controls.html">
+    <meta property="og:title" content="Co-host Controls - Social Stream Ninja">
+    <meta property="og:description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja 로고">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/ko/docs/cohost-controls.html">
+    <meta name="twitter:title" content="Co-host Controls - Social Stream Ninja">
+    <meta name="twitter:description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja 로고">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Co-host Controls - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+
+<meta name="ssn-site-translation" content="ko">
+<script id="ssn-site-language" type="application/json">{"language":"ko","page":"docs/cohost-controls.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"토론토에서 인사해요!","First time catching you live":"생방송은 처음 봐요","That was a new record.":"방금 신기록이었어요.","Replay that last jump!":"마지막 점프 다시 보여 주세요!","For the victory lap!":"우승 세리머니를 위해!","The sound is great today":"오늘 소리 정말 좋네요","One more round?":"한 판 더 할까요?","gg":"좋은 경기였어요","Love the new setup":"새 방송 세팅 멋져요","Watching from the train":"기차에서 보고 있어요","Switch to light theme":"밝은 테마로 전환","Switch to dark theme":"어두운 테마로 전환","Light mode":"밝은 모드","Dark mode":"어두운 모드","Open navigation menu":"탐색 메뉴 열기","Close navigation menu":"탐색 메뉴 닫기","Copy this document as Markdown to the clipboard":"이 문서를 Markdown 형식으로 클립보드에 복사","Copy Markdown":"Markdown 복사","Copying…":"복사 중…","Markdown copied":"Markdown을 복사했습니다","Copy failed":"복사 실패","Copy comprehensive Markdown for an AI assistant":"AI 도우미용 전체 Markdown 복사","Copy this documentation page as Markdown for an AI assistant":"이 문서 페이지를 AI 도우미용 Markdown으로 복사"},"strings":{"\"Set the timer to 90 seconds.\"":"\"Set the timer to 90 seconds.\"","\"Start the YouTube destination for my studio input.\"":"\"Start the YouTube destination for my studio input.\"","\"Stop streaming in OBS.\"":"\"Stop streaming in OBS.\"","\"Switch OBS to BRB.\"":"\"Switch OBS to BRB.\"",", the AI can ask for them as needed.":", the AI can ask for them as needed.",", type the names exactly as they appear in OBS. Separate them with commas.":", type the names exactly as they appear in OBS. Separate them with commas.",". Check the box your provider offers.":". Check the box your provider offers.",". Choose":". 선택할 항목:",". Connect":". Connect",". Desktop access is optional.":". Desktop access is optional.",". External clients have separate permissions. The Co-host checkbox and approval prompts apply only to Co-host.":". External clients have separate permissions. The Co-host checkbox and approval prompts apply only to Co-host.",". Leave":". 다음은 그대로 두세요:",". Open the":". Open the",". Say or type \"Is my timer running?\" and compare the answer with your timer.":". Say or type \"Is my timer running?\" and compare the answer with your timer.",". The page remembers your choices.":". The page remembers your choices.","A ready":"A ready","AI Stage Overlay":"AI 무대 오버레이","Action":"동작","Allowed scene names":"Allowed scene names","Allowed scene names contains Main, BRB and Interview. Only Local API OBS scenes is on.":"Allowed scene names contains Main, BRB and Interview. Only Local API OBS scenes is on.","Ask Co-host to switch to one of your scenes. Check the name in the prompt, approve it and look in OBS to confirm the switch.":"Ask Co-host to switch to one of your scenes. Check the name in the prompt, approve it and look in OBS to confirm the switch.","Ask about your timer":"Ask about your timer","Ask for a viewer count, pause a timer or switch OBS scenes in Social Stream Ninja (SSN).":"Ask for a viewer count, pause a timer or switch OBS scenes in Social Stream Ninja (SSN).","Changes you can approve":"Changes you can approve","Co-host":"공동 진행자(Co-host)","Co-host Controls - Social Stream Ninja":"Co-host Controls - Social Stream Ninja","Co-host Stream Controls":"공동 진행자의 방송 제어","Co-host controls":"Co-host controls","Co-host setup":"Co-host setup","Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.":"Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.","Controls":"컨트롤","Conversation":"대화","Copy MCP Setup":"MCP 설정 복사 (Copy MCP Setup)","Desktop tools":"Desktop tools","Desktop tools checkbox under Co-host Stream Controls, below the microphone and camera settings":"Desktop tools checkbox under Co-host Stream Controls, below the microphone and camera settings","Desktop tools if the model supports function calls":"Desktop tools if the model supports function calls","Desktop tools is checked. The message says SSN asks before each change.":"Desktop tools is checked. The message says SSN asks before each change.","Desktop tools. Ask to start it separately.":"Desktop tools. Ask to start it separately.","Download":"다운로드","External AI clients":"External AI clients","Feature or clear a chat message":"Feature or clear a chat message","Featured chat controls.":"Featured chat controls.","Features":"기능","File > Local AI / Automation > Enable Local Control API":"File > Local AI / Automation > Enable Local Control API","Flow Actions connected to OBS,":"Flow Actions connected to OBS,","Flow Actions to OBS":"Flow Actions to OBS","For tasks such as adding a source, reloading a chat window or changing app settings, use the":"For tasks such as adding a source, reloading a chat window or changing app settings, use the","For voice, video or chat alone, follow":"For voice, video or chat alone, follow","Guides":"가이드","Home":"홈","If the desktop checkbox is missing, check your provider and open Co-host inside SSN Desktop. If it is disabled, stop Co-host first. If access has ended, check that local automation is enabled and unpaused, then grant access again.":"If the desktop checkbox is missing, check your provider and open Co-host inside SSN Desktop. If it is disabled, stop Co-host first. If access has ended, check that local automation is enabled and unpaused, then grant access again.","In SSN Desktop":"In SSN Desktop","In SSN Desktop, choose":"In SSN Desktop, choose","In a browser, you can use":"In a browser, you can use","In a narrow window, choose":"In a narrow window, choose","In the SSN Desktop popup, search for":"In the SSN Desktop popup, search for","In the SSN popup, search for":"In the SSN popup, search for","Inspiration":"아이디어","Keep the Streaming Chat dock open. Enable":"Keep the Streaming Chat dock open. Enable","List the exact permitted scenes in the popup. Connect Flow Actions to OBS and check":"List the exact permitted scenes in the popup. Connect Flow Actions to OBS and check","Live show.":"Live show.","Local API OBS scenes":"Local API OBS scenes","Local API OBS streaming":"Local API OBS streaming","Local Qwen and Gemma":"Local Qwen and Gemma","Look below the microphone and camera settings. Your options depend on the provider.":"Look below the microphone and camera settings. Your options depend on the provider.","Main navigation":"기본 탐색 메뉴","Mic":"Mic","Mode, displayed time, duration and whether it is running or finished.":"Mode, displayed time, duration and whether it is running or finished.","Multimodal AI Co-Host":"Multimodal AI Co-Host","Multistream":"Multistream","No Video":"영상 없음","None":"없음","OBS scene controls":"OBS scene controls","OBS scene controls.":"OBS scene controls.","OBS scenes":"OBS scenes","OBS scenes, featured chat, Spotify":"OBS scenes, featured chat, Spotify","On air":"On air","On this page":"이 페이지에서","Open":"열기","Open navigation menu":"탐색 메뉴 열기","OpenAI GPT Live, Google Gemini Live":"OpenAI GPT Live, Google Gemini Live","OpenAI Realtime":"OpenAI Realtime","OpenAI-Compatible (Custom)":"OpenAI-Compatible (Custom)","Overlay Gallery":"오버레이 갤러리","Press":"프레스","Provider":"제공업체","Providers":"제공자","Publishing is off by default.":"Publishing is off by default.","Refresh permissions":"Refresh permissions","Review the":"Review the","SSN Configured LLM":"SSN Configured LLM","Saved controls":"Saved controls","Saved controls can run without asking you first.":"Saved controls can run without asking you first.","Set up scene switching":"Set up scene switching","Set, start, pause or reset the timer":"Set, start, pause or reset the timer","Setup":"설정","Share desktop status":"Share desktop status","Skip to main content":"본문으로 건너뛰기","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Social Stream Ninja 로고","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. GPLv3.0 라이선스.","Speech.":"Speech.","Spotify":"Spotify","Spotify controls.":"Spotify controls.","Spotify policy":"Spotify policy","Start Co-host":"공동 진행자 시작","Start or stop one saved SSN Multistream destination":"Start or stop one saved SSN Multistream destination","Start or stop streaming in OBS":"Start or stop streaming in OBS","Stop Co-host":"Stop Co-host","Stop speaking":"말하기 중지","Support":"지원","Supported Sites":"지원 사이트","Switch OBS scenes":"OBS 장면 전환","Switch OBS scenes with approval":"Switch OBS scenes with approval","Switch the OBS program scene":"Switch the OBS program scene","Switch theme":"테마 전환","System":"System","Timer.":"Timer.","To end access, uncheck the box or stop Co-host.":"To end access, uncheck the box or stop Co-host.","Try saying":"Try saying","Turn on":"켜기:","Turn on the same control in the SSN popup and under":"Turn on the same control in the SSN popup and under","Under":"다음 항목 아래에서:","Use":"사용:","Use another AI client or a script":"Use another AI client or a script","Use your own scene names. You can leave streaming control off.":"Use your own scene names. You can leave streaming control off.","Video":"영상","What Co-host can read":"What Co-host can read","What can my provider do?":"What can my provider do?","What it can change":"What it can change","What it can read":"What it can read","What you need":"What you need","Whether SSN is on, viewer counts shown for each platform, connected docks, queue length and whether the poll is closed. A missing count means SSN has no number to report.":"Whether SSN is on, viewer counts shown for each platform, connected docks, queue length and whether the poll is closed. A missing count means SSN has no number to report.","Whether captions are on, how many arrived, how many failed to post and whether the app is speaking.":"Whether captions are on, how many arrived, how many failed to post and whether the app is speaking.","While you're on air":"While you're on air","With":"다음을 사용하면:","With Desktop tools on, SSN asks before each change.":"With Desktop tools on, SSN asks before each change.","With the Local Control API enabled, launch SSN Desktop with":"With the Local Control API enabled, launch SSN Desktop with","also lets it ask to make changes. Review the prompt before you allow access.":"also lets it ask to make changes. Review the prompt before you allow access.","and allow the scene named BRB.":"and allow the scene named BRB.","and publishing enabled.":"and publishing enabled.","and restart. This also lets other programs on this computer use the local API.":"and restart. This also lets other programs on this computer use the local API.","and try \"Feature the last message.\" Clearing the featured message removes it from the overlay and leaves chat history intact.":"and try \"Feature the last message.\" Clearing the featured message removes it from the overlay and leaves chat history intact.","can also read approved OBS scene names, whether streaming control is allowed, and Multistream input IDs, platforms, readiness and destinations. Destination details include names, IDs, services and activity. Check OBS itself for the current scene and whether you are live.":"can also read approved OBS scene names, whether streaming control is allowed, and Multistream input IDs, platforms, readiness and destinations. Destination details include names, IDs, services and activity. Check OBS itself for the current scene and whether you are live.","cohost.html":"cohost.html","command reference":"command reference","desktop API or MCP setup guide":"desktop API or MCP setup guide","ends the session. Muting alone leaves GPT Live connected and billable.":"ends the session. Muting alone leaves GPT Live connected and billable.","for HTTP and MCP options.":"for HTTP and MCP options.","for a compatible AI client. Ask it to list the running app's capabilities before changing anything. See the":"for a compatible AI client. Ask it to list the running app's capabilities before changing anything. See the","input, a saved destination and publishing enabled. Choose one destination per request. Meshcast destinations are excluded.":"input, a saved destination and publishing enabled. Choose one destination per request. Meshcast destinations are excluded.","interrupts the current reply.":"interrupts the current reply.","lets the AI read":"lets the AI read","link inside the app. Choose your provider and microphone.":"link inside the app. Choose your provider and microphone.","linked beside this option. Leave it off for AI playback control.":"linked beside this option. Leave it off for AI playback control.","mutes shared system audio where available.":"mutes shared system audio where available.","mutes the voice on this page.":"mutes the voice on this page.","mutes your input.":"mutes your input.","off so SSN asks before each switch.":"off so SSN asks before each switch.","on the page. For a prompt before every switch, leave this saved control off and use Desktop tools instead.":"on the page. For a prompt before every switch, leave this saved control off and use Desktop tools instead.","on, ask Co-host for a change. Check what SSN is about to do and where. Cancel if anything looks wrong.":"on, ask Co-host for a change. Check what SSN is about to do and where. Cancel if anything looks wrong.","pauses the picture. Choose":"pauses the picture. Choose","saved controls":"saved controls","sends these details to your AI provider when you speak or type a request. With":"sends these details to your AI provider when you speak or type a request. With","show details":"show details","to allow stream starts and stops. This also enables publishing for local API clients. Check OBS or Multistream before repeating a request.":"to allow stream starts and stops. This also enables publishing for local API clients. Check OBS or Multistream before repeating a request.","to end sharing.":"to end sharing.","to return to setup. Show the":"to return to setup. Show the","to type, then":"to type, then","to viewers and keep the controls private.":"to viewers and keep the controls private.","with the private Co-host link from your SSN popup. Saved controls can run without asking you first.":"with the private Co-host link from your SSN popup. Saved controls can run without asking you first.","xAI Realtime":"xAI Realtime"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/cohost-controls.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/cohost-controls.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/cohost-controls.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/cohost-controls.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/cohost-controls.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/cohost-controls.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/cohost-controls.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/cohost-controls.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/cohost-controls.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/cohost-controls.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/cohost-controls.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/cohost-controls.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+	<a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="기본 탐색 메뉴"><a href="../index.html">홈</a><a href="features.html">기능</a><a href="inspiration.html">아이디어</a><a href="download.html">다운로드</a><a href="guides.html">가이드</a><a href="supported-sites.html">지원 사이트</a><a href="overlay-gallery.html">오버레이 갤러리</a><a href="support.html">지원</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="한국어"><span aria-hidden="true">🌐 </span><span lang="ko">한국어</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/cohost-controls.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/cohost-controls.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/cohost-controls.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/cohost-controls.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/cohost-controls.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/cohost-controls.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/cohost-controls.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/cohost-controls.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/cohost-controls.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/cohost-controls.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/cohost-controls.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="cohost-controls.html" lang="ko" hreflang="ko" aria-current="true">한국어</a><a class="site-language-link" href="../../uk/docs/cohost-controls.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/cohost-controls.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/cohost-controls.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/cohost-controls.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/cohost-controls.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/cohost-controls.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="테마 전환"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="탐색 메뉴 열기" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+<section class="page-hero">
+    <div class="container">
+        <h1>Co-host controls</h1>
+        <p>Ask for a viewer count, pause a timer or switch OBS scenes in Social Stream Ninja (SSN).</p>
+    </div>
+</section>
+
+<main class="guide-section" id="main-content">
+    <div class="container">
+        <nav class="guide-jump-links" aria-label="이 페이지에서">
+            <a href="#setup">설정</a>
+            <a href="#providers">제공자</a>
+            <a href="#status">What it can read</a>
+            <a href="#changes">What it can change</a>
+            <a href="#obs">OBS scenes</a>
+            <a href="#saved">Saved controls</a>
+            <a href="#on-air">On air</a>
+            <a href="#mcp">External AI clients</a>
+        </nav>
+        <div class="guide-card">
+            <h2 id="setup">Ask about your timer</h2>
+            <p>For voice, video or chat alone, follow <a href="ai-cohost-guide.html#voice-setup">Co-host setup</a>. Desktop access is optional.</p>
+            <div class="guide-step-layout">
+                <div>
+                    <ol class="guide-steps">
+                        <li>In SSN Desktop, choose <strong>File &gt; Local AI / Automation &gt; Enable Local Control API</strong> and restart. This also lets other programs on this computer use the local API.</li>
+                        <li>In the SSN Desktop popup, search for <strong>Multimodal AI Co-Host</strong>. Open the <strong>cohost.html</strong> link inside the app. Choose your provider and microphone.</li>
+                        <li>열기 <strong>공동 진행자의 방송 제어</strong>. Check the box your provider offers. <strong>Share desktop status</strong> lets the AI read <a href="#status">show details</a>. <strong>Desktop tools</strong> also lets it ask to make changes. Review the prompt before you allow access.</li>
+                        <li>프레스 <strong>공동 진행자 시작</strong>. Say or type "Is my timer running?" and compare the answer with your timer.</li>
+                    </ol>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-desktop-access.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-desktop-access.png" alt="Desktop tools is checked. The message says SSN asks before each change."></a>
+                        <figcaption>With Desktop tools on, SSN asks before each change.</figcaption>
+                    </figure>
+                    <p>To end access, uncheck the box or stop Co-host.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/guide-ai-cohost-desktop.png"><img src="../../docs/images/guides/guide-ai-cohost-desktop.png" alt="Desktop tools checkbox under Co-host Stream Controls, below the microphone and camera settings" class="guide-image"></a>
+                    <figcaption>Look below the microphone and camera settings. Your options depend on the provider.</figcaption>
+                </figure>
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="providers">What can my provider do?</h2>
+            <table class="guide-table guide-table-stack">
+                <thead><tr><th>제공업체</th><th>In SSN Desktop</th><th>Saved controls</th></tr></thead>
+                <tbody>
+                    <tr><td data-label="제공업체">OpenAI GPT Live, Google Gemini Live</td><td data-label="In SSN Desktop">Desktop tools</td><td data-label="Saved controls">없음</td></tr>
+                    <tr><td data-label="제공업체">OpenAI Realtime</td><td data-label="In SSN Desktop">Desktop tools</td><td data-label="Saved controls">OBS scenes, featured chat, Spotify</td></tr>
+                    <tr><td data-label="제공업체">OpenAI-Compatible (Custom)</td><td data-label="In SSN Desktop">Desktop tools if the model supports function calls</td><td data-label="Saved controls">없음</td></tr>
+                    <tr><td data-label="제공업체">SSN Configured LLM</td><td data-label="In SSN Desktop">Share desktop status</td><td data-label="Saved controls">Spotify</td></tr>
+                    <tr><td data-label="제공업체">Local Qwen and Gemma</td><td data-label="In SSN Desktop">Share desktop status</td><td data-label="Saved controls">없음</td></tr>
+                    <tr><td data-label="제공업체">xAI Realtime</td><td data-label="In SSN Desktop">없음</td><td data-label="Saved controls">없음</td></tr>
+                </tbody>
+            </table>
+            <p>In a browser, you can use <a href="#saved">saved controls</a> with the private Co-host link from your SSN popup. Saved controls can run without asking you first.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="status">What Co-host can read</h2>
+            <p><strong>Share desktop status</strong> sends these details to your AI provider when you speak or type a request. With <strong>Desktop tools</strong>, the AI can ask for them as needed.</p>
+            <ul class="guide-list">
+                <li><strong>Live show.</strong> Whether SSN is on, viewer counts shown for each platform, connected docks, queue length and whether the poll is closed. A missing count means SSN has no number to report.</li>
+                <li><strong>Timer.</strong> Mode, displayed time, duration and whether it is running or finished.</li>
+                <li><strong>Speech.</strong> Whether captions are on, how many arrived, how many failed to post and whether the app is speaking.</li>
+            </ul>
+            <p><strong>Desktop tools</strong> can also read approved OBS scene names, whether streaming control is allowed, and Multistream input IDs, platforms, readiness and destinations. Destination details include names, IDs, services and activity. Check OBS itself for the current scene and whether you are live.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="changes">Changes you can approve</h2>
+            <p>다음을 사용하면: <strong>Desktop tools</strong> on, ask Co-host for a change. Check what SSN is about to do and where. Cancel if anything looks wrong.</p>
+            <table class="guide-table guide-table-stack">
+                <thead><tr><th>동작</th><th>Try saying</th><th>What you need</th></tr></thead>
+                <tbody>
+                    <tr><td data-label="동작">Set, start, pause or reset the timer</td><td data-label="Try saying">"Set the timer to 90 seconds."</td><td data-label="What you need">Desktop tools. Ask to start it separately.</td></tr>
+                    <tr><td data-label="동작">Switch the OBS program scene</td><td data-label="Try saying">"Switch OBS to BRB."</td><td data-label="What you need"><a href="#obs">Set up scene switching</a> and allow the scene named BRB.</td></tr>
+                    <tr><td data-label="동작">Start or stop streaming in OBS</td><td data-label="Try saying">"Stop streaming in OBS."</td><td data-label="What you need">Flow Actions connected to OBS, <strong>Local API OBS streaming</strong> and publishing enabled.</td></tr>
+                    <tr><td data-label="동작">Start or stop one saved SSN Multistream destination</td><td data-label="Try saying">"Start the YouTube destination for my studio input."</td><td data-label="What you need">A ready <a href="video-restreaming.html">Multistream</a> input, a saved destination and publishing enabled. Choose one destination per request. Meshcast destinations are excluded.</td></tr>
+                </tbody>
+            </table>
+            <div class="warning-note"><strong>Publishing is off by default.</strong> With the Local Control API enabled, launch SSN Desktop with <code>--ssapp-restream-control</code> to allow stream starts and stops. This also enables publishing for local API clients. Check OBS or Multistream before repeating a request.</div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="obs">Switch OBS scenes with approval</h2>
+            <div class="guide-step-layout">
+                <ol class="guide-steps">
+                    <li>켜기: <a href="#setup">Desktop tools</a>. Connect <a href="../actions/event-flow-guide.html#flow-actions-overlay">Flow Actions to OBS</a>.</li>
+                    <li>In the SSN popup, search for <strong>Local API OBS scenes</strong>.</li>
+                    <li>다음 항목 아래에서: <strong>Allowed scene names</strong>, type the names exactly as they appear in OBS. Separate them with commas.</li>
+                    <li>켜기: <strong>Local API OBS scenes</strong>. 다음은 그대로 두세요: <strong>OBS scene controls</strong> off so SSN asks before each switch.</li>
+                    <li>Ask Co-host to switch to one of your scenes. Check the name in the prompt, approve it and look in OBS to confirm the switch.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/guide-ai-cohost-obs-scenes.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-obs-scenes.png" alt="Allowed scene names contains Main, BRB and Interview. Only Local API OBS scenes is on."></a>
+                    <figcaption>Use your own scene names. You can leave streaming control off.</figcaption>
+                </figure>
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="saved">Saved controls</h2>
+            <p><strong>Saved controls can run without asking you first.</strong> Turn on the same control in the SSN popup and under <strong>공동 진행자의 방송 제어</strong>. 선택할 항목: <strong>Refresh permissions</strong>. The page remembers your choices.</p>
+            <ul class="guide-list">
+                <li><strong>OBS scene controls.</strong> List the exact permitted scenes in the popup. Connect Flow Actions to OBS and check <strong>OBS 장면 전환</strong> on the page. For a prompt before every switch, leave this saved control off and use Desktop tools instead.</li>
+                <li><strong>Featured chat controls.</strong> Keep the Streaming Chat dock open. Enable <strong>Feature or clear a chat message</strong> and try "Feature the last message." Clearing the featured message removes it from the overlay and leaves chat history intact.</li>
+                <li><strong>Spotify controls.</strong> Review the <a href="https://developer.spotify.com/policy#iii-some-prohibited-applications">Spotify policy</a> linked beside this option. Leave it off for AI playback control.</li>
+            </ul>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="on-air">While you're on air</h2>
+            <ul class="guide-list">
+                <li><strong>Mic</strong> mutes your input. <strong>공동 진행자(Co-host)</strong> mutes the voice on this page. <strong>System</strong> mutes shared system audio where available. <strong>영상</strong> pauses the picture. Choose <strong>영상 없음</strong> to end sharing.</li>
+                <li><strong>말하기 중지</strong> interrupts the current reply. <strong>Stop Co-host</strong> ends the session. Muting alone leaves GPT Live connected and billable.</li>
+                <li>In a narrow window, choose <strong>대화</strong> to type, then <strong>컨트롤</strong> to return to setup. Show the <a href="ai-cohost-guide.html#obs-setup">AI 무대 오버레이</a> to viewers and keep the controls private.</li>
+            </ul>
+            <p>If the desktop checkbox is missing, check your provider and open Co-host inside SSN Desktop. If it is disabled, stop Co-host first. If access has ended, check that local automation is enabled and unpaused, then grant access again.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="mcp">Use another AI client or a script</h2>
+            <p>For tasks such as adding a source, reloading a chat window or changing app settings, use the <a href="llm-control-guide.html">desktop API or MCP setup guide</a>. External clients have separate permissions. The Co-host checkbox and approval prompts apply only to Co-host.</p>
+            <p>사용: <strong>MCP 설정 복사 (Copy MCP Setup)</strong> for a compatible AI client. Ask it to list the running app's capabilities before changing anything. See the <a href="https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md">command reference</a> for HTTP and MCP options.</p>
+        </div>
+    </div>
+</main>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0 라이선스.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

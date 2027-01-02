@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pl" data-site-root="../../" data-site-language="pl">
+<head>
+    <meta charset="UTF-8">
+    <script src="../../shared/utils/documentation.js"></script>
+    <meta name="description" content="Twórz automatyzacje Social Stream Ninja za pomocą wyzwalaczy, warunków i akcji Event Flow. Łącz zdarzenia czatu na żywo z dźwiękami, multimediami, nagrodami i sterowaniem OBS.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="pl_PL">
+    <meta property="og:url" content="https://socialstream.ninja/beta/pl/actions/event-flow-guide.html">
+    <meta property="og:title" content="Przewodnik po Event Flow - Social Stream Ninja">
+    <meta property="og:description" content="Twórz automatyzacje Social Stream Ninja za pomocą wyzwalaczy, warunków i akcji Event Flow. Łącz zdarzenia czatu na żywo z dźwiękami, multimediami, nagrodami i sterowaniem OBS.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/pl/actions/event-flow-guide.html">
+    <meta name="twitter:title" content="Przewodnik po Event Flow - Social Stream Ninja">
+    <meta name="twitter:description" content="Twórz automatyzacje Social Stream Ninja za pomocą wyzwalaczy, warunków i akcji Event Flow. Łącz zdarzenia czatu na żywo z dźwiękami, multimediami, nagrodami i sterowaniem OBS.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logo Social Stream Ninja">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Przewodnik po Event Flow - Social Stream Ninja</title>
+    <link rel="canonical" href="https://socialstream.ninja/beta/pl/actions/event-flow-guide.html">
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <script src="../../docs/js/site-shell.js"></script>
+    <script defer src="../../docs/js/copy-markdown.js"></script>
+    <script defer src="../../actions/event-flow-guide.js"></script>
+    <style>
+        .page-hero p { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 2rem; }
+        .page-hero a { text-decoration: underline; text-underline-offset: 3px; }
+        .guide-card p code { display: inline-block; max-width: 100%; line-height: 1.4; }
+        .guide-card h3, .guide-card h4 { margin-top: 2.4rem; }
+        .guide-card ol { padding-inline: 2.6rem 0; }
+        .guide-card .guide-step-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .guide-step-layout p, .guide-extra p { max-width: 76ch; }
+        .guide-figure > a { width: 100%; }
+        .guide-step-layout .guide-image { max-width: 38rem; }
+        .guide-step-layout .guide-image-narrow { max-width: 22rem; }
+        .guide-card pre { font-size: max(14px, 1.4rem); }
+        .guide-card .guide-flow-visual strong { min-width: 0; }
+        .guide-table td:first-child code { font-weight: 600; }
+        @media (min-width: 601px) {
+            .guide-table th, .guide-table td { overflow-wrap: break-word; }
+            .guide-table td:first-child code, .guide-table td:nth-child(2) > code:only-child { word-break: normal; overflow-wrap: break-word; }
+        }
+        @media (max-width: 600px) {
+            .guide-table-stack td { padding: .6rem 1rem; border: 0; }
+            .guide-table-stack td[data-label]::before { display: inline; margin-inline-end: .6rem; }
+            .guide-table-stack td:first-child::before { display: none; }
+            .guide-table-stack td:first-child code { font-size: 1.5rem; }
+        }
+        @media (max-width: 760px) {
+            .guide-card .guide-step-layout { grid-template-columns: minmax(0, 1fr); }
+            .guide-card .guide-flow-visual { flex-direction: column; align-items: stretch; text-align: center; }
+            .visual-guide .guide-card .guide-flow-visual span[aria-hidden] { transform: rotate(90deg); line-height: 1; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="pl">
+<script id="ssn-site-language" type="application/json">{"language":"pl","page":"actions/event-flow-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Pozdrowienia z Toronto!","First time catching you live":"Pierwszy raz oglądam cię na żywo","That was a new record.":"To był nowy rekord.","Replay that last jump!":"Pokaż jeszcze raz ostatni skok!","For the victory lap!":"Na rundę honorową!","The sound is great today":"Dzisiaj dźwięk jest świetny","One more round?":"Jeszcze jedna runda?","gg":"Dobra gra","Love the new setup":"Nowe stanowisko jest świetne","Watching from the train":"Oglądam z pociągu","Switch to light theme":"Przełącz na jasny motyw","Switch to dark theme":"Przełącz na ciemny motyw","Light mode":"Tryb jasny","Dark mode":"Tryb ciemny","Open navigation menu":"Otwórz menu nawigacji","Close navigation menu":"Zamknij menu nawigacji","Copy this document as Markdown to the clipboard":"Skopiuj ten dokument w formacie Markdown do schowka","Copy Markdown":"Kopiuj Markdown","Copying…":"Kopiowanie…","Markdown copied":"Skopiowano Markdown","Copy failed":"Nie udało się skopiować","Copy comprehensive Markdown for an AI assistant":"Skopiuj pełny Markdown dla asystenta AI","Copy this documentation page as Markdown for an AI assistant":"Skopiuj tę stronę dokumentacji jako Markdown dla asystenta AI"},"strings":{"$5.00, 500 bits":"$5.00, 500 bits",") to a":") to a",", APIs exposed by the app and":", APIs exposed by the app and",", a new line, then":", nowy wiersz, a następnie",", and":" i",", choose":", wybierz",", enter":", wpisz",", match the exact capitalization in the":", match the exact capitalization in the",", open":", otwórz",", or leave it blank to use the Flow Actions TTS default.":" lub pozostaw pole puste, aby użyć domyślnego głosu TTS z Flow Actions.",", select TikTok and try":", select TikTok and try",", then connect NOT to an":", then connect NOT to an",", then connect that gate to the same":", then connect that gate to the same",", then connect the gate to":", then connect the gate to",". Check":". Sprawdź",". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.":". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.",". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.":". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.",". Connect AND to":". Connect AND to",". Connect both to the same":". Connect both to the same",". Connect it to a":". Connect it to a",". Each trigger plays one selected sound. Choosing a single sound or entering another audio URL replaces the set.":". Każdy wyzwalacz odtwarza jeden wybrany dźwięk. Wybranie pojedynczego dźwięku lub wprowadzenie innego dźwięku URL zastępuje zestaw.",". Either command plays the clip on the":". Either command plays the clip on the",". Enter":". Enter",". Fields vary by source and event. Check the":". Fields vary by source and event. Check the",". For changing names or messages, use":". For changing names or messages, use",". Leave":". Pozostaw",". Look for":". Look for",". Look for the formatted request under":". Look for the formatted request under",". Messages with only a badge image or no level won't match.":". Messages with only a badge image or no level won't match.",". Name it":". Nadaj mu nazwę",". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.":". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.",". Replace":". Replace",". Return":". Return",". Return an object or a Promise that resolves to one. SSN merges the":". Return an object or a Promise that resolves to one. SSN merges the",". Review imported code and its destinations before running it.":". Review imported code and its destinations before running it.",". Search by event, language or duration, preview a clip and choose":". Search by event, language or duration, preview a clip and choose",". Skipping a sound does not refund points already spent.":". Skipping a sound does not refund points already spent.",". Start with 1920 × 1080 for full-screen media.":". Start with 1920 × 1080 for full-screen media.",". The action receives":". The action receives",". The older v4 server on port":". The older v4 server on port",". The result should read":". The result should read",". This controls which copies appear in SSN. It leaves outgoing messages alone.":". This controls which copies appear in SSN. It leaves outgoing messages alone.",". To give each branch its own actions, use two paths as shown here.":". To give each branch its own actions, use two paths as shown here.",". Try":". Try",". Use":". Użyj",". Use OBS WebSocket v5 (OBS 28 or newer) on port":". Use OBS WebSocket v5 (OBS 28 or newer) on port",". Use two relay actions when a message should reach both variants. See":". Użyj dwóch akcji przekazywania, jeśli wiadomość ma trafić do obu wariantów. Zobacz",". When you're ready, turn on":". When you're ready, turn on",". You can also upload a recording or copy a URL from the":". You can also upload a recording or copy a URL from the",". Your code receives":". Your code receives","1. Check the role and command":"1. Check the role and command","2. Format the request":"2. Format the request","3. Send the formatted request":"3. Send the formatted request","A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.":"A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.","A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the":"A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the","A trigger checks an incoming message or event. Its result is":"A trigger checks an incoming message or event. Its result is","AND":"AND","AND Gate":"AND Gate","Action":"Działanie","Action panel showing Execute Custom Code under the Integrations group":"Panel akcji z Execute Custom Code w grupie Integrations","Action properties. Return an object to merge changes back into the flow result.":"Właściwości akcji. Zwróć obiekt, aby scalić zmiany z wynikiem przepływu.","Actions → Integrations":"Actions → Integrations","Active":"Active","Add Prefix":"Add Prefix","Add a Rate Limiter":"Add a Rate Limiter","Add a visual indicator at the end of every message that passes through this action.":"Dodaj wskaźnik wizualny na końcu każdej wiadomości przechodzącej przez tę akcję.","Add two":"Add two","Additional context":"Dodatkowy kontekst","Advanced":"Zaawansowane","Alerts and sounds":"Alerty i dźwięki","Alerts → Flow actions":"Alerts → Flow actions","Alerts → Flow actions → Open Event Flow Editor":"Alerts → Flow actions → Open Event Flow Editor","Alias":"Alias","Allow All":"Zezwalaj na wszystkie (Allow All)","Allow First":"Zezwalaj na pierwsze (Allow First)","Announce a stream on Discord":"Announce a stream on Discord","Any Message plays a clip for every chat message. To play one on command, try":"Any Message plays a clip for every chat message. To play one on command, try","Any Message starts both actions for each incoming chat message.":"Any Message starts both actions for each incoming chat message.","Any Message trigger connected to Feature Message and Speak Text actions":"Wyzwalacz Any Message połączony z akcjami Feature Message i Speak Text","Any Message trigger connected to a Play Audio Clip action":"Wyzwalacz Any Message połączony z akcją Play Audio Clip","Append a badge or tag to the message":"Dodaj odznakę lub znacznik do wiadomości","Arbitrary structured data attached to the event":"Dowolne dane strukturalne dołączone do zdarzenia","Attach routing metadata for downstream nodes":"Dodaj metadane routingu dla kolejnych węzłów","Attached image URL":"Adres URL dołączonego obrazu","Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use":"Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use","Avoid duplicate relay systems.":"Unikaj powielania systemów przekazywania.","Ban Message Sender":"Ban Message Sender","Ban User on Platform":"Ban User on Platform","Before connecting":"Before connecting","Block All":"Blokuj wszystkie (Block All)","Block message conditionally":"Warunkowo zablokuj wiadomość","Both nodes can use":"Both nodes can use","Both nodes receive the event as":"Both nodes receive the event as","Browse & build":"Browse & build","Browse all sounds":"Browse all sounds","Browser Source":"Źródło przeglądarki","Build Social Stream Ninja automations with Event Flow triggers, conditions and actions. Connect live chat events to sounds, media, rewards and OBS controls.":"Twórz automatyzacje Social Stream Ninja za pomocą wyzwalaczy, warunków i akcji Event Flow. Łącz zdarzenia czatu na żywo z dźwiękami, multimediami, nagrodami i sterowaniem OBS.","Build a flow":"Build a flow","Build and test this flow":"Build and test this flow","Call Webhook":"Wywołaj webhook (Call Webhook)","Call Webhook for Discord":"Call Webhook for Discord","Can I use a previous message in a later check?":"Can I use a previous message in a later check?","Can each Speak Text node use a different voice?":"Czy każdy węzeł Speak Text może używać innego głosu?","Chat message text":"Tekst wiadomości czatu","Chat relay":"Chat relay","Choose":"Wybierz","Choose Local File":"Wybierz plik lokalny","Choose between two actions at random":"Choose between two actions at random","Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.":"Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.","Choose the printer, paper width and margins under":"Choose the printer, paper width and margins under","Click":"Kliknij","Click a node or focus it with Tab and press Enter or Space. Choose":"Click a node or focus it with Tab and press Enter or Space. Choose","Close":"Zamknij","Common questions":"Common questions","Compare Property":"Porównaj właściwość","Compare Property → TikTok Team Level":"Compare Property → TikTok Team Level","Confirm":"Sprawdź, czy","Connect":"Połącz (Connect)","Connect Flow Actions to OBS":"Połącz Flow Actions z OBS","Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on":"Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on","Connect actions to a trigger, directly or through other nodes. For example,":"Connect actions to a trigger, directly or through other nodes. For example,","Connect that check and":"Connect that check and","Connect the same RANDOM output to a":"Connect the same RANDOM output to a","Connect the trigger to the action. In":"Connect the trigger to the action. In","Connected trigger.":"Connected trigger.","Contains Link":"Contains Link","Continue the flow only when the message contains a specific word or phrase.":"Kontynuuj przepływ tylko wtedy, gdy wiadomość zawiera określone słowo lub wyrażenie.","Convert the standard YouTube donation label to EUR, exclude Jewels/Gifts, and select one sound or visual range.":"Przelicz standardową etykietę wpłaty YouTube na EUR, wyklucz Jewels/Gifts i wybierz jeden zakres dźwięku lub efektu wizualnego.","CoolViewer123":"CoolViewer123","Copies in the Dock or overlays.":"Copies in the Dock or overlays.","Copy Local Flow Actions URL for OBS":"Kopiuj lokalny URL Flow Actions dla OBS","Copy OBS browser source link":"Copy OBS browser source link","Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click":"Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click","Counter target minus current value, clamped at 0":"Wartość docelowa licznika minus wartość bieżąca, z dolnym ograniczeniem do 0","Counter target value":"Wartość docelowa licznika","Create a flow. Connect":"Create a flow. Connect","Current counter value after a Counter or Check Counter step":"Bieżąca wartość licznika po kroku Counter lub Check Counter","Custom Code":"Własny kod (Custom Code)","Custom Code connected to Execute Custom Code":"Custom Code connected to Execute Custom Code","Custom Code lives under the":"Custom Code znajduje się w grupie","Custom Code trigger":"Custom Code trigger","Custom Code trigger properties panel showing the JavaScript code editor":"Panel właściwości wyzwalacza Custom Code z edytorem JavaScript","Custom Code triggers":"Custom Code triggers","Custom JavaScript":"Własny JavaScript","Custom code runs in the desktop app and has access to":"Custom code runs in the desktop app and has access to","Data type":"Typ danych","Description":"Opis","Desktop app required.":"Wymagana aplikacja desktopowa.","Disable global Relay all when using equivalent Event Flow routes, and check for other services bridging the same chats. Custom metadata is not guaranteed to survive a trip through a platform chat.":"Wyłącz globalne Relay all, jeśli używasz równoważnych tras Event Flow, i sprawdź, czy inne usługi nie łączą tych samych czatów. Nie ma gwarancji, że własne metadane przetrwają przesłanie przez czat platformy.","Discord go-live alert":"Discord go-live alert","Display Name":"Nazwa wyświetlana","Display name (alternate field)":"Nazwa wyświetlana (alternatywne pole)","Display name of the sender":"Nazwa wyświetlana nadawcy","Does a failed check hide a message?":"Does a failed check hide a message?","Donation alert":"Alert o wpłacie","Donation alerts and personal entrance sounds":"Donation alerts and personal entrance sounds","Donation amounts.":"Donation amounts.","Donation of at least $5 USD":"Donation of at least $5 USD","Donation/tip display label":"Etykieta wyświetlanej wpłaty/napiwku","Donation: animation + sound + OBS filter":"Wpłata: animacja + dźwięk + filtr OBS","Donation: celebration + voice":"Wpłata: świętowanie + głos","Double playback.":"Double playback.","Download":"Pobierz","Download examples":"Download examples","Drag":"Przeciągnij","Drag from the blue trigger's bottom dot to the green action's top dot.":"Drag from the blue trigger's bottom dot to the green action's top dot.","Drag from the trigger's bottom dot to the action's top dot. Click":"Drag from the trigger's bottom dot to the action's top dot. Click","Drag the":"Drag the","Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.":"Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.","Effect":"Efekt","Enable audio":"Włącz dźwięk","Event Flow Editor":"Edytor Event Flow","Event Flow Editor Guide":"Przewodnik po edytorze Event Flow","Event Flow Guide - Social Stream Ninja":"Przewodnik po Event Flow - Social Stream Ninja","Event Reference":"Dokumentacja wydarzeń","Event data and counters":"Event data and counters","Event type identifier":"Identyfikator typu zdarzenia","Every flow starts with a trigger":"Każdy przepływ zaczyna się od wyzwalacza","Example":"Przykład","Example flows":"Example flows","Example templates":"Example templates","Examples":"Examples","Execute Custom Code":"Wykonaj własny kod (Execute Custom Code)","Execute Custom Code action":"Execute Custom Code action","Execute Custom Code action properties panel showing the code editor":"Panel właściwości akcji Execute Custom Code z edytorem kodu","Execute Custom Code actions":"Execute Custom Code actions","Execute Custom Code under the":"Execute Custom Code w grupie","FAQ":"Częste pytania","Feature Message":"Wyróżnij wiadomość (Feature Message)","Feature Message and Speak Text are both actions. Nothing starts this flow.":"Feature Message and Speak Text are both actions. Nothing starts this flow.","Feature request bot":"Feature request bot","Features":"Funkcje","Field":"Pole","Find and edit nodes":"Find and edit nodes","Find the action and its properties":"Find the action and its properties","Find the trigger and its properties":"Find the trigger and its properties","Fire only when a donation meets or exceeds a minimum amount.":"Uruchom tylko wtedy, gdy wpłata osiąga lub przekracza minimalną kwotę.","Flow Actions":"Flow Actions","Flow Actions overlay":"Nakładkę Flow Actions","Flow actions":"Flow actions","Flow actions with Copy OBS browser source link":"Flow actions with Copy OBS browser source link","Flow using a RANDOM gate, NOT gate, and AND gate to play one of two audio clips at random":"Przepływ z bramkami RANDOM, NOT i AND, który losowo odtwarza jeden z dwóch klipów audio","Flow-added fields also work.":"Pola dodane przez przepływ również działają.","For a label with chat data, use":"For a label with chat data, use","For a sound, connect":"For a sound, connect","For a viewer's entrance sound, load":"For a viewer's entrance sound, load","For full control, follow the":"For full control, follow the","For sounds alone,":"For sounds alone,","For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like":"For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like","Format a donation announcement":"Sformatuj komunikat o wpłacie","Format an event that already has a positive USD value in":"Format an event that already has a positive USD value in","Formatted donation string if present":"Sformatowany tekst wpłaty, jeśli jest dostępny","From Source → TikTok":"From Source → TikTok","Getting Started":"Pierwsze kroki","Greater or equal (>=)":"Greater or equal (>=)","Guides":"Poradniki","Hello everyone!":"Cześć wszystkim!","Highlight My Message":"Wyróżnij moją wiadomość","Home":"Strona główna","How do I keep a working copy?":"How do I keep a working copy?","How do I limit TikTok TTS to Team level 10 or higher?":"How do I limit TikTok TTS to Team level 10 or higher?","How do I match TikTok Team members?":"Jak rozpoznawać członków zespołu TikTok?","If Multi-Alerts handles the same event, enable sound in only one of the two overlays.":"If Multi-Alerts handles the same event, enable sound in only one of the two overlays.","If a field is missing, its placeholder becomes empty. A regular chat message usually has no":"If a field is missing, its placeholder becomes empty. A regular chat message usually has no","If a script fails, the trigger returns":"If a script fails, the trigger returns","If an earlier action adds a top-level value to the message, later templates can read it directly. This is how":"Jeśli wcześniejsza akcja dodaje do wiadomości wartość na najwyższym poziomie, późniejsze szablony mogą odczytać ją bezpośrednio. W ten sposób","Import":"Importuj (Import)","In":"W sekcji","In Event Flow, use the plus buttons to build a random set of two to twenty sounds, then choose":"W Event Flow użyj przycisków plus, aby utworzyć losowy zestaw od dwóch do dwudziestu dźwięków, a następnie wybierz","In OBS, add a":"W OBS dodaj","In a Play Audio Clip or Display Media Overlay action, click":"W akcji Play Audio Clip lub Display Media Overlay kliknij","In the SSN popup, open":"In the SSN popup, open","Incoming triggers and outgoing Relay Chat destinations both distinguish between":"Zarówno wyzwalacze przychodzące, jak i cele wychodzących akcji Relay Chat rozróżniają","Inspect the content and silently drop the message if a rule matches. This is useful for spam patterns the keyword filter can't express.":"Sprawdź treść i bez komunikatu odrzuć wiadomość, jeśli pasuje do reguły — przydatne do wzorców spamu, których nie da się wyrazić filtrem słów kluczowych.","Inspiration":"Inspiracje","Integrations":"Integracje","It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.":"It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.","JavaScript Code":"JavaScript Code","Keep SSApp running. If a selected file moves, return to the action and click":"Pozostaw SSApp uruchomione. Jeśli wybrany plik zostanie przeniesiony, wróć do akcji i kliknij","Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's":"Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's","Keyword match (case-insensitive)":"Dopasowanie słowa kluczowego (bez rozróżniania wielkości liter)","Let subscribers, VIPs and moderators send a feature request to another chat with":"Let subscribers, VIPs and moderators send a feature request to another chat with","Let the flow continue only for privileged users.":"Pozwól kontynuować przepływ tylko użytkownikom z odpowiednimi uprawnieniami.","Logic gates":"Logic gates","MEMBERSHIP, new_sponsor":"MEMBERSHIP, new_sponsor","Main navigation":"Nawigacja główna","Mark links from non-moderators":"Mark links from non-moderators","Match messages that start with a command from a defined list (e.g.":"Dopasuj wiadomości zaczynające się od komendy z określonej listy (np.","Match the command only for a subscriber, VIP or moderator.":"Match the command only for a subscriber, VIP or moderator.","Match two commands":"Match two commands","Media Files for Event Flow guide":"Przewodnik po plikach multimedialnych dla Event Flow","Member for 3 months":"Członek od 3 miesięcy","Membership state":"Stan członkostwa","Membership state when applicable":"Stan członkostwa, jeśli dotyczy","Message":"Komunikat","Message Ends With":"Message Ends With","Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].":"Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].","Message Equals":"Wiadomość równa się (Message Equals)","Message Starts With":"Wiadomość zaczyna się od (Message Starts With)","Message Template":"Message Template","Message fields":"Message fields","Message length gate":"Warunek długości wiadomości","Missing trigger.":"Missing trigger.","Moderator":"Moderator","Mute Message Sender":"Mute Message Sender","NOT Gate":"NOT Gate","Names, messages and donations":"Names, messages and donations","New Flow":"New Flow","New Message":"New Message","Node help":"Node help","Node reference":"Node reference","OBS Browser Source":"Źródło przeglądarkowe OBS","OBS Control Guide":"Przewodnik po sterowaniu OBS","OBS Stream Started":"Rozpoczęcie transmisji OBS (OBS Stream Started)","OBS WebSocket Tester":"Tester OBS WebSocket","OR Gate":"OR Gate","On this page":"Na tej stronie","Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.":"Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.","Only process events from specific platforms.":"Przetwarzaj tylko zdarzenia z określonych platform.","Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use":"Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use","Open":"Otwórz","Open Code Editor":"Otwórz edytor kodu","Open an example and paste its code into the matching node's":"Open an example and paste its code into the matching node's","Open navigation menu":"Otwórz menu nawigacji","Open the editor in SSApp to use":"Open the editor in SSApp to use","Overlay Gallery":"Galeria nakładek","Paid commands.":"Paid commands.","Pass the (possibly mutated) message back so downstream nodes receive your changes.":"Zwróć wiadomość (ewentualnie zmienioną), aby kolejne węzły otrzymały twoje zmiany.","Paste":"Paste","Personal entrance":"Personal entrance","Platform ban command with a sound":"Platform ban command with a sound","Platform filter":"Filtr platformy","Platform name (capitalized)":"Nazwa platformy (z wielkiej litery)","Platform name (raw)":"Nazwa platformy (wartość surowa)","Platform user ID":"Identyfikator użytkownika na platformie","Platform-aware message prefix":"Prefiks wiadomości zależny od platformy","Play Audio Clip":"Odtwórz klip dźwiękowy","Playback options":"Opcje odtwarzania","Prefix Text":"Prefix Text","Prepend a platform label when relaying cross-platform so viewers know the source.":"Przy przekazywaniu między platformami dodaj na początku etykietę platformy, aby widzowie znali źródło.","Prevent chat relay loops":"Prevent chat relay loops","Preview":"Podgląd","Preview works but the stream is silent?":"Preview works but the stream is silent?","Print Thermal Label":"Drukuj etykietę termiczną (Print Thermal Label)","Printer Control":"Sterowanie drukarką (Printer Control)","RANDOM Gate":"RANDOM Gate","RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.":"RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.","Reflection Filter":"Filtr odbić (Reflection Filter)","Regex command detection":"Wykrywanie komend wyrażeniem regularnym","Relay Chat":"Przekaż czat (Relay Chat)","Relay Chat skips recognized reflections automatically.":"Relay Chat automatycznie pomija rozpoznane odbicia.","Relay Destination":"Cel przekazywania (Relay Destination)","Remove simple @username mentions containing letters A to Z, digits or underscores.":"Remove simple @username mentions containing letters A to Z, digits or underscores.","Repeated sounds.":"Repeated sounds.","Require at least 20 characters after removing HTML tags and trimming whitespace.":"Require at least 20 characters after removing HTML tags and trimming whitespace.","Return field":"Zwracane pole","Return only the fields you want to change. Omitted fields keep their current values.":"Return only the fields you want to change. Omitted fields keep their current values.","Return values":"Return values","Reward name when the source exposes a top-level reward title field":"Nazwa nagrody, gdy źródło udostępnia pole tytułu nagrody na najwyższym poziomie","Role and keyword":"Role and keyword","Run Test":"Uruchom test","Run the matching action check there before testing the full Event Flow automation.":"Uruchom tam test odpowiedniej akcji, zanim sprawdzisz całą automatyzację Event Flow.","Save & Close":"Zapisz i zamknij","Save Flow":"Zapisz przepływ (Save Flow)","Secondary context line":"Drugi wiersz kontekstu","Security considerations":"Kwestie bezpieczeństwa","Select a node and click":"Select a node and click","Sender has VIP status":"Nadawca ma status VIP","Sender is a moderator":"Nadawca jest moderatorem","Sender is a subscriber":"Nadawca jest subskrybentem","Sender name, with":"Sender name, with","Set":"Ustaw","Set Text Source":"Ustaw źródło tekstowe (Set Text Source)","Set overlap, queueing and cooldown under":"Set overlap, queueing and cooldown under","Set the WebSocket URL and optional password under":"Set the WebSocket URL and optional password under","Set up ban and mute sync":"Set up ban and mute sync","Show Text":"Pokaż tekst (Show Text)","Snippet examples":"Przykładowe fragmenty kodu","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Logo Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Licencja GPLv3.0.","Sound Library":"Biblioteka dźwięków","Source platform (lowercase)":"Platforma źródłowa (małymi literami)","Speak Text":"Odczytaj tekst (Speak Text)","Spend Points":"Wydaj punkty","State Nodes":"Węzły stanu","Stop Audio Clips":"Zatrzymaj klipy audio","Stream Deck and Event Flow":"Stream Deck i Event Flow","Strip @mentions":"Usuń @wzmianki","Structured event data (JSON)":"Ustrukturyzowane dane zdarzenia (JSON)","Subscriber / VIP / mod gate":"Warunek subskrybenta / VIP-a / moderatora","Support":"Pomoc","Supported Sites":"Obsługiwane witryny","Switch theme":"Zmień motyw","Sync bans":"Sync bans","Tag questions":"Tag questions","Tag questions with Active off, a blank canvas and the Node Properties panel on the right":"Tag questions with Active off, a blank canvas and the Node Properties panel on the right","Template variables":"Template variables","Template variables work in JSON string values at any nested object or array depth. Object keys are not templated, and a custom body without placeholders is sent unchanged.":"Zmienne szablonów działają w tekstowych wartościach JSON na dowolnym poziomie zagnieżdżenia obiektów lub tablic. Klucze obiektów nie są przetwarzane jako szablony, a własna treść żądania bez symboli zastępczych jest wysyłana bez zmian.","Templates":"Szablony","Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.":"Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.","Test Flow":"Testuj przepływ (Test Flow)","Test Flow with VIP checked and the formatted request in Test Results":"Test Flow with VIP checked and the formatted request in Test Results","Test Results":"Test Results","Test Results shows the new message before you connect Relay Chat.":"Test Results shows the new message before you connect Relay Chat.","Test against all active flows":"Test against all active flows","Text to Match":"Text to Match","The Chrome extension cannot serve disk files by itself. Use Upload or a hosted URL when no desktop companion is available. See the":"Samo rozszerzenie Chrome nie może udostępniać plików z dysku. Jeśli aplikacja desktopowa nie jest dostępna, użyj Upload lub hostowanego adresu URL. Zobacz","The chat message text (may contain HTML)":"Tekst wiadomości czatu (może zawierać HTML)","The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.":"The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.","The level check needs a number in":"The level check needs a number in","The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.":"The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.","Thermal printing in SSApp":"Thermal printing in SSApp","This trigger matches messages containing":"This trigger matches messages containing","TikTok Team Level":"TikTok Team Level","TikTok Team Member":"Członek zespołu TikTok","Trigger":"Wyzwalacz","Trigger panel showing Custom Code node under the Advanced group":"Panel wyzwalaczy z węzłem Custom Code w grupie Advanced","Triggers → Advanced":"Triggers → Advanced","Twitch and YouTube relay walkthrough":"przewodnikiem krok po kroku po przekazywaniu Twitch i YouTube","Twitch, Kick":"Twitch, Kick","Two action nodes chained together with no trigger node":"Dwa węzły akcji połączone w łańcuch bez węzła wyzwalacza","Type":"Wpisz","URL":"URL","USD amount when supplied, including zero":"USD amount when supplied, including zero","USD amount, supplied or estimated":"USD amount, supplied or estimated","Under":"W sekcji","Use":"Użyj","Use a":"Użyj","Use local media in the desktop app":"Use local media in the desktop app","Use random set":"Użyj losowego zestawu","Use sound":"Użyj dźwięku","Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See":"Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See","User Memory":"Pamięć użytkowników (User Memory)","User Role":"User Role","User avatar URL":"Adres URL awatara użytkownika","User's platform ID":"Identyfikator użytkownika na platformie","VIP":"VIP","VIP feature request bot":"VIP feature request bot","Variable":"Zmienna","Variable matching is case-insensitive.":"Dopasowanie zmiennych nie rozróżnia wielkości liter.","Variables":"Variables","Voice Override":"Nadpisanie głosu","What the action returns":"Co zwraca akcja","Why connect the trigger twice?":"Why connect the trigger twice?","Yes. Enter a provider-supported voice name or ID in":"Tak. Wpisz nazwę lub identyfikator głosu obsługiwanego przez dostawcę w polu","YouTube Shorts and Event Flow":"YouTube Shorts i Event Flow","YouTube Super Chat or Super Sticker in a EUR range":"YouTube Super Chat lub Super Sticker w przedziale EUR","action below it. Set":"action below it. Set","after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.":"after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.","again.":"ponownie.","all work the same way. For a nested field such as":"all work the same way. For a nested field such as","and":"i","and click":"i kliknij","and one for":"and one for","and paste the link into":"and paste the link into","and switch":"and switch","and the current":"and the current","and use":"and use","as a fallback":"as a fallback","as a trigger or":"as a trigger or","as an action. The Chrome extension disables both nodes.":"as an action. The Chrome extension disables both nodes.","as the":"as the","at":"na","before":"przed","before copying the link. For a manual link, add":"before copying the link. For a manual link, add","boolean":"wartość logiczna","button plays a sound locally.":"button plays a sound locally.","can detect stream and recording starts with default page permissions. To send commands back to OBS, check the":"can detect stream and recording starts with default page permissions. To send commands back to OBS, check the","can run real actions. Check the destinations and test off air.":"can run real actions. Check the destinations and test off air.","checks the syntax and saves the whole flow.":"checks the syntax and saves the whole flow.","cheer, raid, new_follower":"cheer, raid, new_follower","choose a random set in one Play Audio Clip node":"choose a random set in one Play Audio Clip node","directly to that AND Gate too. Connect AND to the second clip.":"directly to that AND Gate too. Connect AND to the second clip.","does the same. Cancel leaves the node unchanged.":"robi to samo. Cancel pozostawia węzeł bez zmian.","download the flow and follow the setup steps":"download the flow and follow the setup steps","event reference":"dokumentację zdarzeń","exposes":"udostępnia","field.":".","fields. Tells downstream nodes the payload has been edited.":". Informuje kolejne węzły, że dane zdarzenia zostały zmienione.","followed by a space in the trigger, and":"followed by a space in the trigger, and","followed by a space.":"followed by a space.","for JSON, commands or share codes. To find an example or build a flow step by step, choose":"for JSON, commands or share codes. To find an example or build a flow step by step, choose","for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.":"for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.","for a match and":"for a match and","for a match or":"for a match or","for a one-in-two chance.":"for a one-in-two chance.","for a ready-made animation and synthetic thank-you clip, or the advanced":"aby użyć gotowej animacji i syntetycznego klipu z podziękowaniem, lub zaawansowanego szablonu","for platform-specific data.":"for platform-specific data.","for the full setup.":"zawierający pełną konfigurację.","for the sender's name and":"for the sender's name and","for their text. For example,":"for their text. For example,","from":"z","gives each match a chance to pass. Set the probability to":"gives each match a chance to pass. Set the probability to","group in the Actions panel.":"w panelu Actions.","group in the Triggers panel.":"w panelu Triggers.","https://...":"https://...","if you changed":"jeśli zmienisz","in":"w","in a later template to read the tier.":"in a later template to read the tier.","in any letter case.":"in any letter case.","in the User Role node. It recognizes TikTok Fan Club/team levels and badges on the incoming message and does not depend on Main Chat Overlay settings.":"w węźle User Role. Rozpoznaje poziomy i odznaki Fan Club/zespołu TikTok w przychodzącej wiadomości i nie zależy od ustawień Main Chat Overlay.","in the ban action.":"in the ban action.","in the connection's advanced settings. VPZone requires the channel owner's account.":"in the connection's advanced settings. VPZone requires the channel owner's account.","in the desktop menu. In the extension popup, choose":"in the desktop menu. In the extension popup, choose","in the platform chat. On YouTube use the user's unique":"in the platform chat. On YouTube use the user's unique","into":"do","into the result.":"into the result.","lacks the required commands.":"lacks the required commands.","moderator-only command":"moderator-only command","next. It should stay unchanged.":"next. It should stay unchanged.","number":"liczba","object":"obiekt","off while you work.":"off while you work.","on the Flow Actions page to retry the latest blocked clip. Clicking elsewhere on that page also enables playback. An OBS Browser Source normally allows autoplay.":"na stronie Flow Actions, aby ponowić ostatni zablokowany klip. Kliknięcie w innym miejscu tej strony również włącza odtwarzanie. Źródło przeglądarkowe OBS zwykle pozwala na automatyczne odtwarzanie.","only when required. Add":"only when required. Add","or":"lub","or channel ID. On Kick the username must have appeared in the connection's chat.":"or channel ID. On Kick the username must have appeared in the connection's chat.","or the action skips its changes. Check the developer console for syntax and runtime errors.":"or the action skips its changes. Check the developer console for syntax and runtime errors.","otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.":"otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.","permissions for each action":"permissions for each action","requires at least one check to pass.":"requires at least one check to pass.","requires every check to pass. Use it for a":"requires every check to pass. Use it for a","resets when SSN receives a stream start event. You can also clear it manually.":"resets when SSN receives a stream start event. You can also clear it manually.","returned fields":"returned fields","reverses one check. An unconnected gate stays false.":"reverses one check. An unconnected gate stays false.","set to 50%. Connect the gate to the first clip.":"set to 50%. Connect the gate to the first clip.","skips all three actions.":"skips all three actions.","so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.":"so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.","state node":"state node","stops playback and clears the queue.":"stops playback and clears the queue.","string":"ciąg tekstowy","succeed.":"zakończą się powodzeniem.","tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.":"tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.","template. New alert templates start disabled so you can configure and test them first. For the OBS template, choose a source and the same normally-off filter in both filter actions.":". Nowe szablony alertów są początkowo wyłączone, aby można je było najpierw skonfigurować i przetestować. W szablonie OBS wybierz źródło i ten sam domyślnie wyłączony filtr w obu akcjach filtrów.","the !hype example":"the !hype example","the two-sound example":"the two-sound example","to":"na","to an":"to an","to block the message in SSN.":"to block the message in SSN.","to convert the formatted donation label into EUR. It returns a number, or":"aby przeliczyć sformatowaną etykietę wpłaty na EUR. Zwraca liczbę lub","to count events, control a switch or remember viewers.":"to count events, control a switch or remember viewers.","to display the connection status.":"to display the connection status.","to display the original amount and":"to display the original amount and","to label nodes by purpose. Export a working flow before making a large edit. Use":"to label nodes by purpose. Export a working flow before making a large edit. Use","to load the saved copy. Use":"to load the saved copy. Use","to look up its settings.":"to look up its settings.","to set up both directions.":"to set up both directions.","to skip the action.":"to skip the action.","to the action's output. Choose the target chat under":"to the action's output. Choose the target chat under","trigger onto the canvas. Set":"trigger onto the canvas. Set","triggers, one for":"triggers, one for","turns":"turns","twitch, kick":"twitch, kick","unchecked. In":"unchecked. In","under":"w sekcji","updates OBS Text (GDI+) and Text (FreeType 2) inputs directly and supports Event Flow template variables such as":"bezpośrednio aktualizuje wejścia OBS Text (GDI+) i Text (FreeType 2) oraz obsługuje zmienne szablonów Event Flow, takie jak","when Sam sends a message.":"when Sam sends a message.","when supplied, including zero. For an estimate, convert the donation label in":"when supplied, including zero. For an estimate, convert the donation label in","when the requested target currency is unsupported. SSN uses approximate internal rates.":"when the requested target currency is unsupported. SSN uses approximate internal rates.","with":"z","with screenshots.":"with screenshots.","with template variables.":"with template variables.","with the username":"with the username","with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked":"with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked","{\"viewers\":100}":"{\"viewers\":100}"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/actions/event-flow-guide.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Nawigacja główna"><a href="../index.html">Strona główna</a><a href="../docs/features.html">Funkcje</a><a href="../docs/inspiration.html">Inspiracje</a><a href="../docs/download.html">Pobierz</a><a href="../docs/guides.html">Poradniki</a><a href="../docs/supported-sites.html">Obsługiwane witryny</a><a href="../docs/overlay-gallery.html">Galeria nakładek</a><a href="../docs/support.html">Pomoc</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Polski"><span aria-hidden="true">🌐 </span><span lang="pl">Polski</span></summary><div class="site-language-options"><a class="site-language-link" href="../../actions/event-flow-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/actions/event-flow-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/actions/event-flow-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/actions/event-flow-guide.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/actions/event-flow-guide.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/actions/event-flow-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/actions/event-flow-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/actions/event-flow-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/actions/event-flow-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/actions/event-flow-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="event-flow-guide.html" lang="pl" hreflang="pl" aria-current="true">Polski</a><a class="site-language-link" href="../../ko/actions/event-flow-guide.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/actions/event-flow-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/actions/event-flow-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/actions/event-flow-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/actions/event-flow-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/actions/event-flow-guide.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/actions/event-flow-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Zmień motyw"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Otwórz menu nawigacji" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <div class="page-hero">
+        <div class="container">
+            <h1>Przewodnik po edytorze Event Flow</h1>
+            <p>
+                <a href="../../actions/getting-started.html">Pierwsze kroki</a>
+                <a href="../../actions/getting-started.html#recipes">Download examples</a>
+                <a href="../../actions/node-reference.html">Node reference</a>
+            </p>
+        </div>
+    </div>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="Na tej stronie">
+                <a href="#what-is-event-flow">Build a flow</a>
+                <a href="#flow-actions-overlay">Flow Actions</a>
+                <a href="#logic">Logic gates</a>
+                <a href="#examples">Examples</a>
+                <a href="#relay">Chat relay</a>
+                <a href="#questions">Częste pytania</a>
+                <a href="#template-variables">Variables</a>
+                <a href="#custom-js">Własny JavaScript</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="what-is-event-flow">Build a flow</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.</p>
+                        <p>Otwórz <strong>Edytor Event Flow</strong> in the desktop menu. In the extension popup, choose <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</p>
+                        <ol class="guide-steps">
+                            <li>Kliknij <strong>New Flow</strong>. Nadaj mu nazwę <strong>Tag questions</strong> and switch <strong>Active</strong> off while you work.</li>
+                            <li>Drag the <strong>Message Ends With</strong> trigger onto the canvas. Set <strong>Text to Match</strong> na <code>?</code>.</li>
+                            <li>Drag the <strong>Add Prefix</strong> action below it. Set <strong>Prefix Text</strong> na <code>[Q]</code> followed by a space.</li>
+                            <li>Drag from the trigger's bottom dot to the action's top dot. Click <strong>Zapisz przepływ (Save Flow)</strong>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-pair.png" width="376" height="360" alt="Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].">
+                        <figcaption><code>Can I join?</code> &rarr; <code>[Q] Can I join?</code></figcaption>
+                    </figure>
+                </div>
+                <p>Kliknij <strong>Testuj przepływ (Test Flow)</strong>. Pozostaw <strong>Test against all active flows</strong> unchecked. In <strong>Komunikat</strong>, wpisz <code>Can I join?</code> i kliknij <strong>Uruchom test</strong>. Look for <code>[Q] Can I join?</code> w <strong>Test Results</strong>. Try <code>Hello!</code> next. It should stay unchanged.</p>
+                <p>Kliknij <strong>Zamknij</strong>. When you're ready, turn on <strong>Active</strong> i kliknij <strong>Zapisz przepływ (Save Flow)</strong>. <a href="../../actions/getting-started.html#first">Build and test this flow</a> with screenshots.</p>
+                <p class="warning-note"><strong>Testuj przepływ (Test Flow)</strong> can run real actions. Check the destinations and test off air.</p>
+
+                <h3 id="every-flow-needs-a-trigger">Każdy przepływ zaczyna się od wyzwalacza</h3>
+                <p>Connect actions to a trigger, directly or through other nodes. For example, <strong>Wyróżnij wiadomość (Feature Message)</strong> tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.</p>
+                <div class="guide-step-layout">
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-missing-trigger.png" width="1076" height="676" loading="lazy" alt="Dwa węzły akcji połączone w łańcuch bez węzła wyzwalacza">
+                        <figcaption><strong>Missing trigger.</strong> Feature Message and Speak Text are both actions. Nothing starts this flow.</figcaption>
+                    </figure>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-trigger-first.png" width="1216" height="956" loading="lazy" alt="Wyzwalacz Any Message połączony z akcjami Feature Message i Speak Text">
+                        <figcaption><strong>Connected trigger.</strong> Any Message starts both actions for each incoming chat message.</figcaption>
+                    </figure>
+                </div>
+                <details class="guide-extra">
+                    <summary>Find and edit nodes</summary>
+                    <p>Click a node or focus it with Tab and press Enter or Space. Choose <strong>Node help</strong> to look up its settings.</p>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-editor.png" width="1200" height="548" loading="lazy" alt="Tag questions with Active off, a blank canvas and the Node Properties panel on the right">
+                        <figcaption>Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.</figcaption>
+                    </figure>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="flow-actions-overlay">Nakładkę Flow Actions</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's <strong>Podgląd</strong> button plays a sound locally.</p>
+                        <ol class="guide-steps">
+                            <li>In the SSN popup, open <strong>Alerts &rarr; Flow actions</strong>.</li>
+                            <li>Kliknij <strong>Copy OBS browser source link</strong>.</li>
+                            <li>W OBS dodaj <strong>Źródło przeglądarki</strong> and paste the link into <strong>URL</strong>. Start with 1920 &times; 1080 for full-screen media.</li>
+                        </ol>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/go-live-flow-actions.png" width="520" height="79" loading="lazy" alt="Flow actions with Copy OBS browser source link">
+                        </figure>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-audio-overlay.png" width="916" height="656" loading="lazy" alt="Wyzwalacz Any Message połączony z akcją Play Audio Clip">
+                        <figcaption>Any Message plays a clip for every chat message. To play one on command, try <a href="../../actions/getting-started.html#sound">the !hype example</a>.</figcaption>
+                    </figure>
+                </div>
+                <p>For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like <code>https://socialstream.ninja/actions.html?session=YOURSESSION</code>.</p>
+                <p class="guide-note"><strong>Preview works but the stream is silent?</strong> Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click <strong>Włącz dźwięk</strong> na stronie Flow Actions, aby ponowić ostatni zablokowany klip. Kliknięcie w innym miejscu tej strony również włącza odtwarzanie. Źródło przeglądarkowe OBS zwykle pozwala na automatyczne odtwarzanie.</p>
+
+                <h3 id="sounds">Alerty i dźwięki</h3>
+                <p>W sekcji <strong>Odtwórz klip dźwiękowy</strong>, wybierz <strong>Browse all sounds</strong>. Search by event, language or duration, preview a clip and choose <strong>Użyj dźwięku</strong>. You can also upload a recording or copy a URL from the <a href="../../audio-library.html" target="_blank" rel="noopener">Biblioteka dźwięków</a>. For changing names or messages, use <strong>Odczytaj tekst (Speak Text)</strong>.</p>
+                <ul class="guide-list">
+                    <li>W Event Flow użyj przycisków plus, aby utworzyć losowy zestaw od dwóch do dwudziestu dźwięków, a następnie wybierz <strong>Użyj losowego zestawu</strong>. Każdy wyzwalacz odtwarza jeden wybrany dźwięk. Wybranie pojedynczego dźwięku lub wprowadzenie innego dźwięku URL zastępuje zestaw.</li>
+                    <li><strong>Double playback.</strong> If Multi-Alerts handles the same event, enable sound in only one of the two overlays.</li>
+                    <li><strong>Repeated sounds.</strong> Set overlap, queueing and cooldown under <strong>Opcje odtwarzania</strong>. <strong>Zatrzymaj klipy audio</strong> stops playback and clears the queue.</li>
+                    <li><strong>Paid commands.</strong> <a href="../../actions/getting-started.html#limit">Add a Rate Limiter</a> przed <strong>Wydaj punkty</strong>. Skipping a sound does not refund points already spent.</li>
+                </ul>
+                <details class="guide-extra">
+                    <summary>Donation alerts and personal entrance sounds</summary>
+                    <p>W sekcji <strong>Szablony</strong>, wybierz <strong>Wpłata: świętowanie + głos</strong> aby użyć gotowej animacji i syntetycznego klipu z podziękowaniem, lub zaawansowanego szablonu <strong>Wpłata: animacja + dźwięk + filtr OBS</strong> . Nowe szablony alertów są początkowo wyłączone, aby można je było najpierw skonfigurować i przetestować. W szablonie OBS wybierz źródło i ten sam domyślnie wyłączony filtr w obu akcjach filtrów.</p>
+                    <p>For a viewer's entrance sound, load <strong>Personal entrance</strong>. Replace <code>ViewerName</code> w <strong>Porównaj właściwość</strong> with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked <a href="user-memory-guide.html">Pamięć użytkowników (User Memory)</a> resets when SSN receives a stream start event. You can also clear it manually.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Use local media in the desktop app</summary>
+                    <ol>
+                        <li>W akcji Play Audio Clip lub Display Media Overlay kliknij <em>Wybierz plik lokalny</em>.</li>
+                        <li>Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use <em>Kopiuj lokalny URL Flow Actions dla OBS</em>.</li>
+                        <li>Pozostaw SSApp uruchomione. Jeśli wybrany plik zostanie przeniesiony, wróć do akcji i kliknij <em>Wybierz plik lokalny</em> ponownie.</li>
+                    </ol>
+                    <p>Samo rozszerzenie Chrome nie może udostępniać plików z dysku. Jeśli aplikacja desktopowa nie jest dostępna, użyj Upload lub hostowanego adresu URL. Zobacz <a href="../docs/media-hosting-event-flow.html" target="_blank" rel="noopener">Przewodnik po plikach multimedialnych dla Event Flow</a> zawierający pełną konfigurację.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Połącz Flow Actions z OBS</summary>
+                    <p><strong>Źródło przeglądarkowe OBS</strong> can detect stream and recording starts with default page permissions. To send commands back to OBS, check the <a href="obs-control-guide.html#connection-modes">permissions for each action</a>.</p>
+                    <p>For full control, follow the <a href="obs-control-guide.html#setup">Przewodnik po sterowaniu OBS</a>. Use OBS WebSocket v5 (OBS 28 or newer) on port <code>4455</code>. The older v4 server on port <code>4444</code> lacks the required commands.</p>
+                    <p>Set the WebSocket URL and optional password under <strong>Flow actions</strong> before copying the link. For a manual link, add <code>&amp;obspw=YOUR_PASSWORD</code> only when required. Add <code>&amp;obsdebug=1</code> to display the connection status.</p>
+                    <ol>
+                        <li>Otwórz <a href="../../obs-websocket-test.html" target="_blank" rel="noopener">Tester OBS WebSocket</a>.</li>
+                        <li>Sprawdź, czy <code>GetVersion</code>, <code>GetCurrentProgramScene</code> i <code>GetSceneList</code> zakończą się powodzeniem.</li>
+                        <li>Uruchom tam test odpowiedniej akcji, zanim sprawdzisz całą automatyzację Event Flow.</li>
+                    </ol>
+                    <p><strong>Ustaw źródło tekstowe (Set Text Source)</strong> bezpośrednio aktualizuje wejścia OBS Text (GDI+) i Text (FreeType 2) oraz obsługuje zmienne szablonów Event Flow, takie jak <code>{counterValue}</code> i <code>{counterTarget}</code>.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="logic">Logic gates</h2>
+                <p>A trigger checks an incoming message or event. Its result is <code>true</code> for a match and <code>false</code> otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.</p>
+                <p>Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.</p>
+                <ul class="guide-list">
+                    <li><a href="../../actions/node-reference.html#logic-AND">AND Gate</a> requires every check to pass. Use it for a <a href="../../actions/getting-started.html#mods">moderator-only command</a>.</li>
+                    <li><a href="../../actions/node-reference.html#logic-OR">OR Gate</a> requires at least one check to pass.</li>
+                    <li><a href="../../actions/node-reference.html#logic-NOT">NOT Gate</a> reverses one check. An unconnected gate stays false.</li>
+                    <li><a href="../../actions/node-reference.html#logic-RANDOM">RANDOM Gate</a> gives each match a chance to pass. Set the probability to <code>50</code> for a one-in-two chance.</li>
+                </ul>
+                <p>Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See <a href="#random-branches">the two-sound example</a>.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="examples">Example flows</h2>
+                <h3>Match two commands</h3>
+                <p>Add two <strong>Wiadomość równa się (Message Equals)</strong> triggers, one for <code>!hype</code> and one for <code>!yay</code>. Connect both to the same <strong>OR Gate</strong>, then connect the gate to <strong>Odtwórz klip dźwiękowy</strong>. Either command plays the clip on the <a href="#flow-actions-overlay">Nakładkę Flow Actions</a>.</p>
+
+                <h3>Mark links from non-moderators</h3>
+                <ol class="guide-steps">
+                    <li>Połącz (Connect) <strong>Contains Link</strong> to an <strong>AND Gate</strong>.</li>
+                    <li>Ustaw <strong>User Role</strong> na <strong>Moderator</strong>. Connect it to a <strong>NOT Gate</strong>, then connect that gate to the same <strong>AND Gate</strong>.</li>
+                    <li>Połącz (Connect) <strong>AND</strong> na <strong>Add Prefix</strong>. Enter <code>[Link]</code> followed by a space.</li>
+                </ol>
+
+                <h3 id="random-branches">Choose between two actions at random</h3>
+                <p>For sounds alone, <a href="../../actions/getting-started.html#random">choose a random set in one Play Audio Clip node</a>. To give each branch its own actions, use two paths as shown here.</p>
+                <ol class="guide-steps">
+                    <li>Połącz (Connect) <strong>Wiadomość równa się (Message Equals)</strong> (<code>!photo</code>) to a <strong>RANDOM Gate</strong> set to 50%. Connect the gate to the first clip.</li>
+                    <li>Connect the same RANDOM output to a <strong>NOT Gate</strong>, then connect NOT to an <strong>AND Gate</strong>.</li>
+                    <li>Połącz (Connect) <strong>Wiadomość równa się (Message Equals)</strong> directly to that AND Gate too. Connect AND to the second clip.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <img class="guide-image guide-image-medium" src="../../actions/img/flow-random-two-sounds.png" width="1616" height="1508" loading="lazy" alt="Przepływ z bramkami RANDOM, NOT i AND, który losowo odtwarza jeden z dwóch klipów audio">
+                    <figcaption>The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.</figcaption>
+                </figure>
+                <p class="guide-note"><strong>Why connect the trigger twice?</strong> RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.</p>
+
+                <h3>Announce a stream on Discord</h3>
+                <p>Wybierz <strong>Discord go-live alert</strong> w sekcji <strong>Szablony</strong> lub <a href="../../actions/getting-started.html#obs-go-live">download the flow and follow the setup steps</a>.</p>
+                <div class="guide-flow-visual"><strong>Rozpoczęcie transmisji OBS (OBS Stream Started)</strong><span aria-hidden="true">&rarr;</span><strong>Wywołaj webhook (Call Webhook)</strong></div>
+
+                <h3 id="platform-ban-command">Platform ban command with a sound</h3>
+                <ol>
+                    <li>Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on <em>Sync bans</em> in the connection's advanced settings. VPZone requires the channel owner's account.</li>
+                    <li>Create a flow. Connect <em>Wiadomość zaczyna się od (Message Starts With)</em> na <em>Ban User on Platform</em>. Enter <code>!getout</code> followed by a space in the trigger, and <code>!getout</code> in the ban action.</li>
+                    <li>For a sound, connect <em>Odtwórz klip dźwiękowy</em> after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.</li>
+                    <li>Wpisz <code>!getout username</code> in the platform chat. On YouTube use the user's unique <code>@handle</code> or channel ID. On Kick the username must have appeared in the connection's chat.</li>
+                </ol>
+                <p>Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use <em>Ban Message Sender</em> lub <em>Mute Message Sender</em>. <em>Testuj przepływ (Test Flow)</em> skips all three actions. <a href="../docs/moderation-filtering-guide.html#sync">Set up ban and mute sync</a>.</p>
+                <p>The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="relay">Prevent chat relay loops</h2>
+                <p><strong>Relay Chat automatycznie pomija rozpoznane odbicia.</strong> A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the <a href="../docs/chat-relay-guide.html">przewodnikiem krok po kroku po przekazywaniu Twitch i YouTube</a> to set up both directions.</p>
+                <ul class="guide-list">
+                    <li><strong>Unikaj powielania systemów przekazywania.</strong> Wyłącz globalne Relay all, jeśli używasz równoważnych tras Event Flow, i sprawdź, czy inne usługi nie łączą tych samych czatów. Nie ma gwarancji, że własne metadane przetrwają przesłanie przez czat platformy.</li>
+                    <li><strong>Copies in the Dock or overlays.</strong> Użyj <a href="../../actions/node-reference.html#action-reflectionFilter">Filtr odbić (Reflection Filter)</a> z <strong>Blokuj wszystkie (Block All)</strong>, <strong>Zezwalaj na pierwsze (Allow First)</strong> lub <strong>Zezwalaj na wszystkie (Allow All)</strong>. This controls which copies appear in SSN. It leaves outgoing messages alone.</li>
+                    <li>Zarówno wyzwalacze przychodzące, jak i cele wychodzących akcji Relay Chat rozróżniają <code>youtube</code> i <code>youtubeshorts</code>. Użyj dwóch akcji przekazywania, jeśli wiadomość ma trafić do obu wariantów. Zobacz <a href="../docs/source-types-guide.html#youtube-shorts-event-flow">YouTube Shorts i Event Flow</a>.</li>
+                </ul>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="questions">Common questions</h2>
+                <details class="guide-extra">
+                    <summary>Does a failed check hide a message?</summary>
+                    <p>It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Can I use a previous message in a later check?</summary>
+                    <p>Użyj <a href="state-nodes-guide.html">state node</a> to count events, control a switch or remember viewers.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Czy każdy węzeł Speak Text może używać innego głosu?</summary>
+                    <p>Tak. Wpisz nazwę lub identyfikator głosu obsługiwanego przez dostawcę w polu <em>Nadpisanie głosu</em> lub pozostaw pole puste, aby użyć domyślnego głosu TTS z Flow Actions.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Jak rozpoznawać członków zespołu TikTok?</summary>
+                    <p>Wybierz <em>Członek zespołu TikTok</em> w węźle User Role. Rozpoznaje poziomy i odznaki Fan Club/zespołu TikTok w przychodzącej wiadomości i nie zależy od ustawień Main Chat Overlay.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I limit TikTok TTS to Team level 10 or higher?</summary>
+                    <ol>
+                        <li>Wybierz <strong>Compare Property &rarr; TikTok Team Level</strong>, <strong>Greater or equal (&gt;=)</strong> i <code>10</code>.</li>
+                        <li>Connect that check and <strong>From Source &rarr; TikTok</strong> to an <strong>AND Gate</strong>. Connect AND to <strong>Odczytaj tekst (Speak Text)</strong>.</li>
+                        <li>W sekcji <strong>Testuj przepływ (Test Flow)</strong>, select TikTok and try <strong>TikTok Team Level</strong> na <code>9</code> i <code>10</code>. Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.</li>
+                    </ol>
+                    <p>The level check needs a number in <code>meta.teamMemberLevel</code>. Messages with only a badge image or no level won't match.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I keep a working copy?</summary>
+                    <p>Użyj <strong>Nazwa wyświetlana</strong> to label nodes by purpose. Export a working flow before making a large edit. Use <strong>Importuj (Import)</strong> to load the saved copy. Use <a href="../../actions/getting-started.html#paste">Paste</a> for JSON, commands or share codes. To find an example or build a flow step by step, choose <strong>Browse &amp; build</strong>.</p>
+                </details>
+                <p><a href="state-nodes-guide.html">Węzły stanu</a> &middot; <a href="user-memory-guide.html">Pamięć użytkowników (User Memory)</a> &middot; <a href="obs-control-guide.html">Przewodnik po sterowaniu OBS</a> &middot; <a href="../docs/streamdeck-event-flow.html">Stream Deck i Event Flow</a> &middot; <a href="../docs/event-reference.html">Dokumentacja wydarzeń</a></p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="template-variables">Template variables</h2>
+                <p>Użyj <code>{username}</code> for the sender's name and <code>{message}</code> for their text. For example, <strong>Pokaż tekst (Show Text)</strong> turns <code>Welcome, {username}!</code> do <code>Welcome, Sam!</code> when Sam sends a message.</p>
+                <p>Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.</p>
+                <p><strong>Dopasowanie zmiennych nie rozróżnia wielkości liter.</strong> <code>{USERNAME}</code>, <code>{Username}</code> i <code>{username}</code> all work the same way. For a nested field such as <code>{meta.teamMemberLevel}</code>, match the exact capitalization in the <a href="../docs/event-reference.html">dokumentację zdarzeń</a>.</p>
+                <p>If a field is missing, its placeholder becomes empty. A regular chat message usually has no <code>{donation}</code>.</p>
+
+                <h3>Names, messages and donations</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">Zmienna</th><th scope="col">Alias</th><th scope="col">Opis</th><th scope="col">Przykład</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="Zmienna"><code>{username}</code></td><td data-label="Alias"><code>{chatname}</code></td><td data-label="Opis">Sender name, with <code>{displayname}</code> as a fallback</td><td data-label="Przykład">CoolViewer123</td></tr>
+                        <tr><td data-label="Zmienna"><code>{message}</code></td><td data-label="Alias"><code>{chatmessage}</code></td><td data-label="Opis">Tekst wiadomości czatu</td><td data-label="Przykład">Cześć wszystkim!</td></tr>
+                        <tr><td data-label="Zmienna"><code>{source}</code></td><td data-label="Alias">-</td><td data-label="Opis">Nazwa platformy (z wielkiej litery)</td><td data-label="Przykład">Twitch, Kick</td></tr>
+                        <tr><td data-label="Zmienna"><code>{type}</code></td><td data-label="Alias">-</td><td data-label="Opis">Nazwa platformy (wartość surowa)</td><td data-label="Przykład">twitch, kick</td></tr>
+                        <tr><td data-label="Zmienna"><code>{donation}</code></td><td data-label="Alias"><code>{hasDonation}</code></td><td data-label="Opis">Etykieta wyświetlanej wpłaty/napiwku</td><td data-label="Przykład">$5.00, 500 bits</td></tr>
+                    </tbody>
+                </table>
+                <h3>Event data and counters</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">Zmienna</th><th scope="col">Opis</th><th scope="col">Przykład</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="Zmienna"><code>{displayname}</code></td><td data-label="Opis">Nazwa wyświetlana (alternatywne pole)</td><td data-label="Przykład">CoolViewer123</td></tr>
+                        <tr><td data-label="Zmienna"><code>{donoValue}</code></td><td data-label="Opis">USD amount, supplied or estimated</td><td data-label="Przykład">5</td></tr>
+                        <tr><td data-label="Zmienna"><code>{event}</code></td><td data-label="Opis">Identyfikator typu zdarzenia</td><td data-label="Przykład">cheer, raid, new_follower</td></tr>
+                        <tr><td data-label="Zmienna"><code>{membership}</code></td><td data-label="Opis">Stan członkostwa</td><td data-label="Przykład">MEMBERSHIP, new_sponsor</td></tr>
+                        <tr><td data-label="Zmienna"><code>{subtitle}</code></td><td data-label="Opis">Dodatkowy kontekst</td><td data-label="Przykład">Członek od 3 miesięcy</td></tr>
+                        <tr><td data-label="Zmienna"><code>{userid}</code></td><td data-label="Opis">Identyfikator użytkownika na platformie</td><td data-label="Przykład">12345678</td></tr>
+                        <tr><td data-label="Zmienna"><code>{chatimg}</code></td><td data-label="Opis">Adres URL awatara użytkownika</td><td data-label="Przykład">https://...</td></tr>
+                        <tr><td data-label="Zmienna"><code>{contentimg}</code></td><td data-label="Opis">Adres URL dołączonego obrazu</td><td data-label="Przykład">https://...</td></tr>
+                        <tr><td data-label="Zmienna"><code>{rewardTitle}</code></td><td data-label="Opis">Nazwa nagrody, gdy źródło udostępnia pole tytułu nagrody na najwyższym poziomie</td><td data-label="Przykład">Wyróżnij moją wiadomość</td></tr>
+                        <tr><td data-label="Zmienna"><code>{meta}</code></td><td data-label="Opis">Ustrukturyzowane dane zdarzenia (JSON)</td><td data-label="Przykład">{"viewers":100}</td></tr>
+                        <tr><td data-label="Zmienna"><code>{counterValue}</code></td><td data-label="Opis">Bieżąca wartość licznika po kroku Counter lub Check Counter</td><td data-label="Przykład">12</td></tr>
+                        <tr><td data-label="Zmienna"><code>{counterTarget}</code></td><td data-label="Opis">Wartość docelowa licznika</td><td data-label="Przykład">30</td></tr>
+                        <tr><td data-label="Zmienna"><code>{counterRemaining}</code></td><td data-label="Opis">Wartość docelowa licznika minus wartość bieżąca, z dolnym ograniczeniem do 0</td><td data-label="Przykład">18</td></tr>
+                    </tbody>
+                </table>
+                <p><strong>Pola dodane przez przepływ również działają.</strong> Jeśli wcześniejsza akcja dodaje do wiadomości wartość na najwyższym poziomie, późniejsze szablony mogą odczytać ją bezpośrednio. W ten sposób <code>Check Counter</code> udostępnia <code>{counterValue}</code>, <code>{counterTarget}</code> i <code>{counterRemaining}</code>.</p>
+                <p class="guide-note"><strong>Donation amounts.</strong> Użyj <code>{donation}</code> to display the original amount and <code>{donoValue}</code> lub <code>{donationAmount}</code> for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.</p>
+
+                <h3>Example templates</h3>
+                <ul class="guide-list">
+                    <li><strong>Pokaż tekst (Show Text)</strong> &middot; <code>{username} just cheered {hasDonation}!</code></li>
+                    <li><strong>Ustaw źródło tekstowe (Set Text Source)</strong> &middot; <code>{username}: now {counterValue}, need {counterTarget}</code></li>
+                    <li><strong>Przekaż czat (Relay Chat)</strong> &middot; <code>[{source}] {username}: {message}</code></li>
+                    <li><strong>Odczytaj tekst (Speak Text)</strong> &middot; <code>{username} says {message}</code></li>
+                    <li><strong>Alert o wpłacie</strong> &middot; <code>{username} donated {donation} - {subtitle}</code></li>
+                    <li><a href="../docs/thermal-printer-guide.html">Drukuj etykietę termiczną (Print Thermal Label)</a> &middot; <code>{username}</code>, nowy wiersz, a następnie <code>{donation}</code>.</li>
+                </ul>
+                <h4>Call Webhook for Discord</h4>
+                <pre><code>{
+    "content": "{message}",
+    "username": "{username}",
+    "avatar_url": "{chatimg}"
+}</code></pre>
+                <p>Zmienne szablonów działają w tekstowych wartościach JSON na dowolnym poziomie zagnieżdżenia obiektów lub tablic. Klucze obiektów nie są przetwarzane jako szablony, a własna treść żądania bez symboli zastępczych jest wysyłana bez zmian.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="custom-js">Własny JavaScript</h2>
+                <p><strong>Wymagana aplikacja desktopowa.</strong> Open the editor in SSApp to use <strong>Własny kod (Custom Code)</strong> as a trigger or <strong>Wykonaj własny kod (Execute Custom Code)</strong> as an action. The Chrome extension disables both nodes.</p>
+                <p class="warning-note">Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.</p>
+                <nav class="guide-jump-links" aria-label="Własny JavaScript">
+                    <a href="#custom-js-trigger">Wyzwalacz</a>
+                    <a href="#custom-js-action">Działanie</a>
+                    <a href="#custom-js-message-api">Message fields</a>
+                    <a href="#custom-js-result-api">Return values</a>
+                    <a href="#custom-js-examples">Przykładowe fragmenty kodu</a>
+                    <a href="#custom-js-example-flow">Feature request bot</a>
+                    <a href="#custom-js-security">Kwestie bezpieczeństwa</a>
+                </nav>
+                <p>Select a node and click <strong>Otwórz edytor kodu</strong>. <strong>Zapisz i zamknij</strong> checks the syntax and saves the whole flow. <code>Ctrl+S</code> lub <code>Cmd+S</code> robi to samo. Cancel pozostawia węzeł bez zmian.</p>
+
+                <h3 id="custom-js-trigger">Custom Code trigger</h3>
+                <p>Przeciągnij <strong>Własny kod (Custom Code)</strong> z <strong>Triggers &rarr; Advanced</strong>. Your code receives <a href="#custom-js-message-api"><code>message</code></a>. Return <code>true</code> for a match or <code>false</code> to skip the action.</p>
+                <pre><code>const text = message.chatmessage;
+return (text || '')
+    .toLowerCase()
+    .includes('!hello');</code></pre>
+                <details class="guide-extra">
+                    <summary>Find the trigger and its properties</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <figure class="guide-figure">
+                                <img class="guide-image guide-image-narrow" src="../../actions/img/trigger-panel.png" width="438" height="278" loading="lazy" alt="Panel wyzwalaczy z węzłem Custom Code w grupie Advanced">
+                                <figcaption>Custom Code znajduje się w grupie <em>Zaawansowane</em> w panelu Triggers.</figcaption>
+                            </figure>
+                            <figure class="guide-figure">
+                                <img class="guide-image" src="../../actions/img/both-nodes-canvas.png" width="656" height="748" loading="lazy" alt="Custom Code connected to Execute Custom Code">
+                                <figcaption>Drag from the blue trigger's bottom dot to the green action's top dot.</figcaption>
+                            </figure>
+                        </div>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-trigger-props.png" width="640" height="1168" loading="lazy" alt="Panel właściwości wyzwalacza Custom Code z edytorem JavaScript">
+                            <figcaption>This trigger matches messages containing <code>!hello</code> in any letter case.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+
+                <h3 id="custom-js-action">Execute Custom Code action</h3>
+                <p>Przeciągnij <strong>Wykonaj własny kod (Execute Custom Code)</strong> z <strong>Actions &rarr; Integrations</strong>. The action receives <code>message</code> and the current <code>result</code>. Return an object or a Promise that resolves to one. SSN merges the <a href="#custom-js-result-api">returned fields</a> into the result.</p>
+                <pre><code>const name = message.chatname;
+message.chatmessage =
+    'Hello, ' + name + '!';
+return {
+    modified: true,
+    message
+};</code></pre>
+                <p>Connect the trigger to the action. In <strong>Testuj przepływ (Test Flow)</strong>, wpisz <code>!hello</code> with the username <code>Sam</code>. The result should read <code>Hello, Sam!</code>.</p>
+                <details class="guide-extra">
+                    <summary>Find the action and its properties</summary>
+                    <div class="guide-step-layout">
+                        <figure class="guide-figure">
+                            <img class="guide-image guide-image-narrow" src="../../actions/img/action-panel.png" width="438" height="660" loading="lazy" alt="Panel akcji z Execute Custom Code w grupie Integrations">
+                            <figcaption>Execute Custom Code w grupie <em>Integracje</em> w panelu Actions.</figcaption>
+                        </figure>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-action-props.png" width="640" height="1240" loading="lazy" alt="Panel właściwości akcji Execute Custom Code z edytorem kodu">
+                            <figcaption>Właściwości akcji. Zwróć obiekt, aby scalić zmiany z wynikiem przepływu.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+                <details class="guide-extra">
+                    <summary>Thermal printing in SSApp</summary>
+                    <p>Choose the printer, paper width and margins under <strong>Sterowanie drukarką (Printer Control)</strong>. Return <code>printThermal(html, options)</code> so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.</p>
+                    <pre><code>return printThermal('&lt;strong&gt;Order received&lt;/strong&gt;', {
+    width: '58mm',
+    marginLeft: '3mm',
+    marginRight: '3mm',
+    marginTop: '2mm',
+    marginBottom: '2mm',
+    feed: '3mm',
+    marginType: 'printableArea'
+});</code></pre>
+                    <p>For a label with chat data, use <a href="../docs/thermal-printer-guide.html">Drukuj etykietę termiczną (Print Thermal Label)</a> with template variables.</p>
+                </details>
+
+                <h3 id="custom-js-message-api">Message fields</h3>
+                <p>Both nodes receive the event as <code>message</code>. Fields vary by source and event. Check the <a href="../docs/event-reference.html">dokumentację zdarzeń</a> for platform-specific data.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">Pole</th><th scope="col">Typ danych</th><th scope="col">Opis</th><th scope="col">Przykład</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="Pole"><code>message.chatmessage</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Tekst wiadomości czatu (może zawierać HTML)</td><td data-label="Przykład"><code>"Hello stream!"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.chatname</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Nazwa wyświetlana nadawcy</td><td data-label="Przykład"><code>"CoolViewer"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.userid</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Identyfikator użytkownika na platformie</td><td data-label="Przykład"><code>"12345678"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.type</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Platforma źródłowa (małymi literami)</td><td data-label="Przykład"><code>"twitch"</code>, <code>"youtube"</code>, <code>"kick"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.hasDonation</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Sformatowany tekst wpłaty, jeśli jest dostępny</td><td data-label="Przykład"><code>"$5.00"</code>, <code>"500 bits"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.donoValue</code></td><td data-label="Typ danych">liczba</td><td data-label="Opis">USD amount when supplied, including zero</td><td data-label="Przykład"><code>5</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.event</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Identyfikator typu zdarzenia</td><td data-label="Przykład"><code>"new_follower"</code>, <code>"cheer"</code>, <code>"raid"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.membership</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Stan członkostwa, jeśli dotyczy</td><td data-label="Przykład"><code>"MEMBERSHIP"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.subtitle</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Drugi wiersz kontekstu</td><td data-label="Przykład"><code>"Member for 3 months"</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.mod</code></td><td data-label="Typ danych">wartość logiczna</td><td data-label="Opis">Nadawca jest moderatorem</td><td data-label="Przykład"><code>true</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.subscriber</code></td><td data-label="Typ danych">wartość logiczna</td><td data-label="Opis">Nadawca jest subskrybentem</td><td data-label="Przykład"><code>true</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.vip</code></td><td data-label="Typ danych">wartość logiczna</td><td data-label="Opis">Nadawca ma status VIP</td><td data-label="Przykład"><code>true</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.chatimg</code></td><td data-label="Typ danych">ciąg tekstowy</td><td data-label="Opis">Adres URL awatara użytkownika</td><td data-label="Przykład"><code>"https://..."</code></td></tr>
+                        <tr><td data-label="Pole"><code>message.meta</code></td><td data-label="Typ danych">obiekt</td><td data-label="Opis">Dowolne dane strukturalne dołączone do zdarzenia</td><td data-label="Przykład"><code>{ viewers: 120 }</code></td></tr>
+                    </tbody>
+                </table>
+                <p>Both nodes can use <code>convertToUSD(value, source)</code> i <code>convertCurrency(value, targetCurrency, source)</code>. Użyj <code>message.donoValue</code> when supplied, including zero. For an estimate, convert the donation label in <code>message.hasDonation</code>.</p>
+                <p>Użyj <code>convertCurrency(message.hasDonation, 'EUR', message.type)</code> aby przeliczyć sformatowaną etykietę wpłaty na EUR. Zwraca liczbę lub <code>null</code> when the requested target currency is unsupported. SSN uses approximate internal rates.</p>
+
+                <h3 id="custom-js-result-api">Co zwraca akcja</h3>
+                <p>Return only the fields you want to change. Omitted fields keep their current values.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">Zwracane pole</th><th scope="col">Typ danych</th><th scope="col">Efekt</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="Zwracane pole"><code>modified</code></td><td data-label="Typ danych">wartość logiczna</td><td data-label="Efekt">Ustaw <code>true</code> jeśli zmienisz <code>message</code> . Informuje kolejne węzły, że dane zdarzenia zostały zmienione.</td></tr>
+                        <tr><td data-label="Zwracane pole"><code>message</code></td><td data-label="Typ danych">obiekt</td><td data-label="Efekt">Zwróć wiadomość (ewentualnie zmienioną), aby kolejne węzły otrzymały twoje zmiany.</td></tr>
+                        <tr><td data-label="Zwracane pole"><code>blocked</code></td><td data-label="Typ danych">wartość logiczna</td><td data-label="Efekt">Ustaw <code>true</code> to block the message in SSN.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>return { modified: true, message };</code></pre>
+
+                <h3 id="custom-js-examples">Przykładowe fragmenty kodu</h3>
+                <p>Open an example and paste its code into the matching node's <strong>JavaScript Code</strong> .</p>
+                <h4>Custom Code triggers</h4>
+                <details class="guide-extra">
+                    <summary>Dopasowanie słowa kluczowego (bez rozróżniania wielkości liter)</summary>
+                    <p>Kontynuuj przepływ tylko wtedy, gdy wiadomość zawiera określone słowo lub wyrażenie.</p>
+                    <pre><code>// Matches "!hello" anywhere in the message
+return (message.chatmessage || '').toLowerCase().includes('!hello');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Wykrywanie komend wyrażeniem regularnym</summary>
+                    <p>Dopasuj wiadomości zaczynające się od komendy z określonej listy (np. <code>!queue</code>, <code>!raffle</code>, <code>!enter</code>).</p>
+                    <pre><code>return /^!(queue|raffle|enter)\b/i.test(message.chatmessage || '');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Donation of at least $5 USD</summary>
+                    <p>Uruchom tylko wtedy, gdy wpłata osiąga lub przekracza minimalną kwotę.</p>
+                    <pre><code>const amount = message.donoValue != null &amp;&amp; message.donoValue !== ''
+    ? Number(message.donoValue)
+    : convertToUSD(message.hasDonation || '', message.type);
+return amount &gt;= 5;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>YouTube Super Chat lub Super Sticker w przedziale EUR</summary>
+                    <p>Przelicz standardową etykietę wpłaty YouTube na EUR, wyklucz Jewels/Gifts i wybierz jeden zakres dźwięku lub efektu wizualnego.</p>
+                    <pre><code>var eventName = String(message.event || '').toLowerCase();
+if (eventName !== 'superchat' &amp;&amp; eventName !== 'supersticker') return false;
+
+var eurValue = convertCurrency(message.hasDonation || '', 'EUR', message.type || '');
+if (typeof eurValue !== 'number' || !isFinite(eurValue)) return false;
+
+message.eurValue = eurValue;
+return eurValue &gt;= 10 &amp;&amp; eurValue &lt; 25;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Filtr platformy</summary>
+                    <p>Przetwarzaj tylko zdarzenia z określonych platform.</p>
+                    <pre><code>return ['twitch', 'youtube'].includes(message.type);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Warunek subskrybenta / VIP-a / moderatora</summary>
+                    <p>Pozwól kontynuować przepływ tylko użytkownikom z odpowiednimi uprawnieniami.</p>
+                    <pre><code>return !!(message.subscriber || message.vip || message.mod);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Role and keyword</summary>
+                    <p>Match the command only for a subscriber, VIP or moderator.</p>
+                    <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const isCommand    = /^!feature\b/i.test(message.chatmessage || '');
+return isPrivileged &amp;&amp; isCommand;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Warunek długości wiadomości</summary>
+                    <p>Require at least 20 characters after removing HTML tags and trimming whitespace.</p>
+                    <pre><code>return (message.chatmessage || '').replace(/&lt;[^&gt;]+&gt;/g, '').trim().length &gt;= 20;</code></pre>
+                </details>
+
+                <h4>Execute Custom Code actions</h4>
+                <details class="guide-extra">
+                    <summary>Dodaj odznakę lub znacznik do wiadomości</summary>
+                    <p>Dodaj wskaźnik wizualny na końcu każdej wiadomości przechodzącej przez tę akcję.</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').trimEnd() + ' ✅';
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Warunkowo zablokuj wiadomość</summary>
+                    <p>Sprawdź treść i bez komunikatu odrzuć wiadomość, jeśli pasuje do reguły — przydatne do wzorców spamu, których nie da się wyrazić filtrem słów kluczowych.</p>
+                    <pre><code>const text = (message.chatmessage || '').toLowerCase();
+const spamPatterns = ['buy followers', 'free nitro', 'click here'];
+
+if (spamPatterns.some(p =&gt; text.includes(p))) {
+    return { blocked: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Usuń @wzmianki</summary>
+                    <p>Remove simple @username mentions containing letters A to Z, digits or underscores.</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').replace(/@\w+/g, '').trim();
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Sformatuj komunikat o wpłacie</summary>
+                    <p>Format an event that already has a positive USD value in <code>message.donoValue</code>.</p>
+                    <pre><code>const amount = parseFloat(message.donoValue || 0);
+if (amount &gt; 0) {
+    const note = (message.chatmessage || '').trim();
+    message.chatmessage = `💰 ${message.chatname} donated $${amount.toFixed(2)}!`
+        + (note ? ` "${note}"` : '');
+    return { modified: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Dodaj metadane routingu dla kolejnych węzłów</summary>
+                    <p>Użyj <code>{meta.donationTier}</code> in a later template to read the tier.</p>
+                    <pre><code>message.meta = message.meta || {};
+
+// Read the tier in a later template with {meta.donationTier}.
+const amount = parseFloat(message.donoValue || 0);
+message.meta.donationTier = amount &gt;= 20 ? 'gold' : amount &gt;= 5 ? 'silver' : 'bronze';
+
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Prefiks wiadomości zależny od platformy</summary>
+                    <p>Przy przekazywaniu między platformami dodaj na początku etykietę platformy, aby widzowie znali źródło.</p>
+                    <pre><code>const labels = {
+    twitch:  '[Twitch]',
+    youtube: '[YouTube]',
+    kick:    '[Kick]',
+    tiktok:  '[TikTok]',
+};
+const label = labels[message.type] || `[${message.type || 'Chat'}]`;
+message.chatmessage = `${label} ${message.chatname}: ${message.chatmessage || ''}`;
+return { modified: true, message };</code></pre>
+                </details>
+
+                <h3 id="custom-js-example-flow">VIP feature request bot</h3>
+                <p>Let subscribers, VIPs and moderators send a feature request to another chat with <code>!feature dark mode support</code>.</p>
+                <div class="guide-flow-visual">
+                    <strong>Własny kod (Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>Wykonaj własny kod (Execute Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>Przekaż czat (Relay Chat)</strong>
+                </div>
+                <h4>1. Check the role and command</h4>
+                <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const text = (message.chatmessage || '').trim();
+return isPrivileged &amp;&amp; /^!feature\s+\S/i.test(text);</code></pre>
+
+                <h4>2. Format the request</h4>
+                <pre><code>const text = message.chatmessage.trim().replace(/^!feature\s+/i, '');
+message.chatmessage = 'Feature request from ' + message.chatname + ': ' + text;
+return { modified: true, message };</code></pre>
+                <p>Before connecting <strong>Przekaż czat (Relay Chat)</strong>, otwórz <strong>Testuj przepływ (Test Flow)</strong>. Sprawdź <strong>VIP</strong>, wpisz <code>!feature dark mode support</code> i kliknij <strong>Uruchom test</strong>. Look for the formatted request under <strong>New Message</strong>. Clear VIP and run the test again. With no matching role, the original message should stay unchanged.</p>
+                <details class="guide-extra">
+                    <summary>Testuj przepływ (Test Flow)</summary>
+                    <figure class="guide-figure">
+                        <img class="guide-image guide-image-medium" src="../../actions/img/test-panel.png" width="1302" height="1988" loading="lazy" alt="Test Flow with VIP checked and the formatted request in Test Results">
+                        <figcaption>Test Results shows the new message before you connect Relay Chat.</figcaption>
+                    </figure>
+                </details>
+                <h4>3. Send the formatted request</h4>
+                <p>Połącz (Connect) <strong>Przekaż czat (Relay Chat)</strong> to the action's output. Choose the target chat under <strong>Cel przekazywania (Relay Destination)</strong> and use <code>{message}</code> as the <strong>Message Template</strong>. Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.</p>
+
+                <h3 id="custom-js-security">Kwestie bezpieczeństwa</h3>
+                <p>Custom code runs in the desktop app and has access to <code>window</code>, APIs exposed by the app and <code>fetch()</code>. Review imported code and its destinations before running it.</p>
+                <p>If a script fails, the trigger returns <code>false</code> or the action skips its changes. Check the developer console for syntax and runtime errors.</p>
+            </section>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2026</span> Social Stream Ninja. Licencja GPLv3.0.</p></div></div></footer>
+</body>
+</html>

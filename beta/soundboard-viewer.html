@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="Viewer soundboard. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>Viewer soundboard | Social Stream Ninja</title>
+    <link rel="icon" href="icons/favicon.ico">
+    <link rel="stylesheet" href="shared/commands/control.css">
+    <link rel="stylesheet" href="shared/commands/soundboard.css">
+</head>
+<body>
+<main>
+    <header><img src="icons/bot-commands.png" alt="" width="26" height="26"><h1>Viewer soundboard</h1></header>
+    <p>Preview here for free. Copy a command and send it in the stream chat to play the sound. The streamer's current prices and limits apply.</p>
+    <div class="toolbar">
+        <div class="row">
+            <input type="search" class="grow" id="findSound" aria-label="Find a sound" placeholder="Search sounds">
+            <button id="stop">Stop preview</button>
+        </div>
+        <p id="feedback" role="status"></p>
+    </div>
+    <div id="sounds"></div>
+</main>
+<script src="shared/utils/hostedAssets.js"></script>
+<script src="shared/alerts/audio-catalog.js?v=5"></script>
+<script src="shared/commands/board-viewer.js"></script>
+</body>
+</html>

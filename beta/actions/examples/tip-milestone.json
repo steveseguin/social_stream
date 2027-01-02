@@ -1,0 +1,66 @@
+{
+  "name": "Celebrate every third tip",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "eventDonation",
+      "x": 96,
+      "y": 42,
+      "config": {
+        "sources": [],
+        "minAmount": 0
+      }
+    },
+    {
+      "id": "tips",
+      "type": "state",
+      "stateType": "COUNTER",
+      "x": 96,
+      "y": 227,
+      "config": {
+        "name": "Tips",
+        "mode": "INCREMENT",
+        "initialCount": 0,
+        "targetCount": 3,
+        "resetOnTarget": true
+      }
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "showText",
+      "x": 96,
+      "y": 412,
+      "config": {
+        "text": "Three more tips! Thank you!",
+        "x": 10,
+        "y": 20,
+        "width": 80,
+        "fontSize": 40,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "textAlign": "center",
+        "color": "#ffffff",
+        "backgroundColor": "rgba(0,0,0,0.7)",
+        "padding": 16,
+        "borderRadius": 10,
+        "animation": "fadeIn",
+        "animationDuration": 300,
+        "duration": 5000,
+        "clearFirst": false
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "tips"
+    },
+    {
+      "from": "tips",
+      "to": "result"
+    }
+  ]
+}

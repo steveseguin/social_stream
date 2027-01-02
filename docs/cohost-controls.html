@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/cohost-controls.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/cohost-controls.html">
+    <meta property="og:title" content="Co-host Controls - Social Stream Ninja">
+    <meta property="og:description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/cohost-controls.html">
+    <meta name="twitter:title" content="Co-host Controls - Social Stream Ninja">
+    <meta name="twitter:description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Co-host Controls - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Compare Co-host permissions, check what each AI provider can read and set up timers, OBS scenes and Multistream in Social Stream Ninja.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="css/site-language.css">
+<script src="js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/cohost-controls.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/cohost-controls.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/cohost-controls.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/cohost-controls.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/cohost-controls.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/cohost-controls.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/cohost-controls.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/cohost-controls.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/cohost-controls.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/cohost-controls.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/cohost-controls.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/cohost-controls.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/cohost-controls.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/cohost-controls.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="English"><span aria-hidden="true">🌐 </span><span lang="en">English</span></summary><div class="site-language-options"><a class="site-language-link" href="cohost-controls.html" lang="en" hreflang="en" aria-current="true">English</a><a class="site-language-link" href="../es/docs/cohost-controls.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../pt-br/docs/cohost-controls.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../ru/docs/cohost-controls.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../fr/docs/cohost-controls.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../de/docs/cohost-controls.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../ja/docs/cohost-controls.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../zh-cn/docs/cohost-controls.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../zh-tw/docs/cohost-controls.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../it/docs/cohost-controls.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../pl/docs/cohost-controls.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../ko/docs/cohost-controls.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../uk/docs/cohost-controls.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../ar/docs/cohost-controls.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../tr/docs/cohost-controls.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../cs/docs/cohost-controls.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../th/docs/cohost-controls.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../et/docs/cohost-controls.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+<section class="page-hero">
+    <div class="container">
+        <h1>Co-host controls</h1>
+        <p>Ask for a viewer count, pause a timer or switch OBS scenes in Social Stream Ninja (SSN).</p>
+    </div>
+</section>
+
+<main class="guide-section" id="main-content">
+    <div class="container">
+        <nav class="guide-jump-links" aria-label="On this page">
+            <a href="#setup">Setup</a>
+            <a href="#providers">Providers</a>
+            <a href="#status">What it can read</a>
+            <a href="#changes">What it can change</a>
+            <a href="#obs">OBS scenes</a>
+            <a href="#saved">Saved controls</a>
+            <a href="#on-air">On air</a>
+            <a href="#mcp">External AI clients</a>
+        </nav>
+        <div class="guide-card">
+            <h2 id="setup">Ask about your timer</h2>
+            <p>For voice, video or chat alone, follow <a href="ai-cohost-guide.html#voice-setup">Co-host setup</a>. Desktop access is optional.</p>
+            <div class="guide-step-layout">
+                <div>
+                    <ol class="guide-steps">
+                        <li>In SSN Desktop, choose <strong>File &gt; Local AI / Automation &gt; Enable Local Control API</strong> and restart. This also lets other programs on this computer use the local API.</li>
+                        <li>In the SSN Desktop popup, search for <strong>Multimodal AI Co-Host</strong>. Open the <strong>cohost.html</strong> link inside the app. Choose your provider and microphone.</li>
+                        <li>Open <strong>Co-host Stream Controls</strong>. Check the box your provider offers. <strong>Share desktop status</strong> lets the AI read <a href="#status">show details</a>. <strong>Desktop tools</strong> also lets it ask to make changes. Review the prompt before you allow access.</li>
+                        <li>Press <strong>Start Co-host</strong>. Say or type "Is my timer running?" and compare the answer with your timer.</li>
+                    </ol>
+                    <figure class="guide-figure">
+                        <a href="images/guides/guide-ai-cohost-desktop-access.png"><img class="guide-image" src="images/guides/guide-ai-cohost-desktop-access.png" alt="Desktop tools is checked. The message says SSN asks before each change."></a>
+                        <figcaption>With Desktop tools on, SSN asks before each change.</figcaption>
+                    </figure>
+                    <p>To end access, uncheck the box or stop Co-host.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="images/guides/guide-ai-cohost-desktop.png"><img src="images/guides/guide-ai-cohost-desktop.png" alt="Desktop tools checkbox under Co-host Stream Controls, below the microphone and camera settings" class="guide-image"></a>
+                    <figcaption>Look below the microphone and camera settings. Your options depend on the provider.</figcaption>
+                </figure>
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="providers">What can my provider do?</h2>
+            <table class="guide-table guide-table-stack">
+                <thead><tr><th>Provider</th><th>In SSN Desktop</th><th>Saved controls</th></tr></thead>
+                <tbody>
+                    <tr><td data-label="Provider">OpenAI GPT Live, Google Gemini Live</td><td data-label="In SSN Desktop">Desktop tools</td><td data-label="Saved controls">None</td></tr>
+                    <tr><td data-label="Provider">OpenAI Realtime</td><td data-label="In SSN Desktop">Desktop tools</td><td data-label="Saved controls">OBS scenes, featured chat, Spotify</td></tr>
+                    <tr><td data-label="Provider">OpenAI-Compatible (Custom)</td><td data-label="In SSN Desktop">Desktop tools if the model supports function calls</td><td data-label="Saved controls">None</td></tr>
+                    <tr><td data-label="Provider">SSN Configured LLM</td><td data-label="In SSN Desktop">Share desktop status</td><td data-label="Saved controls">Spotify</td></tr>
+                    <tr><td data-label="Provider">Local Qwen and Gemma</td><td data-label="In SSN Desktop">Share desktop status</td><td data-label="Saved controls">None</td></tr>
+                    <tr><td data-label="Provider">xAI Realtime</td><td data-label="In SSN Desktop">None</td><td data-label="Saved controls">None</td></tr>
+                </tbody>
+            </table>
+            <p>In a browser, you can use <a href="#saved">saved controls</a> with the private Co-host link from your SSN popup. Saved controls can run without asking you first.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="status">What Co-host can read</h2>
+            <p><strong>Share desktop status</strong> sends these details to your AI provider when you speak or type a request. With <strong>Desktop tools</strong>, the AI can ask for them as needed.</p>
+            <ul class="guide-list">
+                <li><strong>Live show.</strong> Whether SSN is on, viewer counts shown for each platform, connected docks, queue length and whether the poll is closed. A missing count means SSN has no number to report.</li>
+                <li><strong>Timer.</strong> Mode, displayed time, duration and whether it is running or finished.</li>
+                <li><strong>Speech.</strong> Whether captions are on, how many arrived, how many failed to post and whether the app is speaking.</li>
+            </ul>
+            <p><strong>Desktop tools</strong> can also read approved OBS scene names, whether streaming control is allowed, and Multistream input IDs, platforms, readiness and destinations. Destination details include names, IDs, services and activity. Check OBS itself for the current scene and whether you are live.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="changes">Changes you can approve</h2>
+            <p>With <strong>Desktop tools</strong> on, ask Co-host for a change. Check what SSN is about to do and where. Cancel if anything looks wrong.</p>
+            <table class="guide-table guide-table-stack">
+                <thead><tr><th>Action</th><th>Try saying</th><th>What you need</th></tr></thead>
+                <tbody>
+                    <tr><td data-label="Action">Set, start, pause or reset the timer</td><td data-label="Try saying">"Set the timer to 90 seconds."</td><td data-label="What you need">Desktop tools. Ask to start it separately.</td></tr>
+                    <tr><td data-label="Action">Switch the OBS program scene</td><td data-label="Try saying">"Switch OBS to BRB."</td><td data-label="What you need"><a href="#obs">Set up scene switching</a> and allow the scene named BRB.</td></tr>
+                    <tr><td data-label="Action">Start or stop streaming in OBS</td><td data-label="Try saying">"Stop streaming in OBS."</td><td data-label="What you need">Flow Actions connected to OBS, <strong>Local API OBS streaming</strong> and publishing enabled.</td></tr>
+                    <tr><td data-label="Action">Start or stop one saved SSN Multistream destination</td><td data-label="Try saying">"Start the YouTube destination for my studio input."</td><td data-label="What you need">A ready <a href="video-restreaming.html">Multistream</a> input, a saved destination and publishing enabled. Choose one destination per request. Meshcast destinations are excluded.</td></tr>
+                </tbody>
+            </table>
+            <div class="warning-note"><strong>Publishing is off by default.</strong> With the Local Control API enabled, launch SSN Desktop with <code>--ssapp-restream-control</code> to allow stream starts and stops. This also enables publishing for local API clients. Check OBS or Multistream before repeating a request.</div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="obs">Switch OBS scenes with approval</h2>
+            <div class="guide-step-layout">
+                <ol class="guide-steps">
+                    <li>Turn on <a href="#setup">Desktop tools</a>. Connect <a href="../actions/event-flow-guide.html#flow-actions-overlay">Flow Actions to OBS</a>.</li>
+                    <li>In the SSN popup, search for <strong>Local API OBS scenes</strong>.</li>
+                    <li>Under <strong>Allowed scene names</strong>, type the names exactly as they appear in OBS. Separate them with commas.</li>
+                    <li>Turn on <strong>Local API OBS scenes</strong>. Leave <strong>OBS scene controls</strong> off so SSN asks before each switch.</li>
+                    <li>Ask Co-host to switch to one of your scenes. Check the name in the prompt, approve it and look in OBS to confirm the switch.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <a href="images/guides/guide-ai-cohost-obs-scenes.png"><img class="guide-image" src="images/guides/guide-ai-cohost-obs-scenes.png" alt="Allowed scene names contains Main, BRB and Interview. Only Local API OBS scenes is on."></a>
+                    <figcaption>Use your own scene names. You can leave streaming control off.</figcaption>
+                </figure>
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="saved">Saved controls</h2>
+            <p><strong>Saved controls can run without asking you first.</strong> Turn on the same control in the SSN popup and under <strong>Co-host Stream Controls</strong>. Choose <strong>Refresh permissions</strong>. The page remembers your choices.</p>
+            <ul class="guide-list">
+                <li><strong>OBS scene controls.</strong> List the exact permitted scenes in the popup. Connect Flow Actions to OBS and check <strong>Switch OBS scenes</strong> on the page. For a prompt before every switch, leave this saved control off and use Desktop tools instead.</li>
+                <li><strong>Featured chat controls.</strong> Keep the Streaming Chat dock open. Enable <strong>Feature or clear a chat message</strong> and try "Feature the last message." Clearing the featured message removes it from the overlay and leaves chat history intact.</li>
+                <li><strong>Spotify controls.</strong> Review the <a href="https://developer.spotify.com/policy#iii-some-prohibited-applications">Spotify policy</a> linked beside this option. Leave it off for AI playback control.</li>
+            </ul>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="on-air">While you're on air</h2>
+            <ul class="guide-list">
+                <li><strong>Mic</strong> mutes your input. <strong>Co-host</strong> mutes the voice on this page. <strong>System</strong> mutes shared system audio where available. <strong>Video</strong> pauses the picture. Choose <strong>No Video</strong> to end sharing.</li>
+                <li><strong>Stop speaking</strong> interrupts the current reply. <strong>Stop Co-host</strong> ends the session. Muting alone leaves GPT Live connected and billable.</li>
+                <li>In a narrow window, choose <strong>Conversation</strong> to type, then <strong>Controls</strong> to return to setup. Show the <a href="ai-cohost-guide.html#obs-setup">AI Stage Overlay</a> to viewers and keep the controls private.</li>
+            </ul>
+            <p>If the desktop checkbox is missing, check your provider and open Co-host inside SSN Desktop. If it is disabled, stop Co-host first. If access has ended, check that local automation is enabled and unpaused, then grant access again.</p>
+        </div>
+
+        <div class="guide-card">
+            <h2 id="mcp">Use another AI client or a script</h2>
+            <p>For tasks such as adding a source, reloading a chat window or changing app settings, use the <a href="llm-control-guide.html">desktop API or MCP setup guide</a>. External clients have separate permissions. The Co-host checkbox and approval prompts apply only to Co-host.</p>
+            <p>Use <strong>Copy MCP Setup</strong> for a compatible AI client. Ask it to list the running app's capabilities before changing anything. See the <a href="https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md">command reference</a> for HTTP and MCP options.</p>
+        </div>
+    </div>
+</main>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

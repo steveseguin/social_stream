@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko" data-site-root="../../" data-site-language="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/ko/docs/ai-cohost-guide.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:url" content="https://socialstream.ninja/ko/docs/ai-cohost-guide.html">
+    <meta property="og:title" content="AI 공동 진행자 가이드 - Social Stream Ninja">
+    <meta property="og:description" content="Social Stream Ninja AI 공동 진행자, 도크 제어, AI 무대 오버레이의 설정 및 작업 흐름 가이드입니다.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja 로고">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/ko/docs/ai-cohost-guide.html">
+    <meta name="twitter:title" content="AI 공동 진행자 가이드 - Social Stream Ninja">
+    <meta name="twitter:description" content="Social Stream Ninja AI 공동 진행자, 도크 제어, AI 무대 오버레이의 설정 및 작업 흐름 가이드입니다.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja 로고">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 공동 진행자 가이드 - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Social Stream Ninja AI 공동 진행자, 도크 제어, AI 무대 오버레이의 설정 및 작업 흐름 가이드입니다.">
+    <style>
+        .cohost-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; margin: 1.4rem 0; }
+        .cohost-picker > div { padding: 1.4rem 1.6rem; border: 1px solid var(--border-color); border-radius: 1.2rem; background: var(--background-card); }
+        .cohost-picker strong { display: block; margin-bottom: .4rem; font-size: 1.65rem; }
+        .cohost-picker p { margin: 0; font-size: 1.45rem; line-height: 1.5; }
+        .cohost-picker .example { margin-top: .8rem; }
+        .cohost-flow {
+            margin: 18px 0;
+            padding: 18px;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 166, 255, 0.08);
+        }
+        .cohost-code {
+            display: block;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            background: #111827;
+            color: #e5e7eb;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 1.3rem;
+            line-height: 1.45;
+        }
+        @media (max-width: 760px) {
+            .cohost-picker { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+
+<meta name="ssn-site-translation" content="ko">
+<script id="ssn-site-language" type="application/json">{"language":"ko","page":"docs/ai-cohost-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"토론토에서 인사해요!","First time catching you live":"생방송은 처음 봐요","That was a new record.":"방금 신기록이었어요.","Replay that last jump!":"마지막 점프 다시 보여 주세요!","For the victory lap!":"우승 세리머니를 위해!","The sound is great today":"오늘 소리 정말 좋네요","One more round?":"한 판 더 할까요?","gg":"좋은 경기였어요","Love the new setup":"새 방송 세팅 멋져요","Watching from the train":"기차에서 보고 있어요","Switch to light theme":"밝은 테마로 전환","Switch to dark theme":"어두운 테마로 전환","Light mode":"밝은 모드","Dark mode":"어두운 모드","Open navigation menu":"탐색 메뉴 열기","Close navigation menu":"탐색 메뉴 닫기","Copy this document as Markdown to the clipboard":"이 문서를 Markdown 형식으로 클립보드에 복사","Copy Markdown":"Markdown 복사","Copying…":"복사 중…","Markdown copied":"Markdown을 복사했습니다","Copy failed":"복사 실패","Copy comprehensive Markdown for an AI assistant":"AI 도우미용 전체 Markdown 복사","Copy this documentation page as Markdown for an AI assistant":"이 문서 페이지를 AI 도우미용 Markdown으로 복사"},"strings":{", choose":"에서 다음을 선택하세요:",", enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.":", enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.",", pick a camera or choose":", pick a camera or choose",", so payloads stay predictable for overlays and automations.":". 그러면 오버레이와 자동화에서 일정한 데이터 형식을 사용할 수 있습니다.",", the AI does not receive these messages.":", the AI does not receive these messages.",", then":", 그다음은",", then speak and check that your words appear under":", then speak and check that your words appear under",". Add":". 다음을 추가합니다:",". Allow microphone access if asked. Say \"Hello, can you hear me?\" and listen for a reply.":". Allow microphone access if asked. Say \"Hello, can you hear me?\" and listen for a reply.",". Check browser audio permission and capture the co-host page audio in OBS. Don't use":". Check browser audio permission and capture the co-host page audio in OBS. Don't use",". Copy the":". Copy the",". Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.":". Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.",". For Realtime, try Mini, Low reasoning and Fast turn-taking.":". For Realtime, try Mini, Low reasoning and Fast turn-taking.",". If the call ended, press":". If the call ended, press",". If the test fails, check your key and API billing before continuing.":". If the test fails, check your key and API billing before continuing.",". Keep the Co-host page and its link private.":". Keep the Co-host page and its link private.",". Look for":". Look for",". Look for the test message in OBS.":". Look for the test message in OBS.",". Open the":". Open the",". Open the result under":". Open the result under",". OpenAI charges for the time you're connected. You can also":". OpenAI charges for the time you're connected. You can also",". Pick a voice. If the AI jumps in when you pause, set":". Pick a voice. If the AI jumps in when you pause, set",". Search the popup for":". Search the popup for",". This sends the message straight to the avatar. You don't need an AI provider.":". This sends the message straight to the avatar. You don't need an AI provider.",". To try it, pick":". To try it, pick",". Under":". Under","1. Add your key":"1. Add your key","2. Try the microphone":"2. Try the microphone","A stream control tool is missing":"방송 제어 도구가 보이지 않음","AI Co-host":"AI 공동 진행자","AI Co-host Guide - Social Stream Ninja":"AI 공동 진행자 가이드 - Social Stream Ninja","AI Co-host answer in the Dock with Speak, Copy and Cancel buttons":"AI Co-host answer in the Dock with Speak, Copy and Cancel buttons","AI Stage Overlay":"AI 무대 오버레이","Add to the link":"링크에 추가","Allow the microphone, check your computer's default mic, check internet, and that Chrome speech recognition is available.":"마이크를 허용하고 컴퓨터의 기본 마이크, 인터넷 연결, Chrome 음성 인식 사용 가능 여부를 확인하세요.","Answer":"답변(Answer)","Answer / Light Roast:":"답변 / 가벼운 놀림(Answer / Light Roast):","Answer or Light Roast is greyed out":"Answer 또는 Light Roast가 비활성화됨","Answer, Light Roast, or SSN Configured LLM times out":"Answer, Light Roast 또는 SSN Configured LLM 시간이 초과됨","Answers every message out loud.":"모든 메시지에 음성으로 답합니다.","Answers questions and mentions out loud by itself.":"질문과 멘션에 자동으로 음성 응답합니다.","Application Audio Capture":"애플리케이션 오디오 캡처","Audio Response":"음성 응답(Audio Response)","Balanced is a good starting point.":"Balanced is a good starting point.","Balanced: about 4 seconds. Patient: about 8.":"Balanced는 약 4초, Patient는 약 8초입니다.","Before starting GPT Live, open":"Before starting GPT Live, open","Browser":"브라우저","Camera or screen":"Camera or screen","Cancel":"취소","Change the name shown":"표시 이름 바꾸기","Chat Bots and AI services → Configure LLM Service Provider":"Chat Bots and AI services → Configure LLM Service Provider","ChatGPT API":"ChatGPT API","Check":"확인:","Check Social Stream Ninja is on, the session matches, Private Chat Bot is on, and your AI provider is reachable.":"Social Stream Ninja가 켜져 있고 세션이 일치하며 Private Chat Bot이 켜져 있고 AI 제공업체에 연결할 수 있는지 확인하세요.","Check a reply before it goes on air":"Check a reply before it goes on air","Check that OBS uses the":"Check that OBS uses the","Check the":"확인할 항목:","Check the mic isn't muted, and let the first download finish.":"마이크가 음소거되어 있지 않은지 확인하고 첫 다운로드가 끝날 때까지 기다리세요.","Choose":"선택:","Choose a different provider on the Co-host page. For":"Choose a different provider on the Co-host page. For","Choose a voice and reply speed":"Choose a voice and reply speed","Choose your microphone, then press Start Co-host.":"Choose your microphone, then press Start Co-host.","Chrome (extension link)":"Chrome(확장 프로그램 링크)","Chrome's speech recognition. May need internet.":"Chrome 음성 인식입니다. 인터넷이 필요할 수 있습니다.","Click":"클릭:","Co-host":"공동 진행자(Co-host)","Co-host Stream Controls":"공동 진행자의 방송 제어","Co-host output":"공동 진행자 출력","Co-host page":"Co-host page","Co-host page doesn't see chat":"공동 진행자 페이지에 채팅이 보이지 않음","Co-host submenu showing Read on Co-host, Answer and Light Roast":"Co-host submenu showing Read on Co-host, Answer and Light Roast","Compare providers, set permissions and try example requests":"Compare providers, set permissions and try example requests","Configure LLM Service Provider":"LLM 서비스 제공자 설정","Context only":"문맥만(Context only)","Context only - answer when asked (default)":"맥락으로만 사용하고 요청 시 답변(기본값)","Controls":"컨트롤","Conversation":"대화","Copy":"복사","Copy the":"복사:","Diagnostics":"진단","Dock buttons":"Dock 버튼","Download":"다운로드","Empty OpenAI API Key field and the Test selected chat bot button in SSN":"Empty OpenAI API Key field and the Test selected chat bot button in SSN","Enable private chat bot option":"Enable private chat bot option","Extra command details go inside":"추가 명령 정보는 다음에 넣습니다:","Fast: waits about 2 seconds after you stop. May cut in on a pause.":"Fast는 말이 끝난 뒤 약 2초 기다립니다. 잠깐 멈추면 끼어들 수 있습니다.","Faster and cheaper":"더 빠르고 저렴하게","Features":"기능","Fix problems":"문제 해결","For Dock text workflows, the overlay is the picture and optional TTS voice. For the OpenAI voice, capture":"Dock 텍스트 방식에서 오버레이는 이미지와 선택적인 TTS 음성을 담당합니다. OpenAI 음성은 다음을 캡처하세요:","For GPT Live, try":"For GPT Live, try","For Realtime, select":"For Realtime, select","For a quick mic check, speak and look for your words next to":"For a quick mic check, speak and look for your words next to","For keyboard access, type directly on the":"For keyboard access, type directly on the","For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.":"For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.","Force overlay speech even when the co-host page is talking (adds a second voice)":"공동 진행자 페이지가 말하는 중에도 오버레이 음성 강제 재생(음성이 하나 더 나옴)","Free trial AI stopped answering":"무료 체험 AI가 답하지 않음","Full quality (costs more)":"최고 품질(비용 증가)","GPT Live":"GPT Live","GPT Live pricing":"GPT Live pricing","GPT Live settings for Assistant model, Voice, Reply timing and Web search":"GPT Live settings for Assistant model, Voice, Reply timing and Web search","Google Gemini Live":"Google Gemini Live","Guides":"가이드","Have the overlay speak (Dock workflow)":"오버레이가 말하게 하기(Dock 방식)","Heard":"인식한 내용(Heard)","Here the mic is muted, but GPT Live is still connected.":"Here the mic is muted, but GPT Live is still connected.","High or Extra high (costs more)":"High 또는 Extra high(비용 증가)","Home":"홈","How it hears you":"내 말을 듣는 방식","How it uses your chat":"내 채팅을 사용하는 방식","How the pages talk (for developers)":"페이지 간 통신 방식(개발자용)","I want to":"원하는 작업","I want to…":"원하는 작업…","If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting":"If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting","If you only mute the mic, OpenAI keeps charging for the call.":"If you only mute the mic, OpenAI keeps charging for the call.","If you talk over it, it stops and drops the unplayed audio.":"말하는 도중 끼어들면 재생을 멈추고 아직 재생하지 않은 오디오를 버립니다.","Ignores incoming chat.":"Ignores incoming chat.","In OBS, add a":"OBS에서 다음을 추가하세요:","In OBS, show viewers the":"In OBS, show viewers the","In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.":"In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.","In a narrow window, choose":"In a narrow window, choose","In the SSN popup, search for":"In the SSN popup, search for","In the popup, search for":"In the popup, search for","Inspiration":"아이디어","It knows chat but stays quiet":"채팅을 알고 있지만 말하지 않음","It may be off or rate-limited. Use your own token, Ollama, or Custom API.":"꺼져 있거나 사용량 제한에 걸렸을 수 있습니다. 자신의 토큰, Ollama 또는 Custom API를 사용하세요.","It's billed to your OpenAI API account. It's separate from chatgpt.com and doesn't join a ChatGPT website or app conversation.":"OpenAI API 계정에 요금이 청구됩니다. chatgpt.com과 별개이며 ChatGPT 웹사이트나 앱 대화에 참여하지 않습니다.","It's free while the trial lasts, and may be turned off or rate-limited. For long-term use, add your own token or use a local AI.":"체험 기간에는 무료이며 중단되거나 사용량이 제한될 수 있습니다. 장기적으로 사용하려면 자신의 토큰을 추가하거나 로컬 AI를 사용하세요.","Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.":"Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.","Leave the endpoint, token and model blank.":"Leave the endpoint, token and model blank.","Light Roast":"가벼운 놀림(Light Roast)","Link options":"링크 옵션","Listening (OpenAI WebRTC)":"듣는 중(OpenAI WebRTC)","Live Chat":"실시간 채팅","Live Chat setting":"Live Chat 설정","Local Gemma won't download":"로컬 Gemma가 다운로드되지 않음","Luna":"Luna","Main navigation":"기본 탐색 메뉴","Make it bigger or smaller":"크기 바꾸기","Make sure the overlay label matches the Dock's target. The default is":"오버레이 라벨이 Dock의 대상과 일치하는지 확인하세요. 기본값은","Message format and design notes":"메시지 형식과 설계 참고 사항","Mic":"Mic","Mini":"Mini","Minimal or Low":"Minimal 또는 Low","Model":"모델","Monitor chat only":"Monitor chat only","More about OpenAI Realtime":"OpenAI Realtime 자세히 보기","Move it":"위치 이동","Multimodal AI Co-Host":"Multimodal AI Co-Host","Mute and stop":"Mute and stop","Mute or interrupt the co-host":"Mute or interrupt the co-host","No Co-host menu in the Dock":"Dock에 Co-host 메뉴가 없음","No Video":"영상 없음","Nothing shows in OBS":"OBS에 아무것도 표시되지 않음","OBS setup":"OBS 설정","Off":"꺼짐","On Windows, if OBS isn't picking up the voice, add an":"On Windows, if OBS isn't picking up the voice, add an","On the Co-host page, choose":"On the Co-host page, choose","On the Co-host page, choose a setting under":"On the Co-host page, choose a setting under","On the Co-host page, find":"On the Co-host page, find","On this page":"이 페이지에서","Open":"열기","Open navigation menu":"탐색 메뉴 열기","Open the":"다음을 여세요:","Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.":"Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.","OpenAI API Key":"OpenAI API Key","OpenAI API key":"OpenAI API key","OpenAI GPT Live":"OpenAI GPT Live","OpenAI GPT Live selected with a studio microphone and No Video":"OpenAI GPT Live selected with a studio microphone and No Video","OpenAI Realtime":"OpenAI Realtime","OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.":"OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.","OpenAI Realtime settings":"OpenAI Realtime settings","OpenAI keeps disconnecting":"OpenAI 연결이 계속 끊김","OpenAI key and microphone setup":"OpenAI key and microphone setup","OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.":"OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.","Other browsers":"다른 브라우저","Overlay Gallery":"오버레이 갤러리","Overlay link options":"오버레이 링크 옵션","Paste your key in the first box. You can leave the chat model as it is.":"Paste your key in the first box. You can leave the chat model as it is.","Pick one chat message":"Pick one chat message","Preserve recent conversation":"Preserve recent conversation","Press":"프레스","Problem":"문제","Read a message aloud":"Read a message aloud","Read on Co-host":"공동 진행자로 읽기","Read on Co-host:":"공동 진행자로 읽기:","Read or answer one message in the Dock":"Read or answer one message in the Dock","Read the draft. Choose":"Read the draft. Choose","Reasoning changes apply even while connected.":"추론 설정 변경은 연결된 상태에서도 적용됩니다.","Reasoning effort":"추론 강도","Remove":"제거","Replies are capped at 512 output tokens.":"답변 출력은 최대 512토큰으로 제한됩니다.","Replies are slow":"답변이 느림","Reply sooner":"Reply sooner","Reply timing":"Reply timing","Right-click a chat message in the Dock and open":"Right-click a chat message in the Dock and open","Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.":"Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.","Right-click a message. Choose":"Right-click a message. Choose","SSN Configured LLM":"SSN Configured LLM","SSN Desktop app":"SSN 데스크톱 앱","SSN Hosted Trial LLM (experimental)":"SSN Hosted Trial LLM(실험적)","SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.":"SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.","Screen Share":"화면 공유","Search the popup for":"Search the popup for","Select":"선택:","Set the overlay's label":"오버레이 라벨 설정","Set up an AI provider in SSN or":"Set up an AI provider in SSN or","Set up voice":"Set up voice","Set up voice with GPT Live":"Set up voice with GPT Live","Setting":"설정","Setup and workflow guide for the Social Stream Ninja AI co-host, dock controls, and AI stage overlay.":"Social Stream Ninja AI 공동 진행자, 도크 제어, AI 무대 오버레이의 설정 및 작업 흐름 가이드입니다.","Several overlays open":"여러 오버레이가 열려 있음","Show connection status":"연결 상태 표시","Show the avatar in OBS":"Show the avatar in OBS","Skip to main content":"본문으로 건너뛰기","Smarter, slower":"더 똑똑하지만 더 느리게","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Social Stream Ninja 로고","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. GPLv3.0 라이선스.","Speak":"말하기","Speak a reply to every message":"모든 메시지에 음성으로 답하기","Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.":"Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.","Speak replies to questions and mentions":"질문과 멘션에 음성으로 답하기","Start Co-host":"공동 진행자 시작","Start with":"다음으로 시작하세요:","Stop Co-host":"Stop Co-host","Stop speaking":"말하기 중지","Stream controls":"방송 제어","Support":"지원","Supported Sites":"지원 사이트","Switch theme":"테마 전환","System":"System","Talk to an AI on stream":"Talk to an AI on stream","Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).":"Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).","Test Configured LLM":"Test Configured LLM","Test overlay":"오버레이 테스트","Test overlay checks the picture. The test is silent.":"Test overlay checks the picture. The test is silent.","Test selected chat bot":"선택한 챗봇 테스트","Text shows but no voice (OpenAI)":"텍스트는 표시되지만 음성이 없음(OpenAI)","That's normal in Context only. Ask it what chat is saying, or":"Context only에서는 정상입니다. 채팅 내용을 물어보거나","The Co-host menu appears when the Dock detects the stage overlay.":"The Co-host menu appears when the Dock detects the stage overlay.","The Dock and overlay use the normal Social Stream Ninja session bridge. Messages are sent as":"Dock과 오버레이는 일반 Social Stream Ninja 세션 브리지를 사용합니다. 메시지는 다음 형식으로 전송됩니다:","The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons.":"The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons.","The blue avatar with a speech bubble that reads AI Stage Overlay test":"The blue avatar with a speech bubble that reads AI Stage Overlay test","The co-host does not post replies in chat. In":"The co-host does not post replies in chat. In","The co-host stays quiet until you ask. If you see":"The co-host stays quiet until you ask. If you see","The draft stays in the Dock until you choose Speak.":"The draft stays in the Dock until you choose Speak.","To check your microphone, open":"To check your microphone, open","Try the free SSN chat bot":"Try the free SSN chat bot","Try this":"시도할 방법","Turn on the Private Chat Bot option, and check Social Stream Ninja is running.":"Private Chat Bot 옵션을 켜고 Social Stream Ninja가 실행 중인지 확인하세요.","Turn-taking speed":"대화 전환 속도","Two voices at once":"두 음성이 동시에 나옴","Two ways to use it":"두 가지 사용 방법","Under":"다음 항목 아래에서:","Use my SSN session (already in the link)":"Use my SSN session (already in the link)","Use my own avatar":"내 아바타 사용","Use the Dock":"Use the Dock","Use the same":"동일한 값을 사용하세요:","Video":"영상","Video, searches and model requests can cost extra. Check":"Video, searches and model requests can cost extra. Check","Voice and model":"Voice and model","Voice co-host setup":"음성 공동 진행자 설정","Voice may not work. Typing, live chat, camera or screen, and AI replies can still work.":"음성은 작동하지 않을 수 있습니다. 텍스트 입력, 실시간 채팅, 카메라 또는 화면, AI 답변은 계속 사용할 수 있습니다.","Voice without OpenAI":"OpenAI 없이 음성 사용","Wait longer":"Wait longer","Web search":"Web search","What do you want to do?":"What do you want to do?","What it does":"역할","When the co-host page is already playing the voice, the overlay skips its own speech so you don't hear it twice.":"공동 진행자 페이지가 이미 음성을 재생 중이면 두 번 들리지 않도록 오버레이의 자체 음성을 생략합니다.","When you're done, press Stop Co-host.":"When you're done, press Stop Co-host.","Where you run it":"실행 환경","Whisper, on your own computer. First use downloads about 42 MB. After that it works offline.":"내 컴퓨터에서 실행되는 Whisper입니다. 처음에 약 42MB를 다운로드하고 이후에는 오프라인으로 작동합니다.","Without OpenAI":"OpenAI를 사용하지 않을 때","You don't need to turn on the Private Chat Bot option for this.":"이 기능을 위해 Private Chat Bot 옵션을 켤 필요는 없습니다.","You'll need a microphone and an":"You'll need a microphone and an","Your standard key stays in Social Stream Ninja. The co-host page only gets a short-lived pass.":"일반 키는 Social Stream Ninja 안에 보관됩니다. 공동 진행자 페이지에는 유효 기간이 짧은 인증 정보만 전달됩니다.","add the stage overlay to OBS":"add the stage overlay to OBS","again. A dropped connection retries automatically.":"again. A dropped connection retries automatically.","and ask \"What is chat saying?\"":"and ask \"What is chat saying?\"","and capture that cable in OBS.":"and capture that cable in OBS.","and click":"를 선택하고 다음을 클릭하세요:","and the microphone you speak into. Leave":"and the microphone you speak into. Leave","and turn it on.":"and turn it on.","as the popup. Set Live Chat to anything but Off.":"를 팝업과 같게 하세요. Live Chat은 Off 이외의 값으로 설정하세요.","audio separately. The overlay doesn't replay that WebRTC audio.":"의 오디오를 별도로 캡처하세요. 오버레이는 해당 WebRTC 오디오를 다시 재생하지 않습니다.","cohost-overlay.html":"cohost-overlay.html","cohost.html":"cohost.html","cuts off the current reply and stops it on the matching overlay. You can keep talking.":"cuts off the current reply and stops it on the matching overlay. You can keep talking.","dock.html":"dock.html","ends the call.":"ends the call.","for a playful joke.":"for a playful joke.","for a reply or":"for a reply or","for current information.":"for current information.","for questions and tools. You can also choose Terra, Sol or Astra. Turn on":"for questions and tools. You can also choose Terra, Sol or Astra. Turn on","for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.":"for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.","for this.":"는 사용하지 마세요.","for voice usage and see":"for voice usage and see","from the list and paste your key in":"from the list and paste your key in","from the overlay link.":"를 오버레이 링크에서 제거하세요.","link from the same SSN popup. Click":"link from the same SSN popup. Click","link from your SSN popup. It already includes your session. Add any extra options to the end of the link.":"link from your SSN popup. It already includes your session. Add any extra options to the end of the link.","link from your SSN popup. Use the same popup to":"link from your SSN popup. Use the same popup to","link.":"링크.","link. It includes your session.":"link. It includes your session.","mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.":"mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.","mutes shared system audio on supported providers.":"mutes shared system audio on supported providers.","mutes the AI's voice on this page. Use the volume slider to turn it down.":"mutes the AI's voice on this page. Use the volume slider to turn it down.","mutes your voice going to the AI.":"mutes your voice going to the AI.","on the Co-host page.":"on the Co-host page.","or":"또는","pauses the picture.":"pauses the picture.","payloads and targeted by label.":"페이로드로 전송되며 라벨로 대상이 지정됩니다.","pick another mode":"다른 모드를 선택하세요","provider list":"provider list","selected for now.":"selected for now.","shows how long replies take to start. Network and OpenAI load can still vary.":"는 답변 시작까지 걸리는 시간을 보여 줍니다. 네트워크와 OpenAI 부하에 따라 달라질 수 있습니다.","shows total token use and how fast replies start.":"는 총 토큰 사용량과 답변 시작 속도를 보여 줍니다.","source and paste the link into its URL field.":"source and paste the link into its URL field.","source and select the window running Co-host. If you use a virtual cable, select it under":"source and select the window running Co-host. If you use a virtual cable, select it under","stays empty (Chrome)":"항목이 비어 있음(Chrome)","stays empty (Desktop)":"항목이 비어 있음(데스크톱)","the Dock asks the private chat bot in the background, shows the draft in the Dock, and only sends it to the overlay after you click Speak.":"에서는 Dock이 백그라운드의 비공개 챗봇에 요청하고 초안을 표시한 뒤 Speak를 클릭해야 오버레이로 보냅니다.","the Dock sends the chosen message straight to":"에서는 Dock이 선택한 메시지를 다음으로 바로 보냅니다:","to":"대상:","to discard it.":"to discard it.","to hear replies.":"to hear replies.","to keep the text or":"to keep the text or","to return to setup.":"to return to setup.","to send it to the overlay,":"to send it to the overlay,","to show a window. GPT Live sees continuous video and hears your mic. Select":"to show a window. GPT Live sees continuous video and hears your mic. Select","to stop sharing.":"to stop sharing.","to the end of the overlay URL for speech.":"to the end of the overlay URL for speech.","to type or":"to type or","try the free chat bot":"try the free chat bot","turns that off.":"는 해당 기능을 끕니다.","use another provider":"use another provider"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/ai-cohost-guide.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+	<a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="기본 탐색 메뉴"><a href="../index.html">홈</a><a href="features.html">기능</a><a href="inspiration.html">아이디어</a><a href="download.html">다운로드</a><a href="guides.html">가이드</a><a href="supported-sites.html">지원 사이트</a><a href="overlay-gallery.html">오버레이 갤러리</a><a href="support.html">지원</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="한국어"><span aria-hidden="true">🌐 </span><span lang="ko">한국어</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/ai-cohost-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/ai-cohost-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/ai-cohost-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/ai-cohost-guide.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/ai-cohost-guide.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/ai-cohost-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/ai-cohost-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/ai-cohost-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/ai-cohost-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/ai-cohost-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/ai-cohost-guide.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="ai-cohost-guide.html" lang="ko" hreflang="ko" aria-current="true">한국어</a><a class="site-language-link" href="../../uk/docs/ai-cohost-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/ai-cohost-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/ai-cohost-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/ai-cohost-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/ai-cohost-guide.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/ai-cohost-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="테마 전환"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="탐색 메뉴 열기" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>AI 공동 진행자</h1>
+            <p>Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).</p>
+        </div>
+    </section>
+
+    <main class="guide-section" id="main-content">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="이 페이지에서">
+                <a href="#two-ways">두 가지 사용 방법</a>
+                <a href="#voice-setup">음성 공동 진행자 설정</a>
+                <a href="#obs-setup">OBS 설정</a>
+                <a href="#on-air">Mute and stop</a>
+                <a href="#gpt-live">GPT Live</a>
+                <a href="#chat-modes">실시간 채팅</a>
+                <a href="#other-voice">OpenAI를 사용하지 않을 때</a>
+                <a href="#dock-setup">Dock 버튼</a>
+                <a href="#speed">OpenAI Realtime</a>
+                <a href="#stream-controls">방송 제어</a>
+                <a href="#problems">문제 해결</a>
+                <a href="#link-options">링크 옵션</a>
+            </nav>
+
+            <div class="guide-card">
+                <h2 id="two-ways">What do you want to do?</h2>
+                <div class="cohost-picker">
+                    <div><strong>Talk to an AI on stream</strong><p>Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.</p><p class="example"><a href="#voice-setup">Set up voice</a></p></div>
+                    <div><strong>Pick one chat message</strong><p>Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.</p><p class="example"><a href="#dock-setup">Use the Dock</a></p></div>
+                </div>
+                <p>In OBS, show viewers the <strong>AI 무대 오버레이</strong>. Keep the Co-host page and its link private.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="voice-setup">Set up voice with GPT Live</h2>
+                <p>You'll need a microphone and an <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API key</a>. OpenAI charges for the time you're connected. You can also <a href="#other-voice">use another provider</a>.</p>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>1. Add your key</h3>
+                        <ul class="guide-list">
+                            <li>In the SSN popup, search for <strong>ChatGPT API</strong>. Open the result under <strong>LLM 서비스 제공자 설정</strong>.</li>
+                            <li>선택: <strong>ChatGPT API</strong> from the list and paste your key in <strong>OpenAI API Key</strong>.</li>
+                            <li>클릭: <strong>선택한 챗봇 테스트</strong>. If the test fails, check your key and API billing before continuing.</li>
+                        </ul>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-openai-key.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-openai-key.png" alt="Empty OpenAI API Key field and the Test selected chat bot button in SSN"></a>
+                        <figcaption>Paste your key in the first box. You can leave the chat model as it is.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>2. Try the microphone</h3>
+                        <ul class="guide-list">
+                            <li>Search the popup for <strong>Multimodal AI Co-Host</strong>. Open the <strong>cohost.html</strong> 링크.</li>
+                            <li>선택: <strong>OpenAI GPT Live</strong> and the microphone you speak into. Leave <strong>영상 없음</strong> selected for now.</li>
+                            <li>프레스 <strong>공동 진행자 시작</strong>. Allow microphone access if asked. Say "Hello, can you hear me?" and listen for a reply.</li>
+                        </ul>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-start.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-start.png" alt="OpenAI GPT Live selected with a studio microphone and No Video"></a>
+                        <figcaption>Choose your microphone, then press Start Co-host.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-note"><strong>When you're done, press Stop Co-host.</strong> If you only mute the mic, OpenAI keeps charging for the call.</div>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="obs-setup">Show the avatar in OBS</h2>
+                <div class="guide-step-layout">
+                    <ol class="guide-steps">
+                        <li>In the SSN popup, search for <strong>AI 무대 오버레이</strong>. Copy the <strong>cohost-overlay.html</strong> link. It includes your session.</li>
+                        <li>OBS에서 다음을 추가하세요: <strong>브라우저</strong> source and paste the link into its URL field.</li>
+                        <li>On the Co-host page, find <strong>실시간 채팅</strong> 를 선택하고 다음을 클릭하세요: <strong>오버레이 테스트</strong>. Look for the test message in OBS.</li>
+                        <li>For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.</li>
+                    </ol>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-stage-test.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-stage-test.png" alt="The blue avatar with a speech bubble that reads AI Stage Overlay test"></a>
+                        <figcaption>Test overlay checks the picture. The test is silent.</figcaption>
+                    </figure>
+                </div>
+                <p>On Windows, if OBS isn't picking up the voice, add an <a href="https://obsproject.com/kb/application-audio-capture-guide">애플리케이션 오디오 캡처</a> source and select the window running Co-host. If you use a virtual cable, select it under <strong>공동 진행자 출력</strong> and capture that cable in OBS.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="on-air">Mute or interrupt the co-host</h2>
+                <div class="guide-step-layout">
+                    <ul class="guide-list">
+                        <li><strong>Mic</strong> mutes your voice going to the AI.</li>
+                        <li><strong>공동 진행자(Co-host)</strong> mutes the AI's voice on this page. Use the volume slider to turn it down.</li>
+                        <li><strong>System</strong> mutes shared system audio on supported providers. <strong>영상</strong> pauses the picture.</li>
+                        <li><strong>말하기 중지</strong> cuts off the current reply and stops it on the matching overlay. You can keep talking.</li>
+                        <li><strong>Stop Co-host</strong> ends the call.</li>
+                    </ul>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-mute.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-mute.png" alt="The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons."></a>
+                        <figcaption>Here the mic is muted, but GPT Live is still connected.</figcaption>
+                    </figure>
+                </div>
+                <p>In a narrow window, choose <strong>대화</strong> to type or <strong>컨트롤</strong> to return to setup.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="gpt-live">Choose a voice and reply speed</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Before starting GPT Live, open <strong>Voice and model</strong>. Pick a voice. If the AI jumps in when you pause, set <strong>Reply timing</strong> 대상: <strong>Wait longer</strong>.</p>
+                        <p>다음으로 시작하세요: <strong>Luna</strong> for questions and tools. You can also choose Terra, Sol or Astra. Turn on <strong>Web search</strong> for current information.</p>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-voice.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-voice.png" alt="GPT Live settings for Assistant model, Voice, Reply timing and Web search"></a>
+                        <figcaption>Balanced is a good starting point.</figcaption>
+                    </figure>
+                </div>
+                <p>다음 항목 아래에서: <strong>Camera or screen</strong>, pick a camera or choose <strong>화면 공유</strong> to show a window. GPT Live sees continuous video and hears your mic. Select <strong>영상 없음</strong> to stop sharing.</p>
+                <p>Video, searches and model requests can cost extra. Check <strong>진단</strong> for voice usage and see <a href="https://developers.openai.com/api/docs/models/gpt-live-1.2">GPT Live pricing</a>.</p>
+                <div class="warning-note">OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.</div>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="chat-modes">내 채팅을 사용하는 방식</h2>
+                <p>On the Co-host page, choose a setting under <strong>실시간 채팅</strong>. To try it, pick <strong>문맥만(Context only)</strong> and ask "What is chat saying?"</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Live Chat 설정</th><th>역할</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Live Chat 설정">꺼짐</td><td data-label="역할">Ignores incoming chat.</td></tr>
+                        <tr><td data-label="Live Chat 설정">맥락으로만 사용하고 요청 시 답변(기본값)</td><td data-label="역할">The co-host stays quiet until you ask. If you see <strong>Monitor chat only</strong>, the AI does not receive these messages.</td></tr>
+                        <tr><td data-label="Live Chat 설정">질문과 멘션에 음성으로 답하기</td><td data-label="역할">질문과 멘션에 자동으로 음성 응답합니다.</td></tr>
+                        <tr><td data-label="Live Chat 설정">모든 메시지에 음성으로 답하기</td><td data-label="역할">모든 메시지에 음성으로 답합니다.</td></tr>
+                    </tbody>
+                </table>
+                <p>The co-host does not post replies in chat. In <strong>문맥만(Context only)</strong> mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="other-voice">OpenAI 없이 음성 사용</h2>
+                <p>Choose a different provider on the Co-host page. For <strong>Google Gemini Live</strong>, enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>실행 환경</th><th>내 말을 듣는 방식</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="실행 환경">SSN 데스크톱 앱</td><td data-label="내 말을 듣는 방식">내 컴퓨터에서 실행되는 Whisper입니다. 처음에 약 42MB를 다운로드하고 이후에는 오프라인으로 작동합니다.</td></tr>
+                        <tr><td data-label="실행 환경">Chrome(확장 프로그램 링크)</td><td data-label="내 말을 듣는 방식">Chrome 음성 인식입니다. 인터넷이 필요할 수 있습니다.</td></tr>
+                        <tr><td data-label="실행 환경">다른 브라우저</td><td data-label="내 말을 듣는 방식">음성은 작동하지 않을 수 있습니다. 텍스트 입력, 실시간 채팅, 카메라 또는 화면, AI 답변은 계속 사용할 수 있습니다.</td></tr>
+                    </tbody>
+                </table>
+                <p>For a quick mic check, speak and look for your words next to <strong>인식한 내용(Heard)</strong>.</p>
+                <h3 id="trial">Try the free SSN chat bot</h3>
+                <ol class="guide-steps">
+                    <li>열기 <strong>Chat Bots and AI services &rarr; Configure LLM Service Provider</strong>.</li>
+                    <li>선택: <strong>SSN Hosted Trial LLM(실험적)</strong>.</li>
+                    <li>Leave the endpoint, token and model blank.</li>
+                    <li>In the popup, search for <strong>Enable private chat bot option</strong> and turn it on.</li>
+                    <li>On the Co-host page, choose <strong>SSN Configured LLM</strong> 를 선택하고 다음을 클릭하세요: <strong>Test Configured LLM</strong>.</li>
+                </ol>
+                <p>체험 기간에는 무료이며 중단되거나 사용량이 제한될 수 있습니다. 장기적으로 사용하려면 자신의 토큰을 추가하거나 로컬 AI를 사용하세요.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="dock-setup">Read or answer one message in the Dock</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Read a message aloud</h3>
+                        <ol class="guide-steps">
+                            <li>다음을 여세요: <strong>dock.html</strong> link from your SSN popup. Use the same popup to <a href="#obs-setup">add the stage overlay to OBS</a>. 다음을 추가합니다: <code>&amp;tts</code> to the end of the overlay URL for speech.</li>
+                            <li>Right-click a chat message in the Dock and open <strong>공동 진행자(Co-host)</strong>.</li>
+                            <li>선택: <strong>공동 진행자로 읽기</strong>. This sends the message straight to the avatar. You don't need an AI provider.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-dock-menu.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-dock-menu.png" alt="Co-host submenu showing Read on Co-host, Answer and Light Roast"></a>
+                        <figcaption>The Co-host menu appears when the Dock detects the stage overlay.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Check a reply before it goes on air</h3>
+                        <ol class="guide-steps">
+                            <li>Set up an AI provider in SSN or <a href="#trial">try the free chat bot</a>. Search the popup for <strong>Enable private chat bot option</strong> and turn it on.</li>
+                            <li>Right-click a message. Choose <strong>공동 진행자(Co-host)</strong>, 그다음은 <strong>답변(Answer)</strong> for a reply or <strong>가벼운 놀림(Light Roast)</strong> for a playful joke.</li>
+                            <li>Read the draft. Choose <strong>말하기</strong> to send it to the overlay, <strong>복사</strong> to keep the text or <strong>취소</strong> to discard it.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-dock-draft.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-dock-draft.png" alt="AI Co-host answer in the Dock with Speak, Copy and Cancel buttons"></a>
+                        <figcaption>The draft stays in the Dock until you choose Speak.</figcaption>
+                    </figure>
+                </div>
+                <p>For keyboard access, type directly on the <a href="#voice-setup">Co-host page</a>.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="speed">OpenAI Realtime settings</h2>
+                <p>선택: <strong>OpenAI Realtime</strong> for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.</p>
+                <p>동일한 값을 사용하세요: <a href="#voice-setup">OpenAI key and microphone setup</a>. Under <strong>Voice and model</strong>에서 다음을 선택하세요: <strong>음성 응답(Audio Response)</strong> to hear replies.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>설정</th><th>더 빠르고 저렴하게</th><th>더 똑똑하지만 더 느리게</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="설정">모델</td><td data-label="더 빠르고 저렴하게">Mini</td><td data-label="더 똑똑하지만 더 느리게">최고 품질(비용 증가)</td></tr>
+                        <tr><td data-label="설정">추론 강도</td><td data-label="더 빠르고 저렴하게">Minimal 또는 Low</td><td data-label="더 똑똑하지만 더 느리게">High 또는 Extra high(비용 증가)</td></tr>
+                        <tr><td data-label="설정">대화 전환 속도</td><td data-label="더 빠르고 저렴하게">Fast는 말이 끝난 뒤 약 2초 기다립니다. 잠깐 멈추면 끼어들 수 있습니다.</td><td data-label="더 똑똑하지만 더 느리게">Balanced는 약 4초, Patient는 약 8초입니다.</td></tr>
+                    </tbody>
+                </table>
+                <p>추론 설정 변경은 연결된 상태에서도 적용됩니다. <strong>진단</strong> 는 답변 시작까지 걸리는 시간을 보여 줍니다. 네트워크와 OpenAI 부하에 따라 달라질 수 있습니다.</p>
+                <details class="guide-extra">
+                    <summary>OpenAI Realtime 자세히 보기</summary>
+                    <ul>
+                        <li>OpenAI API 계정에 요금이 청구됩니다. chatgpt.com과 별개이며 ChatGPT 웹사이트나 앱 대화에 참여하지 않습니다.</li>
+                        <li>일반 키는 Social Stream Ninja 안에 보관됩니다. 공동 진행자 페이지에는 유효 기간이 짧은 인증 정보만 전달됩니다.</li>
+                        <li>이 기능을 위해 Private Chat Bot 옵션을 켤 필요는 없습니다.</li>
+                        <li>To check your microphone, open <strong>진단</strong>. Look for <strong>듣는 중(OpenAI WebRTC)</strong>, then speak and check that your words appear under <strong>인식한 내용(Heard)</strong>.</li>
+                        <li>답변 출력은 최대 512토큰으로 제한됩니다. <strong>진단</strong> 는 총 토큰 사용량과 답변 시작 속도를 보여 줍니다.</li>
+                        <li>말하는 도중 끼어들면 재생을 멈추고 아직 재생하지 않은 오디오를 버립니다.</li>
+                        <li>SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.</li>
+                        <li>If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting <strong>Preserve recent conversation</strong>.</li>
+                    </ul>
+                </details>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="stream-controls">공동 진행자의 방송 제어</h2>
+                <p id="desktop-tools">In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.</p>
+                <p>OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.</p>
+                <p><a href="cohost-controls.html">Compare providers, set permissions and try example requests</a>.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="problems">문제 해결</h2>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>문제</th><th>시도할 방법</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="문제">Dock에 Co-host 메뉴가 없음</td><td data-label="시도할 방법">Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.</td></tr>
+                        <tr><td data-label="문제">Answer 또는 Light Roast가 비활성화됨</td><td data-label="시도할 방법">Private Chat Bot 옵션을 켜고 Social Stream Ninja가 실행 중인지 확인하세요.</td></tr>
+                        <tr><td data-label="문제">Answer, Light Roast 또는 SSN Configured LLM 시간이 초과됨</td><td data-label="시도할 방법">Social Stream Ninja가 켜져 있고 세션이 일치하며 Private Chat Bot이 켜져 있고 AI 제공업체에 연결할 수 있는지 확인하세요.</td></tr>
+                        <tr><td data-label="문제">공동 진행자 페이지에 채팅이 보이지 않음</td><td data-label="시도할 방법">동일한 값을 사용하세요: <code>session</code> 를 팝업과 같게 하세요. Live Chat은 Off 이외의 값으로 설정하세요.</td></tr>
+                        <tr><td data-label="문제">채팅을 알고 있지만 말하지 않음</td><td data-label="시도할 방법">Context only에서는 정상입니다. 채팅 내용을 물어보거나 <a href="#chat-modes">다른 모드를 선택하세요</a>.</td></tr>
+                        <tr><td data-label="문제">OBS에 아무것도 표시되지 않음</td><td data-label="시도할 방법">Check that OBS uses the <strong>AI 무대 오버레이</strong> link from the same SSN popup. Click <strong>오버레이 테스트</strong> on the Co-host page.</td></tr>
+                        <tr><td data-label="문제">텍스트는 표시되지만 음성이 없음(OpenAI)</td><td data-label="시도할 방법">For Realtime, select <strong>음성 응답(Audio Response)</strong>. Check browser audio permission and capture the co-host page audio in OBS. Don't use <code>&amp;tts</code> 는 사용하지 마세요.</td></tr>
+                        <tr><td data-label="문제">두 음성이 동시에 나옴</td><td data-label="시도할 방법">제거 <code>&amp;forcetts</code> 를 오버레이 링크에서 제거하세요.</td></tr>
+                        <tr><td data-label="문제"><strong>인식한 내용(Heard)</strong> 항목이 비어 있음(데스크톱)</td><td data-label="시도할 방법">마이크가 음소거되어 있지 않은지 확인하고 첫 다운로드가 끝날 때까지 기다리세요.</td></tr>
+                        <tr><td data-label="문제"><strong>인식한 내용(Heard)</strong> 항목이 비어 있음(Chrome)</td><td data-label="시도할 방법">마이크를 허용하고 컴퓨터의 기본 마이크, 인터넷 연결, Chrome 음성 인식 사용 가능 여부를 확인하세요.</td></tr>
+                        <tr><td data-label="문제">답변이 느림</td><td data-label="시도할 방법">For GPT Live, try <strong>Reply sooner</strong>. For Realtime, try Mini, Low reasoning and Fast turn-taking.</td></tr>
+                        <tr><td data-label="문제">OpenAI 연결이 계속 끊김</td><td data-label="시도할 방법">확인: <strong>진단</strong>. If the call ended, press <strong>공동 진행자 시작</strong> again. A dropped connection retries automatically.</td></tr>
+                        <tr><td data-label="문제">방송 제어 도구가 보이지 않음</td><td data-label="시도할 방법">확인할 항목: <a href="cohost-controls.html#providers">provider list</a>. Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.</td></tr>
+                        <tr><td data-label="문제">무료 체험 AI가 답하지 않음</td><td data-label="시도할 방법">꺼져 있거나 사용량 제한에 걸렸을 수 있습니다. 자신의 토큰, Ollama 또는 Custom API를 사용하세요.</td></tr>
+                        <tr><td data-label="문제">로컬 Gemma가 다운로드되지 않음</td><td data-label="시도할 방법">Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.</td></tr>
+                        <tr><td data-label="문제">여러 오버레이가 열려 있음</td><td data-label="시도할 방법">오버레이 라벨이 Dock의 대상과 일치하는지 확인하세요. 기본값은 <code>cohost-overlay</code>.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="link-options">오버레이 링크 옵션</h2>
+                <p>복사: <strong>AI 무대 오버레이</strong> link from your SSN popup. It already includes your session. Add any extra options to the end of the link.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>원하는 작업…</th><th>링크에 추가</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="원하는 작업">Use my SSN session (already in the link)</td><td data-label="링크에 추가"><code>?session=YOUR_SESSION_ID</code></td></tr>
+                        <tr><td data-label="원하는 작업">오버레이가 말하게 하기(Dock 방식)</td><td data-label="링크에 추가"><code>&amp;tts</code> 또는 <code>&amp;speak=1</code></td></tr>
+                        <tr><td data-label="원하는 작업">공동 진행자 페이지가 말하는 중에도 오버레이 음성 강제 재생(음성이 하나 더 나옴)</td><td data-label="링크에 추가"><code>&amp;forcetts</code></td></tr>
+                        <tr><td data-label="원하는 작업">오버레이 라벨 설정</td><td data-label="링크에 추가"><code>&amp;label=cohost-overlay</code></td></tr>
+                        <tr><td data-label="원하는 작업">표시 이름 바꾸기</td><td data-label="링크에 추가"><code>&amp;name=NinjaBot</code></td></tr>
+                        <tr><td data-label="원하는 작업">내 아바타 사용</td><td data-label="링크에 추가"><code>&amp;avatar=https://&hellip;</code></td></tr>
+                        <tr><td data-label="원하는 작업">위치 이동</td><td data-label="링크에 추가"><code>&amp;position=bottom-right</code></td></tr>
+                        <tr><td data-label="원하는 작업">크기 바꾸기</td><td data-label="링크에 추가"><code>&amp;scale=1.2</code></td></tr>
+                        <tr><td data-label="원하는 작업">연결 상태 표시</td><td data-label="링크에 추가"><code>&amp;status</code></td></tr>
+                    </tbody>
+                </table>
+                <p>공동 진행자 페이지가 이미 음성을 재생 중이면 두 번 들리지 않도록 오버레이의 자체 음성을 생략합니다. <code>&amp;forcetts</code> 는 해당 기능을 끕니다.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="how-it-works">페이지 간 통신 방식(개발자용)</h2>
+                <details class="guide-extra">
+                    <summary>메시지 형식과 설계 참고 사항</summary>
+                    <p>Dock과 오버레이는 일반 Social Stream Ninja 세션 브리지를 사용합니다. 메시지는 다음 형식으로 전송됩니다: <code>overlayNinja</code> 페이로드로 전송되며 라벨로 대상이 지정됩니다.</p>
+                    <div class="cohost-flow">
+                        <p><strong>공동 진행자로 읽기:</strong> 에서는 Dock이 선택한 메시지를 다음으로 바로 보냅니다: <code>cohost-overlay.html</code>.</p>
+                        <p><strong>답변 / 가벼운 놀림(Answer / Light Roast):</strong> 에서는 Dock이 백그라운드의 비공개 챗봇에 요청하고 초안을 표시한 뒤 Speak를 클릭해야 오버레이로 보냅니다.</p>
+                    </div>
+                    <pre class="cohost-code">{
+  "action": "cohostOverlay",
+  "target": "cohost-overlay",
+  "meta": {
+    "command": "say",
+    "text": "The line the avatar should say",
+    "speak": true,
+    "emotion": "happy"
+  }
+}</pre>
+                    <ul>
+                        <li>Dock 텍스트 방식에서 오버레이는 이미지와 선택적인 TTS 음성을 담당합니다. OpenAI 음성은 다음을 캡처하세요: <code>cohost.html</code> 의 오디오를 별도로 캡처하세요. 오버레이는 해당 WebRTC 오디오를 다시 재생하지 않습니다.</li>
+                        <li>추가 명령 정보는 다음에 넣습니다: <code>meta</code>. 그러면 오버레이와 자동화에서 일정한 데이터 형식을 사용할 수 있습니다.</li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+    </main>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0 라이선스.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

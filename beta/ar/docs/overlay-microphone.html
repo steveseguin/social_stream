@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" data-site-root="../../" data-site-language="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:url" content="https://socialstream.ninja/beta/ar/docs/overlay-microphone.html">
+    <meta property="og:title" content="Microphone setup for OBS overlays | Social Stream Ninja">
+    <meta property="og:description" content="Make an overlay react to your voice in OBS. Share microphone levels from Social Stream Ninja, use an OBS mixer input, or connect a microphone or tab directly.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="شعار Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/ar/docs/overlay-microphone.html">
+    <meta name="twitter:title" content="Microphone setup for OBS overlays | Social Stream Ninja">
+    <meta name="twitter:description" content="Make an overlay react to your voice in OBS. Share microphone levels from Social Stream Ninja, use an OBS mixer input, or connect a microphone or tab directly.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="شعار Social Stream Ninja">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Microphone setup for OBS overlays | Social Stream Ninja</title>
+    <meta name="description" content="Make an overlay react to your voice in OBS. Share microphone levels from Social Stream Ninja, use an OBS mixer input, or connect a microphone or tab directly.">
+    <link rel="canonical" href="https://socialstream.ninja/beta/ar/docs/overlay-microphone.html">
+    <link rel="icon" href="../../favicon.ico">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <script src="../../docs/js/site-shell.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--site-bg); color: var(--site-text); font: 16px/1.55 var(--site-font); }
+        main { max-width: 1170px; margin: auto; padding: 36px 22px 64px; }
+        main a { color: var(--site-accent); text-underline-offset: 3px; }
+        h1, h2, h3 { line-height: 1.2; letter-spacing: -.025em; margin: 0; }
+        h1 { font-size: clamp(30px,4vw,44px); }
+        h2 { font-size: 25px; }
+        h3 { font-size: 19px; }
+        p { margin: 10px 0; }
+        .intro { color: var(--site-muted); max-width: 70ch; }
+        .jump { display: flex; gap: 8px 24px; flex-wrap: wrap; margin: 16px 0 24px; font-weight: 600; }
+        section { scroll-margin-top: 96px; }
+        .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+        .steps li, details { background: var(--site-surface); border: 1px solid var(--site-line); border-radius: 14px; }
+        .steps li { padding: 18px; }
+        .steps h3 { display: flex; align-items: center; gap: 10px; }
+        .step { display: grid; place-items: center; background: var(--site-button); color: var(--site-on-button); width: 30px; height: 30px; border-radius: 50%; flex: none; }
+        .steps img { display: block; max-width: 100%; height: auto; margin: 16px auto 0; border: 1px solid var(--site-line); border-radius: 9px; }
+        .steps a { font-weight: 600; }
+        .more { max-width: 820px; margin: 36px auto 0; }
+        .more h2 { margin-bottom: 14px; }
+        details { margin-top: 9px; }
+        summary { cursor: pointer; padding: 14px 18px; font-weight: 650; }
+        summary::marker { color: var(--site-accent); }
+        summary span { font-weight: 400; color: var(--site-muted); }
+        details p, details ol { margin: 0 18px 16px; max-width: 68ch; }
+        details ol { padding-left: 24px; }
+        details li + li { margin-top: 8px; }
+        @media (max-width: 920px) {
+            main { max-width: 680px; padding: 24px 16px 48px; }
+            .steps { grid-template-columns: 1fr; }
+            .steps img { max-width: min(100%, 370px); }
+            summary span { display: block; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="ar">
+<script id="ssn-site-language" type="application/json">{"language":"ar","page":"docs/overlay-microphone.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"مرحباً من تورونتو!","First time catching you live":"هذه أول مرة أتابع فيها بثك المباشر","That was a new record.":"كان ذلك رقماً قياسياً جديداً.","Replay that last jump!":"أعد عرض القفزة الأخيرة!","For the victory lap!":"من أجل لفة النصر!","The sound is great today":"الصوت رائع اليوم","One more round?":"جولة أخرى؟","gg":"لعب جميل","Love the new setup":"أعجبني التجهيز الجديد","Watching from the train":"أتابعك من القطار","Switch to light theme":"التبديل إلى السمة الفاتحة","Switch to dark theme":"التبديل إلى السمة الداكنة","Light mode":"الوضع الفاتح","Dark mode":"الوضع الداكن","Open navigation menu":"فتح قائمة التنقل","Close navigation menu":"إغلاق قائمة التنقل","Copy this document as Markdown to the clipboard":"نسخ هذا المستند بصيغة Markdown إلى الحافظة","Copy Markdown":"نسخ Markdown","Copying…":"جارٍ النسخ…","Markdown copied":"تم نسخ Markdown","Copy failed":"تعذّر النسخ","Copy comprehensive Markdown for an AI assistant":"نسخ Markdown شامل لمساعد ذكاء اصطناعي","Copy this documentation page as Markdown for an AI assistant":"نسخ صفحة التوثيق هذه بصيغة Markdown لمساعد ذكاء اصطناعي"},"strings":{", copy the new link into OBS.":", copy the new link into OBS.",", open":"، وافتح",". Change":". غيّر",". Click":". انقر على",". Enable the server on port 4455 and keep authentication on. Find your password under":". Enable the server on port 4455 and keep authentication on. Find your password under",". For OBS, paste the updated link into the Browser Source, right-click the source and choose":". For OBS, paste the updated link into the Browser Source, right-click the source and choose",". In OBS, add a":". في OBS، أضف",". In listening scenes, use":". In listening scenes, use",". Pick one input per overlay.":". Pick one input per overlay.",". Saving again replaces that copy after you confirm.":". Saving again replaces that copy after you confirm.",". See":". See",". Select a tab or screen, include audio and start sharing.":". Select a tab or screen, include audio and start sharing.",". Some effects only react to loud sounds. Microphone reactions need a hosted link in OBS. Downloaded Studio overlays are silent.":". Some effects only react to loud sounds. Microphone reactions need a hosted link in OBS. Downloaded Studio overlays are silent.",". Speak and check that the meter moves.":". Speak and check that the meter moves.",". Stay quiet for two seconds, then speak normally for three. Choose":". Stay quiet for two seconds, then speak normally for three. Choose","After an edit":"After an edit","Beat visualizer":"Beat visualizer","Browser source":"Browser source","Calibrate":"Calibrate","Campfire settings with Follow volume selected and a green Connected to SSApp indicator.":"Campfire settings with Follow volume selected and a green Connected to SSApp indicator.","Check that":"تحقق من أن","Choose":"اختر","Choose your mic and click":"Choose your mic and click","Click":"انقر على","Connect OBS":"Connect OBS","Connected to SSApp":"Connected to SSApp","Copy link":"نسخ الرابط (Copy link)","Download":"تنزيل","Features":"الميزات","File > Overlay microphone":"File > Overlay microphone","Follow the volume of an input already in OBS":"Follow the volume of an input already in OBS","Follow volume":"Follow volume","Forget":"Forget","Guides":"الأدلة","Home":"الرئيسية","How do I keep my settings or start over?":"How do I keep my settings or start over?","I can't find the input or reaction I want":"I can't find the input or reaction I want","I see \"Waiting for SSApp\" or the meter stays flat":"I see \"Waiting for SSApp\" or the meter stays flat","If the audio option is missing, try a browser tab playing sound. In OBS, use":"If the audio option is missing, try a browser tab playing sound. In OBS, use","In":"في","In OBS, open":"في OBS، افتح","In the desktop app, open":"In the desktop app, open","Input":"إدخال","Inspiration":"أفكار ملهمة","Interact":"التفاعل (Interact)","It reacts to noise or misses my voice":"It reacts to noise or misses my voice","It works in the preview but stays still in OBS":"It works in the preview but stays still in OBS","Leave":"اترك","Leave this window open. You can minimize it.":"Leave this window open. You can minimize it.","Load saved":"Load saved","Local file":"ملف محلي","Main navigation":"التنقل الرئيسي","Make an overlay react to your mic":"Make an overlay react to your mic","Make an overlay react to your voice in OBS. Share microphone levels from Social Stream Ninja, use an OBS mixer input, or connect a microphone or tab directly.":"Make an overlay react to your voice in OBS. Share microphone levels from Social Stream Ninja, use an OBS mixer input, or connect a microphone or tab directly.","Microphone":"Microphone","Microphone help":"Microphone help","Microphone setup for OBS overlays | Social Stream Ninja":"Microphone setup for OBS overlays | Social Stream Ninja","Move the pointer over the overlay and click":"Move the pointer over the overlay and click","Move the pointer over the overlay, enter the password, click":"Move the pointer over the overlay, enter the password, click","Move the pointer over the overlay. Pick your mic if listed, click":"Move the pointer over the overlay. Pick your mic if listed, click","Music > Beat source":"Music > Beat source","OBS mixer level":"OBS mixer level","OK":"موافق","On loud sound":"On loud sound","Open":"افتح","Open navigation menu":"فتح قائمة التنقل","Other inputs":"Other inputs","Overlay Gallery":"معرض التراكبات","Overlay Studio":"استوديو التراكبات","Overlay microphone window with the device picker, level meter and Start sharing button.":"Overlay microphone window with the device picker, level meter and Start sharing button.","Preview of the green Campfire overlay. The flames grow as your voice gets louder.":"Preview of the green Campfire overlay. The flames grow as your voice gets louder.","React to music or other computer sound":"React to music or other computer sound","React to sound":"React to sound","Reset":"Reset","SSApp microphone":"SSApp microphone","Save setup":"حفظ الإعداد (Save setup)","Set":"اضبط","Set up the overlay":"Set up the overlay","Share audio":"Share audio","Share your mic":"Share your mic","Show Connect Info":"Show Connect Info","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"شعار Social Stream Ninja","Speak to see the effect.":"Speak to see the effect.","Start it again after a reload. If OBS blocks access, use":"Start it again after a reload. If OBS blocks access, use","Start microphone":"Start microphone","Start sharing":"Start sharing","Start the input test and choose":"Start the input test and choose","Support":"الدعم","Supported Sites":"المواقع المدعومة","Switch theme":"تبديل السمة","Tab or system audio":"Tab or system audio","Test input":"Test input","This input provides volume only. For frequency bars, use":"This input provides volume only. For frequency bars, use","Tools > WebSocket Server Settings":"Tools > WebSocket Server Settings","Troubleshooting":"استكشاف المشكلات وإصلاحها","Try":"جرّب","Try Campfire":"Try Campfire","Turn on":"فعّل","Update OBS":"Update OBS","Use":"استخدم","Use a mic directly in the browser":"Use a mic directly in the browser","Use another input":"Use another input","Use the Social Stream Ninja (SSN) desktop app to share mic levels with OBS on the same computer. Overlays reconnect automatically without special OBS startup options.":"Use the Social Stream Ninja (SSN) desktop app to share mic levels with OBS on the same computer. Overlays reconnect automatically without special OBS startup options.","Voice focus":"Voice focus","While speaking":"While speaking","again and replace the Browser Source URL. With SSApp, keep sharing on this computer. With other inputs, use":"again and replace the Browser Source URL. With SSApp, keep sharing on this computer. With other inputs, use","and allow access if prompted.":"and allow access if prompted.","and choose the input. Check that it is unmuted. Re-enter the password after a reload.":"and choose the input. Check that it is unmuted. Re-enter the password after a reload.","and click":"وانقر","and look for":"and look for","before experimenting. Return to the same design in this browser and choose":"before experimenting. Return to the same design in this browser and choose","deletes the copy and leaves the editor as it is.":"deletes the copy and leaves the editor as it is.","direct microphone options for OBS":"direct microphone options for OBS","for a computer audio source.":"for a computer audio source.","for a steady reaction or":"for a steady reaction or","for bursts. Use":"for bursts. Use","from Off to":"from Off to","in a browser that supports audio sharing.":"in a browser that supports audio sharing.","in the desktop app. If you changed microphones, stop sharing, select the new one and start sharing again. Check the meter there first. Use a link from socialstream.ninja or beta.socialstream.ninja on the same computer.":"in the desktop app. If you changed microphones, stop sharing, select the new one and start sharing again. Check the meter there first. Use a link from socialstream.ninja or beta.socialstream.ninja on the same computer.","in the editor. Copy the new link into OBS. Right-click the Browser Source and choose":"in the editor. Copy the new link into OBS. Right-click the Browser Source and choose","is on. Use":"is on. Use","keeps one copy per design in this browser.":"keeps one copy per design in this browser.","next to a section name to reset just that section. Your saved setup stays available. Paste the new link into OBS when you're ready.":"next to a section name to reset just that section. Your saved setup stays available. Paste the new link into OBS when you're ready.","off. Paste the URL, match the editor's width and height, and click":"off. Paste the URL, match the editor's width and height, and click","or":"أو","or open its properties.":"or open its properties.","runs in the preview.":"runs in the preview.","to":"إلى","to reduce clicks and hum.":"to reduce clicks and hum.","to see":"to see","to start the input inside OBS.":"to start the input inside OBS."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/overlay-microphone.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/overlay-microphone.html">
+<!-- ssn-languages:end --></head>
+<body class="site-header-offset">
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="features.html">الميزات</a><a href="inspiration.html">أفكار ملهمة</a><a href="download.html">تنزيل</a><a href="guides.html">الأدلة</a><a href="supported-sites.html">المواقع المدعومة</a><a href="overlay-gallery.html">معرض التراكبات</a><a href="support.html">الدعم</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="العربية"><span aria-hidden="true">🌐 </span><span lang="ar">العربية</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/overlay-microphone.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/overlay-microphone.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/overlay-microphone.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/overlay-microphone.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/overlay-microphone.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/overlay-microphone.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/overlay-microphone.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/overlay-microphone.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/overlay-microphone.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/overlay-microphone.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/overlay-microphone.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/overlay-microphone.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/overlay-microphone.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="overlay-microphone.html" lang="ar" hreflang="ar" aria-current="true">العربية</a><a class="site-language-link" href="../../tr/docs/overlay-microphone.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/overlay-microphone.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/overlay-microphone.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/overlay-microphone.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="تبديل السمة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="فتح قائمة التنقل" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+<main>
+    <h1>Make an overlay react to your mic</h1>
+    <p class="intro">Use the Social Stream Ninja (SSN) desktop app to share mic levels with OBS on the same computer. Overlays reconnect automatically without special OBS startup options.</p>
+    <nav class="jump" aria-label="Microphone help">
+        <a href="#app">SSApp microphone</a><a href="#inputs">Other inputs</a><a href="#help">استكشاف المشكلات وإصلاحها</a>
+    </nav>
+
+    <section id="app" aria-labelledby="app-title">
+        <h2 id="app-title">SSApp microphone</h2>
+        <ol class="steps">
+            <li>
+                <h3><span class="step" aria-hidden="true">1</span>Share your mic</h3>
+                <p>In the desktop app, open <b>File &gt; Overlay microphone</b>.</p>
+                <p>Choose your mic and click <b>Start sharing</b>. Speak and check that the meter moves.</p>
+                <p>Leave this window open. You can minimize it.</p>
+                <img src="../../docs/images/guides/overlay-mic-app.png" width="533" height="330" alt="Overlay microphone window with the device picker, level meter and Start sharing button.">
+            </li>
+            <li>
+                <h3><span class="step" aria-hidden="true">2</span>Set up the overlay</h3>
+                <p>في <a href="../../overlays/">استوديو التراكبات</a>، وافتح <b>Microphone</b>. غيّر <b>React to sound</b> from Off to <b>Follow volume</b>.</p>
+                <p>اضبط <b>إدخال</b> إلى <b>SSApp microphone</b>. انقر على <b>Test input</b> and look for <b>Connected to SSApp</b>.</p>
+                <img src="../../docs/images/guides/overlay-mic-editor.png" width="326" height="319" alt="Campfire settings with Follow volume selected and a green Connected to SSApp indicator.">
+            </li>
+            <li>
+                <h3><span class="step" aria-hidden="true">3</span>Update OBS</h3>
+                <p>انقر على <b>نسخ الرابط (Copy link)</b>. في OBS، أضف <a href="https://obsproject.com/kb/browser-source">Browser source</a> or open its properties.</p>
+                <p>اترك <b>ملف محلي</b> off. Paste the URL, match the editor's width and height, and click <b>موافق</b>.</p>
+                <p>Speak to see the effect. <a href="../../overlays/editor.html?t=campfire&amp;color=green&amp;ssnmic=1&amp;ssninput=app">Try Campfire</a>.</p>
+                <img src="../../docs/images/guides/overlay-mic-campfire.png" width="421" height="321" alt="Preview of the green Campfire overlay. The flames grow as your voice gets louder.">
+            </li>
+        </ol>
+        <p><b>After an edit</b>, copy the new link into OBS. <b>Test input</b> runs in the preview. <b>حفظ الإعداد (Save setup)</b> keeps one copy per design in this browser.</p>
+    </section>
+
+    <section class="more" id="inputs" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Use another input</h2>
+        <p>فعّل <b>React to sound</b> to see <b>إدخال</b>. Pick one input per overlay.</p>
+        <details>
+            <summary>Microphone <span>Use a mic directly in the browser</span></summary>
+            <ol>
+                <li>اختر <b>Microphone</b> وانقر <b>افتح</b>. For OBS, paste the updated link into the Browser Source, right-click the source and choose <b>التفاعل (Interact)</b>.</li>
+                <li>Move the pointer over the overlay. Pick your mic if listed, click <b>Start microphone</b> and allow access if prompted.</li>
+                <li>Start it again after a reload. If OBS blocks access, use <b>SSApp microphone</b> أو <b>OBS mixer level</b>. See <a href="animated-stream-backgrounds.html#obs-microphone">direct microphone options for OBS</a>.</li>
+            </ol>
+        </details>
+        <details>
+            <summary>OBS mixer level <span>Follow the volume of an input already in OBS</span></summary>
+            <ol>
+                <li>في OBS، افتح <a href="https://obsproject.com/kb/remote-control-guide">Tools &gt; WebSocket Server Settings</a>. Enable the server on port 4455 and keep authentication on. Find your password under <b>Show Connect Info</b>.</li>
+                <li>اختر <b>OBS mixer level</b> in the editor. Copy the new link into OBS. Right-click the Browser Source and choose <b>التفاعل (Interact)</b>.</li>
+                <li>Move the pointer over the overlay, enter the password, click <b>Connect OBS</b> and choose the input. Check that it is unmuted. Re-enter the password after a reload.</li>
+            </ol>
+            <p>This input provides volume only. For frequency bars, use <b>SSApp microphone</b> أو <b>Microphone</b>.</p>
+        </details>
+        <details>
+            <summary>Tab or system audio <span>React to music or other computer sound</span></summary>
+            <ol>
+                <li>اختر <b>Tab or system audio</b> وانقر <b>افتح</b> in a browser that supports audio sharing.</li>
+                <li>Move the pointer over the overlay and click <b>Share audio</b>. Select a tab or screen, include audio and start sharing.</li>
+                <li>If the audio option is missing, try a browser tab playing sound. In OBS, use <b>OBS mixer level</b> for a computer audio source.</li>
+            </ol>
+        </details>
+    </section>
+
+    <section class="more" id="help" aria-labelledby="help-title">
+        <h2 id="help-title">استكشاف المشكلات وإصلاحها</h2>
+        <details>
+            <summary>It works in the preview but stays still in OBS</summary>
+            <p>تحقق من أن <b>React to sound</b> is on. Use <b>نسخ الرابط (Copy link)</b> again and replace the Browser Source URL. With SSApp, keep sharing on this computer. With other inputs, use <b>التفاعل (Interact)</b> to start the input inside OBS.</p>
+        </details>
+        <details>
+            <summary>I see "Waiting for SSApp" or the meter stays flat</summary>
+            <p>افتح <b>File &gt; Overlay microphone</b> in the desktop app. If you changed microphones, stop sharing, select the new one and start sharing again. Check the meter there first. Use a link from socialstream.ninja or beta.socialstream.ninja on the same computer.</p>
+        </details>
+        <details>
+            <summary>I can't find the input or reaction I want</summary>
+            <p>جرّب <a href="../../overlays/editor.html?t=visualizer">Beat visualizer</a>. In listening scenes, use <b>Music &gt; Beat source</b>. Some effects only react to loud sounds. Microphone reactions need a hosted link in OBS. Downloaded Studio overlays are silent.</p>
+        </details>
+        <details>
+            <summary>It reacts to noise or misses my voice</summary>
+            <p>Start the input test and choose <b>Calibrate</b>. Stay quiet for two seconds, then speak normally for three. Choose <b>While speaking</b> for a steady reaction or <b>On loud sound</b> for bursts. Use <b>Voice focus</b> to reduce clicks and hum.</p>
+        </details>
+        <details>
+            <summary>How do I keep my settings or start over?</summary>
+            <p>انقر على <b>حفظ الإعداد (Save setup)</b> before experimenting. Return to the same design in this browser and choose <b>Load saved</b>. Saving again replaces that copy after you confirm. <b>Forget</b> deletes the copy and leaves the editor as it is.</p>
+            <p>استخدم <b>Reset</b> next to a section name to reset just that section. Your saved setup stays available. Paste the new link into OBS when you're ready.</p>
+        </details>
+    </section>
+</main>
+</body>
+</html>

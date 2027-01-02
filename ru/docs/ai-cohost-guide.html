@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-root="../../" data-site-language="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/ru/docs/ai-cohost-guide.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:url" content="https://socialstream.ninja/ru/docs/ai-cohost-guide.html">
+    <meta property="og:title" content="Руководство по ИИ-соведущему — Social Stream Ninja">
+    <meta property="og:description" content="Руководство по настройке и использованию ИИ-соведущего Social Stream Ninja, управления из док-панели и сценического оверлея ИИ.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Логотип Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/ru/docs/ai-cohost-guide.html">
+    <meta name="twitter:title" content="Руководство по ИИ-соведущему — Social Stream Ninja">
+    <meta name="twitter:description" content="Руководство по настройке и использованию ИИ-соведущего Social Stream Ninja, управления из док-панели и сценического оверлея ИИ.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Логотип Social Stream Ninja">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Руководство по ИИ-соведущему — Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Руководство по настройке и использованию ИИ-соведущего Social Stream Ninja, управления из док-панели и сценического оверлея ИИ.">
+    <style>
+        .cohost-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; margin: 1.4rem 0; }
+        .cohost-picker > div { padding: 1.4rem 1.6rem; border: 1px solid var(--border-color); border-radius: 1.2rem; background: var(--background-card); }
+        .cohost-picker strong { display: block; margin-bottom: .4rem; font-size: 1.65rem; }
+        .cohost-picker p { margin: 0; font-size: 1.45rem; line-height: 1.5; }
+        .cohost-picker .example { margin-top: .8rem; }
+        .cohost-flow {
+            margin: 18px 0;
+            padding: 18px;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 166, 255, 0.08);
+        }
+        .cohost-code {
+            display: block;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            background: #111827;
+            color: #e5e7eb;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 1.3rem;
+            line-height: 1.45;
+        }
+        @media (max-width: 760px) {
+            .cohost-picker { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+
+<meta name="ssn-site-translation" content="ru">
+<script id="ssn-site-language" type="application/json">{"language":"ru","page":"docs/ai-cohost-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Привет из Торонто!","First time catching you live":"Впервые смотрю твой эфир","That was a new record.":"Это был новый рекорд.","Replay that last jump!":"Покажи последний прыжок ещё раз!","For the victory lap!":"На круг почёта!","The sound is great today":"Сегодня отличный звук","One more round?":"Ещё раунд?","gg":"Отличная игра","Love the new setup":"Классная новая студия","Watching from the train":"Смотрю из поезда","Switch to light theme":"Переключиться на светлую тему","Switch to dark theme":"Переключиться на тёмную тему","Light mode":"Светлая тема","Dark mode":"Тёмная тема","Open navigation menu":"Открыть меню навигации","Close navigation menu":"Закрыть меню навигации","Copy this document as Markdown to the clipboard":"Скопировать этот документ в формате Markdown в буфер обмена","Copy Markdown":"Копировать Markdown","Copying…":"Копирование…","Markdown copied":"Markdown скопирован","Copy failed":"Не удалось скопировать","Copy comprehensive Markdown for an AI assistant":"Скопировать полное описание в Markdown для ИИ-помощника","Copy this documentation page as Markdown for an AI assistant":"Скопировать эту страницу документации в Markdown для ИИ-помощника"},"strings":{", choose":", выберите",", enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.":", enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.",", pick a camera or choose":", pick a camera or choose",", so payloads stay predictable for overlays and automations.":"чтобы формат данных оставался предсказуемым для оверлеев и автоматизации.",", the AI does not receive these messages.":", the AI does not receive these messages.",", then":", затем",", then speak and check that your words appear under":", then speak and check that your words appear under",". Add":". Добавьте",". Allow microphone access if asked. Say \"Hello, can you hear me?\" and listen for a reply.":". Allow microphone access if asked. Say \"Hello, can you hear me?\" and listen for a reply.",". Check browser audio permission and capture the co-host page audio in OBS. Don't use":". Check browser audio permission and capture the co-host page audio in OBS. Don't use",". Copy the":". Copy the",". Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.":". Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.",". For Realtime, try Mini, Low reasoning and Fast turn-taking.":". For Realtime, try Mini, Low reasoning and Fast turn-taking.",". If the call ended, press":". If the call ended, press",". If the test fails, check your key and API billing before continuing.":". If the test fails, check your key and API billing before continuing.",". Keep the Co-host page and its link private.":". Keep the Co-host page and its link private.",". Look for":". Look for",". Look for the test message in OBS.":". Look for the test message in OBS.",". Open the":". Open the",". Open the result under":". Open the result under",". OpenAI charges for the time you're connected. You can also":". OpenAI charges for the time you're connected. You can also",". Pick a voice. If the AI jumps in when you pause, set":". Pick a voice. If the AI jumps in when you pause, set",". Search the popup for":". Search the popup for",". This sends the message straight to the avatar. You don't need an AI provider.":". This sends the message straight to the avatar. You don't need an AI provider.",". To try it, pick":". To try it, pick",". Under":". Under","1. Add your key":"1. Add your key","2. Try the microphone":"2. Try the microphone","A stream control tool is missing":"Нет инструмента управления эфиром","AI Co-host":"ИИ-соведущий","AI Co-host Guide - Social Stream Ninja":"Руководство по ИИ-соведущему — Social Stream Ninja","AI Co-host answer in the Dock with Speak, Copy and Cancel buttons":"AI Co-host answer in the Dock with Speak, Copy and Cancel buttons","AI Stage Overlay":"Сценический оверлей ИИ","Add to the link":"Добавить к ссылке","Allow the microphone, check your computer's default mic, check internet, and that Chrome speech recognition is available.":"Разрешите микрофон, проверьте микрофон по умолчанию, интернет и доступность распознавания речи Chrome.","Answer":"Ответить (Answer)","Answer / Light Roast:":"Ответить / Лёгкая подколка (Answer / Light Roast):","Answer or Light Roast is greyed out":"Ответ или лёгкая шутка недоступны","Answer, Light Roast, or SSN Configured LLM times out":"Тайм-аут ответа, лёгкой шутки или настроенной LLM SSN","Answers every message out loud.":"Отвечает вслух на каждое сообщение.","Answers questions and mentions out loud by itself.":"Самостоятельно отвечает вслух на вопросы и упоминания.","Application Audio Capture":"Приложение «Захват звука»","Audio Response":"Голосовой ответ (Audio Response)","Balanced is a good starting point.":"Balanced is a good starting point.","Balanced: about 4 seconds. Patient: about 8.":"Сбалансированный: около 4 секунд. Терпеливый: около 8.","Before starting GPT Live, open":"Before starting GPT Live, open","Browser":"Браузер","Camera or screen":"Camera or screen","Cancel":"Отмена","Change the name shown":"Изменить отображаемое имя","Chat Bots and AI services → Configure LLM Service Provider":"Чат-боты и службы ИИ → Настроить поставщика LLM","ChatGPT API":"ChatGPT API","Check":"Проверьте","Check Social Stream Ninja is on, the session matches, Private Chat Bot is on, and your AI provider is reachable.":"Проверьте, что Social Stream Ninja включён, сеанс совпадает, личный чат-бот включён и поставщик ИИ доступен.","Check a reply before it goes on air":"Check a reply before it goes on air","Check that OBS uses the":"Check that OBS uses the","Check the":"Проверьте","Check the mic isn't muted, and let the first download finish.":"Проверьте, что микрофон не выключен, и дождитесь первой загрузки.","Choose":"Выберите","Choose a different provider on the Co-host page. For":"Choose a different provider on the Co-host page. For","Choose a voice and reply speed":"Choose a voice and reply speed","Choose your microphone, then press Start Co-host.":"Choose your microphone, then press Start Co-host.","Chrome (extension link)":"Chrome (ссылка расширения)","Chrome's speech recognition. May need internet.":"Распознавание речи Chrome. Может требовать интернет.","Click":"Нажмите","Co-host":"Соведущий (Co-host)","Co-host Stream Controls":"Управление трансляцией через соведущего (Co-host Stream Controls)","Co-host output":"Вывод соведущего","Co-host page":"Co-host page","Co-host page doesn't see chat":"Страница соведущего не видит чат","Co-host submenu showing Read on Co-host, Answer and Light Roast":"Co-host submenu showing Read on Co-host, Answer and Light Roast","Compare providers, set permissions and try example requests":"Compare providers, set permissions and try example requests","Configure LLM Service Provider":"Настроить провайдера языковой модели (Configure LLM Service Provider)","Context only":"Только контекст (Context only)","Context only - answer when asked (default)":"Только контекст — отвечать по запросу (по умолчанию)","Controls":"Элементы управления","Conversation":"Разговор","Copy":"Копировать","Copy the":"Скопируйте","Diagnostics":"Диагностика","Dock buttons":"Кнопки дока","Download":"Скачать","Empty OpenAI API Key field and the Test selected chat bot button in SSN":"Empty OpenAI API Key field and the Test selected chat bot button in SSN","Enable private chat bot option":"Enable private chat bot option","Extra command details go inside":"Дополнительные детали команды помещаются в","Fast: waits about 2 seconds after you stop. May cut in on a pause.":"Быстрый: ждёт около 2 секунд после окончания речи. Может перебить на паузе.","Faster and cheaper":"Быстрее и дешевле","Features":"Возможности","Fix problems":"Устранение неполадок","For Dock text workflows, the overlay is the picture and optional TTS voice. For the OpenAI voice, capture":"В текстовых сценариях дока оверлей даёт изображение и необязательный голос TTS. Для голоса OpenAI захватывайте","For GPT Live, try":"For GPT Live, try","For Realtime, select":"For Realtime, select","For a quick mic check, speak and look for your words next to":"For a quick mic check, speak and look for your words next to","For keyboard access, type directly on the":"For keyboard access, type directly on the","For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.":"For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.","Force overlay speech even when the co-host page is talking (adds a second voice)":"Принудительно озвучивать оверлей, когда говорит страница соведущего (добавляет второй голос)","Free trial AI stopped answering":"Пробный бесплатный ИИ перестал отвечать","Full quality (costs more)":"Полное качество (дороже)","GPT Live":"GPT Live","GPT Live pricing":"GPT Live pricing","GPT Live settings for Assistant model, Voice, Reply timing and Web search":"GPT Live settings for Assistant model, Voice, Reply timing and Web search","Google Gemini Live":"Google Gemini Live","Guides":"Руководства","Have the overlay speak (Dock workflow)":"Озвучивать оверлей (сценарий дока)","Heard":"Распознано (Heard)","Here the mic is muted, but GPT Live is still connected.":"Here the mic is muted, but GPT Live is still connected.","High or Extra high (costs more)":"Высокий или очень высокий (дороже)","Home":"Главная","How it hears you":"Как он вас слышит","How it uses your chat":"Как использует ваш чат","How the pages talk (for developers)":"Как общаются страницы (для разработчиков)","I want to":"Я хочу","I want to…":"Я хочу…","If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting":"If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting","If you only mute the mic, OpenAI keeps charging for the call.":"If you only mute the mic, OpenAI keeps charging for the call.","If you talk over it, it stops and drops the unplayed audio.":"Если вы перебьёте его, он остановится и отбросит ещё не воспроизведённое аудио.","Ignores incoming chat.":"Ignores incoming chat.","In OBS, add a":"В OBS добавьте","In OBS, show viewers the":"In OBS, show viewers the","In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.":"In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.","In a narrow window, choose":"In a narrow window, choose","In the SSN popup, search for":"In the SSN popup, search for","In the popup, search for":"In the popup, search for","Inspiration":"Идеи","It knows chat but stays quiet":"Он знает содержимое чата, но молчит","It may be off or rate-limited. Use your own token, Ollama, or Custom API.":"Сервис может быть отключён или ограничивать частоту запросов. Используйте собственный токен, Ollama или Custom API.","It's billed to your OpenAI API account. It's separate from chatgpt.com and doesn't join a ChatGPT website or app conversation.":"Оплата списывается с вашего аккаунта OpenAI API. Это отдельный сервис от chatgpt.com, не участвующий в разговорах на сайте или в приложении ChatGPT.","It's free while the trial lasts, and may be turned off or rate-limited. For long-term use, add your own token or use a local AI.":"Во время пробного периода это бесплатно; сервис могут отключить или ограничить частоту запросов. Для постоянного использования добавьте свой токен или используйте локальный ИИ.","Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.":"Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.","Leave the endpoint, token and model blank.":"Leave the endpoint, token and model blank.","Light Roast":"Лёгкая подколка (Light Roast)","Link options":"Параметры ссылки","Listening (OpenAI WebRTC)":"Слушаю (OpenAI WebRTC)","Live Chat":"Живой чат","Live Chat setting":"Настройка живого чата","Local Gemma won't download":"Локальная Gemma не скачивается","Luna":"Luna","Main navigation":"Основная навигация","Make it bigger or smaller":"Увеличить или уменьшить","Make sure the overlay label matches the Dock's target. The default is":"Убедитесь, что метка оверлея совпадает с целью в Dock. По умолчанию это","Message format and design notes":"Формат сообщений и устройство системы","Mic":"Mic","Mini":"Mini","Minimal or Low":"Минимальный или Низкий","Model":"Модель","Monitor chat only":"Monitor chat only","More about OpenAI Realtime":"Подробнее об OpenAI Realtime","Move it":"Переместить","Multimodal AI Co-Host":"Multimodal AI Co-Host","Mute and stop":"Mute and stop","Mute or interrupt the co-host":"Mute or interrupt the co-host","No Co-host menu in the Dock":"В Dock нет меню соведущего","No Video":"Без видео (No Video)","Nothing shows in OBS":"В OBS ничего не видно","OBS setup":"Настройка OBS","Off":"Выключено","On Windows, if OBS isn't picking up the voice, add an":"On Windows, if OBS isn't picking up the voice, add an","On the Co-host page, choose":"On the Co-host page, choose","On the Co-host page, choose a setting under":"On the Co-host page, choose a setting under","On the Co-host page, find":"On the Co-host page, find","On this page":"На этой странице","Open":"Открыть","Open navigation menu":"Открыть меню навигации","Open the":"Откройте","Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.":"Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.","OpenAI API Key":"OpenAI API Key","OpenAI API key":"OpenAI API key","OpenAI GPT Live":"OpenAI GPT Live","OpenAI GPT Live selected with a studio microphone and No Video":"OpenAI GPT Live selected with a studio microphone and No Video","OpenAI Realtime":"OpenAI Realtime","OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.":"OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.","OpenAI Realtime settings":"OpenAI Realtime settings","OpenAI keeps disconnecting":"OpenAI постоянно отключается","OpenAI key and microphone setup":"OpenAI key and microphone setup","OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.":"OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.","Other browsers":"Другие браузеры","Overlay Gallery":"Галерея оверлеев","Overlay link options":"Параметры ссылки оверлея","Paste your key in the first box. You can leave the chat model as it is.":"Paste your key in the first box. You can leave the chat model as it is.","Pick one chat message":"Pick one chat message","Preserve recent conversation":"Preserve recent conversation","Press":"Нажмите","Problem":"Проблема","Read a message aloud":"Read a message aloud","Read on Co-host":"Озвучить через соведущего (Read on Co-host)","Read on Co-host:":"Озвучить через соведущего (Read on Co-host):","Read or answer one message in the Dock":"Read or answer one message in the Dock","Read the draft. Choose":"Read the draft. Choose","Reasoning changes apply even while connected.":"Изменения глубины рассуждения применяются даже при активном соединении.","Reasoning effort":"Глубина рассуждения","Remove":"Удалить","Replies are capped at 512 output tokens.":"Ответы ограничены 512 выходными токенами.","Replies are slow":"Ответы приходят медленно","Reply sooner":"Reply sooner","Reply timing":"Reply timing","Right-click a chat message in the Dock and open":"Right-click a chat message in the Dock and open","Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.":"Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.","Right-click a message. Choose":"Right-click a message. Choose","SSN Configured LLM":"SSN Configured LLM","SSN Desktop app":"Настольное приложение SSN","SSN Hosted Trial LLM (experimental)":"Пробная размещённая модель SSN (SSN Hosted Trial LLM, экспериментальная)","SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.":"SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.","Screen Share":"Демонстрация экрана (Screen Share)","Search the popup for":"Search the popup for","Select":"Выберите","Set the overlay's label":"Задайте метку оверлея","Set up an AI provider in SSN or":"Set up an AI provider in SSN or","Set up voice":"Set up voice","Set up voice with GPT Live":"Set up voice with GPT Live","Setting":"Настройка","Setup and workflow guide for the Social Stream Ninja AI co-host, dock controls, and AI stage overlay.":"Руководство по настройке и использованию ИИ-соведущего Social Stream Ninja, управления из док-панели и сценического оверлея ИИ.","Several overlays open":"Открыто несколько оверлеев","Show connection status":"Показать состояние соединения","Show the avatar in OBS":"Show the avatar in OBS","Skip to main content":"Перейти к основному содержимому","Smarter, slower":"Умнее, медленнее","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Логотип Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Лицензия GPLv3.0.","Speak":"Озвучить (Speak)","Speak a reply to every message":"Озвучивать ответ на каждое сообщение","Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.":"Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.","Speak replies to questions and mentions":"Озвучивать ответы на вопросы и упоминания","Start Co-host":"Запустить соведущего (Start Co-host)","Start with":"Начните с","Stop Co-host":"Stop Co-host","Stop speaking":"Остановить озвучивание","Stream controls":"Управление трансляцией","Support":"Поддержка","Supported Sites":"Поддерживаемые сайты","Switch theme":"Сменить тему","System":"System","Talk to an AI on stream":"Talk to an AI on stream","Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).":"Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).","Test Configured LLM":"Test Configured LLM","Test overlay":"Проверить оверлей (Test overlay)","Test overlay checks the picture. The test is silent.":"Test overlay checks the picture. The test is silent.","Test selected chat bot":"Проверить выбранного чат-бота","Text shows but no voice (OpenAI)":"Текст есть, но голоса нет (OpenAI)","That's normal in Context only. Ask it what chat is saying, or":"В режиме «Только контекст» это нормально. Спросите, о чём говорят в чате, или","The Co-host menu appears when the Dock detects the stage overlay.":"The Co-host menu appears when the Dock detects the stage overlay.","The Dock and overlay use the normal Social Stream Ninja session bridge. Messages are sent as":"Dock и оверлей используют обычный мост сессии Social Stream Ninja. Сообщения отправляются как","The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons.":"The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons.","The blue avatar with a speech bubble that reads AI Stage Overlay test":"The blue avatar with a speech bubble that reads AI Stage Overlay test","The co-host does not post replies in chat. In":"The co-host does not post replies in chat. In","The co-host stays quiet until you ask. If you see":"The co-host stays quiet until you ask. If you see","The draft stays in the Dock until you choose Speak.":"The draft stays in the Dock until you choose Speak.","To check your microphone, open":"To check your microphone, open","Try the free SSN chat bot":"Try the free SSN chat bot","Try this":"Что попробовать","Turn on the Private Chat Bot option, and check Social Stream Ninja is running.":"Включите приватного чат-бота и убедитесь, что Social Stream Ninja работает.","Turn-taking speed":"Скорость переключения реплик","Two voices at once":"Два голоса одновременно","Two ways to use it":"Два способа использования","Under":"В разделе","Use my SSN session (already in the link)":"Use my SSN session (already in the link)","Use my own avatar":"Использовать свой аватар","Use the Dock":"Use the Dock","Use the same":"Используйте то же значение","Video":"Видео","Video, searches and model requests can cost extra. Check":"Video, searches and model requests can cost extra. Check","Voice and model":"Voice and model","Voice co-host setup":"Настройка голосового соведущего","Voice may not work. Typing, live chat, camera or screen, and AI replies can still work.":"Голос может не работать. Ввод текста, живой чат, камера или экран и ответы ИИ могут по-прежнему работать.","Voice without OpenAI":"Голос без OpenAI","Wait longer":"Wait longer","Web search":"Web search","What do you want to do?":"What do you want to do?","What it does":"Что делает","When the co-host page is already playing the voice, the overlay skips its own speech so you don't hear it twice.":"Если страница соведущего уже воспроизводит голос, оверлей пропускает собственную озвучку, чтобы звук не дублировался.","When you're done, press Stop Co-host.":"When you're done, press Stop Co-host.","Where you run it":"Где запускается","Whisper, on your own computer. First use downloads about 42 MB. After that it works offline.":"Whisper на вашем компьютере. При первом использовании скачивается около 42 МБ. Затем работает офлайн.","Without OpenAI":"Без OpenAI","You don't need to turn on the Private Chat Bot option for this.":"Для этого не нужно включать приватного чат-бота.","You'll need a microphone and an":"You'll need a microphone and an","Your standard key stays in Social Stream Ninja. The co-host page only gets a short-lived pass.":"Ваш обычный ключ остаётся в Social Stream Ninja. Страница соведущего получает только краткосрочный пропуск.","add the stage overlay to OBS":"add the stage overlay to OBS","again. A dropped connection retries automatically.":"again. A dropped connection retries automatically.","and ask \"What is chat saying?\"":"and ask \"What is chat saying?\"","and capture that cable in OBS.":"and capture that cable in OBS.","and click":"и нажмите","and the microphone you speak into. Leave":"and the microphone you speak into. Leave","and turn it on.":"and turn it on.","as the popup. Set Live Chat to anything but Off.":"что и во всплывающем окне. Для живого чата выберите любое значение, кроме «Выключен».","audio separately. The overlay doesn't replay that WebRTC audio.":"захватывайте отдельно. Оверлей не воспроизводит это аудио WebRTC повторно.","cohost-overlay.html":"cohost-overlay.html","cohost.html":"cohost.html","cuts off the current reply and stops it on the matching overlay. You can keep talking.":"cuts off the current reply and stops it on the matching overlay. You can keep talking.","dock.html":"dock.html","ends the call.":"ends the call.","for a playful joke.":"for a playful joke.","for a reply or":"for a reply or","for current information.":"for current information.","for questions and tools. You can also choose Terra, Sol or Astra. Turn on":"for questions and tools. You can also choose Terra, Sol or Astra. Turn on","for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.":"for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.","for this.":"для этого.","for voice usage and see":"for voice usage and see","from the list and paste your key in":"from the list and paste your key in","from the overlay link.":"из ссылки оверлея.","link from the same SSN popup. Click":"link from the same SSN popup. Click","link from your SSN popup. It already includes your session. Add any extra options to the end of the link.":"link from your SSN popup. It already includes your session. Add any extra options to the end of the link.","link from your SSN popup. Use the same popup to":"link from your SSN popup. Use the same popup to","link.":".","link. It includes your session.":"link. It includes your session.","mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.":"mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.","mutes shared system audio on supported providers.":"mutes shared system audio on supported providers.","mutes the AI's voice on this page. Use the volume slider to turn it down.":"mutes the AI's voice on this page. Use the volume slider to turn it down.","mutes your voice going to the AI.":"mutes your voice going to the AI.","on the Co-host page.":"on the Co-host page.","or":"или","pauses the picture.":"pauses the picture.","payloads and targeted by label.":"с адресацией по метке.","pick another mode":"выберите другой режим","provider list":"provider list","selected for now.":"selected for now.","shows how long replies take to start. Network and OpenAI load can still vary.":"показывает, сколько времени проходит до начала ответа. Состояние сети и нагрузка OpenAI всё равно могут меняться.","shows total token use and how fast replies start.":"показывает общий расход токенов и скорость начала ответов.","source and paste the link into its URL field.":"source and paste the link into its URL field.","source and select the window running Co-host. If you use a virtual cable, select it under":"source and select the window running Co-host. If you use a virtual cable, select it under","stays empty (Chrome)":"остаётся пустым (Chrome)","stays empty (Desktop)":"остаётся пустым (настольное приложение)","the Dock asks the private chat bot in the background, shows the draft in the Dock, and only sends it to the overlay after you click Speak.":"Dock обращается к приватному чат-боту в фоне, показывает черновик и отправляет его в оверлей только после нажатия «Произнести».","the Dock sends the chosen message straight to":"Dock отправляет выбранное сообщение напрямую в","to":"на","to discard it.":"to discard it.","to hear replies.":"to hear replies.","to keep the text or":"to keep the text or","to return to setup.":"to return to setup.","to send it to the overlay,":"to send it to the overlay,","to show a window. GPT Live sees continuous video and hears your mic. Select":"to show a window. GPT Live sees continuous video and hears your mic. Select","to stop sharing.":"to stop sharing.","to the end of the overlay URL for speech.":"to the end of the overlay URL for speech.","to type or":"to type or","try the free chat bot":"try the free chat bot","turns that off.":"отключает это.","use another provider":"use another provider"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/ai-cohost-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/ai-cohost-guide.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+	<a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Основная навигация"><a href="../index.html">Главная</a><a href="features.html">Возможности</a><a href="inspiration.html">Идеи</a><a href="download.html">Скачать</a><a href="guides.html">Руководства</a><a href="supported-sites.html">Поддерживаемые сайты</a><a href="overlay-gallery.html">Галерея оверлеев</a><a href="support.html">Поддержка</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Русский"><span aria-hidden="true">🌐 </span><span lang="ru">Русский</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/ai-cohost-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/ai-cohost-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/ai-cohost-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="ai-cohost-guide.html" lang="ru" hreflang="ru" aria-current="true">Русский</a><a class="site-language-link" href="../../fr/docs/ai-cohost-guide.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/ai-cohost-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/ai-cohost-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/ai-cohost-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/ai-cohost-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/ai-cohost-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/ai-cohost-guide.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/ai-cohost-guide.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/ai-cohost-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/ai-cohost-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/ai-cohost-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/ai-cohost-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/ai-cohost-guide.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/ai-cohost-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Открыть меню навигации" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>ИИ-соведущий</h1>
+            <p>Talk to an AI or let it read a chat message on stream with Social Stream Ninja (SSN).</p>
+        </div>
+    </section>
+
+    <main class="guide-section" id="main-content">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="На этой странице">
+                <a href="#two-ways">Два способа использования</a>
+                <a href="#voice-setup">Настройка голосового соведущего</a>
+                <a href="#obs-setup">Настройка OBS</a>
+                <a href="#on-air">Mute and stop</a>
+                <a href="#gpt-live">GPT Live</a>
+                <a href="#chat-modes">Живой чат</a>
+                <a href="#other-voice">Без OpenAI</a>
+                <a href="#dock-setup">Кнопки дока</a>
+                <a href="#speed">OpenAI Realtime</a>
+                <a href="#stream-controls">Управление трансляцией</a>
+                <a href="#problems">Устранение неполадок</a>
+                <a href="#link-options">Параметры ссылки</a>
+            </nav>
+
+            <div class="guide-card">
+                <h2 id="two-ways">What do you want to do?</h2>
+                <div class="cohost-picker">
+                    <div><strong>Talk to an AI on stream</strong><p>Speak or type on the private Co-host page. Ask the AI to join the conversation or catch you up on chat.</p><p class="example"><a href="#voice-setup">Set up voice</a></p></div>
+                    <div><strong>Pick one chat message</strong><p>Right-click a message in the Dock. Have the avatar read it or ask the AI to draft a reply for you to check.</p><p class="example"><a href="#dock-setup">Use the Dock</a></p></div>
+                </div>
+                <p>In OBS, show viewers the <strong>Сценический оверлей ИИ</strong>. Keep the Co-host page and its link private.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="voice-setup">Set up voice with GPT Live</h2>
+                <p>You'll need a microphone and an <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API key</a>. OpenAI charges for the time you're connected. You can also <a href="#other-voice">use another provider</a>.</p>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>1. Add your key</h3>
+                        <ul class="guide-list">
+                            <li>In the SSN popup, search for <strong>ChatGPT API</strong>. Open the result under <strong>Настроить провайдера языковой модели (Configure LLM Service Provider)</strong>.</li>
+                            <li>Выберите <strong>ChatGPT API</strong> from the list and paste your key in <strong>OpenAI API Key</strong>.</li>
+                            <li>Нажмите <strong>Проверить выбранного чат-бота</strong>. If the test fails, check your key and API billing before continuing.</li>
+                        </ul>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-openai-key.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-openai-key.png" alt="Empty OpenAI API Key field and the Test selected chat bot button in SSN"></a>
+                        <figcaption>Paste your key in the first box. You can leave the chat model as it is.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>2. Try the microphone</h3>
+                        <ul class="guide-list">
+                            <li>Search the popup for <strong>Multimodal AI Co-Host</strong>. Open the <strong>cohost.html</strong> .</li>
+                            <li>Выберите <strong>OpenAI GPT Live</strong> and the microphone you speak into. Leave <strong>Без видео (No Video)</strong> selected for now.</li>
+                            <li>Нажмите <strong>Запустить соведущего (Start Co-host)</strong>. Allow microphone access if asked. Say "Hello, can you hear me?" and listen for a reply.</li>
+                        </ul>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-start.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-start.png" alt="OpenAI GPT Live selected with a studio microphone and No Video"></a>
+                        <figcaption>Choose your microphone, then press Start Co-host.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-note"><strong>When you're done, press Stop Co-host.</strong> If you only mute the mic, OpenAI keeps charging for the call.</div>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="obs-setup">Show the avatar in OBS</h2>
+                <div class="guide-step-layout">
+                    <ol class="guide-steps">
+                        <li>In the SSN popup, search for <strong>Сценический оверлей ИИ</strong>. Copy the <strong>cohost-overlay.html</strong> link. It includes your session.</li>
+                        <li>В OBS добавьте <strong>Браузер</strong> source and paste the link into its URL field.</li>
+                        <li>On the Co-host page, find <strong>Живой чат</strong> и нажмите <strong>Проверить оверлей (Test overlay)</strong>. Look for the test message in OBS.</li>
+                        <li>For voice chat, say hello and watch the OBS audio meter while the AI answers. If the meter stays still, capture the audio from the Co-host page or app.</li>
+                    </ol>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-stage-test.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-stage-test.png" alt="The blue avatar with a speech bubble that reads AI Stage Overlay test"></a>
+                        <figcaption>Test overlay checks the picture. The test is silent.</figcaption>
+                    </figure>
+                </div>
+                <p>On Windows, if OBS isn't picking up the voice, add an <a href="https://obsproject.com/kb/application-audio-capture-guide">Приложение «Захват звука»</a> source and select the window running Co-host. If you use a virtual cable, select it under <strong>Вывод соведущего</strong> and capture that cable in OBS.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="on-air">Mute or interrupt the co-host</h2>
+                <div class="guide-step-layout">
+                    <ul class="guide-list">
+                        <li><strong>Mic</strong> mutes your voice going to the AI.</li>
+                        <li><strong>Соведущий (Co-host)</strong> mutes the AI's voice on this page. Use the volume slider to turn it down.</li>
+                        <li><strong>System</strong> mutes shared system audio on supported providers. <strong>Видео</strong> pauses the picture.</li>
+                        <li><strong>Остановить озвучивание</strong> cuts off the current reply and stops it on the matching overlay. You can keep talking.</li>
+                        <li><strong>Stop Co-host</strong> ends the call.</li>
+                    </ul>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-mute.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-mute.png" alt="The Mic button is red and crossed out. Stop Co-host and Stop speaking are separate buttons."></a>
+                        <figcaption>Here the mic is muted, but GPT Live is still connected.</figcaption>
+                    </figure>
+                </div>
+                <p>In a narrow window, choose <strong>Разговор</strong> to type or <strong>Элементы управления</strong> to return to setup.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="gpt-live">Choose a voice and reply speed</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Before starting GPT Live, open <strong>Voice and model</strong>. Pick a voice. If the AI jumps in when you pause, set <strong>Reply timing</strong> на <strong>Wait longer</strong>.</p>
+                        <p>Начните с <strong>Luna</strong> for questions and tools. You can also choose Terra, Sol or Astra. Turn on <strong>Web search</strong> for current information.</p>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-voice.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-voice.png" alt="GPT Live settings for Assistant model, Voice, Reply timing and Web search"></a>
+                        <figcaption>Balanced is a good starting point.</figcaption>
+                    </figure>
+                </div>
+                <p>В разделе <strong>Camera or screen</strong>, pick a camera or choose <strong>Демонстрация экрана (Screen Share)</strong> to show a window. GPT Live sees continuous video and hears your mic. Select <strong>Без видео (No Video)</strong> to stop sharing.</p>
+                <p>Video, searches and model requests can cost extra. Check <strong>Диагностика</strong> for voice usage and see <a href="https://developers.openai.com/api/docs/models/gpt-live-1.2">GPT Live pricing</a>.</p>
+                <div class="warning-note">OpenAI receives your voice, any video you choose and the chat you share. Close private windows before sharing your screen. Your Co-host link works for up to 12 hours. If yours expires, open Co-host again from the SSN popup.</div>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="chat-modes">Как использует ваш чат</h2>
+                <p>On the Co-host page, choose a setting under <strong>Живой чат</strong>. To try it, pick <strong>Только контекст (Context only)</strong> and ask "What is chat saying?"</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Настройка живого чата</th><th>Что делает</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Настройка живого чата">Выключено</td><td data-label="Что делает">Ignores incoming chat.</td></tr>
+                        <tr><td data-label="Настройка живого чата">Только контекст — отвечать по запросу (по умолчанию)</td><td data-label="Что делает">The co-host stays quiet until you ask. If you see <strong>Monitor chat only</strong>, the AI does not receive these messages.</td></tr>
+                        <tr><td data-label="Настройка живого чата">Озвучивать ответы на вопросы и упоминания</td><td data-label="Что делает">Самостоятельно отвечает вслух на вопросы и упоминания.</td></tr>
+                        <tr><td data-label="Настройка живого чата">Озвучивать ответ на каждое сообщение</td><td data-label="Что делает">Отвечает вслух на каждое сообщение.</td></tr>
+                    </tbody>
+                </table>
+                <p>The co-host does not post replies in chat. In <strong>Только контекст (Context only)</strong> mode, GPT Live and Realtime get recent messages when you speak or type. Chat can influence what the AI says or asks to do.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="other-voice">Голос без OpenAI</h2>
+                <p>Choose a different provider on the Co-host page. For <strong>Google Gemini Live</strong>, enter your Gemini key and select your microphone. Gemini receives audio directly. For models that use speech recognition, the options depend on where you open Co-host.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Где запускается</th><th>Как он вас слышит</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Где запускается">Настольное приложение SSN</td><td data-label="Как он вас слышит">Whisper на вашем компьютере. При первом использовании скачивается около 42 МБ. Затем работает офлайн.</td></tr>
+                        <tr><td data-label="Где запускается">Chrome (ссылка расширения)</td><td data-label="Как он вас слышит">Распознавание речи Chrome. Может требовать интернет.</td></tr>
+                        <tr><td data-label="Где запускается">Другие браузеры</td><td data-label="Как он вас слышит">Голос может не работать. Ввод текста, живой чат, камера или экран и ответы ИИ могут по-прежнему работать.</td></tr>
+                    </tbody>
+                </table>
+                <p>For a quick mic check, speak and look for your words next to <strong>Распознано (Heard)</strong>.</p>
+                <h3 id="trial">Try the free SSN chat bot</h3>
+                <ol class="guide-steps">
+                    <li>Открыть <strong>Чат-боты и службы ИИ → Настроить поставщика LLM</strong>.</li>
+                    <li>Выберите <strong>Пробная размещённая модель SSN (SSN Hosted Trial LLM, экспериментальная)</strong>.</li>
+                    <li>Leave the endpoint, token and model blank.</li>
+                    <li>In the popup, search for <strong>Enable private chat bot option</strong> and turn it on.</li>
+                    <li>On the Co-host page, choose <strong>SSN Configured LLM</strong> и нажмите <strong>Test Configured LLM</strong>.</li>
+                </ol>
+                <p>Во время пробного периода это бесплатно; сервис могут отключить или ограничить частоту запросов. Для постоянного использования добавьте свой токен или используйте локальный ИИ.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="dock-setup">Read or answer one message in the Dock</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Read a message aloud</h3>
+                        <ol class="guide-steps">
+                            <li>Откройте <strong>dock.html</strong> link from your SSN popup. Use the same popup to <a href="#obs-setup">add the stage overlay to OBS</a>. Добавьте <code>&amp;tts</code> to the end of the overlay URL for speech.</li>
+                            <li>Right-click a chat message in the Dock and open <strong>Соведущий (Co-host)</strong>.</li>
+                            <li>Выберите <strong>Озвучить через соведущего (Read on Co-host)</strong>. This sends the message straight to the avatar. You don't need an AI provider.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-dock-menu.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-dock-menu.png" alt="Co-host submenu showing Read on Co-host, Answer and Light Roast"></a>
+                        <figcaption>The Co-host menu appears when the Dock detects the stage overlay.</figcaption>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Check a reply before it goes on air</h3>
+                        <ol class="guide-steps">
+                            <li>Set up an AI provider in SSN or <a href="#trial">try the free chat bot</a>. Search the popup for <strong>Enable private chat bot option</strong> and turn it on.</li>
+                            <li>Right-click a message. Choose <strong>Соведущий (Co-host)</strong>, затем <strong>Ответить (Answer)</strong> for a reply or <strong>Лёгкая подколка (Light Roast)</strong> for a playful joke.</li>
+                            <li>Read the draft. Choose <strong>Озвучить (Speak)</strong> to send it to the overlay, <strong>Копировать</strong> to keep the text or <strong>Отмена</strong> to discard it.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/guide-ai-cohost-dock-draft.png"><img class="guide-image" src="../../docs/images/guides/guide-ai-cohost-dock-draft.png" alt="AI Co-host answer in the Dock with Speak, Copy and Cancel buttons"></a>
+                        <figcaption>The draft stays in the Dock until you choose Speak.</figcaption>
+                    </figure>
+                </div>
+                <p>For keyboard access, type directly on the <a href="#voice-setup">Co-host page</a>.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="speed">OpenAI Realtime settings</h2>
+                <p>Выберите <strong>OpenAI Realtime</strong> for text replies or occasional pictures. When sharing video, Realtime sends one snapshot per direct spoken or typed request. GPT Live sends continuous video.</p>
+                <p>Используйте то же значение <a href="#voice-setup">OpenAI key and microphone setup</a>. Under <strong>Voice and model</strong>, выберите <strong>Голосовой ответ (Audio Response)</strong> to hear replies.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Настройка</th><th>Быстрее и дешевле</th><th>Умнее, медленнее</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Настройка">Модель</td><td data-label="Быстрее и дешевле">Mini</td><td data-label="Умнее, медленнее">Полное качество (дороже)</td></tr>
+                        <tr><td data-label="Настройка">Глубина рассуждения</td><td data-label="Быстрее и дешевле">Минимальный или Низкий</td><td data-label="Умнее, медленнее">Высокий или очень высокий (дороже)</td></tr>
+                        <tr><td data-label="Настройка">Скорость переключения реплик</td><td data-label="Быстрее и дешевле">Быстрый: ждёт около 2 секунд после окончания речи. Может перебить на паузе.</td><td data-label="Умнее, медленнее">Сбалансированный: около 4 секунд. Терпеливый: около 8.</td></tr>
+                    </tbody>
+                </table>
+                <p>Изменения глубины рассуждения применяются даже при активном соединении. <strong>Диагностика</strong> показывает, сколько времени проходит до начала ответа. Состояние сети и нагрузка OpenAI всё равно могут меняться.</p>
+                <details class="guide-extra">
+                    <summary>Подробнее об OpenAI Realtime</summary>
+                    <ul>
+                        <li>Оплата списывается с вашего аккаунта OpenAI API. Это отдельный сервис от chatgpt.com, не участвующий в разговорах на сайте или в приложении ChatGPT.</li>
+                        <li>Ваш обычный ключ остаётся в Social Stream Ninja. Страница соведущего получает только краткосрочный пропуск.</li>
+                        <li>Для этого не нужно включать приватного чат-бота.</li>
+                        <li>To check your microphone, open <strong>Диагностика</strong>. Look for <strong>Слушаю (OpenAI WebRTC)</strong>, then speak and check that your words appear under <strong>Распознано (Heard)</strong>.</li>
+                        <li>Ответы ограничены 512 выходными токенами. <strong>Диагностика</strong> показывает общий расход токенов и скорость начала ответов.</li>
+                        <li>Если вы перебьёте его, он остановится и отбросит ещё не воспроизведённое аудио.</li>
+                        <li>SSN can share up to 20 chat messages from the last 90 seconds, including donations and memberships.</li>
+                        <li>If the connection drops, Realtime tries to reconnect. You can keep recent conversation text by selecting <strong>Preserve recent conversation</strong>.</li>
+                    </ul>
+                </details>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="stream-controls">Управление трансляцией через соведущего (Co-host Stream Controls)</h2>
+                <p id="desktop-tools">In SSN Desktop, grant access before starting to ask about viewers, the timer or captions. With a supported provider, you can also approve timer changes, OBS scene switches and individual stream starts or stops.</p>
+                <p>OpenAI Realtime also has saved controls for OBS scenes and featured messages. These can run without a desktop approval prompt.</p>
+                <p><a href="cohost-controls.html">Compare providers, set permissions and try example requests</a>.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="problems">Устранение неполадок</h2>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Проблема</th><th>Что попробовать</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Проблема">В Dock нет меню соведущего</td><td data-label="Что попробовать">Open the Dock and AI Stage Overlay links from the same SSN popup. Wait for the overlay to connect.</td></tr>
+                        <tr><td data-label="Проблема">Ответ или лёгкая шутка недоступны</td><td data-label="Что попробовать">Включите приватного чат-бота и убедитесь, что Social Stream Ninja работает.</td></tr>
+                        <tr><td data-label="Проблема">Тайм-аут ответа, лёгкой шутки или настроенной LLM SSN</td><td data-label="Что попробовать">Проверьте, что Social Stream Ninja включён, сеанс совпадает, личный чат-бот включён и поставщик ИИ доступен.</td></tr>
+                        <tr><td data-label="Проблема">Страница соведущего не видит чат</td><td data-label="Что попробовать">Используйте то же значение <code>session</code> что и во всплывающем окне. Для живого чата выберите любое значение, кроме «Выключен».</td></tr>
+                        <tr><td data-label="Проблема">Он знает содержимое чата, но молчит</td><td data-label="Что попробовать">В режиме «Только контекст» это нормально. Спросите, о чём говорят в чате, или <a href="#chat-modes">выберите другой режим</a>.</td></tr>
+                        <tr><td data-label="Проблема">В OBS ничего не видно</td><td data-label="Что попробовать">Check that OBS uses the <strong>Сценический оверлей ИИ</strong> link from the same SSN popup. Click <strong>Проверить оверлей (Test overlay)</strong> on the Co-host page.</td></tr>
+                        <tr><td data-label="Проблема">Текст есть, но голоса нет (OpenAI)</td><td data-label="Что попробовать">For Realtime, select <strong>Голосовой ответ (Audio Response)</strong>. Check browser audio permission and capture the co-host page audio in OBS. Don't use <code>&amp;tts</code> для этого.</td></tr>
+                        <tr><td data-label="Проблема">Два голоса одновременно</td><td data-label="Что попробовать">Удалить <code>&amp;forcetts</code> из ссылки оверлея.</td></tr>
+                        <tr><td data-label="Проблема"><strong>Распознано (Heard)</strong> остаётся пустым (настольное приложение)</td><td data-label="Что попробовать">Проверьте, что микрофон не выключен, и дождитесь первой загрузки.</td></tr>
+                        <tr><td data-label="Проблема"><strong>Распознано (Heard)</strong> остаётся пустым (Chrome)</td><td data-label="Что попробовать">Разрешите микрофон, проверьте микрофон по умолчанию, интернет и доступность распознавания речи Chrome.</td></tr>
+                        <tr><td data-label="Проблема">Ответы приходят медленно</td><td data-label="Что попробовать">For GPT Live, try <strong>Reply sooner</strong>. For Realtime, try Mini, Low reasoning and Fast turn-taking.</td></tr>
+                        <tr><td data-label="Проблема">OpenAI постоянно отключается</td><td data-label="Что попробовать">Проверьте <strong>Диагностика</strong>. If the call ended, press <strong>Запустить соведущего (Start Co-host)</strong> again. A dropped connection retries automatically.</td></tr>
+                        <tr><td data-label="Проблема">Нет инструмента управления эфиром</td><td data-label="Что попробовать">Проверьте <a href="cohost-controls.html#providers">provider list</a>. Enable desktop tools before starting. For saved controls, check both the SSN popup and Co-host.</td></tr>
+                        <tr><td data-label="Проблема">Пробный бесплатный ИИ перестал отвечать</td><td data-label="Что попробовать">Сервис может быть отключён или ограничивать частоту запросов. Используйте собственный токен, Ollama или Custom API.</td></tr>
+                        <tr><td data-label="Проблема">Локальная Gemma не скачивается</td><td data-label="Что попробовать">Leave the asset host blank to use SSN's host and check your connection, or point it at your own copy of the Gemma files.</td></tr>
+                        <tr><td data-label="Проблема">Открыто несколько оверлеев</td><td data-label="Что попробовать">Убедитесь, что метка оверлея совпадает с целью в Dock. По умолчанию это <code>cohost-overlay</code>.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="link-options">Параметры ссылки оверлея</h2>
+                <p>Скопируйте <strong>Сценический оверлей ИИ</strong> link from your SSN popup. It already includes your session. Add any extra options to the end of the link.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Я хочу…</th><th>Добавить к ссылке</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Я хочу">Use my SSN session (already in the link)</td><td data-label="Добавить к ссылке"><code>?session=YOUR_SESSION_ID</code></td></tr>
+                        <tr><td data-label="Я хочу">Озвучивать оверлей (сценарий дока)</td><td data-label="Добавить к ссылке"><code>&amp;tts</code> или <code>&amp;speak=1</code></td></tr>
+                        <tr><td data-label="Я хочу">Принудительно озвучивать оверлей, когда говорит страница соведущего (добавляет второй голос)</td><td data-label="Добавить к ссылке"><code>&amp;forcetts</code></td></tr>
+                        <tr><td data-label="Я хочу">Задайте метку оверлея</td><td data-label="Добавить к ссылке"><code>&amp;label=cohost-overlay</code></td></tr>
+                        <tr><td data-label="Я хочу">Изменить отображаемое имя</td><td data-label="Добавить к ссылке"><code>&amp;name=NinjaBot</code></td></tr>
+                        <tr><td data-label="Я хочу">Использовать свой аватар</td><td data-label="Добавить к ссылке"><code>&amp;avatar=https://&hellip;</code></td></tr>
+                        <tr><td data-label="Я хочу">Переместить</td><td data-label="Добавить к ссылке"><code>&amp;position=bottom-right</code></td></tr>
+                        <tr><td data-label="Я хочу">Увеличить или уменьшить</td><td data-label="Добавить к ссылке"><code>&amp;scale=1.2</code></td></tr>
+                        <tr><td data-label="Я хочу">Показать состояние соединения</td><td data-label="Добавить к ссылке"><code>&amp;status</code></td></tr>
+                    </tbody>
+                </table>
+                <p>Если страница соведущего уже воспроизводит голос, оверлей пропускает собственную озвучку, чтобы звук не дублировался. <code>&amp;forcetts</code> отключает это.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="how-it-works">Как общаются страницы (для разработчиков)</h2>
+                <details class="guide-extra">
+                    <summary>Формат сообщений и устройство системы</summary>
+                    <p>Dock и оверлей используют обычный мост сессии Social Stream Ninja. Сообщения отправляются как <code>overlayNinja</code> с адресацией по метке.</p>
+                    <div class="cohost-flow">
+                        <p><strong>Озвучить через соведущего (Read on Co-host):</strong> Dock отправляет выбранное сообщение напрямую в <code>cohost-overlay.html</code>.</p>
+                        <p><strong>Ответить / Лёгкая подколка (Answer / Light Roast):</strong> Dock обращается к приватному чат-боту в фоне, показывает черновик и отправляет его в оверлей только после нажатия «Произнести».</p>
+                    </div>
+                    <pre class="cohost-code">{
+  "action": "cohostOverlay",
+  "target": "cohost-overlay",
+  "meta": {
+    "command": "say",
+    "text": "The line the avatar should say",
+    "speak": true,
+    "emotion": "happy"
+  }
+}</pre>
+                    <ul>
+                        <li>В текстовых сценариях дока оверлей даёт изображение и необязательный голос TTS. Для голоса OpenAI захватывайте <code>cohost.html</code> захватывайте отдельно. Оверлей не воспроизводит это аудио WebRTC повторно.</li>
+                        <li>Дополнительные детали команды помещаются в <code>meta</code>чтобы формат данных оставался предсказуемым для оверлеев и автоматизации.</li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+    </main>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. Лицензия GPLv3.0.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

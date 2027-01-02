@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="Soundboard. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>Soundboard | Social Stream Ninja</title>
+    <link rel="icon" href="icons/favicon.ico">
+    <link rel="stylesheet" href="shared/commands/control.css">
+    <link rel="stylesheet" href="shared/commands/soundboard.css">
+    <script src="js/local-server-url.js"></script>
+    <script src="shared/utils/linkPrivacy.js"></script>
+    <script src="shared/utils/hostedAssets.js"></script>
+</head>
+<body>
+<main class="onBoard">
+    <header>
+        <img src="icons/bot-commands.png" alt="" width="26" height="26">
+        <h1>Soundboard</h1>
+        <button id="dock" title="Copy this private link for OBS Docks > Custom Browser Docks">Copy dock link</button>
+        <a class="guide" href="docs/index.html?file=chat-commands.md#soundboard" target="_blank" rel="noopener">Guide</a>
+    </header>
+    <div id="starterTabs" class="manual" role="tablist" aria-label="Soundboard">
+        <button id="padsTab" role="tab" aria-selected="true" aria-controls="pads">My buttons</button>
+        <button id="libraryTab" role="tab" aria-selected="false" aria-controls="libraryPanel" tabindex="-1">Sound library</button>
+        <button id="editorTab" role="tab" aria-selected="false" aria-controls="editor" tabindex="-1">Audio editor</button>
+        <button id="viewerTab" role="tab" aria-selected="false" aria-controls="viewers" tabindex="-1">Viewer settings</button>
+    </div>
+    <div class="toolbar">
+        <div class="mixer">
+            <label for="master">Volume</label>
+            <input id="master" type="range" min="0" max="100" value="70">
+            <output for="master" id="level">70%</output>
+            <button id="silence" type="button" class="danger" title="Stop board sounds and previews (Esc)" aria-keyshortcuts="Escape">Stop all</button>
+        </div>
+        <p id="feedback" role="status"></p>
+    </div>
+    <div id="pads" role="tabpanel" aria-labelledby="padsTab">
+        <div class="bar">
+            <button class="primary" id="add">+ Add sound</button>
+            <button id="importAudio">Import audio</button>
+            <label class="keys" title="Use assigned keys while My buttons has focus"><input type="checkbox" id="keys" checked> Hotkeys</label>
+        </div>
+        <form id="customize" class="box" hidden>
+            <div class="dialogHead"><h2>Edit button</h2><button id="cancel" type="button">Cancel</button></div>
+            <div class="formGrid">
+                <label>Label<input required id="title" maxlength="60" autocomplete="off"></label>
+                <label>Hotkey<input id="key" maxlength="1" placeholder="A-Z or 0-9" autocomplete="off" pattern="[a-zA-Z0-9]?"></label>
+                <label>Volume (%)<input id="gain" type="number" min="0" max="100" required></label>
+                <label>Position<input id="position" type="number" min="1" required></label>
+            </div>
+            <div class="row">
+                <label><input type="checkbox" id="loop"> Loop</label>
+                <label><input type="checkbox" id="fade"> Fade in and out</label>
+            </div>
+            <div class="row">
+                <button type="submit" class="primary">Save</button>
+                <button type="button" id="editAudio">Edit audio</button>
+                <button type="button" class="danger" id="remove">Remove</button>
+            </div>
+        </form>
+        <div class="pads" id="grid"></div>
+        <p class="hint" id="empty" hidden>Add a sound from the library or record one in Audio editor.</p>
+        <p class="hint" id="widen">Widen to edit</p>
+        <details id="boardFiles">
+            <summary>Board settings</summary>
+            <div class="row">
+                <button id="exportBoard">Export board</button>
+                <button id="importBoard">Import board</button>
+                <input type="file" id="boardFile" accept=".json" hidden>
+            </div>
+            <p class="hint">Buttons play on this device. Capture its audio in OBS. Use Export board to move your buttons to another browser or dock.</p>
+        </details>
+    </div>
+    <div id="libraryPanel" role="tabpanel" aria-labelledby="libraryTab" hidden>
+        <iframe id="picker" title="Choose a sound for your board"></iframe>
+    </div>
+    <section id="editor" role="tabpanel" aria-labelledby="editorTab" hidden>
+        <div class="row">
+            <button id="browse" class="primary">Import audio</button>
+            <input type="file" id="audioFile" accept="audio/*" hidden>
+            <button id="record">Record microphone</button>
+            <span id="recTime" class="hint"></span>
+        </div>
+        <div class="row">
+            <select id="fromPad" aria-label="Choose a button to edit"></select>
+            <button id="loadPad">Open</button>
+        </div>
+        <div id="clip" hidden>
+            <label>Sound name<input id="clipName" maxlength="60"></label>
+            <canvas id="wave" width="1600" height="256" aria-label="Audio waveform. Drag to select a range or use Start and End."></canvas>
+            <div class="formGrid">
+                <label>Start (s)<input type="number" min="0" step="0.01" id="start"></label>
+                <label>End (s)<input type="number" min="0" step="0.01" id="end"></label>
+                <label>Fade in (s)<input type="number" min="0" step="0.05" id="fadeIn" value="0"></label>
+                <label>Fade out (s)<input type="number" min="0" step="0.05" id="fadeOut" value="0"></label>
+            </div>
+            <div class="row">
+                <label title="Match the clip's average level to other speech and effects while keeping peaks below clipping"><input type="checkbox" id="normalize" checked> Match volume</label>
+                <button id="reset">Reset trim</button><span class="hint" id="length"></span>
+            </div>
+            <div class="row">
+                <button id="listen">Preview</button>
+                <button id="saveClip" class="primary">Add to board</button>
+                <button id="wav">Download WAV</button>
+            </div>
+        </div>
+    </section>
+    <section id="viewers" role="tabpanel" aria-labelledby="viewerTab" hidden>
+        <div class="bar">
+            <h2>Viewer Triggers</h2>
+            <button id="refresh">Refresh</button>
+            <a id="manage" target="_blank" rel="noopener">Manage viewer triggers</a>
+        </div>
+        <p id="connection" role="status"></p>
+        <div id="settings" hidden>
+            <button id="obs" hidden>Copy Flow Actions OBS link</button>
+            <form id="newCommand">
+                <h3>Add a sound command</h3>
+                <div class="formGrid">
+                    <label>Board sound<select id="choosePad" required></select></label>
+                    <label>Chat command<input id="command" maxlength="40" required placeholder="!airhorn" autocomplete="off"></label>
+                    <label>Points<input id="price" type="number" min="0" max="1000000" value="0" required></label>
+                </div>
+                <button type="submit" class="primary" id="enable">Enable in chat</button>
+                <p class="hint">Only library sounds can be shared. Recordings and edits stay on this device.</p>
+            </form>
+            <h3>Viewer page</h3>
+            <p>Viewers preview sounds and copy commands to send in your chat. Make a new link after changing the list or prices.</p>
+            <div class="row"><select id="group" aria-label="Viewer Triggers group"></select><button id="all">Select all</button></div>
+            <div id="options"></div>
+            <div class="row">
+                <button class="primary" id="share" disabled>Copy viewer link</button>
+                <a id="see" hidden target="_blank" rel="noopener">Preview page</a>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="shared/alerts/audio-catalog.js?v=5"></script>
+<script src="shared/commands/core.js"></script>
+<script src="shared/operator-connection.js"></script>
+<script src="shared/commands/soundboard.js"></script>
+<script src="shared/commands/audio-editor.js"></script>
+<script src="shared/commands/board-commands.js"></script>
+<script src="shared/commands/control.js?v=board1"></script>
+</body>
+</html>

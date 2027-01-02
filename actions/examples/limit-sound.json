@@ -1,0 +1,50 @@
+{
+  "name": "Limit the !hype sound",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "messageEquals",
+      "x": 96,
+      "y": 42,
+      "config": {
+        "text": "!hype"
+      }
+    },
+    {
+      "id": "limit",
+      "type": "state",
+      "stateType": "THROTTLE",
+      "x": 96,
+      "y": 227,
+      "config": {
+        "messagesPerSecond": 0.1,
+        "burstSize": 1,
+        "dropStrategy": "DROP_NEWEST"
+      }
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "playAudioClip",
+      "x": 96,
+      "y": 412,
+      "config": {
+        "audioUrl": "./audio/chime.wav",
+        "volume": 0.35,
+        "audioPlayback": "queue"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "limit"
+    },
+    {
+      "from": "limit",
+      "to": "result"
+    }
+  ]
+}

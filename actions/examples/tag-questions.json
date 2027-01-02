@@ -1,0 +1,32 @@
+{
+  "name": "Tag questions",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "messageEndsWith",
+      "x": 96,
+      "y": 42,
+      "config": {
+        "text": "?"
+      }
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "addPrefix",
+      "x": 96,
+      "y": 227,
+      "config": {
+        "prefix": "[Q] "
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "result"
+    }
+  ]
+}

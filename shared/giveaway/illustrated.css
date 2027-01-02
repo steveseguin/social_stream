@@ -1,0 +1,600 @@
+/* Opt-in artwork for managed displays. The die-cut graphic is independent of the OBS backdrop. */
+.illustrated {
+    --heading: "Arial Black", "Segoe UI", system-ui, sans-serif;
+    --accent: #ffdc77;
+    --ink: #fff;
+    --space: 32%;
+    --entrance: prize-pop;
+    --motion: prize-hop;
+}
+.illustrated .giveaway-stage {
+    position:relative;
+    isolation:isolate;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:min(32vw, 292px);
+    font:700 clamp(16px,2.55vw,23px)/1.23 "Segoe UI",system-ui,sans-serif;
+    padding:1.75em var(--space) 1.85em 7%;
+    border:0;
+    border-radius:14px;
+}
+.illustrated[data-backdrop] .giveaway-stage { color:var(--ink); text-shadow:none; }
+.illustrated[data-backdrop="panel"] .giveaway-stage,
+.illustrated[data-backdrop="panel"] .col-left > .card { background:var(--scenery); }
+.illustrated .giveaway-stage::before,
+.illustrated .giveaway-stage::after {
+    content:"";
+    pointer-events:none;
+    position:absolute;
+    z-index:-2;
+    top:.45em; bottom:.45em; left:1%; right:1%;
+}
+.illustrated .giveaway-stage::after {
+    z-index:-1;
+    top:0; right:1%; bottom:0; left:auto;
+    width:var(--space);
+    background:var(--art) center / contain no-repeat;
+    filter:drop-shadow(0 5px 0 rgba(7,4,28,.3));
+}
+.illustrated .giveaway-stage > * { max-width:100%; }
+.illustrated .giveaway-stage h1 {
+    font:900 1.15em/1.16 var(--heading);
+    letter-spacing:.036em;
+    text-transform:uppercase;
+    margin:0 0 .35em;
+}
+.illustrated .giveaway-stage p { margin:0; font-size:.92em; }
+.illustrated .giveaway-stage .giveaway-instruction { font-size:1.04em; }
+.illustrated .giveaway-result {
+    font:900 2.38em/1.13 var(--heading);
+    min-height:0;
+    margin:.1em 0 .15em;
+    letter-spacing:-.036em;
+}
+.illustrated .giveaway-stage p:last-child { margin-top:.2em; }
+.illustrated[data-presentation="reel"] .giveaway-result {
+    position:relative;
+    min-width:82%;
+    border:0;
+    padding:.12em .45em;
+    margin:.16em 0;
+    background:linear-gradient(transparent,#fff2 50%,#14062722);
+    box-shadow:inset 0 2px var(--accent),inset 0 -2px var(--accent);
+}
+.illustrated[data-presentation="reel"] .giveaway-result::after,
+.illustrated[data-presentation="reel"] .giveaway-result::before {
+    content:""; position:absolute; left:.04em; top:calc(50% - .18em);
+    border:.18em solid transparent; border-left:.28em solid var(--accent);
+}
+.illustrated[data-presentation="reel"] .giveaway-result::after { left:auto; right:.04em; transform:rotate(180deg); }
+.illustrated .wheel-box.decorated::before, .illustrated .wheel-box.decorated::after {
+    content:""; position:absolute; border-radius:50%; pointer-events:none;
+}
+.illustrated .wheel-box.decorated::before {
+    top:2px; right:2px; bottom:2px; left:2px;
+    background:repeating-conic-gradient(from -1deg,#fff4c0 0deg 1deg,transparent 1.5deg 8deg),
+        linear-gradient(135deg,var(--enamel),#161125 44%,var(--enamel));
+    box-shadow:inset 0 0 0 3px var(--rim),inset 0 0 0 7px var(--enamel),0 1px 0 2px #161125,0 5px 12px #0c07195e;
+}
+.illustrated .wheel-box.decorated canvas { position:relative; }
+.illustrated .wheel-box.decorated::after {
+    top:43.75%;bottom:43.75%;left:43.75%;right:43.75%;
+    background:var(--art) center / contain no-repeat,var(--enamel);
+    box-shadow:0 0 0 3px var(--rim),0 0 0 5px #181827,0 4px 7px #0008;
+}
+.illustrated[data-theme="oracle"] .wheel-box.decorated::after { background-size:300% auto; }
+.illustrated[data-presentation="wheel"] .col-left > .card { padding:6px; margin:8px auto 0; }
+.illustrated[data-presentation="wheel"] .giveaway-stage { min-height:0; padding-top:1.4em; padding-bottom:1.5em; font-size:clamp(15px,2.2vw,18px); }
+.illustrated[data-backdrop="transparent"] .giveaway-stage {
+    filter:drop-shadow(0 2px 1px #0b031fb3) drop-shadow(0 0 1px #fffee4);
+}
+.illustrated .giveaway-stage .giveaway-instruction { white-space:pre-line; }
+.illustrated .entry-prompt .giveaway-instruction { font-size:1.17em; }
+.illustrated .giveaway-stage.entry-prompt .giveaway-result { font-size:1.46em; }
+.illustrated .has-winner p, .illustrated .has-winner .giveaway-instruction { font-size:.82em; }
+.illustrated .giveaway-stage.has-winner .giveaway-result { font-size:2.72em; }
+.illustrated .giveaway-stage.long-name .giveaway-result { font-size:1.52em; letter-spacing:0; }
+
+/* A lacquered lucky charm with a repeating wave border. */
+.illustrated[data-theme="luckycat"] {
+    --art:url("styles/luckycat.svg");
+    --ink:#411429;
+    --accent:#ce1533;
+    --heading:"Arial Rounded MT Bold","Arial Black","Segoe UI",sans-serif;
+    --scenery:repeating-conic-gradient(from 5deg at 83% 52%,#ec3e38 0deg 8deg,#d82236 8deg 16deg);
+}
+.illustrated[data-theme="luckycat"] .giveaway-stage::before {
+    background:
+        radial-gradient(circle at bottom,#006257 25%,transparent 26% 36%,#006257 37% 47%,transparent 48% 58%,#006257 59% 69%,transparent 70%) left bottom / 36px 18px repeat-x,
+        radial-gradient(circle at 86% 45%,#ee3544 0 16%,transparent 16.2%),
+        linear-gradient(100deg,#ffe499,#fffadd 32%,#fff0ba);
+    border:4px solid #4d1220;
+    box-shadow:inset 0 0 0 4px #ffb82d,inset 0 0 0 7px #ea4228,0 4px #ffb82d;
+    border-radius:8% 20% 20% 8% / 28% 50% 50% 28%;
+    left:2%;right:3%;bottom:.4em;top:.4em;
+}
+.illustrated[data-theme="luckycat"] h1 {
+    color:#fff9d8; background:#c41432; border-radius:2em;
+    box-shadow:0 3px 0 #7e1422; padding:.12em 1em; letter-spacing:.09em;
+}
+.illustrated[data-theme="luckycat"] .giveaway-result { text-shadow:0 .045em #fff8cf,0 .095em #ffb02f; }
+
+/* Oversized jaws emerge through a pressure gauge. */
+.illustrated[data-theme="deepbite"] {
+    --art:url("styles/deepbite.svg"); --ink:#c4fffa; --accent:#ddff59; --space:34%;
+    --scenery:repeating-linear-gradient(112deg,#03eade14,transparent 14% 24%),linear-gradient(160deg,#117785,#022c43 60%,#010f29);
+    --motion:prize-bite;
+}
+.illustrated[data-theme="deepbite"] .giveaway-stage { padding-left:var(--space); padding-right:7%; }
+.illustrated[data-theme="deepbite"] .giveaway-stage::after { left:0;right:auto; }
+.illustrated[data-theme="deepbite"] .giveaway-stage::before {
+    left:8%;right:1.5%;top:.5em;bottom:.5em;
+    background:
+        radial-gradient(circle at 90% 14%,#58e9cd 0 2px,transparent 3px),
+        radial-gradient(circle at 93% 20%,transparent 0 5px,#2dc3bf 6px 7px,transparent 8px),
+        radial-gradient(circle at 94% 72%,transparent 0 8px,#207885 9px 11px,transparent 12px),
+        radial-gradient(ellipse at 57% 43%,#09465a,#041529 77%);
+    border:4px solid #021222; border-radius:45% 13% 32% 28% / 50% 45% 55% 50%;
+    box-shadow:inset 0 0 0 4px #32d5be,inset 0 0 0 9px #07566b,0 4px 0 #058a8a;
+}
+.illustrated[data-theme="deepbite"] h1 { color:#ff9067; transform:rotate(-2deg); letter-spacing:.09em; }
+.illustrated[data-theme="deepbite"] .giveaway-result { transform:rotate(-2deg); font-style:italic; text-shadow:0 .07em #063447,0 .13em #118380,0 0 .55em #79ffc362; }
+
+/* Sunset skyline, road grid and a low chrome coupe. */
+.illustrated[data-theme="nightdrive"] {
+    --art:url("styles/nightdrive.svg"); --accent:#fff6c5; --ink:#fff3fb; --space:41%;
+    --scenery:linear-gradient(150deg,#09062a 20%,#43219b 60%,#ec136d);
+    --motion:prize-drive;
+}
+.illustrated[data-theme="nightdrive"] .giveaway-stage::before {
+    background:
+        url("styles/horizon.svg") right center / 55% auto no-repeat,
+        linear-gradient(115deg,#0a0628 10%,#260856 70%,#6d1991);
+    clip-path:polygon(2% 8%,99% 0,100% 89%,94% 90%,98% 92%,27% 100%,0 95%);
+}
+.illustrated[data-theme="nightdrive"] .giveaway-stage::after {
+    width:43%; top:19%; right:0; background-position:bottom right;
+}
+.illustrated[data-theme="nightdrive"] h1 { color:#73ffff; letter-spacing:.15em; font-style:italic; text-shadow:0 0 .45em #00cfff; }
+.illustrated[data-theme="nightdrive"] .giveaway-result {
+    font-style:italic; text-transform:uppercase; font-size:2.03em;
+    text-shadow:0 .06em #ff1e98,.04em .12em #8b129e,0 0 .36em #ff1477;
+}
+.illustrated[data-theme="nightdrive"] .giveaway-stage > * { transform:rotate(-2deg); }
+
+/* Gilt wings and a jeweled eye above a fortune card. */
+.illustrated[data-theme="oracle"] {
+    --art:url("styles/oracle.svg"); --ink:#fff4cf; --accent:#ffdc8d;
+    --heading:Georgia, "Times New Roman", serif;
+    --scenery:repeating-conic-gradient(from 5deg at 50% 22%,#672144 0deg 7deg,#5e1b41 7deg 14deg);
+    --motion:prize-eye;
+}
+.illustrated[data-theme="oracle"] .giveaway-stage {
+    padding:max(78px,min(12vw,108px)) 9% 1.6em;
+}
+.illustrated[data-theme="oracle"] .giveaway-stage::before {
+    top:1.1em;bottom:.4em;left:4%;right:4%;border-radius:50% 50% 10% 10% / 28% 28% 17% 17%;
+    border:3px solid #4e1e33;
+    box-shadow:inset 0 0 0 3px #ffdb8a,inset 0 0 0 8px #35162f,inset 0 0 0 9px #ba8b55,0 2px 0 #f4cb87;
+    background:
+        radial-gradient(circle,#ffdf9461 0 1px,transparent 1.5px) 0 0/61px 53px,
+        radial-gradient(circle,#ffdf943b 0 1px,transparent 1.5px) 18px 13px/43px 35px,
+        radial-gradient(ellipse at top,#582144,#27102d 67%,#140e22);
+}
+.illustrated[data-theme="oracle"] .giveaway-stage::after {
+    left:0;top:-1%;width:100%;height:max(76px,min(12vw,108px));
+}
+.illustrated[data-theme="oracle"] h1 { letter-spacing:.19em; color:#93e7d8; font-size:.94em; }
+.illustrated[data-theme="oracle"] .giveaway-result { font-weight:bold; letter-spacing:.012em; text-shadow:0 .04em #9b4d2f,0 .09em #130917,0 0 .45em #fb883d88; }
+.illustrated[data-theme="oracle"]:not([data-presentation="reel"]) .giveaway-result::before,
+.illustrated[data-theme="oracle"]:not([data-presentation="reel"]) .giveaway-result::after { content:"\2727"; color:#6aeada; font-size:.55em; vertical-align:middle; margin:0 .5em; }
+
+/* A ringside fight poster printed in halftone. */
+.illustrated[data-theme="mainevent"] {
+    --art:url("styles/mainevent.svg"); --ink:#151123; --accent:#16122c; --space:24%;
+    --heading:Impact,"Arial Narrow","Arial Black",sans-serif;
+    --scenery:repeating-conic-gradient(#1261bf 0deg 8deg,#0d4094 8deg 16deg);
+    --motion:prize-punch;
+    --entrance:prize-slam;
+}
+.illustrated[data-theme="mainevent"] .giveaway-stage { padding-left:var(--space); padding-top:2em; padding-bottom:2em; }
+.illustrated[data-theme="mainevent"] .giveaway-stage::before {
+    background:
+        radial-gradient(ellipse,#ffe94b 36%,transparent 76%),
+        radial-gradient(#d94900 1.7px,transparent 2px) 0 0/7px 7px,#ffb510;
+    clip-path:polygon(2% 24%,21% 26%,13% 6%,32% 1.15em,31% 1%,47% .65em,72% 1%,69% 1.2em,96% 8%,80% 31%,100% 38%,82% 53%,99% 77%,77% 74%,86% 96%,64% calc(100% - 1.1em),55% 100%,45% calc(100% - .8em),21% 98%,23% 83%,2% 90%,15% 66%,0 58%,18% 48%);
+}
+.illustrated[data-theme="mainevent"] .giveaway-stage::after { left:0;right:auto; }
+.illustrated[data-theme="mainevent"] .giveaway-instruction::after {
+    content:""; position:absolute; z-index:-1; top:0; bottom:0; right:0; width:var(--space);
+    background:var(--art) center / contain no-repeat; transform:scaleX(-1); filter:hue-rotate(226deg) drop-shadow(0 4px #13092666);
+}
+.illustrated[data-theme="mainevent"] h1 {
+    color:white; background:#ca1525; border:3px solid #130d1c; padding:.12em .8em;
+    transform:skew(-10deg) rotate(-3deg); box-shadow:4px 4px #151123;
+}
+.illustrated[data-theme="mainevent"] .giveaway-result {
+    font-weight:400; font-size:2.65em; text-transform:uppercase; letter-spacing:.012em;
+    transform:rotate(-3deg) skew(-8deg); text-shadow:.04em .04em #fff,.075em .085em #e92c32;
+}
+
+/* A retro mission patch. */
+.illustrated[data-theme="liftoff"] {
+    --art:url("styles/liftoff.svg"); --ink:#fff7da; --accent:#ffbc4a; --space:34%;
+    --scenery:radial-gradient(ellipse at bottom,#548fe7,#163792 66%,#071a50);
+    --motion:prize-launch;
+}
+.illustrated[data-theme="liftoff"] .giveaway-stage::before {
+    background:
+        radial-gradient(circle at 13% 24%,#ffca61 2px,transparent 3px),
+        radial-gradient(circle at 84% 88%,#ffe8a3 2px,transparent 3px),
+        radial-gradient(circle,#ffffff70 0 1px,transparent 1.7px) 0 0/68px 53px,
+        linear-gradient(133deg,#0c2050 0%,#19387b 55%,#185cba 69%,#ee411d 69% 73%,#ff912f 73% 77%,#ffdf8c 77% 81%,#152657 81%);
+    border-radius:15% 26% 21% 15% / 50%;
+    border:5px solid #fff2cd;
+    box-shadow:inset 0 0 0 4px #173173,inset 0 0 0 6px #ff9335,0 5px #0a1440;
+}
+.illustrated[data-theme="liftoff"] h1 { font-style:italic; letter-spacing:.145em; font-size:1.1em; }
+.illustrated[data-theme="liftoff"] .giveaway-result {
+    text-shadow:0 .05em #f06321,0 .1em #ae2221,0 .15em #091333;
+    transform:skew(-10deg); margin-bottom:.22em;
+}
+
+/* Ink on torn washi. */
+.illustrated[data-theme="onecut"] {
+    --art:url("styles/onecut.svg"); --ink:#151219; --accent:#c01127; --space:34%;
+    --heading:Impact,"Arial Black",sans-serif;
+    --scenery:repeating-linear-gradient(157deg,#1a171c 0 15px,#242027 16px 17px);
+    --motion:prize-slash;
+}
+.illustrated[data-theme="onecut"] .giveaway-stage { padding-left:var(--space); padding-right:8%; }
+.illustrated[data-theme="onecut"] .giveaway-stage::before {
+    background:
+        linear-gradient(158deg,transparent 62%,#ce1427 63% 71%,#19161b 71% 80%,#bb0824 80%) right bottom/35% 32% no-repeat,
+        repeating-linear-gradient(168deg,#a990560b 0 1px,transparent 2px 4px),
+        linear-gradient(100deg,#dbc8a9,#fffaec 74%,#ecd8b8);
+    clip-path:polygon(3% 15%,16% 11%,9% 8%,80% 2%,61% 6%,100% 1%,96% 7%,99% 8%,96% 16%,99% 15%,94% 34%,98% 31%,95% 57%,98% 52%,97% 80%,100% 78%,94% 91%,98% 92%,51% 99%,63% 95%,16% 100%,35% 95%,0 95%,8% 66%,1% 73%,8% 31%,3% 35%);
+}
+.illustrated[data-theme="onecut"] .giveaway-stage::after { left:1%; right:auto; }
+.illustrated[data-theme="onecut"] h1 { background:#16141a; padding:.07em .75em; color:#fff5d9; transform:skew(-16deg) rotate(-2deg); letter-spacing:.1em; }
+.illustrated[data-theme="onecut"] .giveaway-result { font-weight:400; font-size:2.68em; letter-spacing:.02em; text-transform:uppercase; transform:skew(-12deg) rotate(-3deg); text-shadow:.038em .04em #fffaed,.066em .075em #18151a; }
+
+/* Capsule toy dispenser. */
+.illustrated[data-theme="capsule"] {
+    --art:url("styles/capsule.svg"); --ink:#42214e; --accent:#db1359; --space:34%;
+    --scenery:radial-gradient(white 0 3px,transparent 4px) 0 0/23px 23px,#ffb1d1;
+    --heading:"Arial Rounded MT Bold","Arial Black","Segoe UI",sans-serif;
+    --motion:prize-twist;
+}
+.illustrated[data-theme="capsule"] .giveaway-stage::before {
+    left:2%;right:6%;top:.6em;bottom:.9em;
+    background:radial-gradient(ellipse at 40% 50%,#fff 15%,transparent 74%),repeating-linear-gradient(130deg,#b2fff0 0 15px,#91efe9 15px 30px);
+    border:5px solid #412051; border-radius:9% 22% 12% 11% / 25% 55% 30% 44%;
+    box-shadow:inset 0 0 0 6px #fff,0 7px #ef568f,0 11px #412051;
+    transform:rotate(-1deg);
+}
+.illustrated[data-theme="capsule"] h1 { color:#59266d; transform:rotate(-3deg); letter-spacing:.075em; }
+.illustrated[data-theme="capsule"] .giveaway-result {
+    text-shadow:0 .045em #fff,0 .085em #451a5c,.03em .14em #fb8dd4;
+    transform:rotate(-3deg); margin-bottom:.25em;
+}
+
+.illustrated[data-theme="mainevent"] h1, .illustrated[data-theme="onecut"] h1 { font-weight:400; }
+.illustrated[data-theme="nightdrive"] .has-winner .giveaway-result { font-size:2.28em; }
+.illustrated[data-theme="nightdrive"] .long-name .giveaway-result { font-size:1.47em; }
+.illustrated[data-theme="luckycat"] .giveaway-stage { padding-bottom:2.35em; }
+.illustrated[data-theme="oracle"] .long-name .giveaway-result::before,
+.illustrated[data-theme="oracle"] .long-name .giveaway-result::after { content:none; }
+
+/* One shot per draw, never on reconnect, refresh or an entry update. */
+@media (prefers-reduced-motion:no-preference) {
+    .illustrated .revealed .giveaway-result { animation:var(--entrance) .58s cubic-bezier(.17,.89,.25,1.18); }
+    .illustrated .giveaway-stage.revealed::after { animation:var(--motion) .78s ease-out; }
+    .illustrated[data-theme="mainevent"] .revealed .giveaway-instruction::after { animation:prize-counter .78s ease-out; }
+}
+@keyframes prize-pop { 0% { transform:scale(.6) rotate(-7deg); } 60% { transform:scale(1.06); } }
+@keyframes prize-slam { 0% { transform:scale(1.35) rotate(-10deg); } 32% { transform:scale(.92); } }
+@keyframes prize-hop { 25% { transform:translateY(-6%) rotate(7deg); } 58% { transform:translateY(2%) rotate(-3deg); } 78% { transform:translateY(-2%); } }
+@keyframes prize-bite { 16% { transform:translateX(-3%) rotate(-6deg); } 31% { transform:translateX(10%) rotate(7deg); } }
+@keyframes prize-drive { 0% { transform:translateX(22%) scale(.85); } 45% { transform:translateX(-4%) rotate(2deg); } }
+@keyframes prize-eye { 40% { filter:drop-shadow(0 0 .5em #ffe67b) brightness(1.36); } }
+@keyframes prize-punch { 20% { transform:translate(16%,-4%) rotate(-6deg); } }
+@keyframes prize-counter { 20% { transform:scaleX(-1) translate(16%,-4%) rotate(-6deg); } }
+@keyframes prize-launch { 18% { transform:translate(-4%,4%); } 45% { transform:translate(5%,-5%); } }
+@keyframes prize-slash { 24% { transform:translate(10%,-3%) skew(-8deg); } }
+@keyframes prize-twist { 20% { transform:rotate(-8deg); } 43% { transform:rotate(7deg); } 66% { transform:rotate(-4deg); } }
+
+@media (max-width:580px) {
+    .illustrated[data-theme] .giveaway-stage { padding:2.15em var(--space) 2.15em 8%; }
+    .illustrated[data-theme="onecut"] .giveaway-stage,
+    .illustrated[data-theme="deepbite"] .giveaway-stage { padding-left:var(--space); padding-right:9%; }
+    .illustrated[data-theme="mainevent"] .giveaway-stage { padding-left:var(--space); }
+    .illustrated[data-theme="oracle"] .giveaway-stage { padding:82px 8% 2em; }
+    .illustrated[data-theme] .giveaway-stage .giveaway-result { font-size:1.76em; }
+    .illustrated[data-theme] .giveaway-stage.long-name .giveaway-result { font-size:1.24em; }
+    .illustrated[data-theme] .entry-prompt .giveaway-result { font-size:1.32em; }
+    .illustrated[data-theme] .entry-prompt .giveaway-instruction { font-size:1em; }
+    .illustrated[data-theme="nightdrive"] .giveaway-stage::before { background-position:right bottom; background-size:50% auto,cover; }
+    .illustrated[data-theme="luckycat"] .giveaway-stage { padding-bottom:2.6em; }
+    .illustrated[data-theme="liftoff"] .giveaway-stage::before { border-radius:8% 18% 18% 8% / 32%; }
+    .illustrated[data-theme="nightdrive"] .giveaway-stage::after { bottom:5%; }
+}
+@media (max-width:420px) {
+    .illustrated[data-theme] .giveaway-stage { font-size:15px; }
+    .illustrated[data-theme="mainevent"] .giveaway-stage { padding:2.7em 21%; }
+    .illustrated[data-theme="mainevent"] { --space:19%; }
+    .illustrated[data-theme="nightdrive"] .giveaway-stage { padding-right:9%; padding-bottom:8.7em; }
+    .illustrated[data-theme="nightdrive"] .giveaway-stage::before { background-size:auto 8em,cover; }
+    .illustrated[data-theme="nightdrive"] .giveaway-stage::after { width:46%; bottom:4%; }
+    .illustrated[data-theme="oracle"] .giveaway-stage .giveaway-result::before,
+    .illustrated[data-theme="oracle"] .giveaway-stage .giveaway-result::after { content:none; }
+}
+
+/* Raised enamel, gold leaf and a faceted gemstone. */
+.illustrated[data-theme="hoard"] {
+    --art:url("styles/hoard.svg"); --ink:#fff1ca; --accent:#ffdb68; --space:35%;
+    --heading:Georgia,"Times New Roman",serif; --motion:prize-guard;
+    --scenery:repeating-conic-gradient(at 20% 65%,#482818 0deg 7deg,#613d16 7deg 13deg);
+}
+.illustrated[data-theme="hoard"] .giveaway-stage { padding-left:var(--space); padding-right:8%; }
+.illustrated[data-theme="hoard"] .giveaway-stage::after { left:0; right:auto; }
+.illustrated[data-theme="hoard"] .giveaway-stage::before {
+    left:10%; right:2%; border-radius:18px;
+    clip-path:polygon(0 0,93% 0,100% 18%,100% 82%,93% 100%,0 100%);
+    background:
+        linear-gradient(132deg,transparent 94%,#9c4918 94.2%,#ffed87 95%,#e89b20 97%),
+        linear-gradient(48deg,transparent 94%,#9c4918 94.2%,#ffed87 95%,#e89b20 97%),
+        repeating-linear-gradient(50deg,#d8ffc008 0 1px,transparent 1px 23px),
+        repeating-linear-gradient(-50deg,#d8ffc008 0 1px,transparent 1px 23px),
+        radial-gradient(ellipse at 56% 60%,#12463b,#021914 74%);
+    box-shadow:inset 0 0 0 3px #683615,inset 0 0 0 6px #ffe791,inset 0 0 0 10px #b36623,inset 0 0 0 13px #402315,inset 0 0 0 14px #ffd46c;
+}
+.illustrated[data-theme="hoard"] .giveaway-instruction::after {
+    content:""; position:absolute; right:1%; top:calc(50% - 14px); width:28px; height:28px;
+    transform:rotate(45deg); border:3px solid #ffcd51; box-shadow:0 0 0 4px #713414;
+    background:conic-gradient(#ff5375,#930f20,#56092b,#e32644,#ffb3b0);
+}
+.illustrated[data-theme="hoard"] h1 { color:#8decbd; letter-spacing:.14em; }
+.illustrated[data-theme="hoard"] .giveaway-result { text-shadow:0 .045em #b67517,0 .09em #481908,0 0 .4em #f0a00047; }
+
+/* Autumn woodland. */
+.illustrated[data-theme="foxglove"] {
+    --art:url("styles/foxglove.svg"); --ink:#fff2cf; --accent:#ffcd70; --space:33%;
+    --heading:Georgia,serif; --motion:prize-nod;
+    --scenery:linear-gradient(140deg,#806825,#bc4d1c 72%,#522516);
+}
+.illustrated[data-theme="foxglove"] .giveaway-stage::before {
+    border-radius:32% 55% 19% 17% / 58% 44% 55% 42%;
+    background:radial-gradient(circle at 14% 23%,#fff49a 1px,#ffd05744 3px,transparent 13px),
+        radial-gradient(circle at 57% 86%,#ffdea7 1px,#fcf38633 3px,transparent 9px),
+        radial-gradient(ellipse at 40% 30%,#355740,#153433 68%,#122626);
+    border:3px solid #412312;
+    box-shadow:inset 0 0 0 3px #ffc369,inset 0 0 0 9px #2d3e2a,inset 0 0 0 10px #b28a42,0 5px #772f1b;
+}
+.illustrated[data-theme="foxglove"] .giveaway-stage { padding-left:11%; }
+.illustrated[data-theme="foxglove"] h1 { color:#fff0b8; font-style:italic; text-transform:none; font-size:1.38em; }
+.illustrated[data-theme="foxglove"] .giveaway-result { text-shadow:0 .065em #944218,0 .11em #422517; letter-spacing:0; }
+.illustrated[data-theme="foxglove"] .giveaway-instruction::before {
+    content:"";position:absolute;left:8%;top:46%;height:16px;width:16px;transform:rotate(-25deg);
+    border-radius:100% 0; background:#fcaf30; box-shadow:-8px 16px #d76129,15px -14px #fce7a3;
+}
+
+/* Stepped 16-bit chest with a life meter. */
+.illustrated[data-theme="pixelvault"] {
+    --art:url("styles/pixelvault.svg"); --space:31%; --ink:#f8f7ff; --accent:#86ffad;
+    --heading:"Courier New",monospace; --motion:prize-level;
+    --scenery:linear-gradient(180deg,#25264c,#5159bb 84%,#5ce16f 84% 88%,#37587c 88%);
+}
+.illustrated[data-theme="pixelvault"] .giveaway-stage { padding-left:var(--space); padding-right:5%; }
+.illustrated[data-theme="pixelvault"] .giveaway-stage::after { left:1%; right:auto; image-rendering:pixelated; }
+.illustrated[data-theme="pixelvault"] .giveaway-stage::before {
+    left:6%; right:2%; border:5px solid #221234; background:repeating-linear-gradient(#0000 0 3px,#11051e42 3px 5px),linear-gradient(#2a2359,#18132e);
+    box-shadow:inset 0 0 0 4px #ffe479,inset 0 0 0 9px #b77230,inset 0 0 0 14px #190e36,inset 0 0 0 16px #48367a;
+    clip-path:polygon(4% 0,96% 0,96% 4%,98% 4%,98% 9%,100% 9%,100% 91%,98% 91%,98% 96%,96% 96%,96% 100%,4% 100%,4% 96%,2% 96%,2% 91%,0 91%,0 9%,2% 9%,2% 4%,4% 4%);
+}
+.illustrated[data-theme="pixelvault"] h1 { font-weight:bold; letter-spacing:.1em; color:#ffe764; text-shadow:0 .09em #b44126; }
+.illustrated[data-theme="pixelvault"] h1::before { content:""; display:inline-block; width:.72em; height:.72em; margin-right:.5em; background:#ff4a62;
+    clip-path:polygon(0 15%,16% 15%,16% 0,40% 0,40% 15%,60% 15%,60% 0,84% 0,84% 15%,100% 15%,100% 55%,85% 55%,85% 70%,70% 70%,70% 85%,55% 85%,55% 100%,45% 100%,45% 85%,30% 85%,30% 70%,15% 70%,15% 55%,0 55%);
+}
+.illustrated[data-theme="pixelvault"] .giveaway-result { text-shadow:.035em 0 currentColor,0 .08em #107460,.06em .14em #060823; text-transform:uppercase; }
+
+/* Timing tower and a checkered finish. */
+.illustrated[data-theme="grandprix"] {
+    --art:url("styles/grandprix.svg"); --ink:#f2f5fc; --accent:#ffdb2f; --space:33%; --motion:prize-drive; --entrance:prize-sprint;
+    --scenery:repeating-linear-gradient(120deg,#090e1b 0 30px,#252838 31px 42px);
+}
+.illustrated[data-theme="grandprix"] .giveaway-stage { padding-left:10%; text-align:left; align-items:flex-start; }
+.illustrated[data-theme="grandprix"] .giveaway-stage::before {
+    top:7%; bottom:7%;
+    background:linear-gradient(110deg,#ec1228 0 7%,#fff 7% 8%,#171c27 8% 54%,#101521ba 67%,transparent 78%),
+        repeating-conic-gradient(#f8f9fc 0 25%,#16182b 25% 50%) 0 0/48px 48px;
+    clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
+    border-bottom:7px solid #f00928;
+}
+.illustrated[data-theme="grandprix"] h1 { padding:.04em .65em; transform:skew(-12deg); background:#df001b; letter-spacing:.12em; }
+.illustrated[data-theme="grandprix"] .giveaway-result { font-style:italic; text-transform:uppercase; text-shadow:0 .075em #860f17,.06em .1em #000b; }
+
+/* Botanical stationery, two different crops from a single spray of roses. */
+.illustrated[data-theme="rosewater"] {
+    --art:url("styles/rosewater.svg"); --ink:#583340; --accent:#9e284e; --heading:Georgia,serif; --motion:prize-nod;
+    --space:23%; --scenery:linear-gradient(125deg,#a24167,#f7c0aa,#975a68);
+}
+.illustrated[data-theme="rosewater"] .giveaway-stage { padding-right:19%; padding-left:19%; }
+.illustrated[data-theme="rosewater"] .giveaway-stage::before {
+    left:6%; right:6%; background:linear-gradient(120deg,#fbd6ce,#fffbef 35%,#fff9ed 70%,#ffd4ce);
+    border:2px solid #75402b; border-radius:18% 3% 18% 3% / 42% 9% 42% 9%;
+    box-shadow:inset 0 0 0 4px #fff5d6,inset 0 0 0 6px #bb8840,inset 0 0 0 11px #fff6dd,inset 0 0 0 12px #d9ac74;
+}
+.illustrated[data-theme="rosewater"] .giveaway-stage::after { background-position:bottom; }
+.illustrated[data-theme="rosewater"] .giveaway-instruction::before {
+    content:""; z-index:-1; position:absolute; width:21%; top:0; left:0; bottom:0;
+    background:var(--art) bottom / contain no-repeat; transform:rotate(180deg);
+}
+.illustrated[data-theme="rosewater"] h1 { font-size:1em; letter-spacing:.2em; }
+.illustrated[data-theme="rosewater"] .giveaway-result { font-weight:bold; font-style:italic; text-shadow:0 .04em #ffc3ad; letter-spacing:0; }
+
+/* Blackened steel and sparks. */
+.illustrated[data-theme="hellfire"] {
+    --art:url("styles/hellfire.svg"); --ink:#ffebc2; --accent:#ffcb50; --space:34%; --motion:prize-ignite;
+    --heading:Impact,"Arial Black",sans-serif; --scenery:repeating-linear-gradient(105deg,#2b0000 0 25px,#4d0f0a 26px 27px);
+}
+.illustrated[data-theme="hellfire"] .giveaway-stage { padding-left:var(--space); padding-right:9%; }
+.illustrated[data-theme="hellfire"] .giveaway-stage::before {
+    left:9%;
+    background:
+        radial-gradient(circle at 85% 14%,#ffc36d 0 2px,transparent 3px),
+        radial-gradient(circle at 91% 21%,#ff5c20 0 2px,transparent 3px),
+        repeating-linear-gradient(109deg,#23060022 0 3px,transparent 3px 12px),
+        radial-gradient(ellipse,#2f0f09 9%,#130908 56%,#a21802 80%,#ff9421 89%);
+    clip-path:polygon(0 9%,28% 1%,25% 5%,68% 0,82% 6%,98% 1%,94% 9%,100% 9%,97% 39%,99% 31%,97% 67%,94% 77%,98% 73%,94% 96%,60% 99%,66% 95%,28% 100%,0 94%);
+    box-shadow:inset 0 0 0 9px #fc5b18,inset 0 0 0 14px #941607;
+}
+.illustrated[data-theme="hellfire"] .giveaway-stage::after { left:0; right:auto; }
+.illustrated[data-theme="hellfire"] h1 { letter-spacing:.13em; font-weight:400; color:#ff8151; }
+.illustrated[data-theme="hellfire"] .giveaway-result { text-transform:uppercase; font-weight:400; letter-spacing:.035em; transform:skew(-8deg); text-shadow:0 .06em #e24008,0 .13em #720a04,0 0 .55em #ff4310; }
+
+/* Grand theater, colored bulbs and gold marquee stars. */
+.illustrated[data-theme="marquee"] {
+    --art:url("styles/marquee.svg"); --ink:#ffebc0; --accent:#ffde77; --heading:Georgia,serif;
+    --scenery:repeating-linear-gradient(90deg,#54041b,#b51427 7%,#6a0925 10%); --motion:prize-eye;
+}
+.illustrated[data-theme="marquee"] .giveaway-stage { padding:clamp(70px,10vw,93px) 10% 2.25em; }
+.illustrated[data-theme="marquee"] .giveaway-stage::before {
+    left:3%; right:3%; top:16%; bottom:2%;
+    border-radius:24px; border:3px solid #ffcd63;
+    background:radial-gradient(circle,#fff9cf 2px,#ffd440 3px,#ff7d1655 5px,transparent 8px) top left/23px 20px repeat-x,
+        radial-gradient(circle,#fff9cf 2px,#ffd440 3px,#ff7d1655 5px,transparent 8px) bottom left/23px 20px repeat-x,
+        radial-gradient(circle,#fff9cf 2px,#ffd440 3px,#ff7d1655 5px,transparent 8px) left center/20px 23px repeat-y,
+        radial-gradient(circle,#fff9cf 2px,#ffd440 3px,#ff7d1655 5px,transparent 8px) right center/20px 23px repeat-y,
+        radial-gradient(ellipse,#9b142a,#61031e 70%);
+    box-shadow:0 2px 0 3px #58142c,inset 0 0 18px #ea4e0e6b;
+}
+.illustrated[data-theme="marquee"] .giveaway-stage::after { width:100%; right:0; top:0; height:clamp(63px,10vw,90px); }
+.illustrated[data-theme="marquee"] .wheel-box.decorated::after { background-size:315% auto; }
+.illustrated[data-theme="marquee"] h1 { letter-spacing:.18em; font-size:.95em; }
+.illustrated[data-theme="marquee"] .giveaway-result { font-weight:bold; letter-spacing:.01em; text-shadow:0 .055em #bb510b,0 .095em #410921,0 0 .38em #ffc6428c; }
+
+/* Strawberry soda pop. */
+.illustrated[data-theme="boba"] {
+    --art:url("styles/boba.svg"); --ink:#491e58; --accent:#c61558;
+    --scenery:repeating-conic-gradient(#eab7f8 0 25%,#ffddeb 25% 50%) 0 0/45px 45px;
+    --motion:prize-hop; --space:33%;
+}
+.illustrated[data-theme="boba"] .giveaway-stage::before {
+    top:6%;bottom:8%; right:7%;left:2%; transform:rotate(-1deg);
+    background:radial-gradient(ellipse at 40% 54%,#fff8fb 13%,transparent 78%),radial-gradient(white 0 3px,transparent 4px) 0 0/25px 25px,#ffcee5;
+    border:4px solid #742057; border-radius:13% 36% 23% 16% / 35% 43% 48% 48%;
+    box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 8px #f68ac3,0 7px #c96ecf,0 11px #692757;
+}
+.illustrated[data-theme="boba"] h1 { background:#762773; color:#fff0f7; border-radius:2em; padding:.1em .66em; transform:rotate(2deg); font-size:1.04em; }
+.illustrated[data-theme="boba"] .giveaway-result { transform:rotate(-3deg); text-shadow:0 .05em white,0 .1em #ed6aac,.02em .13em #882258; margin-bottom:.22em; }
+
+/* Foil edges and a single shine across the card face. */
+.illustrated[data-theme="foil"] {
+    --art:url("styles/foil.svg"); --space:33%; --ink:#f4faff; --accent:#a8ffff; --motion:prize-flip;
+    --foil:linear-gradient(120deg,#ffdda3,#ab8fee 14%,#a2fff2 21%,#fff 24%,#f786e5 32%,#6066e4 49%,#ffffff 60%,#ffd496 67%,#9c6dff 89%,#6bfffd);
+    --scenery:var(--foil);
+}
+.illustrated[data-theme="foil"] .giveaway-stage::before {
+    background:linear-gradient(125deg,#090e27 16%,#28145d 49%,#12275c 67%,#080a31) padding-box,var(--foil) border-box;
+    border:9px solid transparent; border-radius:28px; box-shadow:inset 0 0 0 4px #080612,inset 0 0 0 5px #b8b8ff,0 4px #302358;
+    right:5%; top:6%; bottom:6%; transform:skew(-4deg);
+}
+.illustrated[data-theme="foil"] h1 { color:#fcebc7; font-style:italic; letter-spacing:.12em; }
+.illustrated[data-theme="foil"] .giveaway-result { text-shadow:0 .05em #604de3,0 .1em #091231,0 0 .46em #7d8aff; font-style:italic; }
+.illustrated[data-theme="foil"] .giveaway-instruction::before {
+    content:""; position:absolute; top:7%; bottom:7%; left:2%; width:91%; z-index:-2;
+    background:linear-gradient(120deg,transparent 38%,#baffff36 42%,#ffadff22 49%,transparent 50%) 87% / 250% 100%;
+}
+
+/* Aurora above the tree line. */
+.illustrated[data-theme="aurora"] {
+    --art:url("styles/aurora.svg"); --ink:#e0faff; --accent:#99ffe2;
+    --heading:Georgia,serif; --scenery:linear-gradient(120deg,#0c3856,#74d9b4,#853f97); --motion:none;
+}
+.illustrated[data-theme="aurora"] .giveaway-stage { padding:2.15em 21%; }
+.illustrated[data-theme="aurora"] .giveaway-stage::before {
+    border:2px solid #abebe8;
+    border-radius:77px 19px; background:var(--art) center / 100% 100% no-repeat,#080d26;
+    box-shadow:0 3px 0 #1d2753,0 0 0 3px #0c1e3d;
+    left:2%;right:2%;
+}
+.illustrated[data-theme="aurora"] .giveaway-stage::after { display:none; }
+.illustrated[data-theme="aurora"] h1 { font:700 .92em/1.3 var(--heading); letter-spacing:.21em; }
+.illustrated[data-theme="aurora"] .giveaway-result { font-weight:bold; letter-spacing:0; text-shadow:0 0 .52em #73ffed80,0 .045em #06596a; }
+.illustrated[data-theme="aurora"] .wheel-box.decorated::after { background-size:cover; }
+
+/* Boom box and torn paper. */
+.illustrated[data-theme="mixtape"] {
+    --art:url("styles/mixtape.svg"); --space:32%; --ink:#fff; --accent:#eeff37;
+    --heading:Impact,"Arial Black",sans-serif; --scenery:repeating-linear-gradient(-45deg,#e70e76 0 10px,#df0554 10px 20px); --motion:prize-bass;
+}
+.illustrated[data-theme="mixtape"] .giveaway-stage { padding-right:8%;padding-left:var(--space); }
+.illustrated[data-theme="mixtape"] .giveaway-stage::before {
+    left:8%; background:
+        linear-gradient(129deg,#10eddf 15%,transparent 15% 82%,#fe1889 82% 86%,transparent 86% 87%,#1bf1e4 87% 88%,#e9ff15 88%),
+        radial-gradient(#413045 1.4px,transparent 2px) 0 0/8px 8px,#140e23;
+    clip-path:polygon(0 10%,44% 5%,43% 2%,60% 7%,97% 0,94% 14%,100% 8%,96% 41%,99% 39%,94% 79%,98% 76%,98% 91%,72% 93%,63% 100%,50% 94%,24% 99%,13% 92%,1% 100%);
+}
+.illustrated[data-theme="mixtape"] .giveaway-stage::after { left:1%;right:auto; }
+.illustrated[data-theme="mixtape"] h1 { color:#24112e; background:#3df3ff; padding:.05em .65em; font-weight:400; letter-spacing:.13em; transform:rotate(2deg) skew(-10deg); }
+.illustrated[data-theme="mixtape"] .giveaway-result { font-weight:400; font-size:2.8em; letter-spacing:.015em; transform:rotate(-4deg) skew(-10deg); text-shadow:.035em .06em #f00a70,.08em .1em #05e6e9; }
+
+/* Compact broadcast lower third. */
+.illustrated[data-theme="wire"] {
+    --art:url("styles/wire.svg"); --ink:#f4f7ff; --accent:white; --scenery:#202730; --space:18%; --motion:prize-signal; --entrance:prize-sprint;
+}
+.illustrated[data-theme="wire"] .giveaway-stage {
+    align-items:flex-start; min-height:0; text-align:left; border-radius:0;
+    padding:1.15em 4% 1.25em var(--space); font-size:clamp(15px,2.1vw,19px);
+}
+.illustrated[data-theme="wire"] .giveaway-stage::before {
+    background:linear-gradient(90deg,#d90c25 0 14%,#fc2841 14% 14.6%,transparent 14.6%),linear-gradient(115deg,#131924 66%,#273040 66% 79%,#172232 79%);
+    border-top:3px solid #f91432; border-bottom:4px solid #c91023;
+}
+.illustrated[data-theme="wire"] .giveaway-stage::after { width:9%;left:3.6%; }
+.illustrated[data-theme="wire"] h1 { font-size:.94em; letter-spacing:.15em; margin-bottom:.12em; }
+.illustrated[data-theme="wire"] .giveaway-result { letter-spacing:-.025em; line-height:1.03; margin:.06em 0 .1em; }
+.illustrated[data-theme="wire"] .giveaway-stage p { color:#c9d9ec; font-weight:500; }
+
+@media (prefers-reduced-motion:no-preference) {
+    .illustrated[data-theme="foil"] .revealed .giveaway-instruction::before { animation:prize-foil .9s ease forwards; }
+    .illustrated[data-theme="foxglove"] .revealed .giveaway-instruction::before { animation:prize-leaf 1.2s ease-in-out; }
+    .illustrated[data-theme="marquee"] .giveaway-stage.revealed::before { animation:prize-bulbs .85s ease; }
+    .illustrated[data-theme="aurora"] .giveaway-stage.revealed::before { animation:prize-polar 1.5s ease; }
+    .illustrated[data-theme="rosewater"] .revealed .giveaway-instruction::before { animation:prize-roses .85s ease; }
+}
+@keyframes prize-guard { 30% { transform:scale(1.06) rotate(-5deg); filter:brightness(1.25); } }
+@keyframes prize-nod { 35% { transform:rotate(6deg); } 72% { transform:rotate(-2deg); } }
+@keyframes prize-level { 25% { transform:translateY(-8%); } 50% { transform:translateY(0); } 76% { transform:translateY(-4%); } }
+@keyframes prize-sprint { from { transform:translateX(-12%); } }
+@keyframes prize-ignite { 44% { filter:drop-shadow(0 0 14px #fa370d) brightness(1.45); transform:scale(1.06); } }
+@keyframes prize-flip { from { transform:perspective(560px) rotateY(-70deg); } 70% { transform:perspective(560px) rotateY(12deg); } }
+@keyframes prize-bass { 18%,52%,76% { transform:scale(1.08); } 32%,66% { transform:scale(.96); } }
+@keyframes prize-signal { 40% { transform:scale(1.2); filter:drop-shadow(0 0 .35em white); } }
+@keyframes prize-foil { from { background-position:100%; } to { background-position:0%; } }
+@keyframes prize-leaf { 50% { transform:translate(24%,70%) rotate(-105deg); } }
+@keyframes prize-bulbs { 55% { filter:brightness(1.48); } }
+@keyframes prize-polar { 45% { filter:hue-rotate(-24deg) brightness(1.35); } }
+@keyframes prize-roses { 33% { transform:rotate(186deg); } }
+
+@media (max-width:580px) {
+    .illustrated[data-theme="hoard"] .giveaway-stage,
+    .illustrated[data-theme="hellfire"] .giveaway-stage,
+    .illustrated[data-theme="mixtape"] .giveaway-stage,
+    .illustrated[data-theme="pixelvault"] .giveaway-stage { padding-left:var(--space); padding-right:9%; }
+    .illustrated[data-theme="hoard"] .giveaway-instruction::after { width:15px; height:15px; top:calc(50% - 8px); right:1%; }
+    .illustrated[data-theme="foxglove"] .giveaway-stage { padding-left:10%; }
+    .illustrated[data-theme="foxglove"] .giveaway-instruction::before { display:none; }
+    .illustrated[data-theme="marquee"] .giveaway-stage { padding:68px 12% 2.7em; }
+    .illustrated[data-theme="marquee"] .giveaway-stage::before { top:23px; }
+    .illustrated[data-theme="rosewater"] .giveaway-stage { padding:2.1em 19%; }
+    .illustrated[data-theme="rosewater"] h1 { letter-spacing:.06em; }
+    .illustrated[data-theme="aurora"] .giveaway-stage { padding:2.25em 19%; text-shadow:0 1px 5px #030c3b; }
+    .illustrated[data-theme="aurora"] .giveaway-stage::before { background-image:linear-gradient(90deg,transparent 10%,#04042584 20% 80%,transparent 90%),var(--art); }
+    .illustrated[data-theme="aurora"] .giveaway-stage::before { border-radius:36px 10px; }
+    .illustrated[data-theme="grandprix"] .giveaway-stage { padding-left:14%; }
+    .illustrated[data-theme="wire"] .giveaway-stage { padding:1.4em 5% 1.4em 19%; }
+}

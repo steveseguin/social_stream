@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="146" viewBox="0 0 640 146">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fffad3"/><stop offset=".4" stop-color="#efbb5d"/><stop offset=".52" stop-color="#ffffbd"/><stop offset=".95" stop-color="#c27939"/>
+    </linearGradient>
+    <radialGradient id="iris" cx=".37" cy=".32" r=".72">
+      <stop stop-color="#afffea"/><stop offset=".6" stop-color="#05bdb8"/><stop offset=".83" stop-color="#07808e"/><stop offset="1" stop-color="#061c41"/>
+    </radialGradient>
+    <path id="star" fill="url(#gold)" d="M0-14Q1-2 10 0 1 2 0 14-1 2-10 0-1-2 0-14"/>
+    <g id="wing">
+      <path fill="#29142b" stroke="#d69a44" stroke-width="2" d="M257 57C164 68 129 25 14 26Q51 44 84 52L45 51Q79 71 128 73L89 77Q151 106 235 95L265 83Z"/>
+      <path fill="url(#gold)" d="M258 61C182 74 124 28 28 29Q87 55 173 62C221 83 242 70 267 72ZM258 72C218 94 116 55 64 55Q150 93 258 79ZM251 83C170 90 150 74 103 79Q155 101 230 91Z"/>
+      <path fill="#ffdf8e" d="M223 97Q169 110 137 98 180 118 235 100ZM239 103Q219 111 191 112L222 114Z"/>
+      <path d="M130 25Q166 27 193 42T243 52M155 23Q194 29 211 42" fill="none" stroke="#dda354" stroke-width="2"/>
+      <use href="#star" x="119" y="22"/><use href="#star" x="81" y="94"/>
+      <path fill="#83f0db" stroke="#ffc362" stroke-width="2" d="m193 92 6 11-6 16-6-16z"/>
+      <circle cx="236" cy="28" r="3" fill="#e6bd79"/>
+    </g>
+    <g id="rays" fill="url(#gold)"><path d="M320 0l4 23h-8zM331 6l1 21h-5zM309 6l4 21h-5z"/></g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(640 0) scale(-1 1)"/>
+  <g transform="translate(0 4)">
+    <use href="#rays"/><use href="#rays" transform="rotate(24 320 70)"/><use href="#rays" transform="rotate(-24 320 70)"/>
+    <use href="#rays" transform="rotate(48 320 70)"/><use href="#rays" transform="rotate(-48 320 70)"/>
+    <circle cx="320" cy="70" r="51" fill="#481337" stroke="url(#gold)" stroke-width="4"/>
+    <path d="M232 70Q320 23 408 70 320 139 232 70" fill="#1d0c26" stroke="#efba63" stroke-width="3"/>
+    <path d="M250 70Q320 4 390 70 320 144 250 70" fill="url(#gold)"/>
+    <path d="M256 70Q320 13 384 70 320 128 256 70" fill="#fff8cd" stroke="#471738" stroke-width="5"/>
+    <circle cx="320" cy="70" r="28" fill="url(#iris)" stroke="#190f2a" stroke-width="3"/>
+    <circle cx="320" cy="70" r="16" fill="#150c26" stroke="#ffdb85" stroke-width="2"/>
+    <path d="M309 69l8-3 3-10 3 10 8 3-8 3-3 10-3-10Z" fill="#fff9cf"/>
+    <circle cx="331" cy="58" r="5" fill="#fff"/>
+    <path d="M320 11l10 16-10 12-10-12zm0 90 13 13-13 26-13-26Z" fill="url(#iris)" stroke="#ffd076" stroke-width="3"/>
+    <use href="#star" x="237" y="70"/><use href="#star" x="403" y="70"/>
+  </g>
+</svg>

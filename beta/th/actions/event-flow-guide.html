@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="th" data-site-root="../../" data-site-language="th">
+<head>
+    <meta charset="UTF-8">
+    <script src="../../shared/utils/documentation.js"></script>
+    <meta name="description" content="สร้างระบบอัตโนมัติ Social Stream Ninja ด้วยทริกเกอร์ เงื่อนไข และแอ็กชัน Event Flow เชื่อมเหตุการณ์แชตสดกับเสียง สื่อ รางวัล และตัวควบคุม OBS">
+    <meta name="robots" content="noindex, follow">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="th_TH">
+    <meta property="og:url" content="https://socialstream.ninja/beta/th/actions/event-flow-guide.html">
+    <meta property="og:title" content="คู่มือ Event Flow - Social Stream Ninja">
+    <meta property="og:description" content="สร้างระบบอัตโนมัติ Social Stream Ninja ด้วยทริกเกอร์ เงื่อนไข และแอ็กชัน Event Flow เชื่อมเหตุการณ์แชตสดกับเสียง สื่อ รางวัล และตัวควบคุม OBS">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="โลโก้ Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/th/actions/event-flow-guide.html">
+    <meta name="twitter:title" content="คู่มือ Event Flow - Social Stream Ninja">
+    <meta name="twitter:description" content="สร้างระบบอัตโนมัติ Social Stream Ninja ด้วยทริกเกอร์ เงื่อนไข และแอ็กชัน Event Flow เชื่อมเหตุการณ์แชตสดกับเสียง สื่อ รางวัล และตัวควบคุม OBS">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="โลโก้ Social Stream Ninja">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คู่มือ Event Flow - Social Stream Ninja</title>
+    <link rel="canonical" href="https://socialstream.ninja/beta/th/actions/event-flow-guide.html">
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <script src="../../docs/js/site-shell.js"></script>
+    <script defer src="../../docs/js/copy-markdown.js"></script>
+    <script defer src="../../actions/event-flow-guide.js"></script>
+    <style>
+        .page-hero p { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 2rem; }
+        .page-hero a { text-decoration: underline; text-underline-offset: 3px; }
+        .guide-card p code { display: inline-block; max-width: 100%; line-height: 1.4; }
+        .guide-card h3, .guide-card h4 { margin-top: 2.4rem; }
+        .guide-card ol { padding-inline: 2.6rem 0; }
+        .guide-card .guide-step-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .guide-step-layout p, .guide-extra p { max-width: 76ch; }
+        .guide-figure > a { width: 100%; }
+        .guide-step-layout .guide-image { max-width: 38rem; }
+        .guide-step-layout .guide-image-narrow { max-width: 22rem; }
+        .guide-card pre { font-size: max(14px, 1.4rem); }
+        .guide-card .guide-flow-visual strong { min-width: 0; }
+        .guide-table td:first-child code { font-weight: 600; }
+        @media (min-width: 601px) {
+            .guide-table th, .guide-table td { overflow-wrap: break-word; }
+            .guide-table td:first-child code, .guide-table td:nth-child(2) > code:only-child { word-break: normal; overflow-wrap: break-word; }
+        }
+        @media (max-width: 600px) {
+            .guide-table-stack td { padding: .6rem 1rem; border: 0; }
+            .guide-table-stack td[data-label]::before { display: inline; margin-inline-end: .6rem; }
+            .guide-table-stack td:first-child::before { display: none; }
+            .guide-table-stack td:first-child code { font-size: 1.5rem; }
+        }
+        @media (max-width: 760px) {
+            .guide-card .guide-step-layout { grid-template-columns: minmax(0, 1fr); }
+            .guide-card .guide-flow-visual { flex-direction: column; align-items: stretch; text-align: center; }
+            .visual-guide .guide-card .guide-flow-visual span[aria-hidden] { transform: rotate(90deg); line-height: 1; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="th">
+<script id="ssn-site-language" type="application/json">{"language":"th","page":"actions/event-flow-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"สวัสดีจากโตรอนโต!","First time catching you live":"เพิ่งได้ดูไลฟ์ของคุณเป็นครั้งแรก","That was a new record.":"นั่นเป็นสถิติใหม่เลย","Replay that last jump!":"ขอดูจังหวะกระโดดสุดท้ายอีกครั้ง!","For the victory lap!":"สำหรับรอบฉลองชัย!","The sound is great today":"วันนี้เสียงดีมาก","One more round?":"อีกสักรอบไหม","gg":"เล่นได้ดีมาก","Love the new setup":"ชอบมุมสตรีมใหม่จัง","Watching from the train":"กำลังดูบนรถไฟ","Switch to light theme":"เปลี่ยนเป็นธีมสว่าง","Switch to dark theme":"เปลี่ยนเป็นธีมมืด","Light mode":"โหมดสว่าง","Dark mode":"โหมดมืด","Open navigation menu":"เปิดเมนูนำทาง","Close navigation menu":"ปิดเมนูนำทาง","Copy this document as Markdown to the clipboard":"คัดลอกเอกสารนี้ในรูปแบบ Markdown ไปยังคลิปบอร์ด","Copy Markdown":"คัดลอก Markdown","Copying…":"กำลังคัดลอก…","Markdown copied":"คัดลอก Markdown แล้ว","Copy failed":"คัดลอกไม่สำเร็จ","Copy comprehensive Markdown for an AI assistant":"คัดลอก Markdown ฉบับครบถ้วนสำหรับผู้ช่วย AI","Copy this documentation page as Markdown for an AI assistant":"คัดลอกเอกสารหน้านี้เป็น Markdown สำหรับผู้ช่วย AI"},"strings":{"$5.00, 500 bits":"$5.00, 500 bits",") to a":") to a",", APIs exposed by the app and":", APIs exposed by the app and",", a new line, then":" ขึ้นบรรทัดใหม่ แล้วตามด้วย",", and":", และ",", choose":" เลือก",", enter":" ให้ป้อน",", match the exact capitalization in the":", match the exact capitalization in the",", open":", เปิด",", or leave it blank to use the Flow Actions TTS default.":" หรือเว้นว่างเพื่อใช้ค่า TTS เริ่มต้นของ Flow Actions",", select TikTok and try":", select TikTok and try",", then connect NOT to an":", then connect NOT to an",", then connect that gate to the same":", then connect that gate to the same",", then connect the gate to":", then connect the gate to",". Check":". ตรวจสอบ",". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.":". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.",". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.":". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.",". Connect AND to":". Connect AND to",". Connect both to the same":". Connect both to the same",". Connect it to a":". Connect it to a",". Each trigger plays one selected sound. Choosing a single sound or entering another audio URL replaces the set.":". ทริกเกอร์แต่ละตัวจะเล่นเสียงที่เลือกไว้หนึ่งเสียง การเลือกเสียงเดียวหรือการป้อนเสียงอื่น URL จะแทนที่ชุด",". Either command plays the clip on the":". Either command plays the clip on the",". Enter":". Enter",". Fields vary by source and event. Check the":". Fields vary by source and event. Check the",". For changing names or messages, use":". For changing names or messages, use",". Leave":" คงค่า",". Look for":". Look for",". Look for the formatted request under":". Look for the formatted request under",". Messages with only a badge image or no level won't match.":". Messages with only a badge image or no level won't match.",". Name it":"ตั้งชื่อว่า",". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.":". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.",". Replace":". Replace",". Return":". Return",". Return an object or a Promise that resolves to one. SSN merges the":". Return an object or a Promise that resolves to one. SSN merges the",". Review imported code and its destinations before running it.":". Review imported code and its destinations before running it.",". Search by event, language or duration, preview a clip and choose":". Search by event, language or duration, preview a clip and choose",". Skipping a sound does not refund points already spent.":". Skipping a sound does not refund points already spent.",". Start with 1920 × 1080 for full-screen media.":". Start with 1920 × 1080 for full-screen media.",". The action receives":". The action receives",". The older v4 server on port":". The older v4 server on port",". The result should read":". The result should read",". This controls which copies appear in SSN. It leaves outgoing messages alone.":". This controls which copies appear in SSN. It leaves outgoing messages alone.",". To give each branch its own actions, use two paths as shown here.":". To give each branch its own actions, use two paths as shown here.",". Try":". Try",". Use":" ใช้",". Use OBS WebSocket v5 (OBS 28 or newer) on port":". Use OBS WebSocket v5 (OBS 28 or newer) on port",". Use two relay actions when a message should reach both variants. See":" ใช้แอ็กชันส่งต่อสองรายการเมื่อข้อความควรไปถึงทั้งสองแบบ ดู",". When you're ready, turn on":". When you're ready, turn on",". You can also upload a recording or copy a URL from the":". You can also upload a recording or copy a URL from the",". Your code receives":". Your code receives","1. Check the role and command":"1. Check the role and command","2. Format the request":"2. Format the request","3. Send the formatted request":"3. Send the formatted request","A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.":"A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.","A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the":"A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the","A trigger checks an incoming message or event. Its result is":"A trigger checks an incoming message or event. Its result is","AND":"AND","AND Gate":"AND Gate","Action":"การดำเนินการ","Action panel showing Execute Custom Code under the Integrations group":"แผงแอ็กชันที่แสดง Execute Custom Code ในกลุ่ม Integrations","Action properties. Return an object to merge changes back into the flow result.":"คุณสมบัติแอ็กชัน คืนออบเจ็กต์เพื่อรวมการเปลี่ยนแปลงกลับเข้าในผลลัพธ์โฟลว์","Actions → Integrations":"Actions → Integrations","Active":"Active","Add Prefix":"Add Prefix","Add a Rate Limiter":"Add a Rate Limiter","Add a visual indicator at the end of every message that passes through this action.":"เพิ่มเครื่องหมายที่มองเห็นได้ท้ายทุกข้อความที่ผ่านแอ็กชันนี้","Add two":"Add two","Additional context":"บริบทเพิ่มเติม","Advanced":"ขั้นสูง","Alerts and sounds":"การแจ้งเตือนและเสียง","Alerts → Flow actions":"Alerts → Flow actions","Alerts → Flow actions → Open Event Flow Editor":"Alerts → Flow actions → Open Event Flow Editor","Alias":"นามแฝง","Allow All":"อนุญาตทั้งหมด (Allow All)","Allow First":"อนุญาตรายการแรก (Allow First)","Announce a stream on Discord":"Announce a stream on Discord","Any Message plays a clip for every chat message. To play one on command, try":"Any Message plays a clip for every chat message. To play one on command, try","Any Message starts both actions for each incoming chat message.":"Any Message starts both actions for each incoming chat message.","Any Message trigger connected to Feature Message and Speak Text actions":"ทริกเกอร์ Any Message เชื่อมกับแอ็กชัน Feature Message และ Speak Text","Any Message trigger connected to a Play Audio Clip action":"ทริกเกอร์ Any Message เชื่อมกับแอ็กชัน Play Audio Clip","Append a badge or tag to the message":"เพิ่มป้ายหรือแท็กท้ายข้อความ","Arbitrary structured data attached to the event":"ข้อมูลมีโครงสร้างแบบใดก็ได้ที่แนบกับเหตุการณ์","Attach routing metadata for downstream nodes":"แนบเมทาดาทาการกำหนดเส้นทางสำหรับโหนดถัดไป","Attached image URL":"URL รูปภาพที่แนบ","Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use":"Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use","Avoid duplicate relay systems.":"หลีกเลี่ยงระบบส่งต่อซ้ำซ้อน","Ban Message Sender":"Ban Message Sender","Ban User on Platform":"Ban User on Platform","Before connecting":"Before connecting","Block All":"บล็อกทั้งหมด (Block All)","Block message conditionally":"บล็อกข้อความตามเงื่อนไข","Both nodes can use":"Both nodes can use","Both nodes receive the event as":"Both nodes receive the event as","Browse & build":"Browse & build","Browse all sounds":"Browse all sounds","Browser Source":"แหล่งเบราว์เซอร์ (Browser Source)","Build Social Stream Ninja automations with Event Flow triggers, conditions and actions. Connect live chat events to sounds, media, rewards and OBS controls.":"สร้างระบบอัตโนมัติ Social Stream Ninja ด้วยทริกเกอร์ เงื่อนไข และแอ็กชัน Event Flow เชื่อมเหตุการณ์แชตสดกับเสียง สื่อ รางวัล และตัวควบคุม OBS","Build a flow":"Build a flow","Build and test this flow":"Build and test this flow","Call Webhook":"เรียกเว็บฮุก (Call Webhook)","Call Webhook for Discord":"Call Webhook for Discord","Can I use a previous message in a later check?":"Can I use a previous message in a later check?","Can each Speak Text node use a different voice?":"แต่ละโหนด Speak Text ใช้เสียงต่างกันได้หรือไม่?","Chat message text":"ข้อความแชต","Chat relay":"Chat relay","Choose":"เลือก","Choose Local File":"เลือกไฟล์ภายในเครื่อง (Choose Local File)","Choose between two actions at random":"Choose between two actions at random","Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.":"Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.","Choose the printer, paper width and margins under":"Choose the printer, paper width and margins under","Click":"คลิก","Click a node or focus it with Tab and press Enter or Space. Choose":"Click a node or focus it with Tab and press Enter or Space. Choose","Close":"ปิด","Common questions":"Common questions","Compare Property":"เปรียบเทียบคุณสมบัติ","Compare Property → TikTok Team Level":"Compare Property → TikTok Team Level","Confirm":"ยืนยันว่า","Connect":"เชื่อมต่อ (Connect)","Connect Flow Actions to OBS":"เชื่อมต่อ Flow Actions กับ OBS","Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on":"Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on","Connect actions to a trigger, directly or through other nodes. For example,":"Connect actions to a trigger, directly or through other nodes. For example,","Connect that check and":"Connect that check and","Connect the same RANDOM output to a":"Connect the same RANDOM output to a","Connect the trigger to the action. In":"Connect the trigger to the action. In","Connected trigger.":"Connected trigger.","Contains Link":"Contains Link","Continue the flow only when the message contains a specific word or phrase.":"ให้โฟลว์ทำต่อเฉพาะเมื่อข้อความมีคำหรือวลีที่ระบุ","Convert the standard YouTube donation label to EUR, exclude Jewels/Gifts, and select one sound or visual range.":"แปลงป้ายบริจาค YouTube มาตรฐานเป็น EUR ยกเว้น Jewels/Gifts แล้วเลือกช่วงเสียงหรือภาพหนึ่งช่วง","CoolViewer123":"CoolViewer123","Copies in the Dock or overlays.":"Copies in the Dock or overlays.","Copy Local Flow Actions URL for OBS":"คัดลอก URL ของ Local Flow Actions สำหรับ OBS (Copy Local Flow Actions URL for OBS)","Copy OBS browser source link":"Copy OBS browser source link","Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click":"Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click","Counter target minus current value, clamped at 0":"ค่าเป้าหมายตัวนับลบค่าปัจจุบัน โดยค่าต่ำสุดคือ 0","Counter target value":"ค่าเป้าหมายตัวนับ","Create a flow. Connect":"Create a flow. Connect","Current counter value after a Counter or Check Counter step":"ค่าตัวนับปัจจุบันหลังขั้นตอน Counter หรือ Check Counter","Custom Code":"โค้ดกำหนดเอง (Custom Code)","Custom Code connected to Execute Custom Code":"Custom Code connected to Execute Custom Code","Custom Code lives under the":"Custom Code อยู่ภายใต้","Custom Code trigger":"Custom Code trigger","Custom Code trigger properties panel showing the JavaScript code editor":"แผงคุณสมบัติทริกเกอร์ Custom Code ที่แสดงตัวแก้ไข JavaScript","Custom Code triggers":"Custom Code triggers","Custom JavaScript":"JavaScript กำหนดเอง","Custom code runs in the desktop app and has access to":"Custom code runs in the desktop app and has access to","Data type":"ชนิดข้อมูล","Description":"คำอธิบาย","Desktop app required.":"ต้องใช้แอปเดสก์ท็อป","Disable global Relay all when using equivalent Event Flow routes, and check for other services bridging the same chats. Custom metadata is not guaranteed to survive a trip through a platform chat.":"ปิด Relay all ส่วนกลางเมื่อใช้เส้นทาง Event Flow ที่ทำงานเทียบเท่ากัน และตรวจสอบบริการอื่นที่เชื่อมแชตเดียวกัน เมทาดาทากำหนดเองไม่รับประกันว่าจะคงอยู่หลังส่งผ่านแชตของแพลตฟอร์ม","Discord go-live alert":"Discord go-live alert","Display Name":"ชื่อที่แสดง","Display name (alternate field)":"ชื่อที่แสดง (ฟิลด์ทางเลือก)","Display name of the sender":"ชื่อที่แสดงของผู้ส่ง","Does a failed check hide a message?":"Does a failed check hide a message?","Donation alert":"การแจ้งเตือนบริจาค","Donation alerts and personal entrance sounds":"Donation alerts and personal entrance sounds","Donation amounts.":"Donation amounts.","Donation of at least $5 USD":"Donation of at least $5 USD","Donation/tip display label":"ป้ายแสดงการบริจาค/ทิป","Donation: animation + sound + OBS filter":"บริจาค: แอนิเมชัน + เสียง + ฟิลเตอร์ OBS","Donation: celebration + voice":"บริจาค: ฉลอง + เสียงพูด","Double playback.":"Double playback.","Download":"ดาวน์โหลด","Download examples":"Download examples","Drag":"ลาก","Drag from the blue trigger's bottom dot to the green action's top dot.":"Drag from the blue trigger's bottom dot to the green action's top dot.","Drag from the trigger's bottom dot to the action's top dot. Click":"Drag from the trigger's bottom dot to the action's top dot. Click","Drag the":"Drag the","Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.":"Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.","Effect":"ผล","Enable audio":"เปิดเสียง","Event Flow Editor":"ตัวแก้ไข Event Flow","Event Flow Editor Guide":"คู่มือตัวแก้ไข Event Flow","Event Flow Guide - Social Stream Ninja":"คู่มือ Event Flow - Social Stream Ninja","Event Reference":"เอกสารอ้างอิงอีเวนต์","Event data and counters":"Event data and counters","Event type identifier":"ตัวระบุประเภทเหตุการณ์","Every flow starts with a trigger":"ทุกโฟลว์เริ่มด้วยทริกเกอร์","Example":"ตัวอย่าง","Example flows":"Example flows","Example templates":"Example templates","Examples":"Examples","Execute Custom Code":"เรียกโค้ดกำหนดเอง (Execute Custom Code)","Execute Custom Code action":"Execute Custom Code action","Execute Custom Code action properties panel showing the code editor":"แผงคุณสมบัติแอ็กชัน Execute Custom Code ที่แสดงตัวแก้ไขโค้ด","Execute Custom Code actions":"Execute Custom Code actions","Execute Custom Code under the":"Execute Custom Code อยู่ภายใต้","FAQ":"คำถามที่พบบ่อย","Feature Message":"แสดงข้อความเด่น (Feature Message)","Feature Message and Speak Text are both actions. Nothing starts this flow.":"Feature Message and Speak Text are both actions. Nothing starts this flow.","Feature request bot":"Feature request bot","Features":"ฟีเจอร์","Field":"ช่องข้อมูล","Find and edit nodes":"Find and edit nodes","Find the action and its properties":"Find the action and its properties","Find the trigger and its properties":"Find the trigger and its properties","Fire only when a donation meets or exceeds a minimum amount.":"ทำงานเฉพาะเมื่อยอดบริจาคเท่ากับหรือเกินขั้นต่ำ","Flow Actions":"Flow Actions","Flow Actions overlay":"โอเวอร์เลย์ Flow Actions","Flow actions":"Flow actions","Flow actions with Copy OBS browser source link":"Flow actions with Copy OBS browser source link","Flow using a RANDOM gate, NOT gate, and AND gate to play one of two audio clips at random":"โฟลว์ที่ใช้เกต RANDOM, NOT และ AND เพื่อสุ่มเล่นหนึ่งในสองคลิปเสียง","Flow-added fields also work.":"ฟิลด์ที่โฟลว์เพิ่มก็ใช้ได้","For a label with chat data, use":"For a label with chat data, use","For a sound, connect":"For a sound, connect","For a viewer's entrance sound, load":"For a viewer's entrance sound, load","For full control, follow the":"For full control, follow the","For sounds alone,":"For sounds alone,","For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like":"For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like","Format a donation announcement":"จัดรูปแบบประกาศบริจาค","Format an event that already has a positive USD value in":"Format an event that already has a positive USD value in","Formatted donation string if present":"ข้อความบริจาคที่จัดรูปแบบแล้ว หากมี","From Source → TikTok":"From Source → TikTok","Getting Started":"เริ่มต้นใช้งาน","Greater or equal (>=)":"Greater or equal (>=)","Guides":"คู่มือ","Hello everyone!":"สวัสดีทุกคน!","Highlight My Message":"ไฮไลต์ข้อความของฉัน","Home":"หน้าแรก","How do I keep a working copy?":"How do I keep a working copy?","How do I limit TikTok TTS to Team level 10 or higher?":"How do I limit TikTok TTS to Team level 10 or higher?","How do I match TikTok Team members?":"จะจับคู่สมาชิก TikTok Team ได้อย่างไร?","If Multi-Alerts handles the same event, enable sound in only one of the two overlays.":"If Multi-Alerts handles the same event, enable sound in only one of the two overlays.","If a field is missing, its placeholder becomes empty. A regular chat message usually has no":"If a field is missing, its placeholder becomes empty. A regular chat message usually has no","If a script fails, the trigger returns":"If a script fails, the trigger returns","If an earlier action adds a top-level value to the message, later templates can read it directly. This is how":"หากแอ็กชันก่อนหน้าเพิ่มค่าระดับบนสุดให้ข้อความ เทมเพลตภายหลังจะอ่านค่านั้นได้โดยตรง นี่คือวิธีที่","Import":"นำเข้า (Import)","In":"ใน","In Event Flow, use the plus buttons to build a random set of two to twenty sounds, then choose":"ใน Event Flow ให้ใช้ปุ่มบวกเพื่อสร้างชุดสุ่มเสียงตั้งแต่ 2 ถึง 20 เสียง จากนั้นเลือก","In OBS, add a":"ใน OBS เพิ่ม","In a Play Audio Clip or Display Media Overlay action, click":"ในแอ็กชัน Play Audio Clip หรือ Display Media Overlay ให้คลิก","In the SSN popup, open":"In the SSN popup, open","Incoming triggers and outgoing Relay Chat destinations both distinguish between":"ทั้งทริกเกอร์ขาเข้าและปลายทาง Relay Chat ขาออกแยกความแตกต่างระหว่าง","Inspect the content and silently drop the message if a rule matches. This is useful for spam patterns the keyword filter can't express.":"ตรวจเนื้อหาและทิ้งข้อความเงียบ ๆ หากตรงกฎ เหมาะกับรูปแบบสแปมที่ตัวกรองคีย์เวิร์ดระบุไม่ได้","Inspiration":"ไอเดียสร้างสรรค์","Integrations":"การเชื่อมต่อ (Integrations)","It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.":"It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.","JavaScript Code":"JavaScript Code","Keep SSApp running. If a selected file moves, return to the action and click":"เปิด SSApp ให้ทำงานต่อ หากไฟล์ที่เลือกถูกย้าย ให้กลับไปที่แอ็กชันและคลิก","Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's":"Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's","Keyword match (case-insensitive)":"จับคู่คีย์เวิร์ด (ไม่แยกตัวพิมพ์เล็กใหญ่)","Let subscribers, VIPs and moderators send a feature request to another chat with":"Let subscribers, VIPs and moderators send a feature request to another chat with","Let the flow continue only for privileged users.":"ให้โฟลว์ทำต่อเฉพาะผู้ใช้ที่มีสิทธิ์","Logic gates":"Logic gates","MEMBERSHIP, new_sponsor":"MEMBERSHIP, new_sponsor","Main navigation":"เมนูหลัก","Mark links from non-moderators":"Mark links from non-moderators","Match messages that start with a command from a defined list (e.g.":"จับคู่ข้อความที่เริ่มด้วยคำสั่งจากรายการที่กำหนด (เช่น","Match the command only for a subscriber, VIP or moderator.":"Match the command only for a subscriber, VIP or moderator.","Match two commands":"Match two commands","Media Files for Event Flow guide":"คู่มือไฟล์สื่อสำหรับ Event Flow","Member for 3 months":"เป็นสมาชิกมา 3 เดือน","Membership state":"สถานะสมาชิก","Membership state when applicable":"สถานะสมาชิกเมื่อเกี่ยวข้อง","Message":"ข้อความ","Message Ends With":"Message Ends With","Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].":"Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].","Message Equals":"ข้อความเท่ากับ (Message Equals)","Message Starts With":"ข้อความขึ้นต้นด้วย (Message Starts With)","Message Template":"Message Template","Message fields":"Message fields","Message length gate":"เกตความยาวข้อความ","Missing trigger.":"Missing trigger.","Moderator":"Moderator","Mute Message Sender":"Mute Message Sender","NOT Gate":"NOT Gate","Names, messages and donations":"Names, messages and donations","New Flow":"New Flow","New Message":"New Message","Node help":"Node help","Node reference":"Node reference","OBS Browser Source":"แหล่งข้อมูลเบราว์เซอร์ใน OBS","OBS Control Guide":"คู่มือควบคุม OBS","OBS Stream Started":"OBS เริ่มสตรีม (OBS Stream Started)","OBS WebSocket Tester":"เครื่องมือทดสอบ OBS WebSocket","OR Gate":"OR Gate","On this page":"ในหน้านี้","Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.":"Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.","Only process events from specific platforms.":"ประมวลผลเฉพาะเหตุการณ์จากแพลตฟอร์มที่ระบุ","Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use":"Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use","Open":"เปิด","Open Code Editor":"เปิดตัวแก้ไขโค้ด (Open Code Editor)","Open an example and paste its code into the matching node's":"Open an example and paste its code into the matching node's","Open navigation menu":"เปิดเมนูนำทาง","Open the editor in SSApp to use":"Open the editor in SSApp to use","Overlay Gallery":"แกลเลอรีโอเวอร์เลย์","Paid commands.":"Paid commands.","Pass the (possibly mutated) message back so downstream nodes receive your changes.":"ส่งข้อความกลับ (ซึ่งอาจถูกแก้ไขแล้ว) เพื่อให้โหนดถัดไปได้รับการเปลี่ยนแปลง","Paste":"Paste","Personal entrance":"Personal entrance","Platform ban command with a sound":"Platform ban command with a sound","Platform filter":"ตัวกรองแพลตฟอร์ม","Platform name (capitalized)":"ชื่อแพลตฟอร์ม (ขึ้นต้นตัวพิมพ์ใหญ่)","Platform name (raw)":"ชื่อแพลตฟอร์ม (ค่าดิบ)","Platform user ID":"รหัสผู้ใช้บนแพลตฟอร์ม","Platform-aware message prefix":"คำนำหน้าข้อความที่ระบุแพลตฟอร์ม","Play Audio Clip":"เล่นคลิปเสียง (Play Audio Clip)","Playback options":"ตัวเลือกการเล่น","Prefix Text":"Prefix Text","Prepend a platform label when relaying cross-platform so viewers know the source.":"เพิ่มป้ายแพลตฟอร์มหน้าข้อความเมื่อส่งต่อข้ามแพลตฟอร์ม เพื่อให้ผู้ชมทราบต้นทาง","Prevent chat relay loops":"Prevent chat relay loops","Preview":"ดูตัวอย่าง","Preview works but the stream is silent?":"Preview works but the stream is silent?","Print Thermal Label":"พิมพ์ป้ายความร้อน (Print Thermal Label)","Printer Control":"ควบคุมเครื่องพิมพ์ (Printer Control)","RANDOM Gate":"RANDOM Gate","RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.":"RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.","Reflection Filter":"ตัวกรองข้อความสะท้อนกลับ (Reflection Filter)","Regex command detection":"ตรวจจับคำสั่งด้วย Regex","Relay Chat":"ส่งต่อแชต (Relay Chat)","Relay Chat skips recognized reflections automatically.":"Relay Chat ข้ามข้อความสะท้อนที่ตรวจพบโดยอัตโนมัติ","Relay Destination":"ปลายทางส่งต่อ (Relay Destination)","Remove simple @username mentions containing letters A to Z, digits or underscores.":"Remove simple @username mentions containing letters A to Z, digits or underscores.","Repeated sounds.":"Repeated sounds.","Require at least 20 characters after removing HTML tags and trimming whitespace.":"Require at least 20 characters after removing HTML tags and trimming whitespace.","Return field":"ฟิลด์ที่คืนค่า","Return only the fields you want to change. Omitted fields keep their current values.":"Return only the fields you want to change. Omitted fields keep their current values.","Return values":"Return values","Reward name when the source exposes a top-level reward title field":"ชื่อรางวัลเมื่อแหล่งข้อมูลมีฟิลด์ชื่อรางวัลระดับบนสุด","Role and keyword":"Role and keyword","Run Test":"ทดสอบ (Run Test)","Run the matching action check there before testing the full Event Flow automation.":"ตรวจสอบแอ็กชันที่ตรงกันที่นั่นก่อนทดสอบระบบอัตโนมัติ Event Flow ทั้งหมด","Save & Close":"บันทึกและปิด (Save & Close)","Save Flow":"บันทึกโฟลว์ (Save Flow)","Secondary context line":"บรรทัดบริบทรอง","Security considerations":"ข้อควรพิจารณาด้านความปลอดภัย","Select a node and click":"Select a node and click","Sender has VIP status":"ผู้ส่งมีสถานะ VIP","Sender is a moderator":"ผู้ส่งเป็นผู้ดูแลแชต","Sender is a subscriber":"ผู้ส่งเป็นสมาชิก","Sender name, with":"Sender name, with","Set":"ตั้งค่า","Set Text Source":"ตั้งข้อความแหล่งข้อมูล (Set Text Source)","Set overlap, queueing and cooldown under":"Set overlap, queueing and cooldown under","Set the WebSocket URL and optional password under":"Set the WebSocket URL and optional password under","Set up ban and mute sync":"Set up ban and mute sync","Show Text":"แสดงข้อความ (Show Text)","Snippet examples":"ตัวอย่างโค้ดสั้น","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"โลโก้ Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja สัญญาอนุญาต GPLv3.0","Sound Library":"ห้องสมุดเสียง","Source platform (lowercase)":"แพลตฟอร์มต้นทาง (ตัวพิมพ์เล็ก)","Speak Text":"อ่านข้อความ (Speak Text)","Spend Points":"ใช้แต้ม (Spend Points)","State Nodes":"โหนดสถานะ","Stop Audio Clips":"หยุดคลิปเสียง","Stream Deck and Event Flow":"Stream Deck และ Event Flow","Strip @mentions":"ลบ @mentions","Structured event data (JSON)":"ข้อมูลเหตุการณ์แบบมีโครงสร้าง (JSON)","Subscriber / VIP / mod gate":"เกตสมาชิก / VIP / ผู้ดูแลแชต","Support":"การสนับสนุน","Supported Sites":"เว็บไซต์ที่รองรับ","Switch theme":"เปลี่ยนธีม","Sync bans":"Sync bans","Tag questions":"Tag questions","Tag questions with Active off, a blank canvas and the Node Properties panel on the right":"Tag questions with Active off, a blank canvas and the Node Properties panel on the right","Template variables":"Template variables","Template variables work in JSON string values at any nested object or array depth. Object keys are not templated, and a custom body without placeholders is sent unchanged.":"ตัวแปรเทมเพลตใช้ได้ในค่าข้อความ JSON ไม่ว่าออบเจ็กต์หรืออาร์เรย์จะซ้อนลึกเท่าใด คีย์ออบเจ็กต์ไม่ผ่านการแทนค่า และเนื้อหากำหนดเองที่ไม่มีตัวแทนค่าจะส่งโดยไม่เปลี่ยน","Templates":"เทมเพลต","Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.":"Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.","Test Flow":"ทดสอบโฟลว์ (Test Flow)","Test Flow with VIP checked and the formatted request in Test Results":"Test Flow with VIP checked and the formatted request in Test Results","Test Results":"Test Results","Test Results shows the new message before you connect Relay Chat.":"Test Results shows the new message before you connect Relay Chat.","Test against all active flows":"Test against all active flows","Text to Match":"Text to Match","The Chrome extension cannot serve disk files by itself. Use Upload or a hosted URL when no desktop companion is available. See the":"ส่วนขยาย Chrome ไม่สามารถให้บริการไฟล์จากดิสก์ได้เอง ใช้ Upload หรือ URL บนเซิร์ฟเวอร์หากไม่มีแอปเดสก์ท็อปร่วม ดู","The chat message text (may contain HTML)":"ข้อความแชต (อาจมี HTML)","The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.":"The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.","The level check needs a number in":"The level check needs a number in","The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.":"The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.","Thermal printing in SSApp":"Thermal printing in SSApp","This trigger matches messages containing":"This trigger matches messages containing","TikTok Team Level":"TikTok Team Level","TikTok Team Member":"สมาชิก TikTok Team","Trigger":"ตัวเรียกใช้งาน","Trigger panel showing Custom Code node under the Advanced group":"แผงทริกเกอร์ที่แสดงโหนด Custom Code ในกลุ่ม Advanced","Triggers → Advanced":"Triggers → Advanced","Twitch and YouTube relay walkthrough":"ขั้นตอนส่งต่อ Twitch และ YouTube","Twitch, Kick":"Twitch, Kick","Two action nodes chained together with no trigger node":"โหนดแอ็กชันสองโหนดต่อกันโดยไม่มีทริกเกอร์","Type":"พิมพ์","URL":"URL","USD amount when supplied, including zero":"USD amount when supplied, including zero","USD amount, supplied or estimated":"USD amount, supplied or estimated","Under":"ใน","Use":"ใช้","Use a":"ใช้","Use local media in the desktop app":"Use local media in the desktop app","Use random set":"ใช้ชุดสุ่ม","Use sound":"ใช้เสียง","Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See":"Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See","User Memory":"หน่วยความจำผู้ใช้ (User Memory)","User Role":"User Role","User avatar URL":"URL อวาตาร์ผู้ใช้","User's platform ID":"รหัสผู้ใช้บนแพลตฟอร์ม","VIP":"VIP","VIP feature request bot":"VIP feature request bot","Variable":"ตัวแปร","Variable matching is case-insensitive.":"การจับคู่ตัวแปรไม่แยกตัวพิมพ์เล็กใหญ่","Variables":"Variables","Voice Override":"กำหนดเสียงแทน (Voice Override)","What the action returns":"สิ่งที่แอ็กชันคืนค่า","Why connect the trigger twice?":"Why connect the trigger twice?","Yes. Enter a provider-supported voice name or ID in":"ได้ ป้อนชื่อหรือรหัสเสียงที่ผู้ให้บริการรองรับใน","YouTube Shorts and Event Flow":"YouTube Shorts และ Event Flow","YouTube Super Chat or Super Sticker in a EUR range":"YouTube Super Chat หรือ Super Sticker ในช่วง EUR ที่กำหนด","action below it. Set":"action below it. Set","after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.":"after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.","again.":"อีกครั้ง","all work the same way. For a nested field such as":"all work the same way. For a nested field such as","and":"และ","and click":"แล้วคลิก","and one for":"and one for","and paste the link into":"and paste the link into","and switch":"and switch","and the current":"and the current","and use":"and use","as a fallback":"as a fallback","as a trigger or":"as a trigger or","as an action. The Chrome extension disables both nodes.":"as an action. The Chrome extension disables both nodes.","as the":"as the","at":"ที่","before":"ไว้ก่อน","before copying the link. For a manual link, add":"before copying the link. For a manual link, add","boolean":"บูลีน","button plays a sound locally.":"button plays a sound locally.","can detect stream and recording starts with default page permissions. To send commands back to OBS, check the":"can detect stream and recording starts with default page permissions. To send commands back to OBS, check the","can run real actions. Check the destinations and test off air.":"can run real actions. Check the destinations and test off air.","checks the syntax and saves the whole flow.":"checks the syntax and saves the whole flow.","cheer, raid, new_follower":"cheer, raid, new_follower","choose a random set in one Play Audio Clip node":"choose a random set in one Play Audio Clip node","directly to that AND Gate too. Connect AND to the second clip.":"directly to that AND Gate too. Connect AND to the second clip.","does the same. Cancel leaves the node unchanged.":"ทำเช่นเดียวกัน ส่วน Cancel ไม่เปลี่ยนโหนด","download the flow and follow the setup steps":"download the flow and follow the setup steps","event reference":"เอกสารอ้างอิงเหตุการณ์","exposes":"มีให้ใช้","field.":"สนาม","fields. Tells downstream nodes the payload has been edited.":"ฟิลด์ เพื่อบอกโหนดถัดไปว่าเพย์โหลดถูกแก้ไขแล้ว","followed by a space in the trigger, and":"followed by a space in the trigger, and","followed by a space.":"followed by a space.","for JSON, commands or share codes. To find an example or build a flow step by step, choose":"for JSON, commands or share codes. To find an example or build a flow step by step, choose","for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.":"for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.","for a match and":"for a match and","for a match or":"for a match or","for a one-in-two chance.":"for a one-in-two chance.","for a ready-made animation and synthetic thank-you clip, or the advanced":"เพื่อใช้แอนิเมชันสำเร็จรูปและคลิปเสียงขอบคุณสังเคราะห์ หรือเทมเพลตขั้นสูง","for platform-specific data.":"for platform-specific data.","for the full setup.":"สำหรับการตั้งค่าทั้งหมด","for the sender's name and":"for the sender's name and","for their text. For example,":"for their text. For example,","from":"จาก","gives each match a chance to pass. Set the probability to":"gives each match a chance to pass. Set the probability to","group in the Actions panel.":"กลุ่มในแผง Actions","group in the Triggers panel.":"กลุ่มในแผง Triggers","https://...":"https://...","if you changed":"หากคุณเปลี่ยน","in":"ใน","in a later template to read the tier.":"in a later template to read the tier.","in any letter case.":"in any letter case.","in the User Role node. It recognizes TikTok Fan Club/team levels and badges on the incoming message and does not depend on Main Chat Overlay settings.":"ในโหนด User Role โดยตรวจจับระดับและป้าย TikTok Fan Club/ทีมจากข้อความขาเข้า ไม่ขึ้นกับการตั้งค่า Main Chat Overlay","in the ban action.":"in the ban action.","in the connection's advanced settings. VPZone requires the channel owner's account.":"in the connection's advanced settings. VPZone requires the channel owner's account.","in the desktop menu. In the extension popup, choose":"in the desktop menu. In the extension popup, choose","in the platform chat. On YouTube use the user's unique":"in the platform chat. On YouTube use the user's unique","into":"เข้า","into the result.":"into the result.","lacks the required commands.":"lacks the required commands.","moderator-only command":"moderator-only command","next. It should stay unchanged.":"next. It should stay unchanged.","number":"ตัวเลข","object":"ออบเจ็กต์","off while you work.":"off while you work.","on the Flow Actions page to retry the latest blocked clip. Clicking elsewhere on that page also enables playback. An OBS Browser Source normally allows autoplay.":"บนหน้า Flow Actions เพื่อลองคลิปล่าสุดที่ถูกบล็อกอีกครั้ง การคลิกที่อื่นในหน้านั้นก็เปิดการเล่นได้เช่นกัน แหล่งเบราว์เซอร์ OBS ปกติอนุญาตการเล่นอัตโนมัติ","only when required. Add":"only when required. Add","or":"หรือ","or channel ID. On Kick the username must have appeared in the connection's chat.":"or channel ID. On Kick the username must have appeared in the connection's chat.","or the action skips its changes. Check the developer console for syntax and runtime errors.":"or the action skips its changes. Check the developer console for syntax and runtime errors.","otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.":"otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.","permissions for each action":"permissions for each action","requires at least one check to pass.":"requires at least one check to pass.","requires every check to pass. Use it for a":"requires every check to pass. Use it for a","resets when SSN receives a stream start event. You can also clear it manually.":"resets when SSN receives a stream start event. You can also clear it manually.","returned fields":"returned fields","reverses one check. An unconnected gate stays false.":"reverses one check. An unconnected gate stays false.","set to 50%. Connect the gate to the first clip.":"set to 50%. Connect the gate to the first clip.","skips all three actions.":"skips all three actions.","so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.":"so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.","state node":"state node","stops playback and clears the queue.":"stops playback and clears the queue.","string":"สตริง","succeed.":"ผ่าน","tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.":"tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.","template. New alert templates start disabled so you can configure and test them first. For the OBS template, choose a source and the same normally-off filter in both filter actions.":" เทมเพลตแจ้งเตือนใหม่เริ่มในสถานะปิด เพื่อให้คุณตั้งค่าและทดสอบก่อน สำหรับเทมเพลต OBS ให้เลือกแหล่งข้อมูลและฟิลเตอร์เดียวกันที่ปกติปิดอยู่ในแอ็กชันฟิลเตอร์ทั้งสอง","the !hype example":"the !hype example","the two-sound example":"the two-sound example","to":"เป็น","to an":"to an","to block the message in SSN.":"to block the message in SSN.","to convert the formatted donation label into EUR. It returns a number, or":"เพื่อแปลงป้ายยอดบริจาคที่จัดรูปแบบแล้วเป็น EUR โดยคืนตัวเลข หรือ","to count events, control a switch or remember viewers.":"to count events, control a switch or remember viewers.","to display the connection status.":"to display the connection status.","to display the original amount and":"to display the original amount and","to label nodes by purpose. Export a working flow before making a large edit. Use":"to label nodes by purpose. Export a working flow before making a large edit. Use","to load the saved copy. Use":"to load the saved copy. Use","to look up its settings.":"to look up its settings.","to set up both directions.":"to set up both directions.","to skip the action.":"to skip the action.","to the action's output. Choose the target chat under":"to the action's output. Choose the target chat under","trigger onto the canvas. Set":"trigger onto the canvas. Set","triggers, one for":"triggers, one for","turns":"turns","twitch, kick":"twitch, kick","unchecked. In":"unchecked. In","under":"ภายใต้","updates OBS Text (GDI+) and Text (FreeType 2) inputs directly and supports Event Flow template variables such as":"อัปเดตอินพุต OBS Text (GDI+) และ Text (FreeType 2) โดยตรง และรองรับตัวแปรเทมเพลต Event Flow เช่น","when Sam sends a message.":"when Sam sends a message.","when supplied, including zero. For an estimate, convert the donation label in":"when supplied, including zero. For an estimate, convert the donation label in","when the requested target currency is unsupported. SSN uses approximate internal rates.":"when the requested target currency is unsupported. SSN uses approximate internal rates.","with":"พร้อม","with screenshots.":"with screenshots.","with template variables.":"with template variables.","with the username":"with the username","with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked":"with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked","{\"viewers\":100}":"{\"viewers\":100}"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/actions/event-flow-guide.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="เมนูหลัก"><a href="../index.html">หน้าแรก</a><a href="../docs/features.html">ฟีเจอร์</a><a href="../docs/inspiration.html">ไอเดียสร้างสรรค์</a><a href="../docs/download.html">ดาวน์โหลด</a><a href="../docs/guides.html">คู่มือ</a><a href="../docs/supported-sites.html">เว็บไซต์ที่รองรับ</a><a href="../docs/overlay-gallery.html">แกลเลอรีโอเวอร์เลย์</a><a href="../docs/support.html">การสนับสนุน</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="ไทย"><span aria-hidden="true">🌐 </span><span lang="th">ไทย</span></summary><div class="site-language-options"><a class="site-language-link" href="../../actions/event-flow-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/actions/event-flow-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/actions/event-flow-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/actions/event-flow-guide.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/actions/event-flow-guide.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/actions/event-flow-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/actions/event-flow-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/actions/event-flow-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/actions/event-flow-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/actions/event-flow-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/actions/event-flow-guide.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/actions/event-flow-guide.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/actions/event-flow-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/actions/event-flow-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/actions/event-flow-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/actions/event-flow-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="event-flow-guide.html" lang="th" hreflang="th" aria-current="true">ไทย</a><a class="site-language-link" href="../../et/actions/event-flow-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="เปลี่ยนธีม"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="เปิดเมนูนำทาง" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <div class="page-hero">
+        <div class="container">
+            <h1>คู่มือตัวแก้ไข Event Flow</h1>
+            <p>
+                <a href="../../actions/getting-started.html">เริ่มต้นใช้งาน</a>
+                <a href="../../actions/getting-started.html#recipes">Download examples</a>
+                <a href="../../actions/node-reference.html">Node reference</a>
+            </p>
+        </div>
+    </div>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="ในหน้านี้">
+                <a href="#what-is-event-flow">Build a flow</a>
+                <a href="#flow-actions-overlay">Flow Actions</a>
+                <a href="#logic">Logic gates</a>
+                <a href="#examples">Examples</a>
+                <a href="#relay">Chat relay</a>
+                <a href="#questions">คำถามที่พบบ่อย</a>
+                <a href="#template-variables">Variables</a>
+                <a href="#custom-js">JavaScript กำหนดเอง</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="what-is-event-flow">Build a flow</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.</p>
+                        <p>เปิด <strong>ตัวแก้ไข Event Flow</strong> in the desktop menu. In the extension popup, choose <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</p>
+                        <ol class="guide-steps">
+                            <li>คลิก <strong>New Flow</strong>ตั้งชื่อว่า <strong>Tag questions</strong> and switch <strong>Active</strong> off while you work.</li>
+                            <li>Drag the <strong>Message Ends With</strong> trigger onto the canvas. Set <strong>Text to Match</strong> เป็น <code>?</code>.</li>
+                            <li>Drag the <strong>Add Prefix</strong> action below it. Set <strong>Prefix Text</strong> เป็น <code>[Q]</code> followed by a space.</li>
+                            <li>Drag from the trigger's bottom dot to the action's top dot. Click <strong>บันทึกโฟลว์ (Save Flow)</strong>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-pair.png" width="376" height="360" alt="Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].">
+                        <figcaption><code>Can I join?</code> &rarr; <code>[Q] Can I join?</code></figcaption>
+                    </figure>
+                </div>
+                <p>คลิก <strong>ทดสอบโฟลว์ (Test Flow)</strong> คงค่า <strong>Test against all active flows</strong> unchecked. In <strong>ข้อความ</strong> ให้ป้อน <code>Can I join?</code> แล้วคลิก <strong>ทดสอบ (Run Test)</strong>. Look for <code>[Q] Can I join?</code> ใน <strong>Test Results</strong>. Try <code>Hello!</code> next. It should stay unchanged.</p>
+                <p>คลิก <strong>ปิด</strong>. When you're ready, turn on <strong>Active</strong> แล้วคลิก <strong>บันทึกโฟลว์ (Save Flow)</strong>. <a href="../../actions/getting-started.html#first">Build and test this flow</a> with screenshots.</p>
+                <p class="warning-note"><strong>ทดสอบโฟลว์ (Test Flow)</strong> can run real actions. Check the destinations and test off air.</p>
+
+                <h3 id="every-flow-needs-a-trigger">ทุกโฟลว์เริ่มด้วยทริกเกอร์</h3>
+                <p>Connect actions to a trigger, directly or through other nodes. For example, <strong>แสดงข้อความเด่น (Feature Message)</strong> tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.</p>
+                <div class="guide-step-layout">
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-missing-trigger.png" width="1076" height="676" loading="lazy" alt="โหนดแอ็กชันสองโหนดต่อกันโดยไม่มีทริกเกอร์">
+                        <figcaption><strong>Missing trigger.</strong> Feature Message and Speak Text are both actions. Nothing starts this flow.</figcaption>
+                    </figure>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-trigger-first.png" width="1216" height="956" loading="lazy" alt="ทริกเกอร์ Any Message เชื่อมกับแอ็กชัน Feature Message และ Speak Text">
+                        <figcaption><strong>Connected trigger.</strong> Any Message starts both actions for each incoming chat message.</figcaption>
+                    </figure>
+                </div>
+                <details class="guide-extra">
+                    <summary>Find and edit nodes</summary>
+                    <p>Click a node or focus it with Tab and press Enter or Space. Choose <strong>Node help</strong> to look up its settings.</p>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-editor.png" width="1200" height="548" loading="lazy" alt="Tag questions with Active off, a blank canvas and the Node Properties panel on the right">
+                        <figcaption>Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.</figcaption>
+                    </figure>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="flow-actions-overlay">โอเวอร์เลย์ Flow Actions</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's <strong>ดูตัวอย่าง</strong> button plays a sound locally.</p>
+                        <ol class="guide-steps">
+                            <li>In the SSN popup, open <strong>Alerts &rarr; Flow actions</strong>.</li>
+                            <li>คลิก <strong>Copy OBS browser source link</strong>.</li>
+                            <li>ใน OBS เพิ่ม <strong>แหล่งเบราว์เซอร์ (Browser Source)</strong> and paste the link into <strong>URL</strong>. Start with 1920 &times; 1080 for full-screen media.</li>
+                        </ol>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/go-live-flow-actions.png" width="520" height="79" loading="lazy" alt="Flow actions with Copy OBS browser source link">
+                        </figure>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-audio-overlay.png" width="916" height="656" loading="lazy" alt="ทริกเกอร์ Any Message เชื่อมกับแอ็กชัน Play Audio Clip">
+                        <figcaption>Any Message plays a clip for every chat message. To play one on command, try <a href="../../actions/getting-started.html#sound">the !hype example</a>.</figcaption>
+                    </figure>
+                </div>
+                <p>For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like <code>https://socialstream.ninja/actions.html?session=YOURSESSION</code>.</p>
+                <p class="guide-note"><strong>Preview works but the stream is silent?</strong> Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click <strong>เปิดเสียง</strong> บนหน้า Flow Actions เพื่อลองคลิปล่าสุดที่ถูกบล็อกอีกครั้ง การคลิกที่อื่นในหน้านั้นก็เปิดการเล่นได้เช่นกัน แหล่งเบราว์เซอร์ OBS ปกติอนุญาตการเล่นอัตโนมัติ</p>
+
+                <h3 id="sounds">การแจ้งเตือนและเสียง</h3>
+                <p>ใน <strong>เล่นคลิปเสียง (Play Audio Clip)</strong> เลือก <strong>Browse all sounds</strong>. Search by event, language or duration, preview a clip and choose <strong>ใช้เสียง</strong>. You can also upload a recording or copy a URL from the <a href="../../audio-library.html" target="_blank" rel="noopener">ห้องสมุดเสียง</a>. For changing names or messages, use <strong>อ่านข้อความ (Speak Text)</strong>.</p>
+                <ul class="guide-list">
+                    <li>ใน Event Flow ให้ใช้ปุ่มบวกเพื่อสร้างชุดสุ่มเสียงตั้งแต่ 2 ถึง 20 เสียง จากนั้นเลือก <strong>ใช้ชุดสุ่ม</strong>. ทริกเกอร์แต่ละตัวจะเล่นเสียงที่เลือกไว้หนึ่งเสียง การเลือกเสียงเดียวหรือการป้อนเสียงอื่น URL จะแทนที่ชุด</li>
+                    <li><strong>Double playback.</strong> If Multi-Alerts handles the same event, enable sound in only one of the two overlays.</li>
+                    <li><strong>Repeated sounds.</strong> Set overlap, queueing and cooldown under <strong>ตัวเลือกการเล่น</strong>. <strong>หยุดคลิปเสียง</strong> stops playback and clears the queue.</li>
+                    <li><strong>Paid commands.</strong> <a href="../../actions/getting-started.html#limit">Add a Rate Limiter</a> ไว้ก่อน <strong>ใช้แต้ม (Spend Points)</strong>. Skipping a sound does not refund points already spent.</li>
+                </ul>
+                <details class="guide-extra">
+                    <summary>Donation alerts and personal entrance sounds</summary>
+                    <p>ใน <strong>เทมเพลต</strong> เลือก <strong>บริจาค: ฉลอง + เสียงพูด</strong> เพื่อใช้แอนิเมชันสำเร็จรูปและคลิปเสียงขอบคุณสังเคราะห์ หรือเทมเพลตขั้นสูง <strong>บริจาค: แอนิเมชัน + เสียง + ฟิลเตอร์ OBS</strong>  เทมเพลตแจ้งเตือนใหม่เริ่มในสถานะปิด เพื่อให้คุณตั้งค่าและทดสอบก่อน สำหรับเทมเพลต OBS ให้เลือกแหล่งข้อมูลและฟิลเตอร์เดียวกันที่ปกติปิดอยู่ในแอ็กชันฟิลเตอร์ทั้งสอง</p>
+                    <p>For a viewer's entrance sound, load <strong>Personal entrance</strong>. Replace <code>ViewerName</code> ใน <strong>เปรียบเทียบคุณสมบัติ</strong> with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked <a href="user-memory-guide.html">หน่วยความจำผู้ใช้ (User Memory)</a> resets when SSN receives a stream start event. You can also clear it manually.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Use local media in the desktop app</summary>
+                    <ol>
+                        <li>ในแอ็กชัน Play Audio Clip หรือ Display Media Overlay ให้คลิก <em>เลือกไฟล์ภายในเครื่อง (Choose Local File)</em>.</li>
+                        <li>Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use <em>คัดลอก URL ของ Local Flow Actions สำหรับ OBS (Copy Local Flow Actions URL for OBS)</em>.</li>
+                        <li>เปิด SSApp ให้ทำงานต่อ หากไฟล์ที่เลือกถูกย้าย ให้กลับไปที่แอ็กชันและคลิก <em>เลือกไฟล์ภายในเครื่อง (Choose Local File)</em> อีกครั้ง</li>
+                    </ol>
+                    <p>ส่วนขยาย Chrome ไม่สามารถให้บริการไฟล์จากดิสก์ได้เอง ใช้ Upload หรือ URL บนเซิร์ฟเวอร์หากไม่มีแอปเดสก์ท็อปร่วม ดู <a href="../docs/media-hosting-event-flow.html" target="_blank" rel="noopener">คู่มือไฟล์สื่อสำหรับ Event Flow</a> สำหรับการตั้งค่าทั้งหมด</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>เชื่อมต่อ Flow Actions กับ OBS</summary>
+                    <p><strong>แหล่งข้อมูลเบราว์เซอร์ใน OBS</strong> can detect stream and recording starts with default page permissions. To send commands back to OBS, check the <a href="obs-control-guide.html#connection-modes">permissions for each action</a>.</p>
+                    <p>For full control, follow the <a href="obs-control-guide.html#setup">คู่มือควบคุม OBS</a>. Use OBS WebSocket v5 (OBS 28 or newer) on port <code>4455</code>. The older v4 server on port <code>4444</code> lacks the required commands.</p>
+                    <p>Set the WebSocket URL and optional password under <strong>Flow actions</strong> before copying the link. For a manual link, add <code>&amp;obspw=YOUR_PASSWORD</code> only when required. Add <code>&amp;obsdebug=1</code> to display the connection status.</p>
+                    <ol>
+                        <li>เปิด <a href="../../obs-websocket-test.html" target="_blank" rel="noopener">เครื่องมือทดสอบ OBS WebSocket</a>.</li>
+                        <li>ยืนยันว่า <code>GetVersion</code>, <code>GetCurrentProgramScene</code>, และ <code>GetSceneList</code> ผ่าน</li>
+                        <li>ตรวจสอบแอ็กชันที่ตรงกันที่นั่นก่อนทดสอบระบบอัตโนมัติ Event Flow ทั้งหมด</li>
+                    </ol>
+                    <p><strong>ตั้งข้อความแหล่งข้อมูล (Set Text Source)</strong> อัปเดตอินพุต OBS Text (GDI+) และ Text (FreeType 2) โดยตรง และรองรับตัวแปรเทมเพลต Event Flow เช่น <code>{counterValue}</code> และ <code>{counterTarget}</code>.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="logic">Logic gates</h2>
+                <p>A trigger checks an incoming message or event. Its result is <code>true</code> for a match and <code>false</code> otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.</p>
+                <p>Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.</p>
+                <ul class="guide-list">
+                    <li><a href="../../actions/node-reference.html#logic-AND">AND Gate</a> requires every check to pass. Use it for a <a href="../../actions/getting-started.html#mods">moderator-only command</a>.</li>
+                    <li><a href="../../actions/node-reference.html#logic-OR">OR Gate</a> requires at least one check to pass.</li>
+                    <li><a href="../../actions/node-reference.html#logic-NOT">NOT Gate</a> reverses one check. An unconnected gate stays false.</li>
+                    <li><a href="../../actions/node-reference.html#logic-RANDOM">RANDOM Gate</a> gives each match a chance to pass. Set the probability to <code>50</code> for a one-in-two chance.</li>
+                </ul>
+                <p>Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See <a href="#random-branches">the two-sound example</a>.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="examples">Example flows</h2>
+                <h3>Match two commands</h3>
+                <p>Add two <strong>ข้อความเท่ากับ (Message Equals)</strong> triggers, one for <code>!hype</code> and one for <code>!yay</code>. Connect both to the same <strong>OR Gate</strong>, then connect the gate to <strong>เล่นคลิปเสียง (Play Audio Clip)</strong>. Either command plays the clip on the <a href="#flow-actions-overlay">โอเวอร์เลย์ Flow Actions</a>.</p>
+
+                <h3>Mark links from non-moderators</h3>
+                <ol class="guide-steps">
+                    <li>เชื่อมต่อ (Connect) <strong>Contains Link</strong> to an <strong>AND Gate</strong>.</li>
+                    <li>ตั้งค่า <strong>User Role</strong> เป็น <strong>Moderator</strong>. Connect it to a <strong>NOT Gate</strong>, then connect that gate to the same <strong>AND Gate</strong>.</li>
+                    <li>เชื่อมต่อ (Connect) <strong>AND</strong> เป็น <strong>Add Prefix</strong>. Enter <code>[Link]</code> followed by a space.</li>
+                </ol>
+
+                <h3 id="random-branches">Choose between two actions at random</h3>
+                <p>For sounds alone, <a href="../../actions/getting-started.html#random">choose a random set in one Play Audio Clip node</a>. To give each branch its own actions, use two paths as shown here.</p>
+                <ol class="guide-steps">
+                    <li>เชื่อมต่อ (Connect) <strong>ข้อความเท่ากับ (Message Equals)</strong> (<code>!photo</code>) to a <strong>RANDOM Gate</strong> set to 50%. Connect the gate to the first clip.</li>
+                    <li>Connect the same RANDOM output to a <strong>NOT Gate</strong>, then connect NOT to an <strong>AND Gate</strong>.</li>
+                    <li>เชื่อมต่อ (Connect) <strong>ข้อความเท่ากับ (Message Equals)</strong> directly to that AND Gate too. Connect AND to the second clip.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <img class="guide-image guide-image-medium" src="../../actions/img/flow-random-two-sounds.png" width="1616" height="1508" loading="lazy" alt="โฟลว์ที่ใช้เกต RANDOM, NOT และ AND เพื่อสุ่มเล่นหนึ่งในสองคลิปเสียง">
+                    <figcaption>The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.</figcaption>
+                </figure>
+                <p class="guide-note"><strong>Why connect the trigger twice?</strong> RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.</p>
+
+                <h3>Announce a stream on Discord</h3>
+                <p>เลือก <strong>Discord go-live alert</strong> ภายใต้ <strong>เทมเพลต</strong> หรือ <a href="../../actions/getting-started.html#obs-go-live">download the flow and follow the setup steps</a>.</p>
+                <div class="guide-flow-visual"><strong>OBS เริ่มสตรีม (OBS Stream Started)</strong><span aria-hidden="true">&rarr;</span><strong>เรียกเว็บฮุก (Call Webhook)</strong></div>
+
+                <h3 id="platform-ban-command">Platform ban command with a sound</h3>
+                <ol>
+                    <li>Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on <em>Sync bans</em> in the connection's advanced settings. VPZone requires the channel owner's account.</li>
+                    <li>Create a flow. Connect <em>ข้อความขึ้นต้นด้วย (Message Starts With)</em> เป็น <em>Ban User on Platform</em>. Enter <code>!getout</code> followed by a space in the trigger, and <code>!getout</code> in the ban action.</li>
+                    <li>For a sound, connect <em>เล่นคลิปเสียง (Play Audio Clip)</em> after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.</li>
+                    <li>พิมพ์ <code>!getout username</code> in the platform chat. On YouTube use the user's unique <code>@handle</code> or channel ID. On Kick the username must have appeared in the connection's chat.</li>
+                </ol>
+                <p>Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use <em>Ban Message Sender</em> หรือ <em>Mute Message Sender</em>. <em>ทดสอบโฟลว์ (Test Flow)</em> skips all three actions. <a href="../docs/moderation-filtering-guide.html#sync">Set up ban and mute sync</a>.</p>
+                <p>The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="relay">Prevent chat relay loops</h2>
+                <p><strong>Relay Chat ข้ามข้อความสะท้อนที่ตรวจพบโดยอัตโนมัติ</strong> A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the <a href="../docs/chat-relay-guide.html">ขั้นตอนส่งต่อ Twitch และ YouTube</a> to set up both directions.</p>
+                <ul class="guide-list">
+                    <li><strong>หลีกเลี่ยงระบบส่งต่อซ้ำซ้อน</strong> ปิด Relay all ส่วนกลางเมื่อใช้เส้นทาง Event Flow ที่ทำงานเทียบเท่ากัน และตรวจสอบบริการอื่นที่เชื่อมแชตเดียวกัน เมทาดาทากำหนดเองไม่รับประกันว่าจะคงอยู่หลังส่งผ่านแชตของแพลตฟอร์ม</li>
+                    <li><strong>Copies in the Dock or overlays.</strong> ใช้ <a href="../../actions/node-reference.html#action-reflectionFilter">ตัวกรองข้อความสะท้อนกลับ (Reflection Filter)</a> พร้อม <strong>บล็อกทั้งหมด (Block All)</strong>, <strong>อนุญาตรายการแรก (Allow First)</strong> หรือ <strong>อนุญาตทั้งหมด (Allow All)</strong>. This controls which copies appear in SSN. It leaves outgoing messages alone.</li>
+                    <li>ทั้งทริกเกอร์ขาเข้าและปลายทาง Relay Chat ขาออกแยกความแตกต่างระหว่าง <code>youtube</code> และ <code>youtubeshorts</code> ใช้แอ็กชันส่งต่อสองรายการเมื่อข้อความควรไปถึงทั้งสองแบบ ดู <a href="../docs/source-types-guide.html#youtube-shorts-event-flow">YouTube Shorts และ Event Flow</a>.</li>
+                </ul>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="questions">Common questions</h2>
+                <details class="guide-extra">
+                    <summary>Does a failed check hide a message?</summary>
+                    <p>It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Can I use a previous message in a later check?</summary>
+                    <p>ใช้ <a href="state-nodes-guide.html">state node</a> to count events, control a switch or remember viewers.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>แต่ละโหนด Speak Text ใช้เสียงต่างกันได้หรือไม่?</summary>
+                    <p>ได้ ป้อนชื่อหรือรหัสเสียงที่ผู้ให้บริการรองรับใน <em>กำหนดเสียงแทน (Voice Override)</em> หรือเว้นว่างเพื่อใช้ค่า TTS เริ่มต้นของ Flow Actions</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>จะจับคู่สมาชิก TikTok Team ได้อย่างไร?</summary>
+                    <p>เลือก <em>สมาชิก TikTok Team</em> ในโหนด User Role โดยตรวจจับระดับและป้าย TikTok Fan Club/ทีมจากข้อความขาเข้า ไม่ขึ้นกับการตั้งค่า Main Chat Overlay</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I limit TikTok TTS to Team level 10 or higher?</summary>
+                    <ol>
+                        <li>เลือก <strong>Compare Property &rarr; TikTok Team Level</strong>, <strong>Greater or equal (&gt;=)</strong> และ <code>10</code>.</li>
+                        <li>Connect that check and <strong>From Source &rarr; TikTok</strong> to an <strong>AND Gate</strong>. Connect AND to <strong>อ่านข้อความ (Speak Text)</strong>.</li>
+                        <li>ใน <strong>ทดสอบโฟลว์ (Test Flow)</strong>, select TikTok and try <strong>TikTok Team Level</strong> ที่ <code>9</code> และ <code>10</code>. Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.</li>
+                    </ol>
+                    <p>The level check needs a number in <code>meta.teamMemberLevel</code>. Messages with only a badge image or no level won't match.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I keep a working copy?</summary>
+                    <p>ใช้ <strong>ชื่อที่แสดง</strong> to label nodes by purpose. Export a working flow before making a large edit. Use <strong>นำเข้า (Import)</strong> to load the saved copy. Use <a href="../../actions/getting-started.html#paste">Paste</a> for JSON, commands or share codes. To find an example or build a flow step by step, choose <strong>Browse &amp; build</strong>.</p>
+                </details>
+                <p><a href="state-nodes-guide.html">โหนดสถานะ</a> &middot; <a href="user-memory-guide.html">หน่วยความจำผู้ใช้ (User Memory)</a> &middot; <a href="obs-control-guide.html">คู่มือควบคุม OBS</a> &middot; <a href="../docs/streamdeck-event-flow.html">Stream Deck และ Event Flow</a> &middot; <a href="../docs/event-reference.html">เอกสารอ้างอิงอีเวนต์</a></p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="template-variables">Template variables</h2>
+                <p>ใช้ <code>{username}</code> for the sender's name and <code>{message}</code> for their text. For example, <strong>แสดงข้อความ (Show Text)</strong> turns <code>Welcome, {username}!</code> เข้า <code>Welcome, Sam!</code> when Sam sends a message.</p>
+                <p>Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.</p>
+                <p><strong>การจับคู่ตัวแปรไม่แยกตัวพิมพ์เล็กใหญ่</strong> <code>{USERNAME}</code>, <code>{Username}</code>, และ <code>{username}</code> all work the same way. For a nested field such as <code>{meta.teamMemberLevel}</code>, match the exact capitalization in the <a href="../docs/event-reference.html">เอกสารอ้างอิงเหตุการณ์</a>.</p>
+                <p>If a field is missing, its placeholder becomes empty. A regular chat message usually has no <code>{donation}</code>.</p>
+
+                <h3>Names, messages and donations</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">ตัวแปร</th><th scope="col">นามแฝง</th><th scope="col">คำอธิบาย</th><th scope="col">ตัวอย่าง</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="ตัวแปร"><code>{username}</code></td><td data-label="นามแฝง"><code>{chatname}</code></td><td data-label="คำอธิบาย">Sender name, with <code>{displayname}</code> as a fallback</td><td data-label="ตัวอย่าง">CoolViewer123</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{message}</code></td><td data-label="นามแฝง"><code>{chatmessage}</code></td><td data-label="คำอธิบาย">ข้อความแชต</td><td data-label="ตัวอย่าง">สวัสดีทุกคน!</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{source}</code></td><td data-label="นามแฝง">-</td><td data-label="คำอธิบาย">ชื่อแพลตฟอร์ม (ขึ้นต้นตัวพิมพ์ใหญ่)</td><td data-label="ตัวอย่าง">Twitch, Kick</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{type}</code></td><td data-label="นามแฝง">-</td><td data-label="คำอธิบาย">ชื่อแพลตฟอร์ม (ค่าดิบ)</td><td data-label="ตัวอย่าง">twitch, kick</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{donation}</code></td><td data-label="นามแฝง"><code>{hasDonation}</code></td><td data-label="คำอธิบาย">ป้ายแสดงการบริจาค/ทิป</td><td data-label="ตัวอย่าง">$5.00, 500 bits</td></tr>
+                    </tbody>
+                </table>
+                <h3>Event data and counters</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">ตัวแปร</th><th scope="col">คำอธิบาย</th><th scope="col">ตัวอย่าง</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="ตัวแปร"><code>{displayname}</code></td><td data-label="คำอธิบาย">ชื่อที่แสดง (ฟิลด์ทางเลือก)</td><td data-label="ตัวอย่าง">CoolViewer123</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{donoValue}</code></td><td data-label="คำอธิบาย">USD amount, supplied or estimated</td><td data-label="ตัวอย่าง">5</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{event}</code></td><td data-label="คำอธิบาย">ตัวระบุประเภทเหตุการณ์</td><td data-label="ตัวอย่าง">cheer, raid, new_follower</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{membership}</code></td><td data-label="คำอธิบาย">สถานะสมาชิก</td><td data-label="ตัวอย่าง">MEMBERSHIP, new_sponsor</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{subtitle}</code></td><td data-label="คำอธิบาย">บริบทเพิ่มเติม</td><td data-label="ตัวอย่าง">เป็นสมาชิกมา 3 เดือน</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{userid}</code></td><td data-label="คำอธิบาย">รหัสผู้ใช้บนแพลตฟอร์ม</td><td data-label="ตัวอย่าง">12345678</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{chatimg}</code></td><td data-label="คำอธิบาย">URL อวาตาร์ผู้ใช้</td><td data-label="ตัวอย่าง">https://...</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{contentimg}</code></td><td data-label="คำอธิบาย">URL รูปภาพที่แนบ</td><td data-label="ตัวอย่าง">https://...</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{rewardTitle}</code></td><td data-label="คำอธิบาย">ชื่อรางวัลเมื่อแหล่งข้อมูลมีฟิลด์ชื่อรางวัลระดับบนสุด</td><td data-label="ตัวอย่าง">ไฮไลต์ข้อความของฉัน</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{meta}</code></td><td data-label="คำอธิบาย">ข้อมูลเหตุการณ์แบบมีโครงสร้าง (JSON)</td><td data-label="ตัวอย่าง">{"viewers":100}</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{counterValue}</code></td><td data-label="คำอธิบาย">ค่าตัวนับปัจจุบันหลังขั้นตอน Counter หรือ Check Counter</td><td data-label="ตัวอย่าง">12</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{counterTarget}</code></td><td data-label="คำอธิบาย">ค่าเป้าหมายตัวนับ</td><td data-label="ตัวอย่าง">30</td></tr>
+                        <tr><td data-label="ตัวแปร"><code>{counterRemaining}</code></td><td data-label="คำอธิบาย">ค่าเป้าหมายตัวนับลบค่าปัจจุบัน โดยค่าต่ำสุดคือ 0</td><td data-label="ตัวอย่าง">18</td></tr>
+                    </tbody>
+                </table>
+                <p><strong>ฟิลด์ที่โฟลว์เพิ่มก็ใช้ได้</strong> หากแอ็กชันก่อนหน้าเพิ่มค่าระดับบนสุดให้ข้อความ เทมเพลตภายหลังจะอ่านค่านั้นได้โดยตรง นี่คือวิธีที่ <code>Check Counter</code> มีให้ใช้ <code>{counterValue}</code>, <code>{counterTarget}</code>, และ <code>{counterRemaining}</code>.</p>
+                <p class="guide-note"><strong>Donation amounts.</strong> ใช้ <code>{donation}</code> to display the original amount and <code>{donoValue}</code> หรือ <code>{donationAmount}</code> for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.</p>
+
+                <h3>Example templates</h3>
+                <ul class="guide-list">
+                    <li><strong>แสดงข้อความ (Show Text)</strong> &middot; <code>{username} just cheered {hasDonation}!</code></li>
+                    <li><strong>ตั้งข้อความแหล่งข้อมูล (Set Text Source)</strong> &middot; <code>{username}: now {counterValue}, need {counterTarget}</code></li>
+                    <li><strong>ส่งต่อแชต (Relay Chat)</strong> &middot; <code>[{source}] {username}: {message}</code></li>
+                    <li><strong>อ่านข้อความ (Speak Text)</strong> &middot; <code>{username} says {message}</code></li>
+                    <li><strong>การแจ้งเตือนบริจาค</strong> &middot; <code>{username} donated {donation} - {subtitle}</code></li>
+                    <li><a href="../docs/thermal-printer-guide.html">พิมพ์ป้ายความร้อน (Print Thermal Label)</a> &middot; <code>{username}</code> ขึ้นบรรทัดใหม่ แล้วตามด้วย <code>{donation}</code>.</li>
+                </ul>
+                <h4>Call Webhook for Discord</h4>
+                <pre><code>{
+    "content": "{message}",
+    "username": "{username}",
+    "avatar_url": "{chatimg}"
+}</code></pre>
+                <p>ตัวแปรเทมเพลตใช้ได้ในค่าข้อความ JSON ไม่ว่าออบเจ็กต์หรืออาร์เรย์จะซ้อนลึกเท่าใด คีย์ออบเจ็กต์ไม่ผ่านการแทนค่า และเนื้อหากำหนดเองที่ไม่มีตัวแทนค่าจะส่งโดยไม่เปลี่ยน</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="custom-js">JavaScript กำหนดเอง</h2>
+                <p><strong>ต้องใช้แอปเดสก์ท็อป</strong> Open the editor in SSApp to use <strong>โค้ดกำหนดเอง (Custom Code)</strong> as a trigger or <strong>เรียกโค้ดกำหนดเอง (Execute Custom Code)</strong> as an action. The Chrome extension disables both nodes.</p>
+                <p class="warning-note">Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.</p>
+                <nav class="guide-jump-links" aria-label="JavaScript กำหนดเอง">
+                    <a href="#custom-js-trigger">ตัวเรียกใช้งาน</a>
+                    <a href="#custom-js-action">การดำเนินการ</a>
+                    <a href="#custom-js-message-api">Message fields</a>
+                    <a href="#custom-js-result-api">Return values</a>
+                    <a href="#custom-js-examples">ตัวอย่างโค้ดสั้น</a>
+                    <a href="#custom-js-example-flow">Feature request bot</a>
+                    <a href="#custom-js-security">ข้อควรพิจารณาด้านความปลอดภัย</a>
+                </nav>
+                <p>Select a node and click <strong>เปิดตัวแก้ไขโค้ด (Open Code Editor)</strong>. <strong>บันทึกและปิด (Save &amp; Close)</strong> checks the syntax and saves the whole flow. <code>Ctrl+S</code> หรือ <code>Cmd+S</code> ทำเช่นเดียวกัน ส่วน Cancel ไม่เปลี่ยนโหนด</p>
+
+                <h3 id="custom-js-trigger">Custom Code trigger</h3>
+                <p>ลาก <strong>โค้ดกำหนดเอง (Custom Code)</strong> จาก <strong>Triggers &rarr; Advanced</strong>. Your code receives <a href="#custom-js-message-api"><code>message</code></a>. Return <code>true</code> for a match or <code>false</code> to skip the action.</p>
+                <pre><code>const text = message.chatmessage;
+return (text || '')
+    .toLowerCase()
+    .includes('!hello');</code></pre>
+                <details class="guide-extra">
+                    <summary>Find the trigger and its properties</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <figure class="guide-figure">
+                                <img class="guide-image guide-image-narrow" src="../../actions/img/trigger-panel.png" width="438" height="278" loading="lazy" alt="แผงทริกเกอร์ที่แสดงโหนด Custom Code ในกลุ่ม Advanced">
+                                <figcaption>Custom Code อยู่ภายใต้ <em>ขั้นสูง</em> กลุ่มในแผง Triggers</figcaption>
+                            </figure>
+                            <figure class="guide-figure">
+                                <img class="guide-image" src="../../actions/img/both-nodes-canvas.png" width="656" height="748" loading="lazy" alt="Custom Code connected to Execute Custom Code">
+                                <figcaption>Drag from the blue trigger's bottom dot to the green action's top dot.</figcaption>
+                            </figure>
+                        </div>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-trigger-props.png" width="640" height="1168" loading="lazy" alt="แผงคุณสมบัติทริกเกอร์ Custom Code ที่แสดงตัวแก้ไข JavaScript">
+                            <figcaption>This trigger matches messages containing <code>!hello</code> in any letter case.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+
+                <h3 id="custom-js-action">Execute Custom Code action</h3>
+                <p>ลาก <strong>เรียกโค้ดกำหนดเอง (Execute Custom Code)</strong> จาก <strong>Actions &rarr; Integrations</strong>. The action receives <code>message</code> and the current <code>result</code>. Return an object or a Promise that resolves to one. SSN merges the <a href="#custom-js-result-api">returned fields</a> into the result.</p>
+                <pre><code>const name = message.chatname;
+message.chatmessage =
+    'Hello, ' + name + '!';
+return {
+    modified: true,
+    message
+};</code></pre>
+                <p>Connect the trigger to the action. In <strong>ทดสอบโฟลว์ (Test Flow)</strong> ให้ป้อน <code>!hello</code> with the username <code>Sam</code>. The result should read <code>Hello, Sam!</code>.</p>
+                <details class="guide-extra">
+                    <summary>Find the action and its properties</summary>
+                    <div class="guide-step-layout">
+                        <figure class="guide-figure">
+                            <img class="guide-image guide-image-narrow" src="../../actions/img/action-panel.png" width="438" height="660" loading="lazy" alt="แผงแอ็กชันที่แสดง Execute Custom Code ในกลุ่ม Integrations">
+                            <figcaption>Execute Custom Code อยู่ภายใต้ <em>การเชื่อมต่อ (Integrations)</em> กลุ่มในแผง Actions</figcaption>
+                        </figure>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-action-props.png" width="640" height="1240" loading="lazy" alt="แผงคุณสมบัติแอ็กชัน Execute Custom Code ที่แสดงตัวแก้ไขโค้ด">
+                            <figcaption>คุณสมบัติแอ็กชัน คืนออบเจ็กต์เพื่อรวมการเปลี่ยนแปลงกลับเข้าในผลลัพธ์โฟลว์</figcaption>
+                        </figure>
+                    </div>
+                </details>
+                <details class="guide-extra">
+                    <summary>Thermal printing in SSApp</summary>
+                    <p>Choose the printer, paper width and margins under <strong>ควบคุมเครื่องพิมพ์ (Printer Control)</strong>. Return <code>printThermal(html, options)</code> so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.</p>
+                    <pre><code>return printThermal('&lt;strong&gt;Order received&lt;/strong&gt;', {
+    width: '58mm',
+    marginLeft: '3mm',
+    marginRight: '3mm',
+    marginTop: '2mm',
+    marginBottom: '2mm',
+    feed: '3mm',
+    marginType: 'printableArea'
+});</code></pre>
+                    <p>For a label with chat data, use <a href="../docs/thermal-printer-guide.html">พิมพ์ป้ายความร้อน (Print Thermal Label)</a> with template variables.</p>
+                </details>
+
+                <h3 id="custom-js-message-api">Message fields</h3>
+                <p>Both nodes receive the event as <code>message</code>. Fields vary by source and event. Check the <a href="../docs/event-reference.html">เอกสารอ้างอิงเหตุการณ์</a> for platform-specific data.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">ช่องข้อมูล</th><th scope="col">ชนิดข้อมูล</th><th scope="col">คำอธิบาย</th><th scope="col">ตัวอย่าง</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.chatmessage</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">ข้อความแชต (อาจมี HTML)</td><td data-label="ตัวอย่าง"><code>"Hello stream!"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.chatname</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">ชื่อที่แสดงของผู้ส่ง</td><td data-label="ตัวอย่าง"><code>"CoolViewer"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.userid</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">รหัสผู้ใช้บนแพลตฟอร์ม</td><td data-label="ตัวอย่าง"><code>"12345678"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.type</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">แพลตฟอร์มต้นทาง (ตัวพิมพ์เล็ก)</td><td data-label="ตัวอย่าง"><code>"twitch"</code>, <code>"youtube"</code>, <code>"kick"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.hasDonation</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">ข้อความบริจาคที่จัดรูปแบบแล้ว หากมี</td><td data-label="ตัวอย่าง"><code>"$5.00"</code>, <code>"500 bits"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.donoValue</code></td><td data-label="ชนิดข้อมูล">ตัวเลข</td><td data-label="คำอธิบาย">USD amount when supplied, including zero</td><td data-label="ตัวอย่าง"><code>5</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.event</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">ตัวระบุประเภทเหตุการณ์</td><td data-label="ตัวอย่าง"><code>"new_follower"</code>, <code>"cheer"</code>, <code>"raid"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.membership</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">สถานะสมาชิกเมื่อเกี่ยวข้อง</td><td data-label="ตัวอย่าง"><code>"MEMBERSHIP"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.subtitle</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">บรรทัดบริบทรอง</td><td data-label="ตัวอย่าง"><code>"Member for 3 months"</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.mod</code></td><td data-label="ชนิดข้อมูล">บูลีน</td><td data-label="คำอธิบาย">ผู้ส่งเป็นผู้ดูแลแชต</td><td data-label="ตัวอย่าง"><code>true</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.subscriber</code></td><td data-label="ชนิดข้อมูล">บูลีน</td><td data-label="คำอธิบาย">ผู้ส่งเป็นสมาชิก</td><td data-label="ตัวอย่าง"><code>true</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.vip</code></td><td data-label="ชนิดข้อมูล">บูลีน</td><td data-label="คำอธิบาย">ผู้ส่งมีสถานะ VIP</td><td data-label="ตัวอย่าง"><code>true</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.chatimg</code></td><td data-label="ชนิดข้อมูล">สตริง</td><td data-label="คำอธิบาย">URL อวาตาร์ผู้ใช้</td><td data-label="ตัวอย่าง"><code>"https://..."</code></td></tr>
+                        <tr><td data-label="ช่องข้อมูล"><code>message.meta</code></td><td data-label="ชนิดข้อมูล">ออบเจ็กต์</td><td data-label="คำอธิบาย">ข้อมูลมีโครงสร้างแบบใดก็ได้ที่แนบกับเหตุการณ์</td><td data-label="ตัวอย่าง"><code>{ viewers: 120 }</code></td></tr>
+                    </tbody>
+                </table>
+                <p>Both nodes can use <code>convertToUSD(value, source)</code> และ <code>convertCurrency(value, targetCurrency, source)</code> ใช้ <code>message.donoValue</code> when supplied, including zero. For an estimate, convert the donation label in <code>message.hasDonation</code>.</p>
+                <p>ใช้ <code>convertCurrency(message.hasDonation, 'EUR', message.type)</code> เพื่อแปลงป้ายยอดบริจาคที่จัดรูปแบบแล้วเป็น EUR โดยคืนตัวเลข หรือ <code>null</code> when the requested target currency is unsupported. SSN uses approximate internal rates.</p>
+
+                <h3 id="custom-js-result-api">สิ่งที่แอ็กชันคืนค่า</h3>
+                <p>Return only the fields you want to change. Omitted fields keep their current values.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">ฟิลด์ที่คืนค่า</th><th scope="col">ชนิดข้อมูล</th><th scope="col">ผล</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="ฟิลด์ที่คืนค่า"><code>modified</code></td><td data-label="ชนิดข้อมูล">บูลีน</td><td data-label="ผล">ตั้งค่า <code>true</code> หากคุณเปลี่ยน <code>message</code> ฟิลด์ เพื่อบอกโหนดถัดไปว่าเพย์โหลดถูกแก้ไขแล้ว</td></tr>
+                        <tr><td data-label="ฟิลด์ที่คืนค่า"><code>message</code></td><td data-label="ชนิดข้อมูล">ออบเจ็กต์</td><td data-label="ผล">ส่งข้อความกลับ (ซึ่งอาจถูกแก้ไขแล้ว) เพื่อให้โหนดถัดไปได้รับการเปลี่ยนแปลง</td></tr>
+                        <tr><td data-label="ฟิลด์ที่คืนค่า"><code>blocked</code></td><td data-label="ชนิดข้อมูล">บูลีน</td><td data-label="ผล">ตั้งค่า <code>true</code> to block the message in SSN.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>return { modified: true, message };</code></pre>
+
+                <h3 id="custom-js-examples">ตัวอย่างโค้ดสั้น</h3>
+                <p>Open an example and paste its code into the matching node's <strong>JavaScript Code</strong> สนาม</p>
+                <h4>Custom Code triggers</h4>
+                <details class="guide-extra">
+                    <summary>จับคู่คีย์เวิร์ด (ไม่แยกตัวพิมพ์เล็กใหญ่)</summary>
+                    <p>ให้โฟลว์ทำต่อเฉพาะเมื่อข้อความมีคำหรือวลีที่ระบุ</p>
+                    <pre><code>// Matches "!hello" anywhere in the message
+return (message.chatmessage || '').toLowerCase().includes('!hello');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>ตรวจจับคำสั่งด้วย Regex</summary>
+                    <p>จับคู่ข้อความที่เริ่มด้วยคำสั่งจากรายการที่กำหนด (เช่น <code>!queue</code>, <code>!raffle</code>, <code>!enter</code>).</p>
+                    <pre><code>return /^!(queue|raffle|enter)\b/i.test(message.chatmessage || '');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Donation of at least $5 USD</summary>
+                    <p>ทำงานเฉพาะเมื่อยอดบริจาคเท่ากับหรือเกินขั้นต่ำ</p>
+                    <pre><code>const amount = message.donoValue != null &amp;&amp; message.donoValue !== ''
+    ? Number(message.donoValue)
+    : convertToUSD(message.hasDonation || '', message.type);
+return amount &gt;= 5;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>YouTube Super Chat หรือ Super Sticker ในช่วง EUR ที่กำหนด</summary>
+                    <p>แปลงป้ายบริจาค YouTube มาตรฐานเป็น EUR ยกเว้น Jewels/Gifts แล้วเลือกช่วงเสียงหรือภาพหนึ่งช่วง</p>
+                    <pre><code>var eventName = String(message.event || '').toLowerCase();
+if (eventName !== 'superchat' &amp;&amp; eventName !== 'supersticker') return false;
+
+var eurValue = convertCurrency(message.hasDonation || '', 'EUR', message.type || '');
+if (typeof eurValue !== 'number' || !isFinite(eurValue)) return false;
+
+message.eurValue = eurValue;
+return eurValue &gt;= 10 &amp;&amp; eurValue &lt; 25;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>ตัวกรองแพลตฟอร์ม</summary>
+                    <p>ประมวลผลเฉพาะเหตุการณ์จากแพลตฟอร์มที่ระบุ</p>
+                    <pre><code>return ['twitch', 'youtube'].includes(message.type);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>เกตสมาชิก / VIP / ผู้ดูแลแชต</summary>
+                    <p>ให้โฟลว์ทำต่อเฉพาะผู้ใช้ที่มีสิทธิ์</p>
+                    <pre><code>return !!(message.subscriber || message.vip || message.mod);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Role and keyword</summary>
+                    <p>Match the command only for a subscriber, VIP or moderator.</p>
+                    <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const isCommand    = /^!feature\b/i.test(message.chatmessage || '');
+return isPrivileged &amp;&amp; isCommand;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>เกตความยาวข้อความ</summary>
+                    <p>Require at least 20 characters after removing HTML tags and trimming whitespace.</p>
+                    <pre><code>return (message.chatmessage || '').replace(/&lt;[^&gt;]+&gt;/g, '').trim().length &gt;= 20;</code></pre>
+                </details>
+
+                <h4>Execute Custom Code actions</h4>
+                <details class="guide-extra">
+                    <summary>เพิ่มป้ายหรือแท็กท้ายข้อความ</summary>
+                    <p>เพิ่มเครื่องหมายที่มองเห็นได้ท้ายทุกข้อความที่ผ่านแอ็กชันนี้</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').trimEnd() + ' ✅';
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>บล็อกข้อความตามเงื่อนไข</summary>
+                    <p>ตรวจเนื้อหาและทิ้งข้อความเงียบ ๆ หากตรงกฎ เหมาะกับรูปแบบสแปมที่ตัวกรองคีย์เวิร์ดระบุไม่ได้</p>
+                    <pre><code>const text = (message.chatmessage || '').toLowerCase();
+const spamPatterns = ['buy followers', 'free nitro', 'click here'];
+
+if (spamPatterns.some(p =&gt; text.includes(p))) {
+    return { blocked: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>ลบ @mentions</summary>
+                    <p>Remove simple @username mentions containing letters A to Z, digits or underscores.</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').replace(/@\w+/g, '').trim();
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>จัดรูปแบบประกาศบริจาค</summary>
+                    <p>Format an event that already has a positive USD value in <code>message.donoValue</code>.</p>
+                    <pre><code>const amount = parseFloat(message.donoValue || 0);
+if (amount &gt; 0) {
+    const note = (message.chatmessage || '').trim();
+    message.chatmessage = `💰 ${message.chatname} donated $${amount.toFixed(2)}!`
+        + (note ? ` "${note}"` : '');
+    return { modified: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>แนบเมทาดาทาการกำหนดเส้นทางสำหรับโหนดถัดไป</summary>
+                    <p>ใช้ <code>{meta.donationTier}</code> in a later template to read the tier.</p>
+                    <pre><code>message.meta = message.meta || {};
+
+// Read the tier in a later template with {meta.donationTier}.
+const amount = parseFloat(message.donoValue || 0);
+message.meta.donationTier = amount &gt;= 20 ? 'gold' : amount &gt;= 5 ? 'silver' : 'bronze';
+
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>คำนำหน้าข้อความที่ระบุแพลตฟอร์ม</summary>
+                    <p>เพิ่มป้ายแพลตฟอร์มหน้าข้อความเมื่อส่งต่อข้ามแพลตฟอร์ม เพื่อให้ผู้ชมทราบต้นทาง</p>
+                    <pre><code>const labels = {
+    twitch:  '[Twitch]',
+    youtube: '[YouTube]',
+    kick:    '[Kick]',
+    tiktok:  '[TikTok]',
+};
+const label = labels[message.type] || `[${message.type || 'Chat'}]`;
+message.chatmessage = `${label} ${message.chatname}: ${message.chatmessage || ''}`;
+return { modified: true, message };</code></pre>
+                </details>
+
+                <h3 id="custom-js-example-flow">VIP feature request bot</h3>
+                <p>Let subscribers, VIPs and moderators send a feature request to another chat with <code>!feature dark mode support</code>.</p>
+                <div class="guide-flow-visual">
+                    <strong>โค้ดกำหนดเอง (Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>เรียกโค้ดกำหนดเอง (Execute Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>ส่งต่อแชต (Relay Chat)</strong>
+                </div>
+                <h4>1. Check the role and command</h4>
+                <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const text = (message.chatmessage || '').trim();
+return isPrivileged &amp;&amp; /^!feature\s+\S/i.test(text);</code></pre>
+
+                <h4>2. Format the request</h4>
+                <pre><code>const text = message.chatmessage.trim().replace(/^!feature\s+/i, '');
+message.chatmessage = 'Feature request from ' + message.chatname + ': ' + text;
+return { modified: true, message };</code></pre>
+                <p>Before connecting <strong>ส่งต่อแชต (Relay Chat)</strong>, เปิด <strong>ทดสอบโฟลว์ (Test Flow)</strong>. ตรวจสอบ <strong>VIP</strong> ให้ป้อน <code>!feature dark mode support</code> แล้วคลิก <strong>ทดสอบ (Run Test)</strong>. Look for the formatted request under <strong>New Message</strong>. Clear VIP and run the test again. With no matching role, the original message should stay unchanged.</p>
+                <details class="guide-extra">
+                    <summary>ทดสอบโฟลว์ (Test Flow)</summary>
+                    <figure class="guide-figure">
+                        <img class="guide-image guide-image-medium" src="../../actions/img/test-panel.png" width="1302" height="1988" loading="lazy" alt="Test Flow with VIP checked and the formatted request in Test Results">
+                        <figcaption>Test Results shows the new message before you connect Relay Chat.</figcaption>
+                    </figure>
+                </details>
+                <h4>3. Send the formatted request</h4>
+                <p>เชื่อมต่อ (Connect) <strong>ส่งต่อแชต (Relay Chat)</strong> to the action's output. Choose the target chat under <strong>ปลายทางส่งต่อ (Relay Destination)</strong> and use <code>{message}</code> as the <strong>Message Template</strong>. Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.</p>
+
+                <h3 id="custom-js-security">ข้อควรพิจารณาด้านความปลอดภัย</h3>
+                <p>Custom code runs in the desktop app and has access to <code>window</code>, APIs exposed by the app and <code>fetch()</code>. Review imported code and its destinations before running it.</p>
+                <p>If a script fails, the trigger returns <code>false</code> or the action skips its changes. Check the developer console for syntax and runtime errors.</p>
+            </section>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2026</span> Social Stream Ninja สัญญาอนุญาต GPLv3.0</p></div></div></footer>
+</body>
+</html>

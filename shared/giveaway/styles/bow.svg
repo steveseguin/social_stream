@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 120">
+  <defs>
+    <linearGradient id="silk" x1=".2" y1=".1" x2=".35" y2="1">
+      <stop stop-color="#ffcf69"/><stop offset=".14" stop-color="#fff6c0"/><stop offset=".42" stop-color="#ffbd42"/><stop offset=".66" stop-color="#e78113"/><stop offset="1" stop-color="#7c3113"/>
+    </linearGradient>
+    <linearGradient id="fold"><stop stop-color="#762b0b"/><stop offset=".46" stop-color="#f3971a"/><stop offset=".8" stop-color="#873400"/><stop offset="1" stop-color="#ffe47f"/></linearGradient>
+    <g id="ribbon" stroke="#832f11" stroke-width="2" stroke-linejoin="round">
+      <path fill="url(#silk)" d="M138 66Q82 59 9 93l48 3-8 20q37-29 89-38Z"/>
+      <path fill="url(#silk)" d="M139 61C110 19 52-14 36 13 23 33 7 71 24 82c17 11 79 1 115-9Z"/>
+      <path fill="url(#fold)" d="M135 68C71 41 30 24 20 56 7 103 97 83 135 68Z"/>
+      <path fill="none" stroke="#fff5ae" d="M31 31Q44-41 133 61M22 76Q33 94 113 76"/>
+      <path stroke="none" fill="#873c0a" d="M113 47 137 63 69 33l52 19Z"/>
+      <path stroke="none" fill="#fff5b3" d="M117 53Q69 10 56 17q24-8 61 36Z"/>
+    </g>
+  </defs>
+  <use href="#ribbon"/><use href="#ribbon" transform="translate(280 0) scale(-1 1)"/>
+  <rect x="116" y="46" width="48" height="43" rx="12" fill="url(#silk)" stroke="#8e3500" stroke-width="3"/>
+  <path d="M122 66Q119 47 146 51q-19 2-24 15" fill="#fff9c2"/>
+</svg>

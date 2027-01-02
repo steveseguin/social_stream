@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none">
+  <defs>
+    <clipPath id="fistClip">
+      <path d="M-90-47C-70-54-58-72-34-84C0-101 52-106 92-98C134-90 160-58 164-18C168 20 154 50 124 60C96 68 40 68 0 66C-40 66-64 58-90 51Z"/>
+    </clipPath>
+    <clipPath id="thumbClip">
+      <path d="M-66 30C-50 8-18 2 12 10C36 16 62 18 84 16C108 14 126 28 124 48C122 70 100 82 74 86C40 92 0 96-34 82C-60 72-78 52-66 30Z"/>
+    </clipPath>
+    <clipPath id="cuffClip">
+      <path d="M-86-48L-140-52C-150-56-160-54-163-44C-168-14-168 20-162 46C-160 56-150 58-140 54L-86 52Z"/>
+    </clipPath>
+  </defs>
+
+  <g id="punch" transform="translate(166 160) rotate(-38)" stroke-linejoin="round" stroke-linecap="round">
+
+    <g id="speed-stripes">
+      <g stroke="#0b1024" stroke-width="5">
+        <path d="M-126-78L-20-94L-20-74Z" fill="#ff7a24"/>
+        <path d="M-92-104L30-114L30-94Z" fill="#e3172a"/>
+        <path d="M-40-122L60-117L60-104Z" fill="#ffd22e"/>
+        <path d="M-66 99L40 82L40 101Z" fill="#ff7a24"/>
+        <path d="M-30 117L58 100L54 111Z" fill="#ffd22e"/>
+        <path d="M-94 112L-20 103L-25 113Z" fill="#e3172a"/>
+      </g>
+      <g fill="#ffffff">
+        <path d="M-96-80L-30-89L-30-85Z"/>
+        <path d="M-58-105L20-110L20-106Z"/>
+        <path d="M-36 96L30 86L30 90Z"/>
+      </g>
+    </g>
+
+    <g id="tape-tail">
+      <path d="M-94 46C-88 64-100 71-112 74C-121 76-129 81-134 90L-123 89L-118 96C-112 90-104 90-94 86C-78 80-70 66-74 48Z" fill="#ffffff" stroke="#0b1024" stroke-width="6"/>
+      <path d="M-91 54C-88 66-98 73-110 77C-100 78-82 74-78 54Z" fill="#a9b9d6"/>
+      <path d="M-120 87C-108 82-94 82-85 71" stroke="#53658c" stroke-width="2"/>
+    </g>
+
+    <g id="ink-silhouette" fill="#0b1024" stroke="#0b1024" stroke-width="10">
+      <path d="M-86-48L-140-52C-150-56-160-54-163-44C-168-14-168 20-162 46C-160 56-150 58-140 54L-86 52Z"/>
+      <path d="M-90-47C-70-54-58-72-34-84C0-101 52-106 92-98C134-90 160-58 164-18C168 20 154 50 124 60C96 68 40 68 0 66C-40 66-64 58-90 51Z"/>
+      <path d="M-66 30C-50 8-18 2 12 10C36 16 62 18 84 16C108 14 126 28 124 48C122 70 100 82 74 86C40 92 0 96-34 82C-60 72-78 52-66 30Z"/>
+    </g>
+
+    <g id="cuff" clip-path="url(#cuffClip)">
+      <path d="M-172-62H-80V64H-172Z" fill="#ffffff"/>
+      <g id="tape-shadows">
+        <path d="M-144 20C-126 27-104 26-82 18V64H-144Z" fill="#c9d5ea"/>
+        <path d="M-144 38C-124 43-104 42-82 35V64H-144Z" fill="#8c9dc2"/>
+        <path d="M-96-60C-91-22-91 24-97 64H-80V-60Z" fill="#8c9dc2"/>
+      </g>
+      <g id="tape-wraps" stroke="#0b1024" stroke-width="3">
+        <path d="M-142-27C-124-34-106-36-84-31"/>
+        <path d="M-142-3C-122 4-104 0-84-9"/>
+        <path d="M-142 20C-124 14-104 16-84 24"/>
+        <path d="M-142 40C-124 43-106 40-84 33"/>
+      </g>
+      <g id="tape-wrinkles" fill="#53658c">
+        <path d="M-136-18L-113-23L-134-14Z"/>
+        <path d="M-98-20L-117-15L-98-16Z"/>
+        <path d="M-136 10L-114 9L-135 14Z"/>
+        <path d="M-98 9L-112 11L-98 13Z"/>
+      </g>
+      <g id="cuff-rim">
+        <path d="M-172-62H-141C-145-22-145 22-140 64H-172Z" fill="#e3172a"/>
+        <path d="M-172-62H-141C-143-46-144-34-144-24C-152-28-162-28-172-24Z" fill="#ff4b2a"/>
+        <path d="M-172 12C-162 17-152 17-143 12L-140 64H-172Z" fill="#970d2c"/>
+        <path d="M-172 35C-160 40-150 39-142 34L-140 64H-172Z" fill="#5c0826"/>
+        <path d="M-156-43C-151-46-148-43-149-37L-151-15C-152-10-158-10-158-16Z" fill="#ffffff"/>
+        <path d="M-141-60C-145-22-145 22-140 62" stroke="#0b1024" stroke-width="5"/>
+      </g>
+    </g>
+
+    <g id="fist" clip-path="url(#fistClip)">
+      <path d="M-96-112H176V78H-96Z" fill="#e3172a"/>
+      <g id="fist-light">
+        <path d="M-82-112H180L173-4C160-48 130-71 92-76C50-82 0-79-32-61C-48-52-62-47-82-43Z" fill="#ff4b2a"/>
+        <path d="M-24-112H152L162-44C143-79 114-89 84-91C50-94 20-90-22-77Z" fill="#ff8a2e"/>
+      </g>
+      <g id="fist-shadow">
+        <path d="M176-24C163 7 139 10 108 3L120-5L88-2L94-11L62-7L67-16L35-11C8-15-14-12-34-2C-56 9-74 12-96 8V80H176Z" fill="#a90e2d"/>
+        <path d="M174 16C156 32 138 27 121 13C96 4 62 7 32 0C0-7-30-5-50 8C-63 17-72 27-96 27V80H174Z" fill="#5c0826"/>
+        <path d="M167-8C166 20 155 43 129 57L139 60C162 50 174 20 172-8Z" fill="#ff7a24"/>
+      </g>
+      <g id="wrist-folds" fill="#0b1024">
+        <path d="M-92-32C-68-34-53-45-43-60C-46-39-64-24-92-23Z"/>
+        <path d="M-92-10C-72-10-57-15-45-25C-52-10-69-2-92-2Z"/>
+        <path d="M-92 16C-79 17-70 15-62 10C-68 21-78 25-92 25Z"/>
+      </g>
+      <g id="main-seam">
+        <path d="M-44-27C-8-44 34-48 72-42C112-36 143-21 168 2" stroke="#0b1024" stroke-width="5"/>
+        <path d="M-36-22C-4-36 34-40 70-34C107-28 136-14 160 7" stroke="#ff8a2e" stroke-width="2" stroke-dasharray="6 6"/>
+      </g>
+      <g id="manga-hatching" fill="#0b1024">
+        <path d="M-22 5L-12-20L-14 5Z"/>
+        <path d="M-7 5L5-25L1 6Z"/>
+        <path d="M9 7L22-25L17 8Z"/>
+        <path d="M26 10L38-20L34 11Z"/>
+        <path d="M43 12L53-14L50 13Z"/>
+      </g>
+      <path id="finger-crease" d="M118 24C131 18 144 19 157 27C145 26 135 29 124 37Z" fill="#0b1024"/>
+      <g id="fist-glints" fill="#ffffff">
+        <path d="M38-85C77-91 117-82 138-52C142-45 135-40 130-46C110-68 80-75 41-72C31-72 30-84 38-85Z"/>
+        <path d="M11-82C20-85 24-82 23-76C22-71 15-69 8-68C-1-66-2-77 11-82Z"/>
+        <path d="M144-38C149-40 153-31 154-25C155-18 149-17 147-23C145-28 140-35 144-38Z"/>
+        <path d="M-51-57C-41-68-31-73-20-76C-29-67-38-59-51-57Z"/>
+      </g>
+    </g>
+
+    <g id="thumb">
+      <g clip-path="url(#thumbClip)">
+        <path d="M-80-4H132V102H-80Z" fill="#e3172a"/>
+        <path d="M-80-4H132V42C115 31 96 37 77 37C47 38 20 29-5 25C-29 22-48 29-64 49H-80Z" fill="#ff4b2a"/>
+        <path d="M132 43C119 59 101 64 77 66L86 58L57 66L61 57L31 65L34 56L5 62C-22 61-46 51-72 36V102H132Z" fill="#a90e2d"/>
+        <path d="M128 60C106 75 80 77 50 79C14 81-29 76-70 47V102H128Z" fill="#5c0826"/>
+        <path d="M108 72C86 84 48 88 15 86L15 94C58 96 93 90 117 75Z" fill="#ff7a24"/>
+        <path d="M-65 42C-38 58-8 60 24 57C59 54 91 53 126 44" stroke="#0b1024" stroke-width="4"/>
+        <path d="M-55 54C-32 65-5 67 25 64C58 61 88 60 117 53" stroke="#ff8a2e" stroke-width="2" stroke-dasharray="5 6"/>
+        <path d="M17 21C46 28 72 26 94 25C108 25 114 35 105 38C77 42 43 38 16 32C7 30 8 19 17 21Z" fill="#ffffff"/>
+        <path d="M-32 18C-21 14-9 14-1 17C6 20 3 28-5 26C-15 24-25 25-34 28C-42 30-42 22-32 18Z" fill="#ffffff"/>
+      </g>
+      <path d="M-66 30C-50 8-18 2 12 10C36 16 62 18 84 16C108 14 126 28 124 48C122 70 100 82 74 86C40 92 0 96-34 82C-60 72-78 52-66 30Z" stroke="#0b1024" stroke-width="6"/>
+    </g>
+
+    <path id="wrist-joint" d="M-88-48C-82-20-82 24-89 52" stroke="#0b1024" stroke-width="6"/>
+  </g>
+
+  <g id="lightning-accents" stroke="#0b1024" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+    <path d="M84 12L60 44L75 43L59 71L97 33L82 34L100 10Z" fill="#ffd22e"/>
+    <path d="M38 72L23 96L33 95L23 115L48 87L37 88L49 70Z" fill="#ffffff"/>
+    <path d="M270 226L249 253L262 252L247 278L283 244L269 245L285 224Z" fill="#ffd22e"/>
+    <path d="M233 268L220 287L229 286L219 303L242 280L232 281L243 266Z" fill="#ffffff"/>
+  </g>
+</svg>

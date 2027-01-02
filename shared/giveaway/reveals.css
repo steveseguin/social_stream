@@ -1,0 +1,123 @@
+/* Ticket Rush and Gift Unwrap are alternate presentations of the host's draw. */
+.managed-giveaway[data-presentation="tickets"] .col-left > .card,
+.managed-giveaway[data-presentation="gift"] .col-left > .card { display:none; }
+
+.ticket-window {
+    position:relative;
+    margin:10px auto;
+    width:98%;
+    overflow:hidden;
+    padding:20px 0;
+    background:linear-gradient(90deg,transparent,#090918e8 18% 82%,transparent);
+    -webkit-mask-image:linear-gradient(90deg,transparent,black 12% 88%,transparent);
+    mask-image:linear-gradient(90deg,transparent,black 12% 88%,transparent);
+    --ticket-size:clamp(136px,28vw,218px);
+}
+.ticket-track {
+    width:var(--ticket-size);
+    margin:auto;
+    display:flex;
+    transform:translateX(var(--stop));
+}
+.ticket-track span {
+    position:relative;
+    flex:none;
+    width:calc(100% - 10px);
+    margin:0 5px;
+    padding:22px 11px 28px;
+    border-radius:8px;
+    color:white;
+    text-align:center;
+    font:800 clamp(16px,2.6vw,22px)/1.12 "Segoe UI",sans-serif;
+    background:linear-gradient(115deg,#ffffff14,transparent 45%,#0e021e55),var(--wrap);
+    border:2px solid var(--trim);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    box-shadow:inset 0 -14px #0a0c1b33;
+    text-shadow:0 1px 3px #0008;
+    -webkit-mask:radial-gradient(6px at 0 50%,transparent 98%,black) left/51% 100% no-repeat,radial-gradient(6px at 100% 50%,transparent 98%,black) right/51% 100% no-repeat;
+}
+.ticket-track span:nth-child(even) { background-color:#252134; }
+.ticket-track span::after {
+    content:""; position:absolute; bottom:8px; height:7px; left:9%; right:9%;
+    border-top:2px dashed currentColor;
+    opacity:.66; background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px 6px,transparent 6px 8px);
+    background-clip:content-box; padding-top:3px;
+}
+.ticket-window.show-pointer::before, .ticket-window.show-pointer::after {
+    content:""; position:absolute; left:50%; transform:translateX(-50%); z-index:1;
+    border-left:15px solid transparent; border-right:15px solid transparent;
+    filter:drop-shadow(0 1px 3px #0a0819);
+}
+.ticket-window::before { top:6px; border-top:19px solid var(--trim); }
+.ticket-window::after { bottom:6px; border-bottom:19px solid var(--trim); }
+.ticket-track.landed .selected { color:#110d24; background:#ffdf80; border-color:white; transform:scale(1.05); text-shadow:none; }
+@media (prefers-reduced-motion:no-preference) {
+    .ticket-track.rolling { animation:ticket-stop 3s cubic-bezier(.12,.66,.15,1) both; }
+    .ticket-track.rolling .selected { animation:ticket-highlight .25s 2.95s both; }
+}
+@keyframes ticket-stop { from { transform:translateX(-300%); } }
+@keyframes ticket-highlight { to { transform:scale(1.05); background-color:#ffdf80; color:#110d24; border-color:white; } }
+
+.managed-giveaway[data-presentation="gift"] .giveaway-stage { position:relative; }
+.gift-wrap { display:none; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+    .giveaway-stage.unwrapping > :not(.gift-wrap) { visibility:hidden; }
+    .unwrapping .gift-wrap {
+        display:block; position:absolute; z-index:2; left:0; right:0; margin:auto;
+        width:min(60%,310px); height:clamp(112px,60%,190px); bottom:9%;
+        --satin:linear-gradient(90deg,transparent 40%,#aa4906 40%,#ffd65b 44%,#fff8b9 49%,#ffb12c 57%,#a44101 60%,transparent 60%);
+        filter:drop-shadow(0 8px 10px #0a021777);
+        animation:parcel 3.2s both;
+    }
+    .gift-wrap::before {
+        content:""; position:absolute; top:16%; bottom:0; left:4%; right:4%;
+        background:var(--satin),linear-gradient(#130735b3,transparent 21%,#17052d55),radial-gradient(circle,#ffffff3d 0 2px,transparent 3px) 0 0/18px 18px,var(--wrap);
+        border-radius:0 0 10px 10px; box-shadow:inset 0 0 0 3px #ffffff59,inset 0 -5px 0 #15052077;
+    }
+    .unwrapping .gift-wrap span {
+        position:absolute; top:0; left:0; right:0; height:23%;
+        background:var(--satin),linear-gradient(#ffffff36,transparent 38%,#0101254d),var(--wrap);
+        box-shadow:inset 0 2px 0 2px #ffffff5c,0 5px 8px #18072655;
+        border-radius:6px;
+        animation:parcel-lid 3.2s ease-in-out both;
+    }
+    .unwrapping .gift-wrap span::before {
+        content:""; position:absolute; top:-185%; left:9%; width:82%; height:265%;
+        background:url("styles/bow.svg") center bottom / contain no-repeat;
+    }
+    .unwrapping .gift-wrap::after {
+        content:""; position:absolute; top:35%; left:0; right:0; margin:auto;
+        height:45%; aspect-ratio:1;
+        background:var(--art,url("styles/marquee.svg")) center / contain no-repeat,var(--wrap);
+        border:3px solid #ffdb80; border-radius:50%; box-shadow:0 3px 6px #0e041280;
+    }
+    .managed-giveaway:not(.illustrated) .unwrapping .gift-wrap::after,
+    .illustrated[data-theme="marquee"] .unwrapping .gift-wrap::after,
+    .illustrated[data-theme="oracle"] .unwrapping .gift-wrap::after { background-size:300% auto; }
+    .illustrated .unwrapping .gift-wrap { left:auto; right:auto; align-self:center; }
+    .revealed .gift-wrap {
+        display:block; position:absolute; top:50%; left:50%; height:1px; width:1px;
+        opacity:0;
+        animation:parcel-burst .78s ease-out;
+    }
+    .revealed .gift-wrap::before {
+        content:""; position:absolute; left:0; top:0; height:13px; width:7px; border-radius:2px; background:none; border:none;
+        box-shadow:-8em -4em #ffe68c, 5em -5em #ff6778, -6em 4em var(--trim), 4em 3em var(--trim), 8em 1em #ffc437, -9em 2em #ff686a, 0 -5em #ffe496, 1em 4em #ffc532, -3em 5em #37ffda, 7em -3em #6fffd8, -7em -1em #fffbcb, -4em -5em #ffa441;
+    }
+}
+@keyframes parcel {
+    0% { transform:translateY(25%) scale(.2); opacity:0; }
+    12%,57%,75% { transform:none; opacity:1; }
+    22%,43%,66% { transform:rotate(-5deg) scale(.97); }
+    33%,52%,70% { transform:rotate(5deg) scale(1.05); }
+    81% { transform:scale(1.1,.89); }
+    89% { transform:scale(1.03); opacity:1; }
+    100% { transform:translateY(24%) scale(.8); opacity:0; }
+}
+@keyframes parcel-lid {
+    0%,30%,38%,57%,64%,80% { transform:none; }
+    34%,60% { transform:translateY(-20%) rotate(-3deg); }
+    90% { transform:translateY(-240%) rotate(17deg); opacity:1; }
+    100% { transform:translateY(-300%) rotate(30deg); opacity:0; }
+}
+@keyframes parcel-burst { 0% { opacity:1; transform:scale(.08) rotate(-25deg); } 54% { opacity:1; } 100% { transform:scale(1.6) rotate(25deg); opacity:0; } }

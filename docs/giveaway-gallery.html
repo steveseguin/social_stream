@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" class="gallery-site">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/giveaway-gallery.html">
+    <meta property="og:title" content="Giveaway gallery | Social Stream Ninja">
+    <meta property="og:description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/giveaway-gallery.html">
+    <meta name="twitter:title" content="Giveaway gallery | Social Stream Ninja">
+    <meta name="twitter:description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giveaway gallery | Social Stream Ninja</title>
+    <meta name="description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <link rel="canonical" href="https://socialstream.ninja/docs/giveaway-gallery.html">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="stylesheet" href="css/games-gallery.css?v=gameoptions4">
+    <link rel="stylesheet" href="css/site-shell.css">
+    <link rel="stylesheet" href="css/gallery-layout.css?v=2">
+    <script src="js/site-shell.js?v=gallery2"></script>
+    <style>
+        .intro p { display:block; }
+        @media (max-width:480px) { .intro p { margin-top:4px; font-size:13px; } }
+        .game-card { scroll-margin-top:90px; }
+        .game-copy .example { color:var(--ink); line-height:1.65; overflow-wrap:anywhere; }
+        .example strong { margin-right:.45em; color:var(--accent); }
+        .example code { font-size:1em; }
+        .game-actions a { font-size:14px; }
+        #styles { scroll-margin-top:80px; }
+        #styles:target .rounds, #styles:not(:target) .styles { display:none; }
+        .browse { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 20px; font-size:14px; }
+        .browse a, .browse select { padding:8px 12px; font:inherit; border-radius:8px; border:1px solid var(--line); background:var(--panel); }
+        .browse label:first-of-type { margin-left:auto; }
+        .browse select { margin-left:6px; }
+        #styles:target .browse .show-styles, #styles:not(:target) .browse .show-rounds { color:var(--accent-text); background:var(--accent); border-color:var(--accent); }
+        .style-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+        .display-demo { display:block; background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+        .display-demo:hover, .display-demo:focus-visible { border-color:var(--accent); }
+        .display-demo img { display:block; width:100%; height:auto; background:radial-gradient(ellipse at center,#363549,#141526); }
+        .display-demo > span { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; }
+        .play { font-size:14px; color:var(--accent); font-weight:600; }
+        @media (max-width:760px) { .style-grid { grid-template-columns:minmax(0,1fr); gap:14px; } }
+        @media (max-width:760px) {
+            .browse label, .browse label:first-of-type { display:flex; flex-direction:column; margin:0; gap:4px; }
+            .browse select { margin:0; padding:7px 4px; }
+        }
+        @media (max-width:590px) {
+            .browse { display:grid; grid-template-columns:1fr 1.25fr; }
+            .browse a { text-align:center; padding:8px 4px; }
+            .browse label { min-width:0; }
+        }
+    </style>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="css/site-language.css">
+<script src="js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/giveaway-gallery.html">
+<!-- ssn-languages:end --></head>
+<body id="top" class="site-header-offset"><header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" aria-current="page">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="English"><span aria-hidden="true">🌐 </span><span lang="en">English</span></summary><div class="site-language-options"><a class="site-language-link" href="giveaway-gallery.html" lang="en" hreflang="en" aria-current="true">English</a><a class="site-language-link" href="../es/docs/giveaway-gallery.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../pt-br/docs/giveaway-gallery.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../ru/docs/giveaway-gallery.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../fr/docs/giveaway-gallery.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../de/docs/giveaway-gallery.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../ja/docs/giveaway-gallery.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../zh-cn/docs/giveaway-gallery.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../zh-tw/docs/giveaway-gallery.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../it/docs/giveaway-gallery.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../pl/docs/giveaway-gallery.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../ko/docs/giveaway-gallery.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../uk/docs/giveaway-gallery.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../ar/docs/giveaway-gallery.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../tr/docs/giveaway-gallery.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../cs/docs/giveaway-gallery.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../th/docs/giveaway-gallery.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../et/docs/giveaway-gallery.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+<main id="styles">
+    <div class="intro">
+        <div>
+            <h1>Compare giveaways</h1>
+            <p>In Social Stream Ninja (SSN), open <strong>Interactive &gt; Giveaway Tool &gt; Giveaway Options</strong> and choose <span class="rounds">a <strong>Round type</strong></span><strong class="styles">Presentation &gt; Style</strong>.</p>
+            <p>Demos use sample players. They don't post in chat or spend points.</p>
+        </div>
+        <a class="guide" href="giveaway-guide.html">Your first giveaway</a>
+    </div>
+    <nav class="browse" aria-label="Compare giveaways">
+        <a class="show-rounds" href="#top">Round types</a>
+        <a class="show-styles" href="#styles">Display styles</a>
+        <label class="styles">Collection<select id="style-collection">
+            <option value="">All styles</option>
+            <option>Fantasy</option>
+            <option>Cozy</option>
+            <option>Arcade</option>
+            <option>Broadcast</option>
+            <option>Standard</option>
+        </select></label>
+        <label class="styles">Try as<select id="display-mode">
+            <option value="card">Winner card</option>
+            <option value="reel">Name reel</option>
+            <option value="wheel">Community wheel</option>
+            <option value="tickets">Ticket Rush</option>
+            <option value="gift">Gift Unwrap</option>
+        </select></label>
+    </nav>
+    <div class="styles style-grid">
+        <a class="display-demo" data-collection="Fantasy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=hoard&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/hoard.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Dragon's Hoard</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=rosewater&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/rosewater.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Rosewater</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=grandprix&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/grandprix.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Grand Prix</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=foxglove&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/foxglove.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Foxglove</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=pixelvault&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/pixelvault.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Pixel Loot</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=aurora&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/aurora.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Aurora</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=hellfire&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/hellfire.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Hellfire</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=boba&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/boba.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Boba Break</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=foil&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/foil.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Foil Pull</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=marquee&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/marquee.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Marquee</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mixtape&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/mixtape.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Mixtape</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=wire&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/wire.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Newsroom</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=luckycat&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/luckycat.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Lucky Cat</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=nightdrive&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/nightdrive.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Night Drive</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=deepbite&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/deepbite.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Deep Bite</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=oracle&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/oracle.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Oracle</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mainevent&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/mainevent.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Main Event</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=liftoff&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/liftoff.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Liftoff</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=onecut&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/onecut.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>One Cut</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=capsule&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/capsule.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Capsule Drop</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=midnight&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/midnight.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Midnight</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=classic&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/classic.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Classic</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=neon&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/neon.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Neon</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=sunset&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/sunset.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Sunset</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=casino&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/casino.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Casino</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mono&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../shared/giveaway/styles/mono.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Mono</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+    </div>
+    <div class="grid rounds">
+        <article id="giveaway" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/giveaway.jpg" alt="A wheel with viewer names"></div>
+            <div class="game-copy">
+                <span class="game-type">Free draw</span>
+                <h2>Giveaway</h2>
+                <p>One entry per viewer. Draw a random winner from everyone who typed your keyword.</p>
+                <p class="example"><strong>Robin</strong> <code>!enter</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;presentation=wheel&amp;theme=luckycat&amp;backdrop=panel&amp;title=Giveaway" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#quickstart" aria-label="Set up Giveaway">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="guessnumber" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/guessnumber.jpg" alt="The range and instructions viewers see in chat"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>Guess My Number</h2>
+                <p>You pick a secret number from 1 to 100. Viewers type just the number.</p>
+                <p class="example"><strong>Robin</strong> <code>42</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=guessnumber&amp;presentation=card&amp;theme=nightdrive&amp;backdrop=panel&amp;title=Guess%20My%20Number" target="_blank" rel="noopener noreferrer" aria-label="Play Guess My Number demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#choose-your-number" aria-label="Set up Guess My Number">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="trivia" class="game-card">
+            <div class="game-shot"><img src="images/giveaway/trivia.jpg" alt="A trivia question and the answer command"></div>
+            <div class="game-copy">
+                <span class="game-type">Draw from correct answers</span>
+                <h2>Trivia</h2>
+                <p>Ask a question like "What is the capital of France?" Draw a winner from everyone who got it right.</p>
+                <p class="example"><strong>Robin</strong> <code>!answer default Paris</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=trivia&amp;presentation=card&amp;theme=oracle&amp;backdrop=panel&amp;title=Trivia" target="_blank" rel="noopener noreferrer" aria-label="Play Trivia demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#trivia" aria-label="Set up Trivia">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="number" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/number.jpg" alt="A higher hint narrows the range to 26 through 100"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>Number Hunt</h2>
+                <p>SSN picks a number from 1 to 100. Each wrong guess narrows the range for everyone.</p>
+                <p class="example"><strong>Robin</strong> <code>!guess default 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=number&amp;presentation=card&amp;theme=deepbite&amp;backdrop=panel&amp;title=Number%20Hunt" target="_blank" rel="noopener noreferrer" aria-label="Play Number Hunt demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#number-hunt" aria-label="Set up Number Hunt">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="tickets" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/tickets.jpg" alt="The name reel revealing a winner"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Giveaway with tickets</h2>
+                <p>Choose Giveaway and set a ticket price. Each ticket adds one chance to win the draw.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;tickets&amp;presentation=reel&amp;theme=mainevent&amp;backdrop=panel&amp;title=Ticket%20draw" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway with tickets demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#tickets" aria-label="Set up Giveaway with tickets">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="coin" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/giveaway/coin.jpg" alt="A wheel with heads and tails"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Coin Flip Pot</h2>
+                <p>Viewers stake points on heads or tails. The winning side splits the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1 heads</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=coin&amp;presentation=wheel&amp;theme=liftoff&amp;backdrop=panel&amp;title=Coin%20Flip%20Pot" target="_blank" rel="noopener noreferrer" aria-label="Play Coin Flip Pot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#coin" aria-label="Set up Coin Flip Pot">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="predict" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/predictions.jpg" alt="Prediction game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Prediction</h2>
+                <p>Viewers bet on an answer. You choose the correct answer and its backers split the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/predictions.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Prediction demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Prediction">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="derby" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/derby.jpg" alt="Derby game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Derby</h2>
+                <p>Viewers pick a racer. Everyone who backed the winning racer shares the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 3</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/derby.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Derby demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Derby">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="jackpot" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/jackpot.jpg" alt="Jackpot game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Jackpot</h2>
+                <p>One player wins the whole pot. A bigger bet gives a player a better chance.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/jackpot.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Jackpot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Jackpot">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="crash" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/crash.jpg" alt="Crash game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Crash</h2>
+                <p>Pick a multiplier. Reach it before the crash to win, or lose the bet.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 2.5</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/crash.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Crash demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Crash">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="slots" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/slots.jpg" alt="Slots game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Slots</h2>
+                <p>Each viewer spins on their own. Three matching symbols win points.</p>
+                <p class="example"><strong>Robin</strong> <code>!spin 10</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/slots.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Slots demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Slots">Setup</a>
+                </div>
+            </div>
+        </article>
+        <article id="duel" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="images/games/duel.jpg" alt="Duels game display"></div>
+            <div class="game-copy">
+                <span class="game-type">Loyalty points</span>
+                <h2>Duels</h2>
+                <p>Challenge another viewer. Once they accept, a coin flip decides who wins both stakes.</p>
+                <p class="example"><strong>Robin</strong> <code>!duel @Avery 50</code><br><strong>Avery</strong> <code>!accept</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../games/duel.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Duels demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Duels">Setup</a>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+<script>
+    const mode = document.getElementById('display-mode');
+    const collection = document.getElementById('style-collection');
+    function updateDemos() {
+        document.querySelectorAll('.display-demo').forEach(function (link) {
+            link.hidden = !!collection.value && link.dataset.collection !== collection.value;
+            const demo = new URL(link.href);
+            demo.searchParams.set('presentation', mode.value);
+            link.href = demo.href;
+        });
+    }
+    mode.addEventListener('change', updateDemos);
+    collection.addEventListener('change', updateDemos);
+    window.addEventListener('pageshow', updateDemos);
+</script>
+</body>
+</html>

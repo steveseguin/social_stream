@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko" data-site-root="../../" data-site-language="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="../../shared/utils/documentation.js"></script>
+    <meta name="description" content="Event Flow의 트리거, 조건, 작업으로 Social Stream Ninja를 자동화하세요. 라이브 채팅 이벤트를 소리, 미디어, 보상, OBS 컨트롤에 연결하세요.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:url" content="https://socialstream.ninja/ko/actions/event-flow-guide.html">
+    <meta property="og:title" content="Event Flow 가이드 - Social Stream Ninja">
+    <meta property="og:description" content="Event Flow의 트리거, 조건, 작업으로 Social Stream Ninja를 자동화하세요. 라이브 채팅 이벤트를 소리, 미디어, 보상, OBS 컨트롤에 연결하세요.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja 로고">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/ko/actions/event-flow-guide.html">
+    <meta name="twitter:title" content="Event Flow 가이드 - Social Stream Ninja">
+    <meta name="twitter:description" content="Event Flow의 트리거, 조건, 작업으로 Social Stream Ninja를 자동화하세요. 라이브 채팅 이벤트를 소리, 미디어, 보상, OBS 컨트롤에 연결하세요.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja 로고">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Flow 가이드 - Social Stream Ninja</title>
+    <link rel="canonical" href="https://socialstream.ninja/ko/actions/event-flow-guide.html">
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <script src="../../docs/js/site-shell.js"></script>
+    <script defer src="../../docs/js/copy-markdown.js"></script>
+    <script defer src="../../actions/event-flow-guide.js"></script>
+    <style>
+        .page-hero p { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 2rem; }
+        .page-hero a { text-decoration: underline; text-underline-offset: 3px; }
+        .guide-card p code { display: inline-block; max-width: 100%; line-height: 1.4; }
+        .guide-card h3, .guide-card h4 { margin-top: 2.4rem; }
+        .guide-card ol { padding-inline: 2.6rem 0; }
+        .guide-card .guide-step-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .guide-step-layout p, .guide-extra p { max-width: 76ch; }
+        .guide-figure > a { width: 100%; }
+        .guide-step-layout .guide-image { max-width: 38rem; }
+        .guide-step-layout .guide-image-narrow { max-width: 22rem; }
+        .guide-card pre { font-size: max(14px, 1.4rem); }
+        .guide-card .guide-flow-visual strong { min-width: 0; }
+        .guide-table td:first-child code { font-weight: 600; }
+        @media (min-width: 601px) {
+            .guide-table th, .guide-table td { overflow-wrap: break-word; }
+            .guide-table td:first-child code, .guide-table td:nth-child(2) > code:only-child { word-break: normal; overflow-wrap: break-word; }
+        }
+        @media (max-width: 600px) {
+            .guide-table-stack td { padding: .6rem 1rem; border: 0; }
+            .guide-table-stack td[data-label]::before { display: inline; margin-inline-end: .6rem; }
+            .guide-table-stack td:first-child::before { display: none; }
+            .guide-table-stack td:first-child code { font-size: 1.5rem; }
+        }
+        @media (max-width: 760px) {
+            .guide-card .guide-step-layout { grid-template-columns: minmax(0, 1fr); }
+            .guide-card .guide-flow-visual { flex-direction: column; align-items: stretch; text-align: center; }
+            .visual-guide .guide-card .guide-flow-visual span[aria-hidden] { transform: rotate(90deg); line-height: 1; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="ko">
+<script id="ssn-site-language" type="application/json">{"language":"ko","page":"actions/event-flow-guide.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"토론토에서 인사해요!","First time catching you live":"생방송은 처음 봐요","That was a new record.":"방금 신기록이었어요.","Replay that last jump!":"마지막 점프 다시 보여 주세요!","For the victory lap!":"우승 세리머니를 위해!","The sound is great today":"오늘 소리 정말 좋네요","One more round?":"한 판 더 할까요?","gg":"좋은 경기였어요","Love the new setup":"새 방송 세팅 멋져요","Watching from the train":"기차에서 보고 있어요","Switch to light theme":"밝은 테마로 전환","Switch to dark theme":"어두운 테마로 전환","Light mode":"밝은 모드","Dark mode":"어두운 모드","Open navigation menu":"탐색 메뉴 열기","Close navigation menu":"탐색 메뉴 닫기","Copy this document as Markdown to the clipboard":"이 문서를 Markdown 형식으로 클립보드에 복사","Copy Markdown":"Markdown 복사","Copying…":"복사 중…","Markdown copied":"Markdown을 복사했습니다","Copy failed":"복사 실패","Copy comprehensive Markdown for an AI assistant":"AI 도우미용 전체 Markdown 복사","Copy this documentation page as Markdown for an AI assistant":"이 문서 페이지를 AI 도우미용 Markdown으로 복사"},"strings":{"$5.00, 500 bits":"$5.00, 500 bits",") to a":") to a",", APIs exposed by the app and":", APIs exposed by the app and",", a new line, then":", 줄바꿈, 이어서",", and":", 그리고",", choose":"에서 다음을 선택하세요:",", enter":"의 경우 입력할 값:",", match the exact capitalization in the":", match the exact capitalization in the",", open":"를 선택하고 다음을 엽니다:",", or leave it blank to use the Flow Actions TTS default.":"을 지정하거나 비워 두어 Flow Actions의 TTS 기본값을 사용하세요.",", select TikTok and try":", select TikTok and try",", then connect NOT to an":", then connect NOT to an",", then connect that gate to the same":", then connect that gate to the same",", then connect the gate to":", then connect the gate to",". Check":". 확인",". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.":". Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.",". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.":". Clear VIP and run the test again. With no matching role, the original message should stay unchanged.",". Connect AND to":". Connect AND to",". Connect both to the same":". Connect both to the same",". Connect it to a":". Connect it to a",". Each trigger plays one selected sound. Choosing a single sound or entering another audio URL replaces the set.":". 각 트리거는 선택된 하나의 사운드를 재생합니다. 단일 사운드를 선택하거나 다른 오디오 URL를 입력하면 세트가 대체됩니다.",". Either command plays the clip on the":". Either command plays the clip on the",". Enter":". Enter",". Fields vary by source and event. Check the":". Fields vary by source and event. Check the",". For changing names or messages, use":". For changing names or messages, use",". Leave":". 다음은 그대로 두세요:",". Look for":". Look for",". Look for the formatted request under":". Look for the formatted request under",". Messages with only a badge image or no level won't match.":". Messages with only a badge image or no level won't match.",". Name it":". 이름을 다음과 같이 지정합니다:",". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.":". Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.",". Replace":". Replace",". Return":". Return",". Return an object or a Promise that resolves to one. SSN merges the":". Return an object or a Promise that resolves to one. SSN merges the",". Review imported code and its destinations before running it.":". Review imported code and its destinations before running it.",". Search by event, language or duration, preview a clip and choose":". Search by event, language or duration, preview a clip and choose",". Skipping a sound does not refund points already spent.":". Skipping a sound does not refund points already spent.",". Start with 1920 × 1080 for full-screen media.":". Start with 1920 × 1080 for full-screen media.",". The action receives":". The action receives",". The older v4 server on port":". The older v4 server on port",". The result should read":". The result should read",". This controls which copies appear in SSN. It leaves outgoing messages alone.":". This controls which copies appear in SSN. It leaves outgoing messages alone.",". To give each branch its own actions, use two paths as shown here.":". To give each branch its own actions, use two paths as shown here.",". Try":". Try",". Use":". 사용:",". Use OBS WebSocket v5 (OBS 28 or newer) on port":". Use OBS WebSocket v5 (OBS 28 or newer) on port",". Use two relay actions when a message should reach both variants. See":"를 구분합니다. 메시지를 두 유형 모두로 보내려면 릴레이 작업 두 개를 사용하세요. 참고:",". When you're ready, turn on":". When you're ready, turn on",". You can also upload a recording or copy a URL from the":". You can also upload a recording or copy a URL from the",". Your code receives":". Your code receives","1. Check the role and command":"1. Check the role and command","2. Format the request":"2. Format the request","3. Send the formatted request":"3. Send the formatted request","A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.":"A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.","A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the":"A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the","A trigger checks an incoming message or event. Its result is":"A trigger checks an incoming message or event. Its result is","AND":"AND","AND Gate":"AND Gate","Action":"동작","Action panel showing Execute Custom Code under the Integrations group":"Integrations 그룹의 Execute Custom Code가 표시된 작업 패널","Action properties. Return an object to merge changes back into the flow result.":"작업 속성. 객체를 반환하면 변경 사항이 흐름 결과에 병합됩니다.","Actions → Integrations":"Actions → Integrations","Active":"Active","Add Prefix":"Add Prefix","Add a Rate Limiter":"Add a Rate Limiter","Add a visual indicator at the end of every message that passes through this action.":"이 작업을 통과하는 모든 메시지 끝에 시각적인 표시를 추가합니다.","Add two":"Add two","Additional context":"추가 컨텍스트","Advanced":"고급","Alerts and sounds":"경고 및 소리","Alerts → Flow actions":"Alerts → Flow actions","Alerts → Flow actions → Open Event Flow Editor":"Alerts → Flow actions → Open Event Flow Editor","Alias":"별칭","Allow All":"모두 허용(Allow All)","Allow First":"첫 번째 허용(Allow First)","Announce a stream on Discord":"Announce a stream on Discord","Any Message plays a clip for every chat message. To play one on command, try":"Any Message plays a clip for every chat message. To play one on command, try","Any Message starts both actions for each incoming chat message.":"Any Message starts both actions for each incoming chat message.","Any Message trigger connected to Feature Message and Speak Text actions":"Feature Message 및 Speak Text 작업에 연결된 Any Message 트리거","Any Message trigger connected to a Play Audio Clip action":"Play Audio Clip 작업에 연결된 Any Message 트리거","Append a badge or tag to the message":"메시지에 배지 또는 태그 추가","Arbitrary structured data attached to the event":"이벤트에 첨부된 임의의 구조화 데이터","Attach routing metadata for downstream nodes":"후속 노드용 라우팅 메타데이터 추가","Attached image URL":"첨부 이미지 URL","Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use":"Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use","Avoid duplicate relay systems.":"중복 릴레이 시스템을 피하세요.","Ban Message Sender":"Ban Message Sender","Ban User on Platform":"Ban User on Platform","Before connecting":"Before connecting","Block All":"모두 차단(Block All)","Block message conditionally":"조건부 메시지 차단","Both nodes can use":"Both nodes can use","Both nodes receive the event as":"Both nodes receive the event as","Browse & build":"Browse & build","Browse all sounds":"Browse all sounds","Browser Source":"브라우저 소스","Build Social Stream Ninja automations with Event Flow triggers, conditions and actions. Connect live chat events to sounds, media, rewards and OBS controls.":"Event Flow의 트리거, 조건, 작업으로 Social Stream Ninja를 자동화하세요. 라이브 채팅 이벤트를 소리, 미디어, 보상, OBS 컨트롤에 연결하세요.","Build a flow":"Build a flow","Build and test this flow":"Build and test this flow","Call Webhook":"웹훅 호출 (Call Webhook)","Call Webhook for Discord":"Call Webhook for Discord","Can I use a previous message in a later check?":"Can I use a previous message in a later check?","Can each Speak Text node use a different voice?":"Speak Text 노드마다 다른 음성을 사용할 수 있나요?","Chat message text":"채팅 메시지 텍스트","Chat relay":"Chat relay","Choose":"선택:","Choose Local File":"로컬 파일 선택 (Choose Local File)","Choose between two actions at random":"Choose between two actions at random","Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.":"Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.","Choose the printer, paper width and margins under":"Choose the printer, paper width and margins under","Click":"클릭:","Click a node or focus it with Tab and press Enter or Space. Choose":"Click a node or focus it with Tab and press Enter or Space. Choose","Close":"닫기","Common questions":"Common questions","Compare Property":"속성 비교","Compare Property → TikTok Team Level":"Compare Property → TikTok Team Level","Confirm":"확인:","Connect":"연결 (Connect)","Connect Flow Actions to OBS":"Flow Actions를 OBS에 연결","Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on":"Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on","Connect actions to a trigger, directly or through other nodes. For example,":"Connect actions to a trigger, directly or through other nodes. For example,","Connect that check and":"Connect that check and","Connect the same RANDOM output to a":"Connect the same RANDOM output to a","Connect the trigger to the action. In":"Connect the trigger to the action. In","Connected trigger.":"Connected trigger.","Contains Link":"Contains Link","Continue the flow only when the message contains a specific word or phrase.":"메시지에 특정 단어나 문구가 있을 때만 흐름을 계속합니다.","Convert the standard YouTube donation label to EUR, exclude Jewels/Gifts, and select one sound or visual range.":"일반 YouTube 후원 표시를 EUR로 환산하고 Jewels/Gifts를 제외한 뒤 소리 또는 시각 효과 구간을 하나 선택합니다.","CoolViewer123":"CoolViewer123","Copies in the Dock or overlays.":"Copies in the Dock or overlays.","Copy Local Flow Actions URL for OBS":"OBS용 로컬 흐름 동작 URL 복사 (Copy Local Flow Actions URL for OBS)","Copy OBS browser source link":"Copy OBS browser source link","Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click":"Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click","Counter target minus current value, clamped at 0":"카운터 목표에서 현재 값을 뺀 값, 최소 0","Counter target value":"카운터 목표값","Create a flow. Connect":"Create a flow. Connect","Current counter value after a Counter or Check Counter step":"Counter 또는 Check Counter 단계 이후의 현재 카운터 값","Custom Code":"사용자 지정 코드 (Custom Code)","Custom Code connected to Execute Custom Code":"Custom Code connected to Execute Custom Code","Custom Code lives under the":"Custom Code의 위치:","Custom Code trigger":"Custom Code trigger","Custom Code trigger properties panel showing the JavaScript code editor":"JavaScript 코드 편집기가 표시된 Custom Code 트리거 속성 패널","Custom Code triggers":"Custom Code triggers","Custom JavaScript":"사용자 지정 JavaScript","Custom code runs in the desktop app and has access to":"Custom code runs in the desktop app and has access to","Data type":"데이터 유형","Description":"설명","Desktop app required.":"데스크톱 앱이 필요합니다.","Disable global Relay all when using equivalent Event Flow routes, and check for other services bridging the same chats. Custom metadata is not guaranteed to survive a trip through a platform chat.":"동등한 Event Flow 경로를 사용한다면 전역 Relay all을 끄고 같은 채팅을 연결하는 다른 서비스가 있는지 확인하세요. 사용자 지정 메타데이터는 플랫폼 채팅을 거친 뒤 유지된다고 보장할 수 없습니다.","Discord go-live alert":"Discord go-live alert","Display Name":"표시 이름","Display name (alternate field)":"표시 이름 (대체 필드)","Display name of the sender":"발신자의 표시 이름","Does a failed check hide a message?":"Does a failed check hide a message?","Donation alert":"후원 알림","Donation alerts and personal entrance sounds":"Donation alerts and personal entrance sounds","Donation amounts.":"Donation amounts.","Donation of at least $5 USD":"Donation of at least $5 USD","Donation/tip display label":"후원/팁 표시 문구","Donation: animation + sound + OBS filter":"후원: 애니메이션 + 소리 + OBS 필터","Donation: celebration + voice":"후원: 축하 효과 + 음성","Double playback.":"Double playback.","Download":"다운로드","Download examples":"Download examples","Drag":"드래그할 항목:","Drag from the blue trigger's bottom dot to the green action's top dot.":"Drag from the blue trigger's bottom dot to the green action's top dot.","Drag from the trigger's bottom dot to the action's top dot. Click":"Drag from the trigger's bottom dot to the action's top dot. Click","Drag the":"Drag the","Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.":"Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.","Effect":"효과","Enable audio":"오디오 켜기","Event Flow Editor":"Event Flow 편집기","Event Flow Editor Guide":"Event Flow 편집기 가이드","Event Flow Guide - Social Stream Ninja":"Event Flow 가이드 - Social Stream Ninja","Event Reference":"이벤트 참고 문서","Event data and counters":"Event data and counters","Event type identifier":"이벤트 유형 식별자","Every flow starts with a trigger":"모든 흐름은 트리거로 시작합니다","Example":"예시","Example flows":"Example flows","Example templates":"Example templates","Examples":"Examples","Execute Custom Code":"사용자 지정 코드 실행 (Execute Custom Code)","Execute Custom Code action":"Execute Custom Code action","Execute Custom Code action properties panel showing the code editor":"코드 편집기가 표시된 Execute Custom Code 작업 속성 패널","Execute Custom Code actions":"Execute Custom Code actions","Execute Custom Code under the":"Execute Custom Code의 위치:","FAQ":"자주 묻는 질문","Feature Message":"메시지 강조 (Feature Message)","Feature Message and Speak Text are both actions. Nothing starts this flow.":"Feature Message and Speak Text are both actions. Nothing starts this flow.","Feature request bot":"Feature request bot","Features":"기능","Field":"필드","Find and edit nodes":"Find and edit nodes","Find the action and its properties":"Find the action and its properties","Find the trigger and its properties":"Find the trigger and its properties","Fire only when a donation meets or exceeds a minimum amount.":"후원이 최소 금액 이상일 때만 실행합니다.","Flow Actions":"흐름 동작 (Flow Actions)","Flow Actions overlay":"흐름 동작 오버레이","Flow actions":"Flow actions","Flow actions with Copy OBS browser source link":"Flow actions with Copy OBS browser source link","Flow using a RANDOM gate, NOT gate, and AND gate to play one of two audio clips at random":"RANDOM, NOT, AND 게이트로 두 오디오 클립 중 하나를 무작위로 재생하는 흐름","Flow-added fields also work.":"흐름에서 추가한 필드도 사용할 수 있습니다.","For a label with chat data, use":"For a label with chat data, use","For a sound, connect":"For a sound, connect","For a viewer's entrance sound, load":"For a viewer's entrance sound, load","For full control, follow the":"For full control, follow the","For sounds alone,":"For sounds alone,","For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like":"For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like","Format a donation announcement":"후원 안내 문구 구성","Format an event that already has a positive USD value in":"Format an event that already has a positive USD value in","Formatted donation string if present":"있으면 형식이 지정된 후원 문자열","From Source → TikTok":"From Source → TikTok","Getting Started":"시작하기","Greater or equal (>=)":"Greater or equal (>=)","Guides":"가이드","Hello everyone!":"여러분, 안녕하세요!","Highlight My Message":"내 메시지 강조","Home":"홈","How do I keep a working copy?":"How do I keep a working copy?","How do I limit TikTok TTS to Team level 10 or higher?":"How do I limit TikTok TTS to Team level 10 or higher?","How do I match TikTok Team members?":"TikTok 팀 멤버를 어떻게 일치시키나요?","If Multi-Alerts handles the same event, enable sound in only one of the two overlays.":"If Multi-Alerts handles the same event, enable sound in only one of the two overlays.","If a field is missing, its placeholder becomes empty. A regular chat message usually has no":"If a field is missing, its placeholder becomes empty. A regular chat message usually has no","If a script fails, the trigger returns":"If a script fails, the trigger returns","If an earlier action adds a top-level value to the message, later templates can read it directly. This is how":"앞선 작업이 메시지에 최상위 값을 추가하면 이후 템플릿에서 직접 읽을 수 있습니다. 다음 항목도 이 방식으로 작동합니다:","Import":"가져오기 (Import)","In":"다음 위치에서:","In Event Flow, use the plus buttons to build a random set of two to twenty sounds, then choose":"이벤트 흐름에서 더하기 버튼을 사용하여 2~20개의 사운드로 구성된 무작위 세트를 만든 다음","In OBS, add a":"OBS에서 다음을 추가하세요:","In a Play Audio Clip or Display Media Overlay action, click":"Play Audio Clip 또는 Display Media Overlay 작업에서 클릭하세요:","In the SSN popup, open":"In the SSN popup, open","Incoming triggers and outgoing Relay Chat destinations both distinguish between":"수신 트리거와 발신 Relay Chat 대상은 모두","Inspect the content and silently drop the message if a rule matches. This is useful for spam patterns the keyword filter can't express.":"내용을 검사하여 규칙과 일치하면 메시지를 알림 없이 버립니다. 키워드 필터로 표현할 수 없는 스팸 패턴에 유용합니다.","Inspiration":"아이디어","Integrations":"통합(Integrations)","It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.":"It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.","JavaScript Code":"JavaScript Code","Keep SSApp running. If a selected file moves, return to the action and click":"SSApp을 계속 실행하세요. 선택한 파일이 이동했다면 작업으로 돌아가 다음을 클릭하세요:","Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's":"Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's","Keyword match (case-insensitive)":"키워드 일치 (대소문자 구분 없음)","Let subscribers, VIPs and moderators send a feature request to another chat with":"Let subscribers, VIPs and moderators send a feature request to another chat with","Let the flow continue only for privileged users.":"권한이 있는 사용자만 흐름을 통과하게 합니다.","Logic gates":"Logic gates","MEMBERSHIP, new_sponsor":"MEMBERSHIP, new_sponsor","Main navigation":"기본 탐색 메뉴","Mark links from non-moderators":"Mark links from non-moderators","Match messages that start with a command from a defined list (e.g.":"지정된 목록의 명령으로 시작하는 메시지를 일치시킵니다(예:","Match the command only for a subscriber, VIP or moderator.":"Match the command only for a subscriber, VIP or moderator.","Match two commands":"Match two commands","Media Files for Event Flow guide":"Event Flow용 미디어 파일 가이드","Member for 3 months":"멤버십 3개월","Membership state":"멤버십 상태","Membership state when applicable":"해당되는 경우 멤버십 상태","Message":"메시지","Message Ends With":"Message Ends With","Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].":"Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].","Message Equals":"메시지 정확히 일치 (Message Equals)","Message Starts With":"메시지 시작 문자열(Message Starts With)","Message Template":"Message Template","Message fields":"Message fields","Message length gate":"메시지 길이 조건","Missing trigger.":"Missing trigger.","Moderator":"Moderator","Mute Message Sender":"Mute Message Sender","NOT Gate":"NOT Gate","Names, messages and donations":"Names, messages and donations","New Flow":"New Flow","New Message":"New Message","Node help":"Node help","Node reference":"Node reference","OBS Browser Source":"OBS 브라우저 소스","OBS Control Guide":"OBS 제어 가이드","OBS Stream Started":"OBS 방송 시작 (OBS Stream Started)","OBS WebSocket Tester":"OBS WebSocket 테스터","OR Gate":"OR Gate","On this page":"이 페이지에서","Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.":"Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.","Only process events from specific platforms.":"특정 플랫폼의 이벤트만 처리합니다.","Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use":"Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use","Open":"열기","Open Code Editor":"코드 편집기 열기 (Open Code Editor)","Open an example and paste its code into the matching node's":"Open an example and paste its code into the matching node's","Open navigation menu":"탐색 메뉴 열기","Open the editor in SSApp to use":"Open the editor in SSApp to use","Overlay Gallery":"오버레이 갤러리","Paid commands.":"Paid commands.","Pass the (possibly mutated) message back so downstream nodes receive your changes.":"수정한 메시지를 다시 전달하여 후속 노드가 변경 사항을 받도록 하세요.","Paste":"Paste","Personal entrance":"Personal entrance","Platform ban command with a sound":"Platform ban command with a sound","Platform filter":"플랫폼 필터","Platform name (capitalized)":"플랫폼 이름 (첫 글자 대문자)","Platform name (raw)":"플랫폼 이름 (원본)","Platform user ID":"플랫폼 사용자 ID","Platform-aware message prefix":"플랫폼별 메시지 접두사","Play Audio Clip":"오디오 클립 재생 (Play Audio Clip)","Playback options":"재생 옵션","Prefix Text":"Prefix Text","Prepend a platform label when relaying cross-platform so viewers know the source.":"플랫폼 간 릴레이 시 플랫폼 표시를 앞에 붙여 시청자가 출처를 알 수 있게 합니다.","Prevent chat relay loops":"Prevent chat relay loops","Preview":"미리보기","Preview works but the stream is silent?":"Preview works but the stream is silent?","Print Thermal Label":"감열 라벨 인쇄 (Print Thermal Label)","Printer Control":"프린터 제어","RANDOM Gate":"RANDOM Gate","RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.":"RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.","Reflection Filter":"반향 필터(Reflection Filter)","Regex command detection":"정규식 명령 감지","Relay Chat":"채팅 릴레이(Relay Chat)","Relay Chat skips recognized reflections automatically.":"Relay Chat은 인식된 반사 메시지를 자동으로 건너뜁니다.","Relay Destination":"릴레이 대상(Relay Destination)","Remove simple @username mentions containing letters A to Z, digits or underscores.":"Remove simple @username mentions containing letters A to Z, digits or underscores.","Repeated sounds.":"Repeated sounds.","Require at least 20 characters after removing HTML tags and trimming whitespace.":"Require at least 20 characters after removing HTML tags and trimming whitespace.","Return field":"반환 필드","Return only the fields you want to change. Omitted fields keep their current values.":"Return only the fields you want to change. Omitted fields keep their current values.","Return values":"Return values","Reward name when the source exposes a top-level reward title field":"소스가 최상위 보상 제목 필드를 제공하는 경우 보상 이름","Role and keyword":"Role and keyword","Run Test":"테스트 실행 (Run Test)","Run the matching action check there before testing the full Event Flow automation.":"전체 Event Flow 자동화를 테스트하기 전에 해당 위치에서 관련 작업을 점검하세요.","Save & Close":"저장 후 닫기 (Save & Close)","Save Flow":"흐름 저장(Save Flow)","Secondary context line":"보조 설명 줄","Security considerations":"보안 고려 사항","Select a node and click":"Select a node and click","Sender has VIP status":"발신자가 VIP 상태임","Sender is a moderator":"발신자가 관리자임","Sender is a subscriber":"발신자가 구독자임","Sender name, with":"Sender name, with","Set":"설정:","Set Text Source":"텍스트 소스 설정 (Set Text Source)","Set overlap, queueing and cooldown under":"Set overlap, queueing and cooldown under","Set the WebSocket URL and optional password under":"Set the WebSocket URL and optional password under","Set up ban and mute sync":"Set up ban and mute sync","Show Text":"텍스트 표시 (Show Text)","Snippet examples":"코드 예시","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Social Stream Ninja 로고","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. GPLv3.0 라이선스.","Sound Library":"사운드 라이브러리","Source platform (lowercase)":"소스 플랫폼 (소문자)","Speak Text":"텍스트 읽기 (Speak Text)","Spend Points":"포인트 사용 (Spend Points)","State Nodes":"상태 노드","Stop Audio Clips":"오디오 클립 중지","Stream Deck and Event Flow":"Stream Deck 및 Event Flow","Strip @mentions":"@멘션 제거","Structured event data (JSON)":"구조화된 이벤트 데이터 (JSON)","Subscriber / VIP / mod gate":"구독자 / VIP / 관리자 조건","Support":"지원","Supported Sites":"지원 사이트","Switch theme":"테마 전환","Sync bans":"Sync bans","Tag questions":"Tag questions","Tag questions with Active off, a blank canvas and the Node Properties panel on the right":"Tag questions with Active off, a blank canvas and the Node Properties panel on the right","Template variables":"Template variables","Template variables work in JSON string values at any nested object or array depth. Object keys are not templated, and a custom body without placeholders is sent unchanged.":"템플릿 변수는 중첩 깊이와 관계없이 객체나 배열의 JSON 문자열 값에서 작동합니다. 객체 키에는 템플릿을 적용하지 않으며 자리표시자가 없는 사용자 지정 본문은 그대로 전송됩니다.","Templates":"템플릿","Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.":"Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.","Test Flow":"흐름 테스트 (Test Flow)","Test Flow with VIP checked and the formatted request in Test Results":"Test Flow with VIP checked and the formatted request in Test Results","Test Results":"Test Results","Test Results shows the new message before you connect Relay Chat.":"Test Results shows the new message before you connect Relay Chat.","Test against all active flows":"Test against all active flows","Text to Match":"Text to Match","The Chrome extension cannot serve disk files by itself. Use Upload or a hosted URL when no desktop companion is available. See the":"Chrome 확장 프로그램은 단독으로 디스크 파일을 제공할 수 없습니다. 데스크톱 도우미를 사용할 수 없으면 Upload 또는 호스팅된 URL을 사용하세요. 참고:","The chat message text (may contain HTML)":"채팅 메시지 텍스트 (HTML 포함 가능)","The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.":"The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.","The level check needs a number in":"The level check needs a number in","The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.":"The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.","Thermal printing in SSApp":"Thermal printing in SSApp","This trigger matches messages containing":"This trigger matches messages containing","TikTok Team Level":"TikTok Team Level","TikTok Team Member":"TikTok 팀 멤버","Trigger":"트리거","Trigger panel showing Custom Code node under the Advanced group":"Advanced 그룹의 Custom Code 노드가 표시된 트리거 패널","Triggers → Advanced":"Triggers → Advanced","Twitch and YouTube relay walkthrough":"Twitch 및 YouTube 릴레이 안내","Twitch, Kick":"Twitch, Kick","Two action nodes chained together with no trigger node":"트리거 없이 작업 노드 두 개만 연결된 상태","Type":"입력:","URL":"URL","USD amount when supplied, including zero":"USD amount when supplied, including zero","USD amount, supplied or estimated":"USD amount, supplied or estimated","Under":"다음 항목 아래에서:","Use":"사용:","Use a":"다음을 사용하세요:","Use local media in the desktop app":"Use local media in the desktop app","Use random set":"무작위 세트 사용","Use sound":"소리 사용","Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See":"Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See","User Memory":"사용자 기억 (User Memory)","User Role":"User Role","User avatar URL":"사용자 아바타 URL","User's platform ID":"사용자의 플랫폼 ID","VIP":"VIP","VIP feature request bot":"VIP feature request bot","Variable":"변수","Variable matching is case-insensitive.":"변수 일치는 대소문자를 구분하지 않습니다.","Variables":"Variables","Voice Override":"음성 재정의 (Voice Override)","What the action returns":"작업이 반환하는 내용","Why connect the trigger twice?":"Why connect the trigger twice?","Yes. Enter a provider-supported voice name or ID in":"예. 제공업체가 지원하는 음성 이름 또는 ID를 다음에 입력하세요:","YouTube Shorts and Event Flow":"YouTube Shorts 및 이벤트 흐름","YouTube Super Chat or Super Sticker in a EUR range":"EUR 금액 구간에 해당하는 YouTube Super Chat 또는 Super Sticker","action below it. Set":"action below it. Set","after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.":"after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.","again.":".","all work the same way. For a nested field such as":"all work the same way. For a nested field such as","and":"그리고","and click":"를 선택하고 다음을 클릭하세요:","and one for":"and one for","and paste the link into":"and paste the link into","and switch":"and switch","and the current":"and the current","and use":"and use","as a fallback":"as a fallback","as a trigger or":"as a trigger or","as an action. The Chrome extension disables both nodes.":"as an action. The Chrome extension disables both nodes.","as the":"as the","at":"값:","before":"를 다음 앞에 유지하세요:","before copying the link. For a manual link, add":"before copying the link. For a manual link, add","boolean":"불리언","button plays a sound locally.":"button plays a sound locally.","can detect stream and recording starts with default page permissions. To send commands back to OBS, check the":"can detect stream and recording starts with default page permissions. To send commands back to OBS, check the","can run real actions. Check the destinations and test off air.":"can run real actions. Check the destinations and test off air.","checks the syntax and saves the whole flow.":"checks the syntax and saves the whole flow.","cheer, raid, new_follower":"cheer, raid, new_follower","choose a random set in one Play Audio Clip node":"choose a random set in one Play Audio Clip node","directly to that AND Gate too. Connect AND to the second clip.":"directly to that AND Gate too. Connect AND to the second clip.","does the same. Cancel leaves the node unchanged.":"도 같은 작업을 합니다. Cancel은 노드를 변경하지 않습니다.","download the flow and follow the setup steps":"download the flow and follow the setup steps","event reference":"이벤트 참고 문서","exposes":"는 다음을 제공합니다:","field.":"필드.","fields. Tells downstream nodes the payload has been edited.":"필드를 바꿨을 때 사용합니다. 후속 노드에 페이로드가 수정되었음을 알립니다.","followed by a space in the trigger, and":"followed by a space in the trigger, and","followed by a space.":"followed by a space.","for JSON, commands or share codes. To find an example or build a flow step by step, choose":"for JSON, commands or share codes. To find an example or build a flow step by step, choose","for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.":"for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.","for a match and":"for a match and","for a match or":"for a match or","for a one-in-two chance.":"for a one-in-two chance.","for a ready-made animation and synthetic thank-you clip, or the advanced":"을 사용하면 미리 만들어진 애니메이션과 합성 감사 음성을 재생할 수 있습니다. 고급 템플릿:","for platform-specific data.":"for platform-specific data.","for the full setup.":"에서 전체 설정을 확인하세요.","for the sender's name and":"for the sender's name and","for their text. For example,":"for their text. For example,","from":"출처:","gives each match a chance to pass. Set the probability to":"gives each match a chance to pass. Set the probability to","group in the Actions panel.":"그룹은 Actions 패널에 있습니다.","group in the Triggers panel.":"그룹은 Triggers 패널에 있습니다.","https://...":"https://...","if you changed":"변경한 경우:","in":"위치:","in a later template to read the tier.":"in a later template to read the tier.","in any letter case.":"in any letter case.","in the User Role node. It recognizes TikTok Fan Club/team levels and badges on the incoming message and does not depend on Main Chat Overlay settings.":"을 User Role 노드에서 선택하세요. 수신 메시지의 TikTok 팬클럽/팀 레벨과 배지를 인식하며 메인 채팅 오버레이 설정과는 무관합니다.","in the ban action.":"in the ban action.","in the connection's advanced settings. VPZone requires the channel owner's account.":"in the connection's advanced settings. VPZone requires the channel owner's account.","in the desktop menu. In the extension popup, choose":"in the desktop menu. In the extension popup, choose","in the platform chat. On YouTube use the user's unique":"in the platform chat. On YouTube use the user's unique","into":"안으로","into the result.":"into the result.","lacks the required commands.":"lacks the required commands.","moderator-only command":"moderator-only command","next. It should stay unchanged.":"next. It should stay unchanged.","number":"숫자","object":"객체","off while you work.":"off while you work.","on the Flow Actions page to retry the latest blocked clip. Clicking elsewhere on that page also enables playback. An OBS Browser Source normally allows autoplay.":"를 Flow Actions 페이지에서 클릭하여 가장 최근에 차단된 클립을 다시 재생하세요. 페이지의 다른 곳을 클릭해도 재생이 허용됩니다. OBS 브라우저 소스는 일반적으로 자동 재생을 허용합니다.","only when required. Add":"only when required. Add","or":"또는","or channel ID. On Kick the username must have appeared in the connection's chat.":"or channel ID. On Kick the username must have appeared in the connection's chat.","or the action skips its changes. Check the developer console for syntax and runtime errors.":"or the action skips its changes. Check the developer console for syntax and runtime errors.","otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.":"otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.","permissions for each action":"permissions for each action","requires at least one check to pass.":"requires at least one check to pass.","requires every check to pass. Use it for a":"requires every check to pass. Use it for a","resets when SSN receives a stream start event. You can also clear it manually.":"resets when SSN receives a stream start event. You can also clear it manually.","returned fields":"returned fields","reverses one check. An unconnected gate stays false.":"reverses one check. An unconnected gate stays false.","set to 50%. Connect the gate to the first clip.":"set to 50%. Connect the gate to the first clip.","skips all three actions.":"skips all three actions.","so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.":"so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.","state node":"state node","stops playback and clears the queue.":"stops playback and clears the queue.","string":"문자열","succeed.":"가 성공하는지 확인하세요.","tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.":"tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.","template. New alert templates start disabled so you can configure and test them first. For the OBS template, choose a source and the same normally-off filter in both filter actions.":"템플릿도 사용할 수 있습니다. 새 알림 템플릿은 먼저 설정하고 테스트하도록 비활성화 상태로 시작합니다. OBS 템플릿에서는 소스를 고르고, 두 필터 작업 모두에 평소 꺼져 있는 동일한 필터를 지정하세요.","the !hype example":"the !hype example","the two-sound example":"the two-sound example","to":"대상:","to an":"to an","to block the message in SSN.":"to block the message in SSN.","to convert the formatted donation label into EUR. It returns a number, or":"로 형식이 지정된 후원 표시를 EUR로 환산하세요. 숫자를 반환하며, 다음 상황에서는","to count events, control a switch or remember viewers.":"to count events, control a switch or remember viewers.","to display the connection status.":"to display the connection status.","to display the original amount and":"to display the original amount and","to label nodes by purpose. Export a working flow before making a large edit. Use":"to label nodes by purpose. Export a working flow before making a large edit. Use","to load the saved copy. Use":"to load the saved copy. Use","to look up its settings.":"to look up its settings.","to set up both directions.":"to set up both directions.","to skip the action.":"to skip the action.","to the action's output. Choose the target chat under":"to the action's output. Choose the target chat under","trigger onto the canvas. Set":"trigger onto the canvas. Set","triggers, one for":"triggers, one for","turns":"turns","twitch, kick":"twitch, kick","unchecked. In":"unchecked. In","under":"— 선택 위치:","updates OBS Text (GDI+) and Text (FreeType 2) inputs directly and supports Event Flow template variables such as":"는 OBS Text (GDI+)와 Text (FreeType 2) 입력을 직접 업데이트하며 다음과 같은 Event Flow 템플릿 변수를 지원합니다:","when Sam sends a message.":"when Sam sends a message.","when supplied, including zero. For an estimate, convert the donation label in":"when supplied, including zero. For an estimate, convert the donation label in","when the requested target currency is unsupported. SSN uses approximate internal rates.":"when the requested target currency is unsupported. SSN uses approximate internal rates.","with":"포함:","with screenshots.":"with screenshots.","with template variables.":"with template variables.","with the username":"with the username","with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked":"with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked","{\"viewers\":100}":"{\"viewers\":100}"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/actions/event-flow-guide.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/actions/event-flow-guide.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="기본 탐색 메뉴"><a href="../index.html">홈</a><a href="../docs/features.html">기능</a><a href="../docs/inspiration.html">아이디어</a><a href="../docs/download.html">다운로드</a><a href="../docs/guides.html">가이드</a><a href="../docs/supported-sites.html">지원 사이트</a><a href="../docs/overlay-gallery.html">오버레이 갤러리</a><a href="../docs/support.html">지원</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="한국어"><span aria-hidden="true">🌐 </span><span lang="ko">한국어</span></summary><div class="site-language-options"><a class="site-language-link" href="../../actions/event-flow-guide.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/actions/event-flow-guide.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/actions/event-flow-guide.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/actions/event-flow-guide.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/actions/event-flow-guide.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/actions/event-flow-guide.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/actions/event-flow-guide.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/actions/event-flow-guide.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/actions/event-flow-guide.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/actions/event-flow-guide.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/actions/event-flow-guide.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="event-flow-guide.html" lang="ko" hreflang="ko" aria-current="true">한국어</a><a class="site-language-link" href="../../uk/actions/event-flow-guide.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/actions/event-flow-guide.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/actions/event-flow-guide.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/actions/event-flow-guide.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/actions/event-flow-guide.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/actions/event-flow-guide.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="테마 전환"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="탐색 메뉴 열기" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <div class="page-hero">
+        <div class="container">
+            <h1>Event Flow 편집기 가이드</h1>
+            <p>
+                <a href="../../actions/getting-started.html">시작하기</a>
+                <a href="../../actions/getting-started.html#recipes">Download examples</a>
+                <a href="../../actions/node-reference.html">Node reference</a>
+            </p>
+        </div>
+    </div>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="이 페이지에서">
+                <a href="#what-is-event-flow">Build a flow</a>
+                <a href="#flow-actions-overlay">흐름 동작 (Flow Actions)</a>
+                <a href="#logic">Logic gates</a>
+                <a href="#examples">Examples</a>
+                <a href="#relay">Chat relay</a>
+                <a href="#questions">자주 묻는 질문</a>
+                <a href="#template-variables">Variables</a>
+                <a href="#custom-js">사용자 지정 JavaScript</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="what-is-event-flow">Build a flow</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>A flow tells Social Stream Ninja (SSN) what to do when a message or event arrives. Try tagging questions in your Chat Dock without posting to chat.</p>
+                        <p>열기 <strong>Event Flow 편집기</strong> in the desktop menu. In the extension popup, choose <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</p>
+                        <ol class="guide-steps">
+                            <li>클릭: <strong>New Flow</strong>. 이름을 다음과 같이 지정합니다: <strong>Tag questions</strong> and switch <strong>Active</strong> off while you work.</li>
+                            <li>Drag the <strong>Message Ends With</strong> trigger onto the canvas. Set <strong>Text to Match</strong> 대상: <code>?</code>.</li>
+                            <li>Drag the <strong>Add Prefix</strong> action below it. Set <strong>Prefix Text</strong> 대상: <code>[Q]</code> followed by a space.</li>
+                            <li>Drag from the trigger's bottom dot to the action's top dot. Click <strong>흐름 저장(Save Flow)</strong>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-pair.png" width="376" height="360" alt="Message Ends With checks for a question mark. A line connects it to Add Prefix, which adds [Q].">
+                        <figcaption><code>Can I join?</code> &rarr; <code>[Q] Can I join?</code></figcaption>
+                    </figure>
+                </div>
+                <p>클릭: <strong>흐름 테스트 (Test Flow)</strong>. 다음은 그대로 두세요: <strong>Test against all active flows</strong> unchecked. In <strong>메시지</strong>의 경우 입력할 값: <code>Can I join?</code> 를 선택하고 다음을 클릭하세요: <strong>테스트 실행 (Run Test)</strong>. Look for <code>[Q] Can I join?</code> 위치: <strong>Test Results</strong>. Try <code>Hello!</code> next. It should stay unchanged.</p>
+                <p>클릭: <strong>닫기</strong>. When you're ready, turn on <strong>Active</strong> 를 선택하고 다음을 클릭하세요: <strong>흐름 저장(Save Flow)</strong>. <a href="../../actions/getting-started.html#first">Build and test this flow</a> with screenshots.</p>
+                <p class="warning-note"><strong>흐름 테스트 (Test Flow)</strong> can run real actions. Check the destinations and test off air.</p>
+
+                <h3 id="every-flow-needs-a-trigger">모든 흐름은 트리거로 시작합니다</h3>
+                <p>Connect actions to a trigger, directly or through other nodes. For example, <strong>메시지 강조 (Feature Message)</strong> tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.</p>
+                <div class="guide-step-layout">
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-missing-trigger.png" width="1076" height="676" loading="lazy" alt="트리거 없이 작업 노드 두 개만 연결된 상태">
+                        <figcaption><strong>Missing trigger.</strong> Feature Message and Speak Text are both actions. Nothing starts this flow.</figcaption>
+                    </figure>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-trigger-first.png" width="1216" height="956" loading="lazy" alt="Feature Message 및 Speak Text 작업에 연결된 Any Message 트리거">
+                        <figcaption><strong>Connected trigger.</strong> Any Message starts both actions for each incoming chat message.</figcaption>
+                    </figure>
+                </div>
+                <details class="guide-extra">
+                    <summary>Find and edit nodes</summary>
+                    <p>Click a node or focus it with Tab and press Enter or Space. Choose <strong>Node help</strong> to look up its settings.</p>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/start-editor.png" width="1200" height="548" loading="lazy" alt="Tag questions with Active off, a blank canvas and the Node Properties panel on the right">
+                        <figcaption>Choose nodes on the left, arrange them on the dotted canvas and edit their properties on the right.</figcaption>
+                    </figure>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="flow-actions-overlay">흐름 동작 오버레이</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Keep the Flow Actions overlay open to play clips and speech, show media or text, and control OBS. The editor's <strong>미리보기</strong> button plays a sound locally.</p>
+                        <ol class="guide-steps">
+                            <li>In the SSN popup, open <strong>Alerts &rarr; Flow actions</strong>.</li>
+                            <li>클릭: <strong>Copy OBS browser source link</strong>.</li>
+                            <li>OBS에서 다음을 추가하세요: <strong>브라우저 소스</strong> and paste the link into <strong>URL</strong>. Start with 1920 &times; 1080 for full-screen media.</li>
+                        </ol>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/go-live-flow-actions.png" width="520" height="79" loading="lazy" alt="Flow actions with Copy OBS browser source link">
+                        </figure>
+                    </div>
+                    <figure class="guide-figure">
+                        <img class="guide-image" src="../../actions/img/flow-audio-overlay.png" width="916" height="656" loading="lazy" alt="Play Audio Clip 작업에 연결된 Any Message 트리거">
+                        <figcaption>Any Message plays a clip for every chat message. To play one on command, try <a href="../../actions/getting-started.html#sound">the !hype example</a>.</figcaption>
+                    </figure>
+                </div>
+                <p>For sounds or media outside OBS, open the copied link in a browser and leave the tab open. The link includes your session ID, like <code>https://socialstream.ninja/actions.html?session=YOURSESSION</code>.</p>
+                <p class="guide-note"><strong>Preview works but the stream is silent?</strong> Copy the Flow Actions link again from the same SSN session and update the Browser Source. If a browser blocks playback, click <strong>오디오 켜기</strong> 를 Flow Actions 페이지에서 클릭하여 가장 최근에 차단된 클립을 다시 재생하세요. 페이지의 다른 곳을 클릭해도 재생이 허용됩니다. OBS 브라우저 소스는 일반적으로 자동 재생을 허용합니다.</p>
+
+                <h3 id="sounds">경고 및 소리</h3>
+                <p>다음 위치에서: <strong>오디오 클립 재생 (Play Audio Clip)</strong>에서 다음을 선택하세요: <strong>Browse all sounds</strong>. Search by event, language or duration, preview a clip and choose <strong>소리 사용</strong>. You can also upload a recording or copy a URL from the <a href="../../audio-library.html" target="_blank" rel="noopener">사운드 라이브러리</a>. For changing names or messages, use <strong>텍스트 읽기 (Speak Text)</strong>.</p>
+                <ul class="guide-list">
+                    <li>이벤트 흐름에서 더하기 버튼을 사용하여 2~20개의 사운드로 구성된 무작위 세트를 만든 다음 <strong>무작위 세트 사용</strong>. 각 트리거는 선택된 하나의 사운드를 재생합니다. 단일 사운드를 선택하거나 다른 오디오 URL를 입력하면 세트가 대체됩니다.</li>
+                    <li><strong>Double playback.</strong> If Multi-Alerts handles the same event, enable sound in only one of the two overlays.</li>
+                    <li><strong>Repeated sounds.</strong> Set overlap, queueing and cooldown under <strong>재생 옵션</strong>. <strong>오디오 클립 중지</strong> stops playback and clears the queue.</li>
+                    <li><strong>Paid commands.</strong> <a href="../../actions/getting-started.html#limit">Add a Rate Limiter</a> 를 다음 앞에 유지하세요: <strong>포인트 사용 (Spend Points)</strong>. Skipping a sound does not refund points already spent.</li>
+                </ul>
+                <details class="guide-extra">
+                    <summary>Donation alerts and personal entrance sounds</summary>
+                    <p>다음 항목 아래에서: <strong>템플릿</strong>에서 다음을 선택하세요: <strong>후원: 축하 효과 + 음성</strong> 을 사용하면 미리 만들어진 애니메이션과 합성 감사 음성을 재생할 수 있습니다. 고급 템플릿: <strong>후원: 애니메이션 + 소리 + OBS 필터</strong> 템플릿도 사용할 수 있습니다. 새 알림 템플릿은 먼저 설정하고 테스트하도록 비활성화 상태로 시작합니다. OBS 템플릿에서는 소스를 고르고, 두 필터 작업 모두에 평소 꺼져 있는 동일한 필터를 지정하세요.</p>
+                    <p>For a viewer's entrance sound, load <strong>Personal entrance</strong>. Replace <code>ViewerName</code> 위치: <strong>속성 비교</strong> with their chat name, choose a clip, then save and enable the flow. Their first chat message plays the sound once per source. The linked <a href="user-memory-guide.html">사용자 기억 (User Memory)</a> resets when SSN receives a stream start event. You can also clear it manually.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Use local media in the desktop app</summary>
+                    <ol>
+                        <li>Play Audio Clip 또는 Display Media Overlay 작업에서 클릭하세요: <em>로컬 파일 선택 (Choose Local File)</em>.</li>
+                        <li>Audio up to 16 MB can use the regular Flow Actions link over WebRTC. For other media, larger sounds, server-only connections, or older app builds, use <em>OBS용 로컬 흐름 동작 URL 복사 (Copy Local Flow Actions URL for OBS)</em>.</li>
+                        <li>SSApp을 계속 실행하세요. 선택한 파일이 이동했다면 작업으로 돌아가 다음을 클릭하세요: <em>로컬 파일 선택 (Choose Local File)</em> .</li>
+                    </ol>
+                    <p>Chrome 확장 프로그램은 단독으로 디스크 파일을 제공할 수 없습니다. 데스크톱 도우미를 사용할 수 없으면 Upload 또는 호스팅된 URL을 사용하세요. 참고: <a href="../docs/media-hosting-event-flow.html" target="_blank" rel="noopener">Event Flow용 미디어 파일 가이드</a> 에서 전체 설정을 확인하세요.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Flow Actions를 OBS에 연결</summary>
+                    <p><strong>OBS 브라우저 소스</strong> can detect stream and recording starts with default page permissions. To send commands back to OBS, check the <a href="obs-control-guide.html#connection-modes">permissions for each action</a>.</p>
+                    <p>For full control, follow the <a href="obs-control-guide.html#setup">OBS 제어 가이드</a>. Use OBS WebSocket v5 (OBS 28 or newer) on port <code>4455</code>. The older v4 server on port <code>4444</code> lacks the required commands.</p>
+                    <p>Set the WebSocket URL and optional password under <strong>Flow actions</strong> before copying the link. For a manual link, add <code>&amp;obspw=YOUR_PASSWORD</code> only when required. Add <code>&amp;obsdebug=1</code> to display the connection status.</p>
+                    <ol>
+                        <li>열기 <a href="../../obs-websocket-test.html" target="_blank" rel="noopener">OBS WebSocket 테스터</a>.</li>
+                        <li>확인: <code>GetVersion</code>, <code>GetCurrentProgramScene</code>, 그리고 <code>GetSceneList</code> 가 성공하는지 확인하세요.</li>
+                        <li>전체 Event Flow 자동화를 테스트하기 전에 해당 위치에서 관련 작업을 점검하세요.</li>
+                    </ol>
+                    <p><strong>텍스트 소스 설정 (Set Text Source)</strong> 는 OBS Text (GDI+)와 Text (FreeType 2) 입력을 직접 업데이트하며 다음과 같은 Event Flow 템플릿 변수를 지원합니다: <code>{counterValue}</code> 그리고 <code>{counterTarget}</code>.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="logic">Logic gates</h2>
+                <p>A trigger checks an incoming message or event. Its result is <code>true</code> for a match and <code>false</code> otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.</p>
+                <p>Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.</p>
+                <ul class="guide-list">
+                    <li><a href="../../actions/node-reference.html#logic-AND">AND Gate</a> requires every check to pass. Use it for a <a href="../../actions/getting-started.html#mods">moderator-only command</a>.</li>
+                    <li><a href="../../actions/node-reference.html#logic-OR">OR Gate</a> requires at least one check to pass.</li>
+                    <li><a href="../../actions/node-reference.html#logic-NOT">NOT Gate</a> reverses one check. An unconnected gate stays false.</li>
+                    <li><a href="../../actions/node-reference.html#logic-RANDOM">RANDOM Gate</a> gives each match a chance to pass. Set the probability to <code>50</code> for a one-in-two chance.</li>
+                </ul>
+                <p>Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See <a href="#random-branches">the two-sound example</a>.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="examples">Example flows</h2>
+                <h3>Match two commands</h3>
+                <p>Add two <strong>메시지 정확히 일치 (Message Equals)</strong> triggers, one for <code>!hype</code> and one for <code>!yay</code>. Connect both to the same <strong>OR Gate</strong>, then connect the gate to <strong>오디오 클립 재생 (Play Audio Clip)</strong>. Either command plays the clip on the <a href="#flow-actions-overlay">흐름 동작 오버레이</a>.</p>
+
+                <h3>Mark links from non-moderators</h3>
+                <ol class="guide-steps">
+                    <li>연결 (Connect) <strong>Contains Link</strong> to an <strong>AND Gate</strong>.</li>
+                    <li>설정: <strong>User Role</strong> 대상: <strong>Moderator</strong>. Connect it to a <strong>NOT Gate</strong>, then connect that gate to the same <strong>AND Gate</strong>.</li>
+                    <li>연결 (Connect) <strong>AND</strong> 대상: <strong>Add Prefix</strong>. Enter <code>[Link]</code> followed by a space.</li>
+                </ol>
+
+                <h3 id="random-branches">Choose between two actions at random</h3>
+                <p>For sounds alone, <a href="../../actions/getting-started.html#random">choose a random set in one Play Audio Clip node</a>. To give each branch its own actions, use two paths as shown here.</p>
+                <ol class="guide-steps">
+                    <li>연결 (Connect) <strong>메시지 정확히 일치 (Message Equals)</strong> (<code>!photo</code>) to a <strong>RANDOM Gate</strong> set to 50%. Connect the gate to the first clip.</li>
+                    <li>Connect the same RANDOM output to a <strong>NOT Gate</strong>, then connect NOT to an <strong>AND Gate</strong>.</li>
+                    <li>연결 (Connect) <strong>메시지 정확히 일치 (Message Equals)</strong> directly to that AND Gate too. Connect AND to the second clip.</li>
+                </ol>
+                <figure class="guide-figure">
+                    <img class="guide-image guide-image-medium" src="../../actions/img/flow-random-two-sounds.png" width="1616" height="1508" loading="lazy" alt="RANDOM, NOT, AND 게이트로 두 오디오 클립 중 하나를 무작위로 재생하는 흐름">
+                    <figcaption>The first path plays clip A when RANDOM passes. The second plays clip B when the command matches and RANDOM fails.</figcaption>
+                </figure>
+                <p class="guide-note"><strong>Why connect the trigger twice?</strong> RANDOM also returns false when a message misses the trigger. Without the direct connection to AND, the NOT Gate would play clip B for unrelated messages.</p>
+
+                <h3>Announce a stream on Discord</h3>
+                <p>선택: <strong>Discord go-live alert</strong> — 선택 위치: <strong>템플릿</strong> 또는 <a href="../../actions/getting-started.html#obs-go-live">download the flow and follow the setup steps</a>.</p>
+                <div class="guide-flow-visual"><strong>OBS 방송 시작 (OBS Stream Started)</strong><span aria-hidden="true">&rarr;</span><strong>웹훅 호출 (Call Webhook)</strong></div>
+
+                <h3 id="platform-ban-command">Platform ban command with a sound</h3>
+                <ol>
+                    <li>Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel and turn on <em>Sync bans</em> in the connection's advanced settings. VPZone requires the channel owner's account.</li>
+                    <li>Create a flow. Connect <em>메시지 시작 문자열(Message Starts With)</em> 대상: <em>Ban User on Platform</em>. Enter <code>!getout</code> followed by a space in the trigger, and <code>!getout</code> in the ban action.</li>
+                    <li>For a sound, connect <em>오디오 클립 재생 (Play Audio Clip)</em> after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.</li>
+                    <li>입력: <code>!getout username</code> in the platform chat. On YouTube use the user's unique <code>@handle</code> or channel ID. On Kick the username must have appeared in the connection's chat.</li>
+                </ol>
+                <p>Only that channel's moderators and broadcaster can run this command. To act on the sender of a matching message, use <em>Ban Message Sender</em> 또는 <em>Mute Message Sender</em>. <em>흐름 테스트 (Test Flow)</em> skips all three actions. <a href="../docs/moderation-filtering-guide.html#sync">Set up ban and mute sync</a>.</p>
+                <p>The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="relay">Prevent chat relay loops</h2>
+                <p><strong>Relay Chat은 인식된 반사 메시지를 자동으로 건너뜁니다.</strong> A reflection is a copy of an outgoing message that SSN picks up from the destination chat. Follow the <a href="../docs/chat-relay-guide.html">Twitch 및 YouTube 릴레이 안내</a> to set up both directions.</p>
+                <ul class="guide-list">
+                    <li><strong>중복 릴레이 시스템을 피하세요.</strong> 동등한 Event Flow 경로를 사용한다면 전역 Relay all을 끄고 같은 채팅을 연결하는 다른 서비스가 있는지 확인하세요. 사용자 지정 메타데이터는 플랫폼 채팅을 거친 뒤 유지된다고 보장할 수 없습니다.</li>
+                    <li><strong>Copies in the Dock or overlays.</strong> 사용: <a href="../../actions/node-reference.html#action-reflectionFilter">반향 필터(Reflection Filter)</a> 포함: <strong>모두 차단(Block All)</strong>, <strong>첫 번째 허용(Allow First)</strong> 또는 <strong>모두 허용(Allow All)</strong>. This controls which copies appear in SSN. It leaves outgoing messages alone.</li>
+                    <li>수신 트리거와 발신 Relay Chat 대상은 모두 <code>youtube</code> 그리고 <code>youtubeshorts</code>를 구분합니다. 메시지를 두 유형 모두로 보내려면 릴레이 작업 두 개를 사용하세요. 참고: <a href="../docs/source-types-guide.html#youtube-shorts-event-flow">YouTube Shorts 및 이벤트 흐름</a>.</li>
+                </ul>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="questions">Common questions</h2>
+                <details class="guide-extra">
+                    <summary>Does a failed check hide a message?</summary>
+                    <p>It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Can I use a previous message in a later check?</summary>
+                    <p>다음을 사용하세요: <a href="state-nodes-guide.html">state node</a> to count events, control a switch or remember viewers.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>Speak Text 노드마다 다른 음성을 사용할 수 있나요?</summary>
+                    <p>예. 제공업체가 지원하는 음성 이름 또는 ID를 다음에 입력하세요: <em>음성 재정의 (Voice Override)</em>을 지정하거나 비워 두어 Flow Actions의 TTS 기본값을 사용하세요.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>TikTok 팀 멤버를 어떻게 일치시키나요?</summary>
+                    <p>선택: <em>TikTok 팀 멤버</em> 을 User Role 노드에서 선택하세요. 수신 메시지의 TikTok 팬클럽/팀 레벨과 배지를 인식하며 메인 채팅 오버레이 설정과는 무관합니다.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I limit TikTok TTS to Team level 10 or higher?</summary>
+                    <ol>
+                        <li>선택: <strong>Compare Property &rarr; TikTok Team Level</strong>, <strong>Greater or equal (&gt;=)</strong> 그리고 <code>10</code>.</li>
+                        <li>Connect that check and <strong>From Source &rarr; TikTok</strong> to an <strong>AND Gate</strong>. Connect AND to <strong>텍스트 읽기 (Speak Text)</strong>.</li>
+                        <li>다음 위치에서: <strong>흐름 테스트 (Test Flow)</strong>, select TikTok and try <strong>TikTok Team Level</strong> 값: <code>9</code> 그리고 <code>10</code>. Only the second should play. Disable any separate automatic TTS if this flow should be the only reader.</li>
+                    </ol>
+                    <p>The level check needs a number in <code>meta.teamMemberLevel</code>. Messages with only a badge image or no level won't match.</p>
+                </details>
+                <details class="guide-extra">
+                    <summary>How do I keep a working copy?</summary>
+                    <p>사용: <strong>표시 이름</strong> to label nodes by purpose. Export a working flow before making a large edit. Use <strong>가져오기 (Import)</strong> to load the saved copy. Use <a href="../../actions/getting-started.html#paste">Paste</a> for JSON, commands or share codes. To find an example or build a flow step by step, choose <strong>Browse &amp; build</strong>.</p>
+                </details>
+                <p><a href="state-nodes-guide.html">상태 노드</a> &middot; <a href="user-memory-guide.html">사용자 기억 (User Memory)</a> &middot; <a href="obs-control-guide.html">OBS 제어 가이드</a> &middot; <a href="../docs/streamdeck-event-flow.html">Stream Deck 및 Event Flow</a> &middot; <a href="../docs/event-reference.html">이벤트 참고 문서</a></p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="template-variables">Template variables</h2>
+                <p>사용: <code>{username}</code> for the sender's name and <code>{message}</code> for their text. For example, <strong>텍스트 표시 (Show Text)</strong> turns <code>Welcome, {username}!</code> 안으로 <code>Welcome, Sam!</code> when Sam sends a message.</p>
+                <p>Templates also work in Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook and Print Thermal Label.</p>
+                <p><strong>변수 일치는 대소문자를 구분하지 않습니다.</strong> <code>{USERNAME}</code>, <code>{Username}</code>, 그리고 <code>{username}</code> all work the same way. For a nested field such as <code>{meta.teamMemberLevel}</code>, match the exact capitalization in the <a href="../docs/event-reference.html">이벤트 참고 문서</a>.</p>
+                <p>If a field is missing, its placeholder becomes empty. A regular chat message usually has no <code>{donation}</code>.</p>
+
+                <h3>Names, messages and donations</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">변수</th><th scope="col">별칭</th><th scope="col">설명</th><th scope="col">예시</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="변수"><code>{username}</code></td><td data-label="별칭"><code>{chatname}</code></td><td data-label="설명">Sender name, with <code>{displayname}</code> as a fallback</td><td data-label="예시">CoolViewer123</td></tr>
+                        <tr><td data-label="변수"><code>{message}</code></td><td data-label="별칭"><code>{chatmessage}</code></td><td data-label="설명">채팅 메시지 텍스트</td><td data-label="예시">여러분, 안녕하세요!</td></tr>
+                        <tr><td data-label="변수"><code>{source}</code></td><td data-label="별칭">-</td><td data-label="설명">플랫폼 이름 (첫 글자 대문자)</td><td data-label="예시">Twitch, Kick</td></tr>
+                        <tr><td data-label="변수"><code>{type}</code></td><td data-label="별칭">-</td><td data-label="설명">플랫폼 이름 (원본)</td><td data-label="예시">twitch, kick</td></tr>
+                        <tr><td data-label="변수"><code>{donation}</code></td><td data-label="별칭"><code>{hasDonation}</code></td><td data-label="설명">후원/팁 표시 문구</td><td data-label="예시">$5.00, 500 bits</td></tr>
+                    </tbody>
+                </table>
+                <h3>Event data and counters</h3>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">변수</th><th scope="col">설명</th><th scope="col">예시</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="변수"><code>{displayname}</code></td><td data-label="설명">표시 이름 (대체 필드)</td><td data-label="예시">CoolViewer123</td></tr>
+                        <tr><td data-label="변수"><code>{donoValue}</code></td><td data-label="설명">USD amount, supplied or estimated</td><td data-label="예시">5</td></tr>
+                        <tr><td data-label="변수"><code>{event}</code></td><td data-label="설명">이벤트 유형 식별자</td><td data-label="예시">cheer, raid, new_follower</td></tr>
+                        <tr><td data-label="변수"><code>{membership}</code></td><td data-label="설명">멤버십 상태</td><td data-label="예시">MEMBERSHIP, new_sponsor</td></tr>
+                        <tr><td data-label="변수"><code>{subtitle}</code></td><td data-label="설명">추가 컨텍스트</td><td data-label="예시">멤버십 3개월</td></tr>
+                        <tr><td data-label="변수"><code>{userid}</code></td><td data-label="설명">사용자의 플랫폼 ID</td><td data-label="예시">12345678</td></tr>
+                        <tr><td data-label="변수"><code>{chatimg}</code></td><td data-label="설명">사용자 아바타 URL</td><td data-label="예시">https://...</td></tr>
+                        <tr><td data-label="변수"><code>{contentimg}</code></td><td data-label="설명">첨부 이미지 URL</td><td data-label="예시">https://...</td></tr>
+                        <tr><td data-label="변수"><code>{rewardTitle}</code></td><td data-label="설명">소스가 최상위 보상 제목 필드를 제공하는 경우 보상 이름</td><td data-label="예시">내 메시지 강조</td></tr>
+                        <tr><td data-label="변수"><code>{meta}</code></td><td data-label="설명">구조화된 이벤트 데이터 (JSON)</td><td data-label="예시">{"viewers":100}</td></tr>
+                        <tr><td data-label="변수"><code>{counterValue}</code></td><td data-label="설명">Counter 또는 Check Counter 단계 이후의 현재 카운터 값</td><td data-label="예시">12</td></tr>
+                        <tr><td data-label="변수"><code>{counterTarget}</code></td><td data-label="설명">카운터 목표값</td><td data-label="예시">30</td></tr>
+                        <tr><td data-label="변수"><code>{counterRemaining}</code></td><td data-label="설명">카운터 목표에서 현재 값을 뺀 값, 최소 0</td><td data-label="예시">18</td></tr>
+                    </tbody>
+                </table>
+                <p><strong>흐름에서 추가한 필드도 사용할 수 있습니다.</strong> 앞선 작업이 메시지에 최상위 값을 추가하면 이후 템플릿에서 직접 읽을 수 있습니다. 다음 항목도 이 방식으로 작동합니다: <code>Check Counter</code> 는 다음을 제공합니다: <code>{counterValue}</code>, <code>{counterTarget}</code>, 그리고 <code>{counterRemaining}</code>.</p>
+                <p class="guide-note"><strong>Donation amounts.</strong> 사용: <code>{donation}</code> to display the original amount and <code>{donoValue}</code> 또는 <code>{donationAmount}</code> for USD. SSN uses a supplied USD value, including zero, or estimates it from the donation label. It counts unpriced TikTok gifts as one coin each and estimates 100 unknown virtual units at $0.01.</p>
+
+                <h3>Example templates</h3>
+                <ul class="guide-list">
+                    <li><strong>텍스트 표시 (Show Text)</strong> &middot; <code>{username} just cheered {hasDonation}!</code></li>
+                    <li><strong>텍스트 소스 설정 (Set Text Source)</strong> &middot; <code>{username}: now {counterValue}, need {counterTarget}</code></li>
+                    <li><strong>채팅 릴레이(Relay Chat)</strong> &middot; <code>[{source}] {username}: {message}</code></li>
+                    <li><strong>텍스트 읽기 (Speak Text)</strong> &middot; <code>{username} says {message}</code></li>
+                    <li><strong>후원 알림</strong> &middot; <code>{username} donated {donation} - {subtitle}</code></li>
+                    <li><a href="../docs/thermal-printer-guide.html">감열 라벨 인쇄 (Print Thermal Label)</a> &middot; <code>{username}</code>, 줄바꿈, 이어서 <code>{donation}</code>.</li>
+                </ul>
+                <h4>Call Webhook for Discord</h4>
+                <pre><code>{
+    "content": "{message}",
+    "username": "{username}",
+    "avatar_url": "{chatimg}"
+}</code></pre>
+                <p>템플릿 변수는 중첩 깊이와 관계없이 객체나 배열의 JSON 문자열 값에서 작동합니다. 객체 키에는 템플릿을 적용하지 않으며 자리표시자가 없는 사용자 지정 본문은 그대로 전송됩니다.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="custom-js">사용자 지정 JavaScript</h2>
+                <p><strong>데스크톱 앱이 필요합니다.</strong> Open the editor in SSApp to use <strong>사용자 지정 코드 (Custom Code)</strong> as a trigger or <strong>사용자 지정 코드 실행 (Execute Custom Code)</strong> as an action. The Chrome extension disables both nodes.</p>
+                <p class="warning-note">Only import flows from sources you trust. Review their code before testing or enabling them. Custom code can access desktop app functions and make network requests.</p>
+                <nav class="guide-jump-links" aria-label="사용자 지정 JavaScript">
+                    <a href="#custom-js-trigger">트리거</a>
+                    <a href="#custom-js-action">동작</a>
+                    <a href="#custom-js-message-api">Message fields</a>
+                    <a href="#custom-js-result-api">Return values</a>
+                    <a href="#custom-js-examples">코드 예시</a>
+                    <a href="#custom-js-example-flow">Feature request bot</a>
+                    <a href="#custom-js-security">보안 고려 사항</a>
+                </nav>
+                <p>Select a node and click <strong>코드 편집기 열기 (Open Code Editor)</strong>. <strong>저장 후 닫기 (Save &amp; Close)</strong> checks the syntax and saves the whole flow. <code>Ctrl+S</code> 또는 <code>Cmd+S</code> 도 같은 작업을 합니다. Cancel은 노드를 변경하지 않습니다.</p>
+
+                <h3 id="custom-js-trigger">Custom Code trigger</h3>
+                <p>드래그할 항목: <strong>사용자 지정 코드 (Custom Code)</strong> 출처: <strong>Triggers &rarr; Advanced</strong>. Your code receives <a href="#custom-js-message-api"><code>message</code></a>. Return <code>true</code> for a match or <code>false</code> to skip the action.</p>
+                <pre><code>const text = message.chatmessage;
+return (text || '')
+    .toLowerCase()
+    .includes('!hello');</code></pre>
+                <details class="guide-extra">
+                    <summary>Find the trigger and its properties</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <figure class="guide-figure">
+                                <img class="guide-image guide-image-narrow" src="../../actions/img/trigger-panel.png" width="438" height="278" loading="lazy" alt="Advanced 그룹의 Custom Code 노드가 표시된 트리거 패널">
+                                <figcaption>Custom Code의 위치: <em>고급</em> 그룹은 Triggers 패널에 있습니다.</figcaption>
+                            </figure>
+                            <figure class="guide-figure">
+                                <img class="guide-image" src="../../actions/img/both-nodes-canvas.png" width="656" height="748" loading="lazy" alt="Custom Code connected to Execute Custom Code">
+                                <figcaption>Drag from the blue trigger's bottom dot to the green action's top dot.</figcaption>
+                            </figure>
+                        </div>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-trigger-props.png" width="640" height="1168" loading="lazy" alt="JavaScript 코드 편집기가 표시된 Custom Code 트리거 속성 패널">
+                            <figcaption>This trigger matches messages containing <code>!hello</code> in any letter case.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+
+                <h3 id="custom-js-action">Execute Custom Code action</h3>
+                <p>드래그할 항목: <strong>사용자 지정 코드 실행 (Execute Custom Code)</strong> 출처: <strong>Actions &rarr; Integrations</strong>. The action receives <code>message</code> and the current <code>result</code>. Return an object or a Promise that resolves to one. SSN merges the <a href="#custom-js-result-api">returned fields</a> into the result.</p>
+                <pre><code>const name = message.chatname;
+message.chatmessage =
+    'Hello, ' + name + '!';
+return {
+    modified: true,
+    message
+};</code></pre>
+                <p>Connect the trigger to the action. In <strong>흐름 테스트 (Test Flow)</strong>의 경우 입력할 값: <code>!hello</code> with the username <code>Sam</code>. The result should read <code>Hello, Sam!</code>.</p>
+                <details class="guide-extra">
+                    <summary>Find the action and its properties</summary>
+                    <div class="guide-step-layout">
+                        <figure class="guide-figure">
+                            <img class="guide-image guide-image-narrow" src="../../actions/img/action-panel.png" width="438" height="660" loading="lazy" alt="Integrations 그룹의 Execute Custom Code가 표시된 작업 패널">
+                            <figcaption>Execute Custom Code의 위치: <em>통합(Integrations)</em> 그룹은 Actions 패널에 있습니다.</figcaption>
+                        </figure>
+                        <figure class="guide-figure">
+                            <img class="guide-image" src="../../actions/img/customjs-action-props.png" width="640" height="1240" loading="lazy" alt="코드 편집기가 표시된 Execute Custom Code 작업 속성 패널">
+                            <figcaption>작업 속성. 객체를 반환하면 변경 사항이 흐름 결과에 병합됩니다.</figcaption>
+                        </figure>
+                    </div>
+                </details>
+                <details class="guide-extra">
+                    <summary>Thermal printing in SSApp</summary>
+                    <p>Choose the printer, paper width and margins under <strong>프린터 제어</strong>. Return <code>printThermal(html, options)</code> so Event Flow waits for submission and can report errors. On Windows, SSApp queues the job using your saved settings unless you override them.</p>
+                    <pre><code>return printThermal('&lt;strong&gt;Order received&lt;/strong&gt;', {
+    width: '58mm',
+    marginLeft: '3mm',
+    marginRight: '3mm',
+    marginTop: '2mm',
+    marginBottom: '2mm',
+    feed: '3mm',
+    marginType: 'printableArea'
+});</code></pre>
+                    <p>For a label with chat data, use <a href="../docs/thermal-printer-guide.html">감열 라벨 인쇄 (Print Thermal Label)</a> with template variables.</p>
+                </details>
+
+                <h3 id="custom-js-message-api">Message fields</h3>
+                <p>Both nodes receive the event as <code>message</code>. Fields vary by source and event. Check the <a href="../docs/event-reference.html">이벤트 참고 문서</a> for platform-specific data.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">필드</th><th scope="col">데이터 유형</th><th scope="col">설명</th><th scope="col">예시</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="필드"><code>message.chatmessage</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">채팅 메시지 텍스트 (HTML 포함 가능)</td><td data-label="예시"><code>"Hello stream!"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.chatname</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">발신자의 표시 이름</td><td data-label="예시"><code>"CoolViewer"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.userid</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">플랫폼 사용자 ID</td><td data-label="예시"><code>"12345678"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.type</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">소스 플랫폼 (소문자)</td><td data-label="예시"><code>"twitch"</code>, <code>"youtube"</code>, <code>"kick"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.hasDonation</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">있으면 형식이 지정된 후원 문자열</td><td data-label="예시"><code>"$5.00"</code>, <code>"500 bits"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.donoValue</code></td><td data-label="데이터 유형">숫자</td><td data-label="설명">USD amount when supplied, including zero</td><td data-label="예시"><code>5</code></td></tr>
+                        <tr><td data-label="필드"><code>message.event</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">이벤트 유형 식별자</td><td data-label="예시"><code>"new_follower"</code>, <code>"cheer"</code>, <code>"raid"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.membership</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">해당되는 경우 멤버십 상태</td><td data-label="예시"><code>"MEMBERSHIP"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.subtitle</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">보조 설명 줄</td><td data-label="예시"><code>"Member for 3 months"</code></td></tr>
+                        <tr><td data-label="필드"><code>message.mod</code></td><td data-label="데이터 유형">불리언</td><td data-label="설명">발신자가 관리자임</td><td data-label="예시"><code>true</code></td></tr>
+                        <tr><td data-label="필드"><code>message.subscriber</code></td><td data-label="데이터 유형">불리언</td><td data-label="설명">발신자가 구독자임</td><td data-label="예시"><code>true</code></td></tr>
+                        <tr><td data-label="필드"><code>message.vip</code></td><td data-label="데이터 유형">불리언</td><td data-label="설명">발신자가 VIP 상태임</td><td data-label="예시"><code>true</code></td></tr>
+                        <tr><td data-label="필드"><code>message.chatimg</code></td><td data-label="데이터 유형">문자열</td><td data-label="설명">사용자 아바타 URL</td><td data-label="예시"><code>"https://..."</code></td></tr>
+                        <tr><td data-label="필드"><code>message.meta</code></td><td data-label="데이터 유형">객체</td><td data-label="설명">이벤트에 첨부된 임의의 구조화 데이터</td><td data-label="예시"><code>{ viewers: 120 }</code></td></tr>
+                    </tbody>
+                </table>
+                <p>Both nodes can use <code>convertToUSD(value, source)</code> 그리고 <code>convertCurrency(value, targetCurrency, source)</code>. 사용: <code>message.donoValue</code> when supplied, including zero. For an estimate, convert the donation label in <code>message.hasDonation</code>.</p>
+                <p>사용: <code>convertCurrency(message.hasDonation, 'EUR', message.type)</code> 로 형식이 지정된 후원 표시를 EUR로 환산하세요. 숫자를 반환하며, 다음 상황에서는 <code>null</code> when the requested target currency is unsupported. SSN uses approximate internal rates.</p>
+
+                <h3 id="custom-js-result-api">작업이 반환하는 내용</h3>
+                <p>Return only the fields you want to change. Omitted fields keep their current values.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead>
+                        <tr><th scope="col">반환 필드</th><th scope="col">데이터 유형</th><th scope="col">효과</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td data-label="반환 필드"><code>modified</code></td><td data-label="데이터 유형">불리언</td><td data-label="효과">설정: <code>true</code> 변경한 경우: <code>message</code> 필드를 바꿨을 때 사용합니다. 후속 노드에 페이로드가 수정되었음을 알립니다.</td></tr>
+                        <tr><td data-label="반환 필드"><code>message</code></td><td data-label="데이터 유형">객체</td><td data-label="효과">수정한 메시지를 다시 전달하여 후속 노드가 변경 사항을 받도록 하세요.</td></tr>
+                        <tr><td data-label="반환 필드"><code>blocked</code></td><td data-label="데이터 유형">불리언</td><td data-label="효과">설정: <code>true</code> to block the message in SSN.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>return { modified: true, message };</code></pre>
+
+                <h3 id="custom-js-examples">코드 예시</h3>
+                <p>Open an example and paste its code into the matching node's <strong>JavaScript Code</strong> 필드.</p>
+                <h4>Custom Code triggers</h4>
+                <details class="guide-extra">
+                    <summary>키워드 일치 (대소문자 구분 없음)</summary>
+                    <p>메시지에 특정 단어나 문구가 있을 때만 흐름을 계속합니다.</p>
+                    <pre><code>// Matches "!hello" anywhere in the message
+return (message.chatmessage || '').toLowerCase().includes('!hello');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>정규식 명령 감지</summary>
+                    <p>지정된 목록의 명령으로 시작하는 메시지를 일치시킵니다(예: <code>!queue</code>, <code>!raffle</code>, <code>!enter</code>).</p>
+                    <pre><code>return /^!(queue|raffle|enter)\b/i.test(message.chatmessage || '');</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Donation of at least $5 USD</summary>
+                    <p>후원이 최소 금액 이상일 때만 실행합니다.</p>
+                    <pre><code>const amount = message.donoValue != null &amp;&amp; message.donoValue !== ''
+    ? Number(message.donoValue)
+    : convertToUSD(message.hasDonation || '', message.type);
+return amount &gt;= 5;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>EUR 금액 구간에 해당하는 YouTube Super Chat 또는 Super Sticker</summary>
+                    <p>일반 YouTube 후원 표시를 EUR로 환산하고 Jewels/Gifts를 제외한 뒤 소리 또는 시각 효과 구간을 하나 선택합니다.</p>
+                    <pre><code>var eventName = String(message.event || '').toLowerCase();
+if (eventName !== 'superchat' &amp;&amp; eventName !== 'supersticker') return false;
+
+var eurValue = convertCurrency(message.hasDonation || '', 'EUR', message.type || '');
+if (typeof eurValue !== 'number' || !isFinite(eurValue)) return false;
+
+message.eurValue = eurValue;
+return eurValue &gt;= 10 &amp;&amp; eurValue &lt; 25;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>플랫폼 필터</summary>
+                    <p>특정 플랫폼의 이벤트만 처리합니다.</p>
+                    <pre><code>return ['twitch', 'youtube'].includes(message.type);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>구독자 / VIP / 관리자 조건</summary>
+                    <p>권한이 있는 사용자만 흐름을 통과하게 합니다.</p>
+                    <pre><code>return !!(message.subscriber || message.vip || message.mod);</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>Role and keyword</summary>
+                    <p>Match the command only for a subscriber, VIP or moderator.</p>
+                    <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const isCommand    = /^!feature\b/i.test(message.chatmessage || '');
+return isPrivileged &amp;&amp; isCommand;</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>메시지 길이 조건</summary>
+                    <p>Require at least 20 characters after removing HTML tags and trimming whitespace.</p>
+                    <pre><code>return (message.chatmessage || '').replace(/&lt;[^&gt;]+&gt;/g, '').trim().length &gt;= 20;</code></pre>
+                </details>
+
+                <h4>Execute Custom Code actions</h4>
+                <details class="guide-extra">
+                    <summary>메시지에 배지 또는 태그 추가</summary>
+                    <p>이 작업을 통과하는 모든 메시지 끝에 시각적인 표시를 추가합니다.</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').trimEnd() + ' ✅';
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>조건부 메시지 차단</summary>
+                    <p>내용을 검사하여 규칙과 일치하면 메시지를 알림 없이 버립니다. 키워드 필터로 표현할 수 없는 스팸 패턴에 유용합니다.</p>
+                    <pre><code>const text = (message.chatmessage || '').toLowerCase();
+const spamPatterns = ['buy followers', 'free nitro', 'click here'];
+
+if (spamPatterns.some(p =&gt; text.includes(p))) {
+    return { blocked: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>@멘션 제거</summary>
+                    <p>Remove simple @username mentions containing letters A to Z, digits or underscores.</p>
+                    <pre><code>message.chatmessage = (message.chatmessage || '').replace(/@\w+/g, '').trim();
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>후원 안내 문구 구성</summary>
+                    <p>Format an event that already has a positive USD value in <code>message.donoValue</code>.</p>
+                    <pre><code>const amount = parseFloat(message.donoValue || 0);
+if (amount &gt; 0) {
+    const note = (message.chatmessage || '').trim();
+    message.chatmessage = `💰 ${message.chatname} donated $${amount.toFixed(2)}!`
+        + (note ? ` "${note}"` : '');
+    return { modified: true, message };
+}
+return { modified: false, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>후속 노드용 라우팅 메타데이터 추가</summary>
+                    <p>사용: <code>{meta.donationTier}</code> in a later template to read the tier.</p>
+                    <pre><code>message.meta = message.meta || {};
+
+// Read the tier in a later template with {meta.donationTier}.
+const amount = parseFloat(message.donoValue || 0);
+message.meta.donationTier = amount &gt;= 20 ? 'gold' : amount &gt;= 5 ? 'silver' : 'bronze';
+
+return { modified: true, message };</code></pre>
+                </details>
+                <details class="guide-extra">
+                    <summary>플랫폼별 메시지 접두사</summary>
+                    <p>플랫폼 간 릴레이 시 플랫폼 표시를 앞에 붙여 시청자가 출처를 알 수 있게 합니다.</p>
+                    <pre><code>const labels = {
+    twitch:  '[Twitch]',
+    youtube: '[YouTube]',
+    kick:    '[Kick]',
+    tiktok:  '[TikTok]',
+};
+const label = labels[message.type] || `[${message.type || 'Chat'}]`;
+message.chatmessage = `${label} ${message.chatname}: ${message.chatmessage || ''}`;
+return { modified: true, message };</code></pre>
+                </details>
+
+                <h3 id="custom-js-example-flow">VIP feature request bot</h3>
+                <p>Let subscribers, VIPs and moderators send a feature request to another chat with <code>!feature dark mode support</code>.</p>
+                <div class="guide-flow-visual">
+                    <strong>사용자 지정 코드 (Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>사용자 지정 코드 실행 (Execute Custom Code)</strong><span aria-hidden="true">&rarr;</span>
+                    <strong>채팅 릴레이(Relay Chat)</strong>
+                </div>
+                <h4>1. Check the role and command</h4>
+                <pre><code>const isPrivileged = !!(message.subscriber || message.vip || message.mod);
+const text = (message.chatmessage || '').trim();
+return isPrivileged &amp;&amp; /^!feature\s+\S/i.test(text);</code></pre>
+
+                <h4>2. Format the request</h4>
+                <pre><code>const text = message.chatmessage.trim().replace(/^!feature\s+/i, '');
+message.chatmessage = 'Feature request from ' + message.chatname + ': ' + text;
+return { modified: true, message };</code></pre>
+                <p>Before connecting <strong>채팅 릴레이(Relay Chat)</strong>를 선택하고 다음을 엽니다: <strong>흐름 테스트 (Test Flow)</strong>. 확인 <strong>VIP</strong>의 경우 입력할 값: <code>!feature dark mode support</code> 를 선택하고 다음을 클릭하세요: <strong>테스트 실행 (Run Test)</strong>. Look for the formatted request under <strong>New Message</strong>. Clear VIP and run the test again. With no matching role, the original message should stay unchanged.</p>
+                <details class="guide-extra">
+                    <summary>흐름 테스트 (Test Flow)</summary>
+                    <figure class="guide-figure">
+                        <img class="guide-image guide-image-medium" src="../../actions/img/test-panel.png" width="1302" height="1988" loading="lazy" alt="Test Flow with VIP checked and the formatted request in Test Results">
+                        <figcaption>Test Results shows the new message before you connect Relay Chat.</figcaption>
+                    </figure>
+                </details>
+                <h4>3. Send the formatted request</h4>
+                <p>연결 (Connect) <strong>채팅 릴레이(Relay Chat)</strong> to the action's output. Choose the target chat under <strong>릴레이 대상(Relay Destination)</strong> and use <code>{message}</code> as the <strong>Message Template</strong>. Check the destination before enabling the flow. Testing with Relay Chat connected can post a real message.</p>
+
+                <h3 id="custom-js-security">보안 고려 사항</h3>
+                <p>Custom code runs in the desktop app and has access to <code>window</code>, APIs exposed by the app and <code>fetch()</code>. Review imported code and its destinations before running it.</p>
+                <p>If a script fails, the trigger returns <code>false</code> or the action skips its changes. Check the developer console for syntax and runtime errors.</p>
+            </section>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 라이선스.</p></div></div></footer>
+</body>
+</html>

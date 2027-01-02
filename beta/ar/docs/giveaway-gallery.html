@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ar" class="gallery-site" data-site-root="../../" data-site-language="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:url" content="https://socialstream.ninja/beta/ar/docs/giveaway-gallery.html">
+    <meta property="og:title" content="Giveaway gallery | Social Stream Ninja">
+    <meta property="og:description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="شعار Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/ar/docs/giveaway-gallery.html">
+    <meta name="twitter:title" content="Giveaway gallery | Social Stream Ninja">
+    <meta name="twitter:description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="شعار Social Stream Ninja">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giveaway gallery | Social Stream Ninja</title>
+    <meta name="description" content="Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.">
+    <link rel="canonical" href="https://socialstream.ninja/beta/ar/docs/giveaway-gallery.html">
+    <link rel="icon" href="../../favicon.ico">
+    <link rel="stylesheet" href="../../docs/css/games-gallery.css?v=gameoptions4">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/gallery-layout.css?v=2">
+    <script src="../../docs/js/site-shell.js?v=gallery2"></script>
+    <style>
+        .intro p { display:block; }
+        @media (max-width:480px) { .intro p { margin-top:4px; font-size:13px; } }
+        .game-card { scroll-margin-top:90px; }
+        .game-copy .example { color:var(--ink); line-height:1.65; overflow-wrap:anywhere; }
+        .example strong { margin-right:.45em; color:var(--accent); }
+        .example code { font-size:1em; }
+        .game-actions a { font-size:14px; }
+        #styles { scroll-margin-top:80px; }
+        #styles:target .rounds, #styles:not(:target) .styles { display:none; }
+        .browse { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 20px; font-size:14px; }
+        .browse a, .browse select { padding:8px 12px; font:inherit; border-radius:8px; border:1px solid var(--line); background:var(--panel); }
+        .browse label:first-of-type { margin-left:auto; }
+        .browse select { margin-left:6px; }
+        #styles:target .browse .show-styles, #styles:not(:target) .browse .show-rounds { color:var(--accent-text); background:var(--accent); border-color:var(--accent); }
+        .style-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+        .display-demo { display:block; background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+        .display-demo:hover, .display-demo:focus-visible { border-color:var(--accent); }
+        .display-demo img { display:block; width:100%; height:auto; background:radial-gradient(ellipse at center,#363549,#141526); }
+        .display-demo > span { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; }
+        .play { font-size:14px; color:var(--accent); font-weight:600; }
+        @media (max-width:760px) { .style-grid { grid-template-columns:minmax(0,1fr); gap:14px; } }
+        @media (max-width:760px) {
+            .browse label, .browse label:first-of-type { display:flex; flex-direction:column; margin:0; gap:4px; }
+            .browse select { margin:0; padding:7px 4px; }
+        }
+        @media (max-width:590px) {
+            .browse { display:grid; grid-template-columns:1fr 1.25fr; }
+            .browse a { text-align:center; padding:8px 4px; }
+            .browse label { min-width:0; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="ar">
+<script id="ssn-site-language" type="application/json">{"language":"ar","page":"docs/giveaway-gallery.html","pages":["index.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/cohost-controls.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/disconnect.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-gallery.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/ham-radio-chat.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/network-troubleshooting.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-microphone.html","docs/overlay-template-quick-start.html","docs/paid-chat.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"مرحباً من تورونتو!","First time catching you live":"هذه أول مرة أتابع فيها بثك المباشر","That was a new record.":"كان ذلك رقماً قياسياً جديداً.","Replay that last jump!":"أعد عرض القفزة الأخيرة!","For the victory lap!":"من أجل لفة النصر!","The sound is great today":"الصوت رائع اليوم","One more round?":"جولة أخرى؟","gg":"لعب جميل","Love the new setup":"أعجبني التجهيز الجديد","Watching from the train":"أتابعك من القطار","Switch to light theme":"التبديل إلى السمة الفاتحة","Switch to dark theme":"التبديل إلى السمة الداكنة","Light mode":"الوضع الفاتح","Dark mode":"الوضع الداكن","Open navigation menu":"فتح قائمة التنقل","Close navigation menu":"إغلاق قائمة التنقل","Copy this document as Markdown to the clipboard":"نسخ هذا المستند بصيغة Markdown إلى الحافظة","Copy Markdown":"نسخ Markdown","Copying…":"جارٍ النسخ…","Markdown copied":"تم نسخ Markdown","Copy failed":"تعذّر النسخ","Copy comprehensive Markdown for an AI assistant":"نسخ Markdown شامل لمساعد ذكاء اصطناعي","Copy this documentation page as Markdown for an AI assistant":"نسخ صفحة التوثيق هذه بصيغة Markdown لمساعد ذكاء اصطناعي"},"strings":{"A higher hint narrows the range to 26 through 100":"A higher hint narrows the range to 26 through 100","A trivia question and the answer command":"A trivia question and the answer command","A wheel with heads and tails":"A wheel with heads and tails","A wheel with viewer names":"A wheel with viewer names","All styles":"All styles","Arcade":"أركيد","Ask a question like \"What is the capital of France?\" Draw a winner from everyone who got it right.":"Ask a question like \"What is the capital of France?\" Draw a winner from everyone who got it right.","Aurora":"شفق قطبي","Avery":"Avery","Boba Break":"Boba Break","Broadcast":"Broadcast","Capsule Drop":"Capsule Drop","Casino":"Casino","Challenge another viewer. Once they accept, a coin flip decides who wins both stakes.":"Challenge another viewer. Once they accept, a coin flip decides who wins both stakes.","Choose Giveaway and set a ticket price. Each ticket adds one chance to win the draw.":"Choose Giveaway and set a ticket price. Each ticket adds one chance to win the draw.","Classic":"كلاسيكي","Coin Flip Pot":"رهان رمي العملة (Coin Flip Pot)","Collection":"Collection","Community wheel":"عجلة المجتمع (Community wheel)","Compare giveaways":"Compare giveaways","Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.":"Compare giveaways, trivia, number guessing and loyalty point games. See what viewers type, how they win and how the result looks on stream.","Cozy":"Cozy","Crash":"Crash","Crash game display":"Crash game display","Deep Bite":"Deep Bite","Demos use sample players. They don't post in chat or spend points.":"Demos use sample players. They don't post in chat or spend points.","Derby":"Derby","Derby game display":"Derby game display","Display styles":"Display styles","Download":"تنزيل","Dragon's Hoard":"Dragon's Hoard","Draw from correct answers":"Draw from correct answers","Duels":"Duels","Duels game display":"Duels game display","Each viewer spins on their own. Three matching symbols win points.":"Each viewer spins on their own. Three matching symbols win points.","Fantasy":"Fantasy","Features":"الميزات","First correct guess":"First correct guess","Foil Pull":"Foil Pull","Foxglove":"Foxglove","Free draw":"Free draw","Gift Unwrap":"Gift Unwrap","Giveaway":"Giveaway","Giveaway gallery | Social Stream Ninja":"Giveaway gallery | Social Stream Ninja","Giveaway with tickets":"Giveaway with tickets","Grand Prix":"Grand Prix","Guess My Number":"Guess My Number","Guides":"الأدلة","Hellfire":"Hellfire","Home":"الرئيسية","In Social Stream Ninja (SSN), open":"In Social Stream Ninja (SSN), open","Inspiration":"أفكار ملهمة","Interactive > Giveaway Tool > Giveaway Options":"Interactive > Giveaway Tool > Giveaway Options","Jackpot":"Jackpot","Jackpot game display":"Jackpot game display","Liftoff":"Liftoff","Loyalty points":"نقاط الولاء","Lucky Cat":"Lucky Cat","Main Event":"Main Event","Main navigation":"التنقل الرئيسي","Marquee":"Marquee","Midnight":"Midnight","Mixtape":"Mixtape","Mono":"Mono","Name reel":"شريط الأسماء (Name reel)","Neon":"نيون","Newsroom":"Newsroom","Night Drive":"Night Drive","Number Hunt":"البحث عن الرقم (Number Hunt)","One Cut":"One Cut","One entry per viewer. Draw a random winner from everyone who typed your keyword.":"One entry per viewer. Draw a random winner from everyone who typed your keyword.","One player wins the whole pot. A bigger bet gives a player a better chance.":"One player wins the whole pot. A bigger bet gives a player a better chance.","Open navigation menu":"فتح قائمة التنقل","Oracle":"Oracle","Overlay Gallery":"معرض التراكبات","Pick a multiplier. Reach it before the crash to win, or lose the bet.":"Pick a multiplier. Reach it before the crash to win, or lose the bet.","Pixel Loot":"Pixel Loot","Play Coin Flip Pot demo":"Play Coin Flip Pot demo","Play Crash demo":"Play Crash demo","Play Derby demo":"Play Derby demo","Play Duels demo":"Play Duels demo","Play Giveaway demo":"Play Giveaway demo","Play Giveaway with tickets demo":"Play Giveaway with tickets demo","Play Guess My Number demo":"Play Guess My Number demo","Play Jackpot demo":"Play Jackpot demo","Play Number Hunt demo":"Play Number Hunt demo","Play Prediction demo":"Play Prediction demo","Play Slots demo":"Play Slots demo","Play Trivia demo":"Play Trivia demo","Play demo":"Play demo","Prediction":"Prediction","Prediction game display":"Prediction game display","Presentation > Style":"Presentation > Style","Robin":"Robin","Rosewater":"Rosewater","Round type":"نوع الجولة","Round types":"Round types","SSN picks a number from 1 to 100. Each wrong guess narrows the range for everyone.":"SSN picks a number from 1 to 100. Each wrong guess narrows the range for everyone.","Set up Coin Flip Pot":"Set up Coin Flip Pot","Set up Crash":"Set up Crash","Set up Derby":"Set up Derby","Set up Duels":"Set up Duels","Set up Giveaway":"Set up Giveaway","Set up Giveaway with tickets":"Set up Giveaway with tickets","Set up Guess My Number":"Set up Guess My Number","Set up Jackpot":"Set up Jackpot","Set up Number Hunt":"Set up Number Hunt","Set up Prediction":"Set up Prediction","Set up Slots":"Set up Slots","Set up Trivia":"Set up Trivia","Setup":"الإعداد","Slots":"Slots","Slots game display":"Slots game display","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"شعار Social Stream Ninja","Standard":"Standard","Sunset":"غروب","Support":"الدعم","Supported Sites":"المواقع المدعومة","Switch theme":"تبديل السمة","The name reel revealing a winner":"The name reel revealing a winner","The range and instructions viewers see in chat":"The range and instructions viewers see in chat","Ticket Rush":"Ticket Rush","Trivia":"Trivia","Try as":"Try as","Viewers bet on an answer. You choose the correct answer and its backers split the pot.":"Viewers bet on an answer. You choose the correct answer and its backers split the pot.","Viewers pick a racer. Everyone who backed the winning racer shares the pot.":"Viewers pick a racer. Everyone who backed the winning racer shares the pot.","Viewers stake points on heads or tails. The winning side splits the pot.":"Viewers stake points on heads or tails. The winning side splits the pot.","Winner card":"بطاقة الفائز (Winner card)","You pick a secret number from 1 to 100. Viewers type just the number.":"You pick a secret number from 1 to 100. Viewers type just the number.","Your first giveaway":"أول سحب لك","a":"a","and choose":"واختر","▶ Play demo":"▶ Play demo"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/giveaway-gallery.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/giveaway-gallery.html">
+<!-- ssn-languages:end --></head>
+<body id="top" class="site-header-offset"><header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="features.html">الميزات</a><a href="inspiration.html">أفكار ملهمة</a><a href="download.html">تنزيل</a><a href="guides.html">الأدلة</a><a href="supported-sites.html">المواقع المدعومة</a><a href="overlay-gallery.html" aria-current="page">معرض التراكبات</a><a href="support.html">الدعم</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="العربية"><span aria-hidden="true">🌐 </span><span lang="ar">العربية</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/giveaway-gallery.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/giveaway-gallery.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/giveaway-gallery.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/giveaway-gallery.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/giveaway-gallery.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/giveaway-gallery.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/giveaway-gallery.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/giveaway-gallery.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/giveaway-gallery.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/giveaway-gallery.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/giveaway-gallery.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/giveaway-gallery.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/giveaway-gallery.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="giveaway-gallery.html" lang="ar" hreflang="ar" aria-current="true">العربية</a><a class="site-language-link" href="../../tr/docs/giveaway-gallery.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/giveaway-gallery.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/giveaway-gallery.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/giveaway-gallery.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="تبديل السمة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="فتح قائمة التنقل" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+<main id="styles">
+    <div class="intro">
+        <div>
+            <h1>Compare giveaways</h1>
+            <p>In Social Stream Ninja (SSN), open <strong>Interactive &gt; Giveaway Tool &gt; Giveaway Options</strong> واختر <span class="rounds">a <strong>نوع الجولة</strong></span><strong class="styles">Presentation &gt; Style</strong>.</p>
+            <p>Demos use sample players. They don't post in chat or spend points.</p>
+        </div>
+        <a class="guide" href="giveaway-guide.html">أول سحب لك</a>
+    </div>
+    <nav class="browse" aria-label="Compare giveaways">
+        <a class="show-rounds" href="#top">Round types</a>
+        <a class="show-styles" href="#styles">Display styles</a>
+        <label class="styles">Collection<select id="style-collection">
+            <option value="">All styles</option>
+            <option>Fantasy</option>
+            <option>Cozy</option>
+            <option>أركيد</option>
+            <option>Broadcast</option>
+            <option>Standard</option>
+        </select></label>
+        <label class="styles">Try as<select id="display-mode">
+            <option value="card">بطاقة الفائز (Winner card)</option>
+            <option value="reel">شريط الأسماء (Name reel)</option>
+            <option value="wheel">عجلة المجتمع (Community wheel)</option>
+            <option value="tickets">Ticket Rush</option>
+            <option value="gift">Gift Unwrap</option>
+        </select></label>
+    </nav>
+    <div class="styles style-grid">
+        <a class="display-demo" data-collection="Fantasy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=hoard&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/hoard.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Dragon's Hoard</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=rosewater&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/rosewater.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Rosewater</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=grandprix&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/grandprix.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Grand Prix</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=foxglove&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/foxglove.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Foxglove</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=pixelvault&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/pixelvault.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Pixel Loot</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=aurora&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/aurora.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>شفق قطبي</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=hellfire&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/hellfire.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Hellfire</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=boba&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/boba.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Boba Break</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=foil&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/foil.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Foil Pull</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=marquee&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/marquee.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Marquee</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mixtape&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/mixtape.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Mixtape</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=wire&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/wire.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Newsroom</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=luckycat&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/luckycat.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Lucky Cat</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=nightdrive&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/nightdrive.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Night Drive</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=deepbite&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/deepbite.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Deep Bite</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=oracle&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/oracle.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Oracle</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Broadcast" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mainevent&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/mainevent.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Main Event</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Arcade" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=liftoff&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/liftoff.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Liftoff</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Fantasy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=onecut&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/onecut.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>One Cut</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Cozy" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=capsule&amp;backdrop=transparent" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/capsule.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Capsule Drop</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=midnight&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/midnight.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Midnight</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=classic&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/classic.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>كلاسيكي</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=neon&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/neon.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>نيون</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=sunset&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/sunset.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>غروب</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=casino&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/casino.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Casino</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+        <a class="display-demo" data-collection="Standard" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;theme=mono&amp;backdrop=panel" target="_blank" rel="noopener noreferrer">
+            <img src="../../shared/giveaway/styles/mono.webp" alt="" loading="lazy" width="940" height="348">
+            <span><strong>Mono</strong><span class="play">&#9654; Play demo</span></span>
+        </a>
+    </div>
+    <div class="grid rounds">
+        <article id="giveaway" class="game-card">
+            <div class="game-shot"><img src="../../docs/images/giveaway/giveaway.jpg" alt="A wheel with viewer names"></div>
+            <div class="game-copy">
+                <span class="game-type">Free draw</span>
+                <h2>Giveaway</h2>
+                <p>One entry per viewer. Draw a random winner from everyone who typed your keyword.</p>
+                <p class="example"><strong>Robin</strong> <code>!enter</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;presentation=wheel&amp;theme=luckycat&amp;backdrop=panel&amp;title=Giveaway" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#quickstart" aria-label="Set up Giveaway">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="guessnumber" class="game-card">
+            <div class="game-shot"><img src="../../docs/images/giveaway/guessnumber.jpg" alt="The range and instructions viewers see in chat"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>Guess My Number</h2>
+                <p>You pick a secret number from 1 to 100. Viewers type just the number.</p>
+                <p class="example"><strong>Robin</strong> <code>42</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=guessnumber&amp;presentation=card&amp;theme=nightdrive&amp;backdrop=panel&amp;title=Guess%20My%20Number" target="_blank" rel="noopener noreferrer" aria-label="Play Guess My Number demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#choose-your-number" aria-label="Set up Guess My Number">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="trivia" class="game-card">
+            <div class="game-shot"><img src="../../docs/images/giveaway/trivia.jpg" alt="A trivia question and the answer command"></div>
+            <div class="game-copy">
+                <span class="game-type">Draw from correct answers</span>
+                <h2>Trivia</h2>
+                <p>Ask a question like "What is the capital of France?" Draw a winner from everyone who got it right.</p>
+                <p class="example"><strong>Robin</strong> <code>!answer default Paris</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=trivia&amp;presentation=card&amp;theme=oracle&amp;backdrop=panel&amp;title=Trivia" target="_blank" rel="noopener noreferrer" aria-label="Play Trivia demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#trivia" aria-label="Set up Trivia">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="number" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/giveaway/number.jpg" alt="A higher hint narrows the range to 26 through 100"></div>
+            <div class="game-copy">
+                <span class="game-type">First correct guess</span>
+                <h2>البحث عن الرقم (Number Hunt)</h2>
+                <p>SSN picks a number from 1 to 100. Each wrong guess narrows the range for everyone.</p>
+                <p class="example"><strong>Robin</strong> <code>!guess default 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=number&amp;presentation=card&amp;theme=deepbite&amp;backdrop=panel&amp;title=Number%20Hunt" target="_blank" rel="noopener noreferrer" aria-label="Play Number Hunt demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#number-hunt" aria-label="Set up Number Hunt">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="tickets" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/giveaway/tickets.jpg" alt="The name reel revealing a winner"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Giveaway with tickets</h2>
+                <p>Choose Giveaway and set a ticket price. Each ticket adds one chance to win the draw.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=giveaway&amp;tickets&amp;presentation=reel&amp;theme=mainevent&amp;backdrop=panel&amp;title=Ticket%20draw" target="_blank" rel="noopener noreferrer" aria-label="Play Giveaway with tickets demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#tickets" aria-label="Set up Giveaway with tickets">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="coin" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/giveaway/coin.jpg" alt="A wheel with heads and tails"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>رهان رمي العملة (Coin Flip Pot)</h2>
+                <p>Viewers stake points on heads or tails. The winning side splits the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!ticket default 1 heads</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../giveaway.html?session=test&amp;managed&amp;preview=round&amp;kind=coin&amp;presentation=wheel&amp;theme=liftoff&amp;backdrop=panel&amp;title=Coin%20Flip%20Pot" target="_blank" rel="noopener noreferrer" aria-label="Play Coin Flip Pot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#coin" aria-label="Set up Coin Flip Pot">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="predict" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/predictions.jpg" alt="Prediction game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Prediction</h2>
+                <p>Viewers bet on an answer. You choose the correct answer and its backers split the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 1</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/predictions.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Prediction demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Prediction">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="derby" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/derby.jpg" alt="Derby game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Derby</h2>
+                <p>Viewers pick a racer. Everyone who backed the winning racer shares the pot.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 3</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/derby.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Derby demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Derby">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="jackpot" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/jackpot.jpg" alt="Jackpot game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Jackpot</h2>
+                <p>One player wins the whole pot. A bigger bet gives a player a better chance.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/jackpot.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Jackpot demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Jackpot">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="crash" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/crash.jpg" alt="Crash game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Crash</h2>
+                <p>Pick a multiplier. Reach it before the crash to win, or lose the bet.</p>
+                <p class="example"><strong>Robin</strong> <code>!bet 50 2.5</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/crash.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Crash demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Crash">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="slots" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/slots.jpg" alt="Slots game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Slots</h2>
+                <p>Each viewer spins on their own. Three matching symbols win points.</p>
+                <p class="example"><strong>Robin</strong> <code>!spin 10</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/slots.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Slots demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Slots">الإعداد</a>
+                </div>
+            </div>
+        </article>
+        <article id="duel" class="game-card">
+            <div class="game-shot"><img loading="lazy" src="../../docs/images/games/duel.jpg" alt="Duels game display"></div>
+            <div class="game-copy">
+                <span class="game-type">نقاط الولاء</span>
+                <h2>Duels</h2>
+                <p>Challenge another viewer. Once they accept, a coin flip decides who wins both stakes.</p>
+                <p class="example"><strong>Robin</strong> <code>!duel @Avery 50</code><br><strong>Avery</strong> <code>!accept</code></p>
+                <div class="game-actions">
+                    <a class="use-game" href="../../games/duel.html?demo" target="_blank" rel="noopener noreferrer" aria-label="Play Duels demo">Play demo</a>
+                    <a href="giveaway-points-guide.html#betting" aria-label="Set up Duels">الإعداد</a>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+<script>
+    const mode = document.getElementById('display-mode');
+    const collection = document.getElementById('style-collection');
+    function updateDemos() {
+        document.querySelectorAll('.display-demo').forEach(function (link) {
+            link.hidden = !!collection.value && link.dataset.collection !== collection.value;
+            const demo = new URL(link.href);
+            demo.searchParams.set('presentation', mode.value);
+            link.href = demo.href;
+        });
+    }
+    mode.addEventListener('change', updateDemos);
+    collection.addEventListener('change', updateDemos);
+    window.addEventListener('pageshow', updateDemos);
+</script>
+</body>
+</html>

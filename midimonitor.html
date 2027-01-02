@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="MIDI Monitor. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+    <title>MIDI Monitor</title>
+    <script type="text/javascript" src="./thirdparty/webmidi3.js"></script>
+    <style>
+        body { 
+            font-family: sans-serif; 
+            padding: 20px; 
+            background: #1a1a1a;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        #midiDisplay {
+            border: 1px solid #333;
+            padding: 20px;
+            border-radius: 8px;
+            background: #242424;
+            min-width: 300px;
+            text-align: center;
+        }
+        #midiDisplay > div {
+            margin: 15px 0;
+            font-size: 1.2em;
+        }
+        .active { 
+            background: #2d5d2d;
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .inactive { 
+            background: #5d2d2d;
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        @keyframes flash {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .flash {
+            animation: flash 0.2s ease;
+        }
+        #lastEvent {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div id="midiDisplay">
+        <div>Device: <span id="deviceName">No device</span></div>
+        <div>Last Event: <span id="lastEvent">None</span></div>
+        <div>Note Status: <span id="noteStatus" class="inactive">OFF</span></div>
+    </div>
+
+    <script>
+    WebMidi.enable(function (err) {
+        if (err) {
+            console.log("WebMidi could not be enabled.", err);
+            return;
+        }
+
+        const deviceName = document.getElementById("deviceName");
+        const lastEvent = document.getElementById("lastEvent");
+        const noteStatus = document.getElementById("noteStatus");
+        
+        const monitoredInputs = new WeakSet();
+        const activeNotes = new Map();
+
+        function flashElement(element) {
+            element.classList.add('flash');
+            setTimeout(() => element.classList.remove('flash'), 200);
+        }
+
+        function updateNoteStatus() {
+            if (activeNotes.size > 0) {
+                noteStatus.textContent = "ON";
+                noteStatus.className = "active";
+            } else {
+                noteStatus.textContent = "OFF";
+                noteStatus.className = "inactive";
+            }
+        }
+
+        let displayedInput;
+        function showInput(input) {
+            if (displayedInput === input) return;
+            displayedInput = input;
+            deviceName.textContent = input
+                ? input.name || `MIDI Device #${WebMidi.inputs.indexOf(input) + 1}`
+                : "No device";
+        }
+
+        function monitorInput(input) {
+            if (!input || input.type !== "input") return;
+            showInput(input);
+
+            // WebMidi can reuse the same input and its listeners on reconnect.
+            if (monitoredInputs.has(input)) return;
+            monitoredInputs.add(input);
+
+            function showEvent(text) {
+                showInput(input);
+                lastEvent.textContent = text;
+                flashElement(lastEvent);
+            }
+
+            function noteKey(e) {
+                return `${input.id}:${e.message.channel}:${e.note.number}`;
+            }
+
+            input.addListener('noteon', "all", e => {
+                activeNotes.set(noteKey(e), input.id);
+                showEvent(`Note ON: ${e.note.name}${e.note.octave} (${e.note.number})`);
+                updateNoteStatus();
+            });
+
+            input.addListener('noteoff', "all", e => {
+                activeNotes.delete(noteKey(e));
+                showEvent(`Note OFF: ${e.note.name}${e.note.octave} (${e.note.number})`);
+                updateNoteStatus();
+            });
+
+            input.addListener('controlchange', "all", e => {
+                showEvent(`CC: ${e.controller.number} = ${e.value}`);
+            });
+
+            input.addListener('pitchbend', "all", e => {
+                showEvent(`Pitch Bend: ${e.value}`);
+            });
+        }
+
+        WebMidi.inputs.forEach(monitorInput);
+        WebMidi.addListener("connected", e => monitorInput(e.port));
+        WebMidi.addListener("disconnected", e => {
+            if (e.port.type !== "input") return;
+            activeNotes.forEach((id, key) => {
+                if (id === e.port.id) activeNotes.delete(key);
+            });
+            updateNoteStatus();
+            if (!WebMidi.inputs.includes(displayedInput)) showInput(WebMidi.inputs[0]);
+            if (!WebMidi.inputs.length) lastEvent.textContent = "None";
+        });
+    });
+    </script>
+</body>
+</html>

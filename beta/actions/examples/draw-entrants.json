@@ -1,0 +1,97 @@
+{
+  "name": "Draw from chat entries",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "messageEquals",
+      "x": 28,
+      "y": 42,
+      "config": {
+        "text": "!enter"
+      }
+    },
+    {
+      "id": "enter",
+      "type": "action",
+      "actionType": "rememberUser",
+      "x": 28,
+      "y": 220,
+      "config": {
+        "targetNodeId": "entrants"
+      }
+    },
+    {
+      "id": "entrants",
+      "type": "state",
+      "stateType": "USER_MEMORY",
+      "x": 28,
+      "y": 399,
+      "config": {
+        "name": "Entrants",
+        "persistence": "session",
+        "resetAfterMs": 0,
+        "resetOnStreamStart": false,
+        "resetOnStreamStop": false
+      }
+    },
+    {
+      "id": "draw",
+      "type": "trigger",
+      "triggerType": "messageEquals",
+      "x": 282,
+      "y": 42,
+      "config": {
+        "text": "!draw"
+      }
+    },
+    {
+      "id": "mod",
+      "type": "trigger",
+      "triggerType": "userRole",
+      "x": 536,
+      "y": 42,
+      "config": {
+        "role": "mod"
+      }
+    },
+    {
+      "id": "both",
+      "type": "logic",
+      "logicType": "AND",
+      "x": 408,
+      "y": 220,
+      "config": {}
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "pickRandomUser",
+      "x": 408,
+      "y": 399,
+      "config": {
+        "targetNodeId": "entrants",
+        "removeSelected": true
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "enter"
+    },
+    {
+      "from": "draw",
+      "to": "both"
+    },
+    {
+      "from": "mod",
+      "to": "both"
+    },
+    {
+      "from": "both",
+      "to": "result"
+    }
+  ]
+}

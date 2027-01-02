@@ -1,0 +1,4 @@
+{
+  "languages": ["es", "pt-br", "ru", "fr", "de", "ja", "zh-cn", "zh-tw", "it", "pl", "ko", "uk", "ar", "tr", "cs", "th", "et"],
+  "englishOnly": ["privacy.html", "TOS.html", "docs/audio-license.html"]
+}
