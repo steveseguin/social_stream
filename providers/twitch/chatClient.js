@@ -501,6 +501,8 @@ export function createTwitchChatClient(options = {}) {
       chatimg: anonymous ? '' : formatters.avatarUrl(gifterLogin || gifter),
       timestamp: Number(userstate?.['tmi-sent-ts'] || formatters.now()),
       event: 'subscription_gift',
+      // A subgift/anonsubgift callback names one recipient, regardless of display text.
+      giftCount: 1,
       hasDonation: `${gifter} gifted a sub to ${recipient}`,
       raw: { channel: channelName, recipient, userstate }
     };
